@@ -115,5 +115,53 @@ class TheClassifierIsNotVacuousPart2(unittest.TestCase):
                          "every tracked document except the index's own output")
 
 
+class TheREADMENamesTheProgramThatIsActuallyRun(unittest.TestCase):
+    """`#388` — `README.md` told a reader to run the wrong program, and one did, for a month.
+
+    `#372` is the cost: `server.py` has been the app in use since 2026-11-09, `README.md`
+    mentioned it **zero times**, its only start command was `streamlit run app.py`, and Setup
+    sat at line 232 of 1000. `#373` found and recorded that; the README half was never applied.
+
+    THE PROPERTY IS ORDER, NOT PRESENCE. A README that mentions both somewhere is not fixed --
+    a reader follows the FIRST instruction they meet. So the assertion is that the real start
+    command appears before the older one, which is a thing a future edit can break without
+    deleting anything.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.readme = (Path(__file__).resolve().parent / "README.md").read_text()
+
+    def test_the_current_app_is_named_before_the_older_one(self):
+        server_at = self.readme.find("python3 server.py")
+        streamlit_at = self.readme.find("streamlit run app.py")
+        self.assertNotEqual(-1, server_at,
+                            "README never names `python3 server.py`, which is the app in use")
+        self.assertNotEqual(-1, streamlit_at,
+                            "README no longer mentions the Streamlit interface at all; it still "
+                            "holds three rooms the server lacks, so it should be findable")
+        self.assertLess(server_at, streamlit_at,
+                        "README names `streamlit run app.py` before `python3 server.py`. A "
+                        "reader follows the first instruction they meet -- that is #372, which "
+                        "cost a month.")
+
+    def test_the_start_block_is_near_the_top(self):
+        """Setup at line 232 of 1000 is not a start command, it is a scavenger hunt."""
+        line = next((i for i, text in enumerate(self.readme.splitlines(), 1)
+                     if "python3 server.py" in text), None)
+        self.assertIsNotNone(line)
+        self.assertLessEqual(line, 20,
+                             f"the start command is at line {line}; a reader who has to scroll "
+                             f"for it will run whatever they find first")
+
+    def test_it_agrees_with_CLAUDE_md_about_which_program_is_the_app(self):
+        """Two documents, one claim. `#126` applies to prose that steers a person, too."""
+        claude = (Path(__file__).resolve().parent / "CLAUDE.md").read_text()
+        for doc, name in ((self.readme, "README.md"), (claude, "CLAUDE.md")):
+            with self.subTest(doc=name):
+                self.assertIn("python3 server.py", doc,
+                              f"{name} does not name the program that is actually run")
+
+
 if __name__ == "__main__":
     unittest.main()

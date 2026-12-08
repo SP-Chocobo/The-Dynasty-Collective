@@ -23268,3 +23268,49 @@ of that rule is simply to stop guarding prose where the question is about code.
 
 **VERIFICATION.** Six tests, mutation **3/3** on the docstring guards and **3/3** on the
 rewritten write-path scan, the last including the split-line write the substring form missed.
+
+---
+
+## `#388` THE README TOLD A READER TO RUN THE WRONG PROGRAM, AND ONE DID, FOR A MONTH
+
+`#372` is the cost, recorded: `server.py` has been the app in use since 2026-11-09 and the owner
+spent a month on `app.py` because that is what the documentation says to run. `#373` measured
+the README half and recorded it; only the `CLAUDE.md` and `HANDOFF.md` halves were applied.
+
+Re-measured today, unchanged:
+
+    server.py in README.md            0 mentions
+    its only start command            `streamlit run app.py`  (line 243)
+    where Setup sits                  line 232 of 1000
+
+**A `## Start here` block now opens the file**, naming `python3 server.py`, what it serves
+today (the league list, each league's dashboard, and the Roster and Matchup rooms), and which
+three rooms are still Streamlit-only. The Streamlit command stays, labelled as the older
+interface and the only home of those three -- deleting it would trade one wrong instruction for
+another.
+
+**AND IT CARRIES A CAUTION THAT WAS NOT WRITABLE UNTIL YESTERDAY.** Until `#387` the project's
+own documentation said the server writes nothing, so "do not sync in both at once" could not
+have been written down truthfully. It now says: both processes write
+`data/sleeper_snapshots/<league>_latest.json`, every write is atomic so there is no corrupted
+file, the risk is a lost sync, and ten timestamped snapshots per league make it recoverable.
+Reading in both at once is fine. **`#387` was a prerequisite for this paragraph, not merely
+adjacent to it.**
+
+### THE GUARD ASSERTS ORDER, NOT PRESENCE
+
+A README that mentions both programs somewhere is not fixed: **a reader follows the first
+instruction they meet.** So the test asserts `python3 server.py` appears BEFORE
+`streamlit run app.py`, and within the first 20 lines -- both things a future edit can break
+without deleting anything. A third arm asserts README and `CLAUDE.md` agree on which program is
+the app, because `#126` applies to prose that steers a person exactly as it applies to a helper.
+
+Mutation **2/2**: remove the block, and push it below the prose.
+
+### WHY THIS SAT UNDONE WHILE SHARPER THINGS GOT FIXED
+
+Worth naming, because it is a bias rather than an oversight. The README fix is the least
+interesting item in this session -- no measurement, no instrument, no mutation worth the name --
+and it is plausibly the one with the largest effect on the owner, who loses a month to it rather
+than a render pass. **`#373` found it, recorded it, and then fixed the two documents a developer
+reads instead of the one the owner reads.** That ordering was never argued for.

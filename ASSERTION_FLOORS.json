@@ -6816,11 +6816,15 @@
       }
     },
     "test_doc_index.py": {
-      "test_methods": 10,
+      "test_methods": 13,
       "asserts": {
         "assertEqual": 6,
         "assertGreater": 3,
-        "assertIn": 3,
+        "assertIn": 4,
+        "assertIsNotNone": 1,
+        "assertLess": 1,
+        "assertLessEqual": 1,
+        "assertNotEqual": 2,
         "assertNotIn": 3,
         "assertTrue": 2
       },
@@ -6859,6 +6863,17 @@
         },
         "TheIndexMatchesTheTree.test_doc_index_is_not_stale": {
           "assertEqual": 1
+        },
+        "TheREADMENamesTheProgramThatIsActuallyRun.test_it_agrees_with_CLAUDE_md_about_which_program_is_the_app": {
+          "assertIn": 1
+        },
+        "TheREADMENamesTheProgramThatIsActuallyRun.test_the_current_app_is_named_before_the_older_one": {
+          "assertLess": 1,
+          "assertNotEqual": 2
+        },
+        "TheREADMENamesTheProgramThatIsActuallyRun.test_the_start_block_is_near_the_top": {
+          "assertIsNotNone": 1,
+          "assertLessEqual": 1
         }
       },
       "disabled": {

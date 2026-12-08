@@ -29,9 +29,16 @@ now served**, so the nav is no longer five dead tabs.
 | `#351` two serialization defects | **CLOSED** `0f8a126` — 238 corrupted values → 0 |
 | `#381` **THE ROSTER ROOM** | **BUILT AND SERVED** `b0bf74b` |
 | `#382` two fixtures with one content | **GUARDED** — drift is now a build failure |
+| `#383` **THE MATCHUP ROOM** | **BUILT AND SERVED** `88e8e5c` |
+| `#384` `slot_alternatives` — the cost of every other valid option | **BUILT** `63d3846` |
+| `#385` those options RENDERED, and `#383`'s disclaimer deleted | **DONE** `f277501` |
+| `#386` a write-only quantity gained a real reader | **DONE** `0f90ba7` |
+| `#387` the server's docstring said it writes nothing | **CORRECTED** `2d656f7` |
+| `#388` README told a reader to run the wrong program | **DONE** — `#372`'s root cause |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
-| the five rooms | **Roster SERVED.** Matchup, Draft Room, League, Import Audit unbuilt |
+| the five rooms | **Roster and Matchup SERVED.** Draft Room, League, Import Audit unbuilt |
+| the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
 | delete-local-data | deliberately disabled; needs the owner present |
 
@@ -56,7 +63,17 @@ it, 2 tests fail on missing `streamlit` and 20 browser tests skip.
 
 Items 1–5 of the previous list are all done; what follows is what they unlocked.
 
-1. **THE SECOND ROOM.** `#381` built the pattern and the gates that make a room safe to add:
+1. **THE THIRD ROOM.** Two are served; `#381` and `#383` built the pattern and the gates.
+   **League is the cheapest** -- `league_standings.team_standings` already reads Sleeper's own
+   `roster["settings"]` directly, so it is a pure render job with no producer work at all.
+   **Import Audit** has `sleeper_import_report.py` behind it, unmeasured. **Draft Room** is the
+   heaviest and the full engine-measurement fixture discipline applies to it.
+
+   Cheapest is not automatically right -- `#383` chose Matchup over League precisely because a
+   standings table serves none of the owner's rule -- but with all four parts of that rule now
+   served, breadth is the remaining goal and League is the cheapest breadth.
+
+2. ~~**THE SECOND ROOM.**~~ **DONE** `#383`. `#381` built the pattern and the gates that make a room safe to add:
    `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,
    `assert_no_class_is_already_claimed` fails the build on a name the shared sheet owns, and
    `SERVED_ROOMS`/`UNBUILT_ROOMS` partition the nav so a tab and its route cannot drift.
@@ -65,11 +82,11 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    Which room is the owner's call. **Matchup** is the one his standing rule points at, because
    "other valid options, at what cost" is a COMPARISON and a matchup is where a comparison
    lives; the Roster room deliberately does not attempt it.
-2. **`page_contract` BEFORE THE RENDER, NOT AFTER.** `#381`'s most useful half hour: the
+3. **`page_contract` BEFORE THE RENDER, NOT AFTER.** `#381`'s most useful half hour: the
    ratchet showed `starters` was written by the fixtures and not by the live producer, so the
    room would have worked on every mockup and shown zero on every real league. Run
    `python3 page_contract.py --check` with the new builder in `READERS` before writing markup.
-3. **ROUND 6's RETIREMENT** is now blocking a `#126` cleanup. `#382` guards the duplicate
+4. **ROUND 6's RETIREMENT** is now blocking a `#126` cleanup. `#382` guards the duplicate
    `quiet_fixture.json`/`seats/seat11.json` pair instead of collapsing it, because two of the
    file's five readers are round-6 builders queued for retirement. Settle round 6 and the
    collapse becomes a small diff.

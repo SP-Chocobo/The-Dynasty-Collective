@@ -1,5 +1,37 @@
 # Fantasy Football Multi-LLM Command Center
 
+## Start here
+
+    python3 server.py        # THE APP  ->  http://127.0.0.1:8765
+
+Or double-click `start.bat` (Windows) / run `./update_and_run.sh`, which pull, install and
+launch the same thing.
+
+**`server.py` is the app in use.** It serves your league list, each league's dashboard, and two
+in-league rooms: **Roster** (what you hold, what it is worth, where the engine says you are
+thin) and **Matchup** (your roster against this week's opponent, plus what each bench option
+would cost you against the best legal lineup). Three rooms -- Draft Room, League, Import Audit
+-- are not built there yet, and the nav shows them greyed rather than offering a tab that does
+nothing.
+
+    streamlit run app.py     # the OLDER interface, and still the only home of those three rooms
+
+**EVERYTHING BELOW THIS BLOCK PREDATES `server.py`.** The Setup and Project-layout sections name
+`streamlit run app.py` as the way in, and following them is how a month went by on the wrong
+program (`#372`). `CLAUDE.md` is the current orientation; this block is the current start
+command.
+
+### One caution, and it is real
+
+Do not sync in both at once. Both processes write
+`data/sleeper_snapshots/<league>_latest.json`, and the server's `/add` and `/resync` routes are
+writers despite a docstring that claimed otherwise for months (`#387`). Every write is atomic,
+so there is no corrupted file -- the risk is a **lost sync**, where one process replaces the
+other's snapshot. Ten timestamped snapshots per league are kept, so it is recoverable. Reading
+in both at the same time is fine.
+
+---
+
 A local "front office" for fantasy football — dynasty first, but redraft,
 keeper, Best Ball, and Chopped all get genuinely different treatment, not
 just a label swap (see "League format" below). It syncs your Sleeper league
