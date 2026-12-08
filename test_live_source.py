@@ -1007,11 +1007,38 @@ class APageOffersNoDoorItHasNotGot(unittest.TestCase):
         self.assertIn('href="/"', land.topbar(home_href="/"))
 
     def test_the_server_marks_every_room_it_cannot_serve(self):
-        """Derived from the builder's own tuple, so adding a room cannot leave this behind."""
+        """Derived from the builder's own tuple, so adding a room cannot leave this behind.
+
+        `#381` CHANGED WHAT THIS ASSERTS, and says so rather than editing it quietly. It used
+        to read `set(UNBUILT_ROOMS) == every room`, which was true only while the server served
+        NONE of them. The Roster room exists now, so that equality would force a served room to
+        be advertised as unbuilt -- the exact lie `#365` was written to stop, inverted.
+
+        The property `#365` actually cares about is the partition, and it is STRONGER than what
+        was here before: unbuilt and served are complementary, they do not overlap, and
+        together they are exactly the builder's tuple. A room added to `ROOMS` and forgotten
+        lands in neither set and fails here.
+        """
         import server
         land = self._land()
-        self.assertEqual(set(server.UNBUILT_ROOMS), {lbl for _i, lbl in land.ROOMS})
-        self.assertTrue(server.UNBUILT_ROOMS, "no rooms named -- the nav would lie again")
+        rooms = {lbl for _i, lbl in land.ROOMS}
+        unbuilt, served = set(server.UNBUILT_ROOMS), set(server.SERVED_ROOMS)
+        self.assertEqual(rooms, unbuilt | served,
+                         "a room is in neither UNBUILT_ROOMS nor SERVED_ROOMS")
+        self.assertEqual(set(), unbuilt & served,
+                         "a room is advertised as both served and unbuilt")
+        self.assertTrue(unbuilt, "no rooms named -- the nav would lie again")
+
+    def test_every_room_the_server_claims_to_serve_has_a_route(self):
+        """`#381`: the other half of `#365`. A tab that is NOT marked unbuilt becomes a link,
+        so a label in SERVED_ROOMS with no route behind it is the same dead door with extra
+        confidence."""
+        import server
+        paths = {r.path for r in server.app.routes if hasattr(r, "path")}
+        for label in server.SERVED_ROOMS:
+            slug = label.lower().replace(" ", "-")
+            self.assertIn(f"/league/{{league_id}}/{slug}", paths,
+                          f"{label!r} is in SERVED_ROOMS and has no route")
 
 
 

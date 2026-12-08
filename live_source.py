@@ -390,6 +390,19 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         "team": user.get("display_name"),
         "record": report.by_name("record").value,
         "current_week": nfl.get("week"),
+        # `#381`: THE PAYLOAD CARRIES IT BECAUSE SOMETHING FINALLY READS IT. `starters` has
+        # been measured and reported as a field since this function existed (see `fields`
+        # above, and `EXPECTS["snapshot"]`), but it never went into the payload, because no
+        # page consumed it. The Roster room is its first consumer, and `page_contract` (`#376`)
+        # is what caught the gap: the FIXTURE payload carries `starters` and this one did not,
+        # so a room marking seated players would have worked on every committed mockup and
+        # shown zero on every real league -- `#366`'s defect exactly, which shipped for a month
+        # with 4,600 tests green.
+        #
+        # `or None`, NOT `or []`. An empty list asserts that a lineup was submitted and seats
+        # nobody; None says no lineup has been submitted at all. Different facts, and `#187`
+        # forbids collapsing them -- the reason travels in the field's basis.
+        "starters": mine.get("starters") or None,
         "roster": jsonable_rows(rows),
         "structural_holes": holes,
         "_provenance": {

@@ -94,6 +94,7 @@ assert_vars_resolve, shell_css = _r7l.assert_vars_resolve, _r7l.css
 emblem, esc, font_vars = _r7l.emblem, _r7l.esc, _r7l.font_vars
 hero_band, icon, panel = _r7l.hero_band, _r7l.icon, _r7l.panel
 sechead, topbar = _r7l.sechead, _r7l.topbar
+room_fragment = _r7l.room_fragment
 
 LOUD = ROOT / "ui_explore" / "front_fixture.json"
 QUIET = ROOT / "ui_explore" / "quiet_fixture.json"
@@ -328,7 +329,10 @@ def room_title(fx: dict) -> str:
     return str(fx.get("league_name") or "").strip() or ROOM
 
 
-def build(fx: dict, *, home: str | None = None, unbuilt=()) -> str:
+def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None) -> str:
+    """`room_href` is `#381`: the served page's room tabs need real URLs, and only the
+    server knows the league id they belong to. None keeps the committed mockups on
+    `room_fragment`, whose tabs are dead BY DESIGN (`#365`), so those pages do not move."""
     title = room_title(fx)
     # Absence reasons the source layer computed. Empty for the committed fixtures, which is why
     # those pages do not move.
@@ -453,7 +457,7 @@ def build(fx: dict, *, home: str | None = None, unbuilt=()) -> str:
 <style>{ds.root_css_block()}{font_vars()}{ds.position_pill_css_block()}{shell_css()}{dash_css()}</style>
 </head><body>
 <div class="wrap dash">
-{topbar(None, league_band(), home=False, active=active, home_href=home, unbuilt=unbuilt)}
+{topbar(None, league_band(), home=False, active=active, home_href=home, unbuilt=unbuilt, room_href=room_href or room_fragment)}
 
   <div class="roomhead">
     {room_crest()}

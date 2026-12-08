@@ -52,6 +52,13 @@ def _pages():
     }
     for label, fixture in (("dashboard", dash.LOUD), ("dashboard_quiet", dash.QUIET)):
         out[label] = dash.build(json.loads(fixture.read_text()))
+    # `#381`: the Roster room joins the sweep in the SAME commit that creates it, so the
+    # Python-repr guard and the absence-label guard cover it from its first line rather than
+    # from its first defect. A page added to the tree but not to this dict is a page nothing
+    # above checks.
+    room = _load("r7_roster", R7 / "build_roster.py")
+    for label, fixture in (("roster", room.LOUD), ("roster_quiet", room.QUIET)):
+        out[label] = room.build(json.loads(pathlib.Path(fixture).read_text()))
     return out
 
 
@@ -636,3 +643,158 @@ class NoPythonValueIsSTORED_AsDataEither(unittest.TestCase):
             self.assertIsInstance(prov["injury_statuses_present"], list)
             self.assertTrue(prov["injury_statuses_present"],
                             f"{name}: the severed field is present but empty")
+
+
+class TheRosterRoomPlacesValuesAndDerivesNone(unittest.TestCase):
+    """`#381` — the first of the five unbuilt rooms, and a render job by construction.
+
+    Every number on the page is already in `fx` when `build` is called. These tests are mostly
+    about what the page REFUSES to do: it does not total anything, it does not decide what
+    "thin" means, and it does not render the engine-only fields.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.room = _load("r7_roster_t", R7 / "build_roster.py")
+        cls.fx = json.loads(pathlib.Path(cls.room.LOUD).read_text())
+        cls.page = cls.room.build(cls.fx)
+
+    @staticmethod
+    def _text(html_str):
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html_str))
+
+    def test_position_order_is_the_LEAGUES_not_a_list_in_this_file(self):
+        """Mutating the league's own declaration must reorder the page."""
+        order = self.room.position_order(self.fx)
+        self.assertEqual(["QB", "RB", "WR", "TE", "K", "DEF"], order)
+        flipped = json.loads(json.dumps(self.fx))
+        flipped["league"]["roster_positions"] = ["DEF", "K", "TE", "WR", "RB", "QB", "BN"]
+        self.assertEqual(["DEF", "K", "TE", "WR", "RB", "QB"],
+                         self.room.position_order(flipped),
+                         "the order is hardcoded somewhere instead of read from the league")
+
+    def test_a_position_the_league_never_declares_is_still_shown(self):
+        """A player with nowhere to start must not vanish from a page listing what I hold."""
+        odd = json.loads(json.dumps(self.fx))
+        odd["roster"].append({"id": "zz", "name": "Odd Man", "position": "LB", "team": "SF",
+                              "bye": 9, "value": 3.0, "priced": True, "eligible": ["LB"]})
+        self.assertIn("LB", self.room.position_order(odd))
+        self.assertIn("Odd Man", self._text(self.room.build(odd)))
+
+    def test_an_unpriced_player_is_an_absence_carrying_its_reason_never_a_zero(self):
+        """`#346`'s defect verbatim: the page printed "Dawson Knox 0" one card from a panel
+        saying only one of two TEs could be priced."""
+        unpriced = [r for r in self.fx["roster"] if not r["priced"]]
+        self.assertTrue(unpriced, "the fixture has no unpriced player; this test proves nothing")
+        rows = re.findall(r'<tr class="(?:seated|bench)">(.*?)</tr>', self.page, re.S)
+        for row in rows:
+            name = re.search(r'class="pname">([^<]*)', row)
+            if name and name.group(1).strip() in {r["name"] for r in unpriced}:
+                val = re.search(r'class="val">(.*?)</td>', row, re.S).group(1)
+                self.assertIn("absent", val, f"{name.group(1)}: unpriced but not an absence")
+                self.assertNotIn(">0<", val, "an unpriced player was printed as a zero")
+                self.assertIn("title=", val, "the absence carries no reason")
+
+    def test_the_page_totals_nothing(self):
+        """Summing values across players whose `priced` flags differ would add measured numbers
+        to stand-in zeros and present one figure. `#338` plus `#346`, compounded."""
+        text = self._text(self.page).lower()
+        for word in ("total", "sum of", "average", "roster value", "combined"):
+            self.assertNotIn(word, text, f"the page appears to derive a {word!r}")
+        # and the arithmetic itself is absent from the source
+        src = pathlib.Path(R7 / "build_roster.py").read_text()
+        self.assertNotIn("sum(float", src)
+
+    def test_the_depth_label_is_the_ENGINES_and_is_placed_verbatim(self):
+        """The page must not look at `len(rows)` and decide a group is thin."""
+        claims = {c["position"]: c for c in self.fx["thin_positions"]}
+        self.assertTrue(claims, "the fixture carries no thin claim; this test proves nothing")
+        for pos, claim in claims.items():
+            # ESCAPED, because the page escapes. `value_label` carries ">=23", which the page
+            # correctly writes as "&gt;=23"; comparing the raw string to the rendered one is the
+            # test's bug, not the page's, and the first draft of this test had it.
+            want = self.room.esc(claim["label"] + claim.get("value_label", ""))
+            self.assertIn(want, self.page,
+                          f"{pos}: the engine's label is not on the page verbatim")
+        # a position with NO claim gets no flag, however short its list
+        shown = re.findall(r'<span class="flag"[^>]*>([^<]*)</span>', self.page)
+        self.assertEqual(len(claims), len(shown),
+                         f"{len(shown)} flags for {len(claims)} measured claims -- the page is "
+                         f"inventing or dropping one")
+
+    def test_a_seat_tick_appears_exactly_where_starters_says(self):
+        seated_ids = {str(s) for s in self.fx["starters"]}
+        ticks = self.page.count('class="seat"')
+        self.assertEqual(len(seated_ids), ticks,
+                         f"{ticks} seat ticks for {len(seated_ids)} starters")
+        self.assertEqual(len(seated_ids), self.page.count('<tr class="seated">'))
+
+    def test_no_starters_means_no_seats_and_no_crash(self):
+        """A live league with no submitted lineup. `#187`: absent, not an empty assertion."""
+        bare = json.loads(json.dumps(self.fx))
+        bare["starters"] = None
+        page = self.room.build(bare)
+        self.assertNotIn('class="seat"', page)
+        self.assertIn("0 seated", page, "the count must still be stated, as a measured 0 of N")
+        for row in self.fx["roster"]:
+            self.assertIn(self.room.esc(row["name"]), page,
+                          "a player vanished when starters went")
+
+    def test_the_engine_only_fields_are_not_rendered(self):
+        """`eligible` and `id` are the engine's, and the owner's rule rejects every variable.
+
+        THE FIRST VERSION OF THIS TEST WAS VACUOUS AND MUTATION SAID SO. It asserted the word
+        "eligible" is absent from the page -- but rendering the field emits its VALUE, `['RB']`,
+        never its name, so an arm that printed it survived. Checking the SOURCE for the read is
+        the property that actually holds: this builder must not touch the key at all.
+
+        (The system does catch the rendered form independently: `['` is one of
+        `NoPythonValueEscapesItsFormatter.REPRS`, so a list reaching any page in `_pages()`
+        fails that guard. Two different guards, two different failure modes -- this one fires
+        on the read even when the value would render harmlessly.)
+        """
+        import ast
+        src = pathlib.Path(R7 / "build_roster.py").read_text()
+        reads = set()
+        for node in ast.walk(ast.parse(src)):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "get" and node.args
+                    and isinstance(node.args[0], ast.Constant)):
+                reads.add(node.args[0].value)
+            elif (isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant)
+                    and isinstance(node.slice.value, str)):
+                reads.add(node.slice.value)
+        self.assertNotIn("eligible", reads,
+                         "the Roster room reads `eligible`; it is an engine field (the solvers "
+                         "intersect it) and the owner's rule rejects rendering every variable")
+        text = self._text(self.page)
+        self.assertNotIn("eligible", text.lower())
+        checked = 0
+        for row in self.fx["roster"]:
+            # A DEFENCE'S SLEEPER ID IS ITS TEAM ABBREVIATION -- the Houston Texans are id
+            # "HOU" and team "HOU" -- so for those rows `>HOU<` on the page is the TEAM column
+            # doing its job, and this assertion cannot tell the two apart. Skipping them keeps
+            # the test honest about what it can actually distinguish; the first draft failed
+            # here and the page was right.
+            if str(row["id"]) == str(row.get("team")):
+                continue
+            checked += 1
+            self.assertNotIn(f">{row['id']}<", self.page,
+                             f"player id {row['id']} is being rendered")
+        self.assertGreaterEqual(checked, 12,
+                                f"only {checked} ids were distinguishable from their team; the "
+                                f"sweep is not reaching the rows it is meant to check")
+
+    def test_the_stylesheet_actually_ships_in_the_page(self):
+        """The gate that was missing on the first build: 2.6KB of CSS was written, gated and
+        never included, because `head()` emitted only the shared sheet."""
+        self.room.assert_sheet_ships(self.page, self.room.css())
+        with self.assertRaises(SystemExit):
+            self.room.assert_sheet_ships("<html></html>", self.room.css())
+
+    def test_no_class_this_page_styles_is_already_claimed_by_the_shared_sheet(self):
+        """Five of twenty were, on the first build, and three produced visible defects."""
+        self.room.assert_no_class_is_already_claimed(self.room.css())
+        with self.assertRaises(SystemExit):
+            self.room.assert_no_class_is_already_claimed(".roster .who{color:red}")
+

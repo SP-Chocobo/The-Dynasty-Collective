@@ -10767,11 +10767,11 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 134,
+      "test_methods": 135,
       "asserts": {
-        "assertEqual": 83,
+        "assertEqual": 84,
         "assertFalse": 4,
-        "assertIn": 77,
+        "assertIn": 78,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 5,
@@ -10862,6 +10862,9 @@
           "assertIn": 1,
           "assertNotIn": 1
         },
+        "APageOffersNoDoorItHasNotGot.test_every_room_the_server_claims_to_serve_has_a_route": {
+          "assertIn": 1
+        },
         "APageOffersNoDoorItHasNotGot.test_home_points_at_the_server_when_there_is_one": {
           "assertIn": 1
         },
@@ -10869,7 +10872,7 @@
           "assertTrue": 1
         },
         "APageOffersNoDoorItHasNotGot.test_the_server_marks_every_room_it_cannot_serve": {
-          "assertEqual": 1,
+          "assertEqual": 2,
           "assertTrue": 1
         },
         "APageOffersNoDoorItHasNotGot.test_the_server_routes_a_row_to_that_leagues_dashboard": {
@@ -16546,20 +16549,20 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 36,
+      "test_methods": 46,
       "asserts": {
-        "assertEqual": 10,
+        "assertEqual": 15,
         "assertGreater": 1,
-        "assertGreaterEqual": 4,
-        "assertIn": 25,
+        "assertGreaterEqual": 5,
+        "assertIn": 32,
         "assertIsInstance": 3,
         "assertIsNone": 3,
         "assertIsNotNone": 2,
         "assertNotEqual": 1,
-        "assertNotIn": 6,
-        "assertRaises": 3,
+        "assertNotIn": 13,
+        "assertRaises": 5,
         "assertRegex": 1,
-        "assertTrue": 3
+        "assertTrue": 5
       },
       "by_method": {
         "AClaimNamesItsPositionOnceNotTwice.test_a_thin_claim_names_its_position_exactly_once": {
@@ -16656,6 +16659,42 @@
         "TheDashboardComputesNothing.test_the_real_fixtures_now_carry_a_date_where_they_used_to_carry_an_absence": {
           "assertIsNotNone": 1,
           "assertRegex": 1
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_a_position_the_league_never_declares_is_still_shown": {
+          "assertIn": 2
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_a_seat_tick_appears_exactly_where_starters_says": {
+          "assertEqual": 2
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_an_unpriced_player_is_an_absence_carrying_its_reason_never_a_zero": {
+          "assertIn": 2,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_no_class_this_page_styles_is_already_claimed_by_the_shared_sheet": {
+          "assertRaises": 1
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_no_starters_means_no_seats_and_no_crash": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_position_order_is_the_LEAGUES_not_a_list_in_this_file": {
+          "assertEqual": 2
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_the_depth_label_is_the_ENGINES_and_is_placed_verbatim": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_the_engine_only_fields_are_not_rendered": {
+          "assertGreaterEqual": 1,
+          "assertNotIn": 3
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_the_page_totals_nothing": {
+          "assertNotIn": 2
+        },
+        "TheRosterRoomPlacesValuesAndDerivesNone.test_the_stylesheet_actually_ships_in_the_page": {
+          "assertRaises": 1
         },
         "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_a_bench_option_that_WAS_taken_says_the_cost_is_what_remained": {
           "assertIn": 2,

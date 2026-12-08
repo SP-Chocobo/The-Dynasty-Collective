@@ -41,6 +41,7 @@ BASELINE = ROOT / "PAGE_CONTRACT.json"
 READERS = (
     "ui_explore/round7/build_landing.py",
     "ui_explore/round7/build_dashboard.py",
+    "ui_explore/round7/build_roster.py",
     "ui_explore/round5/build_dashboard.py",
     "front_claims.py",
 )

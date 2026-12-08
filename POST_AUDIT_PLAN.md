@@ -22700,3 +22700,128 @@ affected modules pass. Eleven ratchets pass.
 `--seat 11 --week 15`, same bytes. Two homes for one fixture (`#126`), and re-capturing one
 without the other is exactly how they would drift. Both were re-captured here so they still
 agree; collapsing `build_dashboard.QUIET` onto `seats/seat11.json` is its own item.
+
+---
+
+## `#381` THE ROSTER ROOM — THE FIRST OF THE FIVE, AND FOUR DEFECTS ONLY A SCREENSHOT FOUND
+
+`server.py` could serve one page per league. It now serves two, and `UNBUILT_ROOMS` is derived
+as `LAND.ROOMS` minus `SERVED_ROOMS` so a route and its tab cannot drift apart (`#126`).
+
+A RENDER JOB by construction: every number is in `fx` before `build` is called. What the page
+refuses to do is the design --
+
+- **no totals.** Summing `value` across players whose `priced` flags differ adds measured
+  numbers to stand-in zeros and presents one figure: `#346` with arithmetic on top.
+- **no depth opinion.** `fx["thin_positions"]` is PLACED. The page never looks at `len(rows)`
+  and calls a group thin; that would be a weaker second implementation of
+  `depth_chart.positional_depth` living in the render layer (`#126`, `#338`).
+- **no `eligible`, no `id`.** Engine fields. The solvers intersect `eligible`; `position`
+  already tells a human what they need. The owner's rule rejects "every variable".
+- **position order is the LEAGUE'S.** `roster_positions`, filtered to the positions held, so
+  FLEX and BN fall out without this file knowing what they mean. A position the roster holds
+  and the league never declares is appended rather than dropped -- a player with nowhere to
+  start is exactly who must not vanish from a holdings page.
+
+### `page_contract` EARNED ITS KEEP BEFORE A LINE REACHED THE TREE
+
+The draft marked the players the optimizer seats, from `fx["starters"]`. Measured against the
+ratchet's own record of what each producer writes:
+
+    fixture payload   ... roster STARTERS structural_holes team thin_positions
+    live payload      ... roster          structural_holes team thin_positions
+                                ^^ absent
+
+So the room would have marked seats on every committed mockup and **shown zero on every real
+league** -- the register's number-one family verbatim, and `#366` shipped exactly that for a
+month with 4,600 tests green. `#376` built this ratchet to catch that shape; it caught it here
+before anything was written.
+
+**The repair was one line, because the value was already measured.** `live_source.py:365` has
+always done `_state_for("starters", mine.get("starters") or None, kind)` -- the live path reads
+Sleeper's submitted-lineup array and REPORTS it, and `"starters"` is already in
+`EXPECTS["snapshot"]`. It never entered the PAYLOAD because nothing consumed it. `or None`, not
+`or []`: an empty list asserts a lineup was submitted that seats nobody, which is a different
+fact from no lineup at all (`#187`).
+
+The two producers mean different things by the key and the page must not flatten that: live is
+MEASURED (the lineup a human submitted), the fixture is CONSTRUCTED (`optimize_lineup`'s best
+legal lineup, stamped as constructed in the fixture's own basis).
+
+### FOUR DEFECTS THE GATES PASSED AND A SCREENSHOT CAUGHT
+
+The first working build passed the type floor, passed variable resolution, rendered with **no
+console error and no horizontal overflow at 1280 or 390**, and was wrong in four ways.
+
+**1. THE STYLESHEET WAS GATED AND NEVER SHIPPED.** `head()` emitted `build_landing`'s `css()`
+and nothing else, so 2.6KB of `.roster` rules were written, type-floor-checked,
+variable-checked -- and absent from the page. `assert_type_floor(css())` was passing on text
+the document did not contain. **A gate aimed at a stylesheet the page does not include is a
+hollow instrument**, the failure this register has recorded under that name repeatedly. `head()`
+now takes `extra_css` (defaulting to empty, so every committed page rebuilds byte-identically)
+and `assert_sheet_ships` checks the two together.
+
+**2. FIVE CLASS NAMES WERE ALREADY CLAIMED, AND SCOPING DID NOT HELP.** Every rule is scoped
+under `.roster`, exactly as `build_dashboard` scopes its under `.dash`. The SHARED sheet's rules
+are not scoped, so they apply regardless and the local rule only wins on properties it happens
+to set:
+
+    .who    ...;TEXT-ALIGN:RIGHT                      -> every player name right-aligned
+    .stamp  inline-flex;border:1px dashed;padding     -> every bye week in a dashed chip
+    .foot   border-top;position:relative;z-index:2    -> another page's layout rule
+    .ok     color:var(--status-ok);display:inline-flex
+    .bye    (compound selectors only -- no direct hit)
+
+Renamed, and `assert_no_class_is_already_claimed` now fails the build on any future collision,
+because the next room will pick names too.
+
+**3. THE WHOLE PAGE RENDERED UNDER THE ART BAND.** The shared sheet lifts a FIXED LIST above it
+-- `.crestmark,.rooms,.conn,.shell,.hr,.foot,.verdict{position:relative;z-index:2}`. A new
+room's container is not on that list, so the heading, the slot-coverage strip and the league
+code all came back washed out **while their computed colours were correct**. Declared in this
+page's own sheet rather than by adding `.roster` to the shared rule, so the shared sheet does
+not have to learn about each room.
+
+**4. THE TICK COLUMN LOOKED ARBITRARY.** Within a position, ordering was value-then-name; both
+kickers are unpriced and therefore both 0.0, so an unseated kicker sorted above the seated one
+on a page that marks seats. `seated` now breaks the tie AFTER value, so it can never reorder a
+priced list.
+
+### SERVED, NOT JUST BUILT
+
+Verified end to end against a synthetic snapshot built from REAL capture ids (16 of 16 roster
+ids present in the 6,595-row capture universe -- `data/sleeper_snapshots/` is empty on a fresh
+clone, so this is the method CLAUDE.md prescribes):
+
+    GET /league/synthetic1/roster          200, WIRED WRONG banner, 0 player rows
+    GET /league/synthetic1/roster?owner=me 200, no banner, 6 groups, 16 players,
+                                           3 absences, 10 seat ticks
+
+The first is CORRECT: `#371` made roster-derived claims READ_FAILED when the owner cannot be
+resolved, and the server refuses rather than substituting. The second is the `starters` payload
+fix proving itself on the live pricing path -- **ten ticks that would all have been missing**.
+Room tabs on the served page resolve to `/league/synthetic1/roster`; the four unserved rooms
+render as text, not links (`#365` upheld).
+
+### THREE TEST BUGS, ALL MINE, RECORDED BECAUSE THEY ARE THE SAME SHAPE
+
+Each failed against a page that was right:
+
+1. Compared the engine's raw `value_label` (`">=23"`) to the escaped page (`"&gt;=23"`).
+2. Asserted a player's `id` is not rendered -- but **a defence's Sleeper id IS its team
+   abbreviation**, so `>HOU<` is the team column working. Those rows are now skipped, with the
+   reason, and the sweep asserts it still reaches at least 12 distinguishable rows.
+3. Hand-rolled an escaper that escaped `'` when the builder's `esc` does not. Replaced with the
+   builder's own (`#126`): a second escaper is a second source of truth.
+
+### A VACUOUS TEST, CAUGHT BY MUTATION
+
+`test_the_engine_only_fields_are_not_rendered` first asserted the word "eligible" is absent
+from the page. Rendering the field emits its VALUE (`['RB']`), never its name, so the arm that
+printed it **survived**. Rewritten as an AST check that the builder never reads the key at all.
+`#352` exists for exactly this, and the arm is what found it rather than review.
+
+**VERIFICATION.** Ten tests, mutation **6/6** after that repair, plus **4/4** on the
+class-collision gate. The roster pages join `_pages()` in the same commit that creates them, so
+the Python-repr and absence-label guards cover the room from its first line. `page_contract`
+sees all seven keys it reads with **zero dead reads**. Eleven ratchets pass.

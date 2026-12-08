@@ -110,6 +110,7 @@ def _load(name: str, path: pathlib.Path):
 
 DASH = _load("r7_dashboard_server", R7 / "build_dashboard.py")
 LAND = _load("r7_landing_server", R7 / "build_landing.py")
+ROOM = _load("r7_roster_server", R7 / "build_roster.py")
 
 
 class Engine:
@@ -333,11 +334,13 @@ async def index(request):
         "</tr></table>")))
 
 
-#: THE ROOMS THIS SERVER CANNOT SERVE. All five are per-league views that live in `app.py` and
-#: have no route here, so every page this server renders marks them as unbuilt rather than
-#: offering a tab that does nothing (`#365`). Derived from the builder's own tuple, never
-#: restated, so adding a room cannot leave this list behind (`#126`).
-UNBUILT_ROOMS = tuple(label for _icon, label in LAND.ROOMS)
+#: THE ROOMS THIS SERVER CANNOT SERVE. Per-league views that live in `app.py` and have no route
+#: here, so every page this server renders marks them as unbuilt rather than offering a tab that
+#: does nothing (`#365`). Derived from the builder's own tuple MINUS the ones this server now
+#: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
+#: a route cannot leave a dead tab lit.
+SERVED_ROOMS = ("Roster",)
+UNBUILT_ROOMS = tuple(label for _icon, label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
 #: Extracted images, keyed by content hash. Written only by `_render`, and a hash key always maps
@@ -347,7 +350,7 @@ UNBUILT_ROOMS = tuple(label for _icon, label in LAND.ROOMS)
 ASSETS: dict[str, pa.Asset] = {}
 
 
-def _render(fx, report) -> HTMLResponse:
+def _render(fx, report, build=None) -> HTMLResponse:
     """Build the page, externalise its images, and put the source's verdict ABOVE it when the
     wire is wrong.
 
@@ -357,7 +360,11 @@ def _render(fx, report) -> HTMLResponse:
     # `home="/"` gives the served dashboard a way back to the league list. The COMMITTED
     # dashboards are standalone files with no server, so they are built without it and get no
     # link rather than a dead one.
-    page, found = pa.externalize(DASH.build(fx, home="/", unbuilt=UNBUILT_ROOMS))
+    # `build` lets a second room reuse this whole path -- image externalisation, the
+    # WIRED WRONG banner, the asset cache -- instead of reimplementing it (`#126`, `#381`).
+    # Defaulting to the dashboard keeps every existing caller unchanged.
+    page, found = pa.externalize(
+        (build or (lambda f: DASH.build(f, home="/", unbuilt=UNBUILT_ROOMS)))(fx))
     ASSETS.update(found)
     if report.failures:
         names = ", ".join(f.name for f in report.failures)
@@ -371,25 +378,32 @@ def _render(fx, report) -> HTMLResponse:
     return HTMLResponse(page)
 
 
-async def league(request):
+def _fx_for_league(request):
+    """`(fx, report, None)` once a league's snapshot is priced, or `(None, None, response)`.
+
+    EXTRACTED, not copied. `#126`: this was the body of `league`, and the Roster room needs the
+    identical sequence -- warm the engine, find the snapshot, read it, price it under the lock
+    because `set_league_format` mutates the shared merger. A second route that reimplemented
+    any of that would be a second home for the guard order, and the lock is not optional.
+    """
     ENGINE.ensure_warm()
     league_id = request.path_params["league_id"]
     path = ls.snapshot_path(league_id)
     if not path.exists():
-        return HTMLResponse(_shell("No snapshot", (
+        return None, None, HTMLResponse(_shell("No snapshot", (
             f"<h1>No snapshot for {html.escape(league_id)}</h1>"
             f'<p class="warn">Expected <code>{html.escape(str(path))}</code>. '
             f"<code>app.py</code> writes it on sync; this server never does.</p>"
             '<p><a href="/">back</a></p>')), status_code=404)
     if not ENGINE.warm:
-        return HTMLResponse(_shell("Engine cold", (
+        return None, None, HTMLResponse(_shell("Engine cold", (
             "<h1>Engine did not warm</h1>"
             f'<p class="bad">{html.escape(ENGINE.warm_error or "unknown")}</p>')),
             status_code=503)
     try:
         snap = json.loads(path.read_text())
     except (json.JSONDecodeError, OSError) as exc:
-        return HTMLResponse(_shell("Unreadable snapshot", (
+        return None, None, HTMLResponse(_shell("Unreadable snapshot", (
             f"<h1>Snapshot unreadable</h1><p class=\"bad\">{html.escape(str(exc))}</p>"
             '<p class="dim">Re-sync in app.py; a corrupt cache is a cache miss, not data '
             "loss.</p>")), status_code=500)
@@ -408,7 +422,43 @@ async def league(request):
             raise
         finally:
             ENGINE.busy = None
-    return _render(fx, report)
+    return fx, report, None
+
+
+def _room_href(league_id):
+    """Where a room tab points on a SERVED page: that league's own room, not a fragment.
+
+    `#365` ruled that a mockup may carry a tab that goes nowhere and a served page may not, and
+    `#381` is the other half of it -- now that one room exists, the tab for it has to lead
+    there. Only the server knows the league id, which is why this is a closure here and a
+    parameter in the builders. A room this server does not serve never reaches this function:
+    `topbar` renders it as text from `UNBUILT_ROOMS` instead.
+    """
+    return lambda label: f"/league/{league_id}/{label.lower().replace(' ', '-')}"
+
+
+async def league(request):
+    fx, report, refusal = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    href = _room_href(request.path_params["league_id"])
+    return _render(fx, report,
+                   build=lambda f: DASH.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def roster(request):
+    """`#381`, the first of the five rooms this server can actually serve.
+
+    Same fx, a different page. The banner logic is `_render`'s and is not repeated here: a
+    failed read must look the same in every room, or a reader learns the shape of one page's
+    warning and misses another's.
+    """
+    fx, report, refusal = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    href = _room_href(request.path_params["league_id"])
+    return _render(fx, report,
+                   build=lambda f: ROOM.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
 
 
 async def fixture(request):
@@ -748,6 +798,7 @@ app = Starlette(
         Route("/status", status),
         Route("/health", health),
         Route("/league/{league_id}", league),
+        Route("/league/{league_id}/roster", roster),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),

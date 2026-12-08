@@ -930,7 +930,24 @@ ROOMS = (("layers", "Matchup"), ("swap", "Roster"), ("chart", "Draft Room"),
          ("crown", "League"), ("search", "Import Audit"))
 
 
-def topbar(sl=None, uri=None, home=True, active=None, home_href=None, unbuilt=()):
+def room_fragment(label):
+    """Where a room tab points when nothing better is supplied: its own fragment.
+
+    `#381`, and the same shape as `seat_fragment`/`seat_route` (`#365`). A committed mockup is a
+    standalone file with no server to route to, so its room tabs are dead BY DESIGN and that
+    ruling stands. `server.py` passes `room_route` instead, so the served page offers a door it
+    actually has. Defaulting here keeps every committed page rebuilding byte-identically.
+    """
+    return f"#{esc(label.lower().replace(' ', '-'))}"
+
+
+def room_route(label):
+    """A room tab's real URL on the served page. The league id is filled in by the caller."""
+    return f"{esc(label.lower().replace(' ', '-'))}"
+
+
+def topbar(sl=None, uri=None, home=True, active=None, home_href=None, unbuilt=(),
+           room_href=room_fragment):
     """The shared top bar. `active` names the ROOM that is current, for the in-league pages.
 
     Default `None` keeps Home lit, which is what the landing pages want and what this rendered
@@ -950,7 +967,7 @@ def topbar(sl=None, uri=None, home=True, active=None, home_href=None, unbuilt=()
          if label in unbuilt else
          f'<a class="room{" on" if label == active else ""}" title="{esc(label)}" '
          f'aria-label="{esc(label)}" '
-         f'href="#{esc(label.lower().replace(" ", "-"))}">{icon(name, 19)}{esc(label)}</a>')
+         f'href="{room_href(label)}">{icon(name, 19)}{esc(label)}</a>')
         for name, label in ROOMS)
     conn = ""
     if sl:
@@ -972,7 +989,16 @@ def topbar(sl=None, uri=None, home=True, active=None, home_href=None, unbuilt=()
   <hr class="hr">"""
 
 
-def head(title):
+def head(title, extra_css=""):
+    """`extra_css` is a page's OWN stylesheet, appended after the shared one.
+
+    `#381`: without it a new room could only be styled by editing `css()` here, which is how
+    the Roster room's entire stylesheet came to be written, gated at build time, and never
+    shipped -- `head()` emitted this module's `css()` and nothing else, so the page rendered
+    with the shared chrome and none of its own rules, and the two gates aimed at that sheet
+    passed on text the page did not contain. Defaults to empty, so every committed page that
+    calls `head(title)` rebuilds byte-identically.
+    """
     return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -980,7 +1006,7 @@ def head(title):
 <title>{title}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
-<style>{ds.root_css_block()}{font_vars()}{ds.position_pill_css_block()}{css()}</style>
+<style>{ds.root_css_block()}{font_vars()}{ds.position_pill_css_block()}{css()}{extra_css}</style>
 </head><body>
 <div class="wrap">"""
 
