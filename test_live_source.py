@@ -1519,5 +1519,60 @@ class AFailedReadNeverReportsAnAllClear(unittest.TestCase):
 
 
 
+
+class TheLauncherStartsTheAppThatIsActuallyInUse(unittest.TestCase):
+    """`#372`. `update_and_run.ps1` and `.sh` both ended at `streamlit run app.py`, and went on
+    ending there for a month after the web server became the thing in use. The one launcher a
+    returning user reaches for started the wrong program, and nothing said so -- Streamlit comes
+    up, it looks like an app, and only someone who knew both interfaces would notice.
+
+    THE SAME SHAPE AS `#332`: an artifact that stops tracking the thing it is meant to launch,
+    staying superficially plausible the whole time. That cost 27 stale pages; this cost a month
+    of a launcher pointing at the wrong binary.
+    """
+
+    LAUNCHERS = ("update_and_run.ps1", "update_and_run.sh")
+
+    def test_each_launcher_starts_the_web_server(self):
+        for name in self.LAUNCHERS:
+            text = (ROOT / name).read_text()
+            self.assertIn("python server.py", text,
+                          f"{name} does not start the web server")
+
+    def test_streamlit_is_behind_a_flag_and_not_the_default(self):
+        """The old interface still holds the rooms the web server has not been given, so it is
+        kept -- but a user who asks for nothing gets the app they actually use."""
+        for name in self.LAUNCHERS:
+            text = (ROOT / name).read_text()
+            self.assertIn("streamlit run app.py", text,
+                          f"{name} dropped the old interface entirely")
+            before_streamlit = text.index("streamlit run app.py")
+            before_server = text.index("python server.py")
+            self.assertLess(before_streamlit, before_server,
+                            f"{name}: the Streamlit branch must be the guarded early exit, so "
+                            "the server is what runs when no flag is passed")
+
+    def test_the_double_click_entry_point_exists_and_bypasses_the_policy(self):
+        """A .ps1 cannot be double-clicked on Windows -- the default execution policy refuses
+        unsigned scripts, so it opens in Notepad or dies with a policy error. Neither looks like
+        "the app did not start"."""
+        bat = (ROOT / "start.bat").read_text()
+        self.assertIn("ExecutionPolicy Bypass", bat)
+        self.assertIn("update_and_run.ps1", bat)
+        self.assertIn("pause", bat,
+                      "without a pause a failure closes the window and takes its error with it")
+
+    def test_lan_mode_is_opt_in_and_says_what_it_costs(self):
+        """This app has no login and it writes files. Reachable-from-the-network is a fine
+        trade for phone testing and a bad default, so it is a flag that announces itself."""
+        for name in self.LAUNCHERS:
+            text = (ROOT / name).read_text()
+            self.assertIn("0.0.0.0", text)
+            self.assertIn("no login", text,
+                          f"{name} opens the app to the network without saying what that costs")
+            self.assertLess(text.index("GOLDWYRM_HOST"), text.index("python server.py"))
+
+
+
 if __name__ == "__main__":
     unittest.main()

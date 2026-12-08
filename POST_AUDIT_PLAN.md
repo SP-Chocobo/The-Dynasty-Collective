@@ -22023,3 +22023,60 @@ The fourth survives and is recorded rather than quietly dropped: that guard is *
 load-bearing**. It stops a pointless computation over an empty list and makes the intent
 explicit, but the state the page renders comes from the Field line, which is covered. Claiming
 four arms would have overstated what is pinned.
+---
+
+## `#372` — THE ONE-CLICK LAUNCHER STARTED THE WRONG PROGRAM FOR A MONTH
+
+`update_and_run.ps1` and `update_and_run.sh` both ended at:
+
+    streamlit run app.py
+
+They kept ending there for a month after the web server became the thing actually in use. The
+single launcher a returning user reaches for started the wrong interface, and **nothing said
+so** -- Streamlit comes up, it looks like an app, and only somebody who knew both would notice
+they were looking at the wrong one.
+
+**THE SAME SHAPE AS `#332`**, which shipped 27 stale pages: an artifact that silently stops
+tracking the thing it is meant to represent, staying superficially plausible the whole time. It
+is also the same shape as `#370`: a surface nobody re-reads, because it appears to work.
+
+Both launchers now start `python server.py`, with the old interface behind `-Streamlit` /
+`--streamlit` -- kept, because it still holds the five rooms the web server has not been given.
+The guard is a test that reads both files and fails if the Streamlit branch is not the guarded
+early exit, so "no flag" can only ever mean the app in use.
+
+### WHAT ELSE A RETURNING USER WAS MISSING
+
+  * **`start.bat`**, because a `.ps1` CANNOT be reliably double-clicked on Windows: the default
+    execution policy refuses unsigned scripts, so the launcher opens in Notepad or dies with a
+    policy error. Neither of those looks like "the app did not start". It passes
+    `-ExecutionPolicy Bypass` for that one run and changes nothing about the machine.
+  * **A `pause` on the way out.** Without it a failure before the server binds closes the
+    console instantly and takes its own error message with it, which is the single most common
+    way a double-clicked script "does nothing".
+  * **A port-in-use check.** This is the one failure that looks like nothing at all: the new
+    server exits, the OLD one keeps serving, and the code just pulled appears to have changed
+    nothing.
+  * **A non-fatal `git pull`.** Being offline is not a reason to refuse to start an app whose
+    whole point is that it runs locally against data already on the machine.
+
+### `-Lan` IS OPT-IN AND ANNOUNCES ITS COST
+
+The owner asked to trade security for ease of testing. Measured first, rather than assumed:
+there is **no passphrase gate, no login and no auth middleware anywhere in this repo** -- the
+`app.py` gate was never built. The only things in the way were CSRF, which costs a user nothing,
+and a loopback default that was already an environment variable.
+
+So there was nothing to loosen, and the honest answer was to say so rather than find something
+to weaken. `-Lan` sets `GOLDWYRM_HOST=0.0.0.0` for phone testing and prints what that costs:
+**this app has no login and it writes files** -- `/add`, `/resync` and `/archive` all act
+without asking who is calling.
+
+### VERIFIED, AND WHAT WAS NOT
+
+`python server.py` was smoke-tested here: it binds, prints its banner, and `/health` answers
+`ok warm=False`. That confirms `#364`'s repair on the path the launcher uses.
+
+**The `.ps1` and `.bat` were NOT executed** -- this container is Linux, and claiming otherwise
+would be the kind of unearned confidence this register exists to prevent. Their shell twin
+passes `bash -n`. The owner is the first person to run the Windows pair.

@@ -10748,16 +10748,16 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 121,
+      "test_methods": 125,
       "asserts": {
         "assertEqual": 73,
         "assertFalse": 3,
-        "assertIn": 66,
+        "assertIn": 73,
         "assertIs": 8,
         "assertIsInstance": 4,
         "assertIsNone": 4,
         "assertIsNotNone": 4,
-        "assertLess": 1,
+        "assertLess": 3,
         "assertNotEqual": 2,
         "assertNotIn": 22,
         "assertRaises": 2,
@@ -11042,6 +11042,20 @@
         },
         "TheFormatLabelSaysTheExceptionNotTheDefault.test_the_scoring_key_is_the_one_that_exists": {
           "assertIn": 1
+        },
+        "TheLauncherStartsTheAppThatIsActuallyInUse.test_each_launcher_starts_the_web_server": {
+          "assertIn": 1
+        },
+        "TheLauncherStartsTheAppThatIsActuallyInUse.test_lan_mode_is_opt_in_and_says_what_it_costs": {
+          "assertIn": 2,
+          "assertLess": 1
+        },
+        "TheLauncherStartsTheAppThatIsActuallyInUse.test_streamlit_is_behind_a_flag_and_not_the_default": {
+          "assertIn": 1,
+          "assertLess": 1
+        },
+        "TheLauncherStartsTheAppThatIsActuallyInUse.test_the_double_click_entry_point_exists_and_bypasses_the_policy": {
+          "assertIn": 3
         },
         "TheLeagueFormatIsSetBeforeAnythingIsPriced.test_half_ppr_and_standard_are_distinguished": {
           "assertEqual": 1

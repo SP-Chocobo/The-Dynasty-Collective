@@ -45,5 +45,40 @@ if ! python -m unittest $(python suite_taxonomy.py --tier fast) > /dev/null 2>&1
     echo ""
 fi
 
-echo "Starting the app..."
-streamlit run app.py
+# STARTS THE WEB SERVER, which is the app. This script used to end at `streamlit run app.py`
+# and kept ending there for a month after the web front end became the thing in use, so the one
+# launcher a returning user reaches for started the wrong program. `--streamlit` gets the old
+# interface, which still holds the rooms the web server has not been given yet.
+if [ "${1:-}" = "--streamlit" ]; then
+    echo "Starting the old Streamlit interface..."
+    streamlit run app.py
+    exit 0
+fi
+
+# LOOPBACK BY DEFAULT, and --lan is a deliberate, stated exception. This app has no login of any
+# kind and it writes files: /add, /resync and /archive all act without asking who is calling. On
+# 127.0.0.1 that is fine, because only this machine can reach it. On 0.0.0.0 anything on the
+# same network can add, resync or archive your leagues.
+if [ "${1:-}" = "--lan" ]; then
+    export GOLDWYRM_HOST=0.0.0.0
+    echo ""
+    echo "  LAN MODE: anything on this network can reach this app, and it has no login."
+    echo ""
+fi
+
+PORT="${GOLDWYRM_PORT:-8765}"
+# A PORT ALREADY IN USE IS THE ONE FAILURE THAT LOOKS LIKE NOTHING: the new server exits, the
+# old one keeps serving, and the code you just pulled appears to have changed nothing at all.
+if command -v lsof >/dev/null 2>&1 && lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+    echo ""
+    echo "  Port $PORT is already in use -- a copy of this app is probably still running."
+    echo "  Stop that one first, or it will keep serving the OLD code."
+    echo ""
+    exit 1
+fi
+
+echo ""
+echo "  Gold Wyrm is starting at http://127.0.0.1:$PORT"
+echo "  First visit warms the engine and takes a second or two. Ctrl+C here to stop."
+echo ""
+python server.py
