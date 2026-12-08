@@ -16549,9 +16549,9 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 46,
+      "test_methods": 48,
       "asserts": {
-        "assertEqual": 15,
+        "assertEqual": 18,
         "assertGreater": 1,
         "assertGreaterEqual": 5,
         "assertIn": 32,
@@ -16722,6 +16722,12 @@
         "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_the_served_popover_no_longer_duplicates_the_panel_below_it": {
           "assertIn": 1,
           "assertNotIn": 1
+        },
+        "TwoFIXTURESWITHONECONTENTMayNotDrift.test_the_two_files_are_byte_identical": {
+          "assertEqual": 1
+        },
+        "TwoFIXTURESWITHONECONTENTMayNotDrift.test_they_really_are_produced_by_the_same_parameters": {
+          "assertEqual": 2
         }
       },
       "disabled": {

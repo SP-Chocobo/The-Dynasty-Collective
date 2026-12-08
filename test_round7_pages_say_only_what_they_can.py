@@ -798,3 +798,47 @@ class TheRosterRoomPlacesValuesAndDerivesNone(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.room.assert_no_class_is_already_claimed(".roster .who{color:red}")
 
+
+
+class TwoFIXTURESWITHONECONTENTMayNotDrift(unittest.TestCase):
+    """`#382` — `quiet_fixture.json` and `seats/seat11.json` are the same bytes.
+
+    Same capture parameters (`--seat 11 --week 15`), same output, two files. Found while closing
+    `#351`, whose re-capture is exactly the operation that would have split them: re-derive one
+    and not the other and two "identical" fixtures quietly disagree, after which every page built
+    from each tells a slightly different story with no error anywhere.
+
+    **THE STRUCTURAL FIX IS NOT THIS, AND THAT IS A DELIBERATE CHOICE.** One home (`#126`) would
+    mean pointing `build_dashboard.QUIET` at `seats/seat11.json` and deleting the duplicate --
+    but `quiet_fixture.json` has FIVE production readers (round 7's dashboard and roster, and
+    round 6's standing, ledger and dispatch builders) plus seven test modules, and two of those
+    readers are round-6 builders already queued for retirement. Collapsing it now means editing
+    files whose fate is undecided, for a diff that will be smaller once it is.
+
+    So this guards the RISK rather than the duplication. The risk is drift; a byte comparison
+    makes drift a build failure today, costs nothing, and touches no reader. The collapse can
+    follow the round-6 ruling. Recording which of the two was done, and why, is the point -- a
+    `#126` violation left unguarded and unexplained is how the next reader assumes it was
+    missed rather than weighed.
+    """
+
+    PAIR = ("ui_explore/quiet_fixture.json", "ui_explore/seats/seat11.json")
+
+    def test_the_two_files_are_byte_identical(self):
+        first, second = (ROOT / p for p in self.PAIR)
+        a, b = first.read_bytes(), second.read_bytes()
+        self.assertEqual(
+            a, b,
+            f"{self.PAIR[0]} and {self.PAIR[1]} have drifted ({len(a)} vs {len(b)} bytes). They "
+            f"are produced by identical capture parameters and must stay identical until one of "
+            f"them is deleted. Re-capture BOTH, or do the #126 collapse properly.")
+
+    def test_they_really_are_produced_by_the_same_parameters(self):
+        """Without this the test above could pass on two files that merely happen to match."""
+        import json as _json
+        first, second = (_json.loads((ROOT / p).read_text()) for p in self.PAIR)
+        for key in ("seat", "format", "strategy"):
+            self.assertEqual((first["_provenance"].get(key)), (second["_provenance"].get(key)),
+                             f"the two fixtures disagree on {key}, so they are not the same "
+                             f"capture and this pairing is wrong")
+        self.assertEqual(first.get("current_week"), second.get("current_week"))

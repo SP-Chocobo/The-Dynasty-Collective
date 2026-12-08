@@ -13,13 +13,20 @@ layer on top of it.
 ## How to run it
 
     python3 server.py        # THE APP -> http://127.0.0.1:8765
-    streamlit run app.py     # the OLD interface; still holds the five rooms the server lacks
+    streamlit run app.py     # the OLD interface; still holds the four rooms the server lacks
 
 Or `start.bat` (Windows, double-click) / `./update_and_run.sh`, which pull, install and launch.
 
 `server.py` has been the thing in use since 2026-11-09. **README.md predates it and still tells
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
-and Project-layout sections until `#373` fixes them.
+and Project-layout sections.
+
+It serves the league list, each league's dashboard, and -- since `#381` -- that league's **Roster
+room** at `/league/{id}/roster`. The other four rooms (Matchup, Draft Room, League, Import Audit)
+are still Streamlit-only, and the nav says so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition
+`build_landing.ROOMS`, so an unserved room renders as TEXT rather than as a link (`#365`).
+**Adding a room: read `#381` first.** It built the gates that make one safe to add, and four of
+its defects passed every green gate and were found only by rendering the page.
 
 ## Where current state lives
 
@@ -78,5 +85,9 @@ failure through before.
 > valid options, at what cost. for any pick you make, there are going to be multiple valid
 > options, which means that not taking the engine's #1 isn't inherently wrong"
 
-WHO and WHY are served. **OTHER VALID OPTIONS and AT WHAT COST are not yet served by anything.**
-That is the open product gap, and `HANDOFF.md` carries the cheapest step toward it.
+WHO and WHY are served. **OTHER VALID OPTIONS and AT WHAT COST are still the open product gap**,
+and it is the real one -- `#375` served the first sliver of "at what cost" (the worst bye week now
+says what the alternative was and what it cost, from six measured keys), but nothing yet presents
+a SET of valid options with their prices, which is what the rule is actually asking for. A
+comparison needs a surface built for comparing; the Roster room deliberately does not attempt it,
+and `HANDOFF.md` carries the next step.

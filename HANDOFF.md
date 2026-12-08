@@ -6,74 +6,73 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#372`, 2026-12-08
+## WHERE THINGS STAND — as of `#382`, 2026-12-08
 
-The web app works end to end: triage page names each league, each row opens that league's
-dashboard, each league is managed from its own row menu.
+The web app works end to end: the triage page names each league, each row opens that league's
+dashboard, each league is managed from its own row menu — **and the first in-league ROOM is
+now served**, so the nav is no longer five dead tabs.
 
 | item | state |
 |---|---|
-| `#357` milestone 1 — the read-only server | **BUILT AND IN USE.** `server.py`, 12 routes |
+| `#357` milestone 1 — the read-only server | **BUILT AND IN USE.** `server.py`, 13 routes |
 | `#358` asset repair (content-addressed images) | **SHIPPED** |
-| `#362`–`#364` owner resolution, derived chrome, entry point | **CERTIFIED** 4624 OK |
-| `#365`–`#367` leagues named + routed, nav honest, management wired | **CERTIFIED** 4652 OK |
-| `#368`/`#369` absence reasons reach the reader; phone order | **CERTIFIED** 4666 OK |
-| `#370` the front door reads its own disk | **CERTIFIED** 4670 OK |
-| `#371` the second home of the `rosters[0]` fallback | **CERTIFIED** 4679 OK |
-| `#372` the launcher started the wrong program | pushed `86ed713`, suite blocked on environment |
+| `#362`–`#371` owner resolution, chrome, routing, absence reasons | **CERTIFIED** |
+| `#372` the launcher started the wrong program | **CERTIFIED** 4703 (suite 18) |
+| `#373` the documents that onboard a returning reader | **DONE** `cf196ae` |
+| `#374` the bye ledger rendered broken (six dead CSS rules) | **DONE** `3e27e1f` |
+| `#375` worst-week detail — the first service of "at what cost" | **DONE** `3e27e1f` |
+| `#376` **the eleventh ratchet**, `page_contract.py` | **DONE** `c6b8a3e`, 0 dead reads |
+| `#377` a planted-claim weight test | **STANDING FAILURE** — see below |
+| `#378` the landing page printed two panels twice | **DONE** `9da9f3a` |
+| `#379` every claim row named its position twice | **DONE** `6af76cd` |
+| `#380` the legibility instrument measured pills on the wrong ground | **DONE** `1d2d7e7` |
+| `#351` two serialization defects | **CLOSED** `0f8a126` — 238 corrupted values → 0 |
+| `#381` **THE ROSTER ROOM** | **BUILT AND SERVED** `b0bf74b` |
+| `#382` two fixtures with one content | **GUARDED** — drift is now a build failure |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
-| `#351` two serialization defects | **RECORDED, NOT FIXED** (needs its own pass) |
-| the passphrase gate into `app.py` | **CANCELLED** by the owner, 2026-12-08 — ease over security |
-| the five rooms (Matchup, Roster, Draft Room, League, Import Audit) | **UNBUILT** in the server |
+| the five rooms | **Roster SERVED.** Matchup, Draft Room, League, Import Audit unbuilt |
+| the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
 | delete-local-data | deliberately disabled; needs the owner present |
 
-**NOT CERTIFIED HERE.** A fresh container lacks dependencies the previous one had: 3 tests fail
-(2 on missing `streamlit`, 1 pre-existing at `14395e4`) and 20 browser tests skip. Run
-`pip install -r requirements.txt` before trusting a suite result on a new machine.
+### `#377` IS A STANDING FAILURE — report it, never call a suite green
+
+`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` fails on every run
+with `AssertionError: 0.25 not less than 0.19643085845414027`. **PRE-EXISTING**, proven by
+checking out `14395e4` — the commit before any of this session's work — where it fails
+identically. Diagnosed in full at its register entry and DELIBERATELY NOT FIXED: both
+defensible repairs change which property a safety-adjacent test measures, and choosing between
+them under pressure to green one's own push is the move this repo forbids.
+
+So the honest reading of a suite result here is **"one failure, and it is `#377`"**. A run with
+two failures is a regression; a run with none means someone fixed it and owes an entry.
+
+### A FRESH CONTAINER IS UNDER-PROVISIONED
+
+`pip install -r requirements.txt` before trusting any suite result on a new machine — without
+it, 2 tests fail on missing `streamlit` and 20 browser tests skip.
 
 ## THE NEXT ACTIONS, IN THIS ORDER — the order is load-bearing
 
-Each one unlocks or de-risks the next. Do not reorder without a reason.
+Items 1–5 of the previous list are all done; what follows is what they unlocked.
 
-1. ~~**`#373` THE DOCUMENTS THAT ONBOARD A RETURNING READER.**~~ **DONE** `cf196ae`. Cheapest multiplier in the list,
-   because everything after it is done by someone who had to orient first — and the owner just
-   lost a month to exactly this. Four verified defects:
-   - `server.py:18` says **"THIS SERVER WRITES NOTHING… safe to run beside `app.py`"**. It has
-     four POST routes. Four lines above, the same docstring warns that a second process "adds a
-     SECOND WRITER to unsynchronised files". Both write `data/sleeper_snapshots/*_latest.json`
-     through an atomic replace, so the risk is a LOST SYNC, not a torn file — but the sentence
-     licensing the pair is false, and it cites `test_server.py`, which does not exist.
-   - `POST_AUDIT_PLAN.md:21235` repeats the same claim and was never retracted.
-   - `README.md` mentions `server.py` **zero times**; its only start command is the wrong one,
-     and Setup sits at line 232 of 1000. Needs a 15-line `## Start here` above line 1.
-   - `HANDOFF.md` — this file — was 18 items stale and said milestone 1 was unbuilt.
-
-2. ~~**`#374` THE BYE LEDGER RENDERS BROKEN.**~~ **DONE** `3e27e1f`. Six CSS rules exist in `round5/build_dashboard.py`
-   (lines 333, 341–349, 397–403) and are absent from round 7's `dash_css`, while round 7 imports
-   round 5's MARKUP. Verified: round 5 declares `.bar`, `.chip i`, `.chip s`, `.pill`; round 7
-   declares none of them, and `dashboard.html` emits 12 bars and 16 `<s>` elements. So bars are
-   0×0 and transparent, every value renders struck through, 40% of the table is an empty column,
-   and the worst week carries no mark. **This is the panel the owner singled out.** Six copied
-   rules, scoped under `.dash`.
-
-3. ~~**`#375`**~~ **DONE** `3e27e1f`. THE FIRST REAL SERVICE OF "OTHER VALID OPTIONS, AT WHAT COST".** Unlocked by 2: the
-   `exp0` popover is where it goes, and it should render correctly first. `bye_profile.
-   worst_week_detail` already carries six measured keys — `starters_out`, `players_out`,
-   `bench_used`, `bench_value_used`, `lineup_value`, `value_lost` — and `front_claims.compose`
-   lifts only the first. `exp0` currently shows a strict SUBSET of the panel below it, so this
-   replaces dead content rather than adding a section. Print the keys verbatim; derive nothing
-   (`#338`). The wording already exists in `round6/ledger/build_ledger.py:275-278`.
-   It turns "this costs 95" into "this costs 95 **because nothing on your bench could play**".
-
-4. ~~**`#376` THE ELEVENTH RATCHET**~~ **DONE** — `page_contract.py`, baselined at ZERO dead reads. page reads vs producer writes. Now that the instrument
-   exists, lock the family closed. It compares every key a builder reads off `fx` against every
-   key `from_snapshot` and `live_chrome` produce. It finds dead reads (`format`, read in two
-   builders and produced by nothing) and produced-but-unread keys (`record`). Would have caught
-   `#366` on the day it appeared.
-
-5. **THE ROSTER ROOM** — first of the five. The data already exists in `fx["roster"]` as priced
-   rows with byes and real names, so it is a render job, not an engine job.
+1. **THE SECOND ROOM.** `#381` built the pattern and the gates that make a room safe to add:
+   `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,
+   `assert_no_class_is_already_claimed` fails the build on a name the shared sheet owns, and
+   `SERVED_ROOMS`/`UNBUILT_ROOMS` partition the nav so a tab and its route cannot drift.
+   **Read `#381`'s entry before starting one** — four of its defects passed every green gate
+   and were found only by rendering the page.
+   Which room is the owner's call. **Matchup** is the one his standing rule points at, because
+   "other valid options, at what cost" is a COMPARISON and a matchup is where a comparison
+   lives; the Roster room deliberately does not attempt it.
+2. **`page_contract` BEFORE THE RENDER, NOT AFTER.** `#381`'s most useful half hour: the
+   ratchet showed `starters` was written by the fixtures and not by the live producer, so the
+   room would have worked on every mockup and shown zero on every real league. Run
+   `python3 page_contract.py --check` with the new builder in `READERS` before writing markup.
+3. **ROUND 6's RETIREMENT** is now blocking a `#126` cleanup. `#382` guards the duplicate
+   `quiet_fixture.json`/`seats/seat11.json` pair instead of collapsing it, because two of the
+   file's five readers are round-6 builders queued for retirement. Settle round 6 and the
+   collapse becomes a small diff.
 
 ## LATER — RECORDED, NOT URGENT
 
@@ -90,12 +89,13 @@ not rediscovered.
   7. Retire the six built pages and three builders; KEEP `BRIEF.md` and the three `NOTES.md`,
   which are the exploration's own record. Rounds 2, 3, 4, 5 and 7 are all live — round 5 in
   particular is a live dependency of round 7's builders.
-- **The landing page prints its Connections and Data panels TWICE** — once in the always-open
-  left rail and again inside the `pop-conn`/`pop-data` popovers. On a phone the last ~21% of the
-  page repeats what two buttons above it already hold. This is the most direct violation of
-  "clean dissemination over as much as you can fit" in the build. Pick one home.
+- ~~The landing page prints its Connections and Data panels TWICE.~~ **DONE** `#378`.
 - **The type scale has twelve sizes inside 2.4px** (12 → 14.4). Drift, not hierarchy.
-- **The QB position pill measures 4.06:1** — the only sub-4.5 contrast pair in the system.
+- **The QB position pill measures 4.06:1** — the only sub-4.5 pair in the system, and now the
+  instrument SAYS SO on every run (`#380`; it used to measure pills against bare `surface`, a
+  ground their text does not sit on, and report "0 of 23 below the floor"). The repair is the
+  OWNER'S: all three candidates cost something measured, and lightening QB drops its separation
+  from WR below the adjacent-pair floor. The three options and their costs are tabled at `#380`.
 - `sleeper_client.get_draft` claims a caller that does not exist; `roster_diagnostics`
   `AGE_TRAJECTORY_UNAVAILABLE_REASON` is read by nothing.
 - Sleeper writes: official `v1` is read-only, no OAuth. An unofficial `sleeper.app/graphql`
@@ -146,16 +146,27 @@ not rediscovered.
   699-byte corruption that `git status` showed only as ` M`. This happened TWICE (`#332`, then
   again this session). Read the diff, do not trust the rebuild.
 - **`/usr/bin/python3`, never bare `python3`** — the other interpreter lacks numpy.
+- **`build_landing.py` AND `build_dashboard.py` EACH EXIST IN BOTH round5 AND round7.** A plain
+  `import build_landing` binds whichever directory is earlier on `sys.path`, which differs
+  between a standalone run and `unittest discover`. `build_dashboard` has a paragraph about
+  this; `server.py` has another; `#381` hit it anyway and added a third. **Load round-5 and
+  round-7 modules by explicit path** (`importlib.util.spec_from_file_location`) — an import
+  that resolves by path order cannot be reordered into a different meaning.
+- **A GATE MUST READ THE PAGE IT GUARDS.** `#381` wrote a full stylesheet, type-floor-checked
+  it, variable-checked it — and `head()` never put it in the document. Every gate passed on
+  text the page did not contain. Check that the sheet SHIPS, not only that it is well-formed.
 - **Mutation panels go hollow.** Five caught this session: a verdict piped away by
   `tail -3 | head -2`; an identity check on a file a failed patch never wrote; a type-floor
   mutation anchored on a CSS rule two redesigns deleted; and a forbidden-phrase ban that could
   not tell an assertion from its denial. **Anchor mutations on injected probes, not on text a
   redesign can delete**, and always print the `OK`/`FAILED` line.
-- **Suite budget: 12 dated measurements in `.claude/skills/close-register-item/SKILL.md`.**
-  Latest 4467 / 1549.4s. Size timeouts from the table's WORST total (1976.7s), not the latest;
-  two runs of the same tree differ by ~5%.
+- **Suite budget: dated measurements in `.claude/skills/close-register-item/SKILL.md`.**
+  Three taken 2026-12-08 on this container: 4703/1168.4s (`9da9f3a`), 4723/1158.0s (`0f8a126`),
+  4734/1223.7s (`b0bf74b`). Size timeouts from the WORST total ever recorded, not the latest;
+  two runs of the same tree differ by ~5%, and this container is faster than the one that
+  produced the 1549.4s figure — which is exactly why the table keeps every measurement with
+  its commit instead of one "current" number.
 
 ## IN FLIGHT
 
-- `standing` subagent, writing `ui_explore/round6/standing/`. Untracked on purpose.
-- Nothing else. Working tree is otherwise clean and pushed.
+Nothing. Working tree clean, everything through `#382` committed and pushed.

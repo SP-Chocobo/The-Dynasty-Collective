@@ -22825,3 +22825,43 @@ printed it **survived**. Rewritten as an AST check that the builder never reads 
 class-collision gate. The roster pages join `_pages()` in the same commit that creates them, so
 the Python-repr and absence-label guards cover the room from its first line. `page_contract`
 sees all seven keys it reads with **zero dead reads**. Eleven ratchets pass.
+
+---
+
+## `#382` TWO FIXTURES WITH ONE CONTENT — GUARDED RATHER THAN COLLAPSED, AND WHY THAT WAS THE CHOICE
+
+`ui_explore/quiet_fixture.json` and `ui_explore/seats/seat11.json` are **byte-identical**. Same
+capture parameters (`--seat 11 --week 15`), same output, two files.
+
+Found while closing `#351`, whose re-capture is precisely the operation that splits a pair like
+this: re-derive one and not the other and two "identical" fixtures quietly disagree, after which
+every page built from each tells a slightly different story with no error anywhere. Both were
+re-captured in that pass, so they still agree.
+
+**THE `#126` COLLAPSE IS NOT DONE HERE, AND THE DECISION IS THE ENTRY.** One home means pointing
+`build_dashboard.QUIET` at `seats/seat11.json` and deleting the duplicate. Measured first:
+
+    production readers of quiet_fixture.json   5
+        ui_explore/round7/build_dashboard.py
+        ui_explore/round7/build_roster.py
+        ui_explore/round6/standing/build_standing.py     <- queued for retirement
+        ui_explore/round6/ledger/build_ledger.py         <- queued for retirement
+        ui_explore/round6/dispatch/build_dispatch.py     <- queued for retirement
+    test modules referencing it                7
+
+So the collapse is a wide diff across five builders, three of which are round-6 modules already
+in the LATER queue for retirement. Doing it now means editing files whose fate is undecided, for
+a diff that gets smaller once it is settled.
+
+**THE RISK IS DRIFT, NOT DUPLICATION, AND DRIFT IS CHEAP TO KILL.** A byte comparison makes
+divergence a build failure today, costs five lines, and touches no reader. The structural repair
+can follow the round-6 ruling. A second test asserts the two files really are produced by the
+same capture parameters -- without it, the first could pass on two files that merely happen to
+match, which would make the pairing itself unexamined.
+
+Recording WHICH of the two repairs was done, and why, is the point. A `#126` violation left
+unguarded and unexplained is how the next reader concludes it was missed rather than weighed --
+and this register has an entry (`#351`) that existed for a month precisely because its deferral
+carried its reason.
+
+Mutation **2/2**: the two files drift by one value; the pairing is pointed at a different seat.
