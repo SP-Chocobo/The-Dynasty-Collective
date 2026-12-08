@@ -22181,3 +22181,93 @@ only dead round -- no importer, no test pin, and `#345` already discharged it.
 The 46 `run_*.py` scripts are NOT debris: `test_measurement_script_boundary.py` states they are
 the repo's measurement record, 29 of 46 are named nowhere else, and for those **the script IS the
 record**. The same burden of proof that protects the register protects them.
+---
+
+## `#374` / `#375` — THE LEDGER WAS RENDERING BROKEN, AND THE MISSING HALF OF THE RULE WAS IN THE FIXTURE
+
+### `#374` — MARKUP WAS IMPORTED. STYLE WAS NOT.
+
+Round 7 takes `bye_ledger`, `expansion` and `pill` from round 5 BY PATH and writes its own
+`dash_css`. Round 5's rules did not come with them. Measured on the committed dashboard:
+
+    emitted            styled by round 7
+    12  <span class="bar">      no rule
+    16  <s>                     no rule  -> browser default: LINE-THROUGH
+     1  <tr class="peak">       no rule
+     1  <table class="weeks">   no rule
+     2  <span class="pill">     no rule anywhere reachable
+
+So the bars drew **0x0 and transparent**, 40% of the ledger was an empty reserved column, the
+worst week carried no mark, and **every value rendered struck through** -- on a panel about value
+LOST, which reads as "does not count".
+
+Worse than a missing rule: the one that WAS there, `.dash .barcell div`, targets a `div` the
+markup has never emitted. It was written against round 7's own earlier markup and died the moment
+round 5's was imported. Replaced, not left -- a dead rule beside a live one is the next reader's
+trap.
+
+**WHY THE CHECK THAT EXISTED COULD NOT SEE THIS.** The module docstring says the class contract
+was *"checked by grepping the imported functions for their class contract rather than by
+rendering and hoping."* That grep looked for **COLLISIONS** and found two. It could not look for
+**ABSENCES**. `#352` in a new shape: a verification that could not fail in the direction the
+defect actually lay.
+
+Repaired and MEASURED in a browser, not assumed: `.bar` first box **322x9** (was 0x0),
+`.chip s` text-decoration **none** (was line-through), `tr.peak td` background
+**rgba(117,80,36,0.14)** (was transparent).
+
+**THE GUARD FOUND THREE MORE ON ITS FIRST RUN.** A new test compares every class the markup emits
+against every class the page's own stylesheet declares. It immediately caught `.pill` unstyled on
+BOTH pages, `.cname` on the landing page, and `.currency` on the dashboard -- the last being the
+single most important caveat the dashboard makes (*a figure is dynasty trade value, NOT this
+league's points*), carried in a `title` with no underline, no cursor and nothing to suggest
+hovering. The caveat was reachable only by accident.
+
+`.pill` moved to the SHARED stylesheet rather than `dash_css`, because both builders import
+`pill()` from one home, so its style has one home too (`#126`).
+
+**TWO OF MY OWN ASSERTIONS WERE WEAK, AND MUTATION SAID SO.**
+
+  * The strikethrough test asserted `text-decoration:none` appeared ANYWHERE in the sheet. `.room`
+    declares it too, so deleting the cancel from `.chip s` left the test green while every value
+    went back to being crossed out. Now scoped to the rule.
+  * The class-coverage test scanned the raw stylesheet -- **including comments**. This repo writes
+    a comment beside every rule explaining why it exists, and that comment names the class. So a
+    mutation deleting the `.currency` RULE and leaving its COMMENT survived. **The guard was
+    defeated by the house style it was written in.** Comments are stripped first now.
+
+### `#375` — "OTHER VALID OPTIONS, AT WHAT COST", SERVED FOR THE FIRST TIME
+
+The owner's standing rule has four parts. WHO and WHY have been served since round 5. The other
+two were served by nothing -- and the reason was never that the engine could not answer:
+
+    bye_profile.worst_week_detail
+        starters_out  players_out  bench_used  bench_value_used  lineup_value  value_lost
+
+Six measured keys, in the fixture the whole time, AND produced on the live path
+(`live_source.py:214`). `front_claims.compose` lifts **one**. Round 6 printed all six
+(`round6/ledger/build_ledger.py:275-278`); round 7 kept the claim and dropped the detail. **This
+is a restoration, not an invention.**
+
+What the two fixtures say once the figures are on screen:
+
+    1 starter out, 0 bench promoted, lineup 220, lost 95
+        -> there was NO other valid option. That is WHY it costs the whole 95.
+    2 starters out, 2 promoted worth 25, lineup 335, lost 68
+        -> the alternative WAS taken; here is what it was worth and what it STILL cost.
+
+`bench_used: 0` is not an empty state. It is the hardest half of the rule to say and the half a
+surface usually fakes by showing nothing at all.
+
+**IT COSTS NO SPACE.** The popover it replaces held a week-by-week table that was a strict SUBSET
+of the ledger 400px below it. This spends space that was already being wasted.
+
+**NOTHING IS DERIVED** (`#338`). `lineup_value + value_lost` is 315 and is exactly the number a
+render layer invents because it looks like it belongs. A test asserts it never appears.
+
+`expansion` takes `detail=False`, so round 5's three committed pages do not move -- verified, not
+assumed.
+
+Mutation: `.bar` removed **1**, strikethrough cancel removed **1**, shared `.pill` removed **1**,
+`.currency` removed **1**, the no-option sentence suppressed **1**, the two OPTION rows dropped
+**3**, round 7 reverted to the duplicate table **1**.

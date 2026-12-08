@@ -204,7 +204,73 @@ def claim_headline(c: dict) -> str:
     return f'{parts["eyebrow"]}: {parts["headline"].replace("<b>", "").replace("</b>", "")}'
 
 
-def expansion(c: dict, fx: dict) -> str:
+def worst_week_block(fx: dict) -> str:
+    """`#375`: the worst week, as the six figures the ENGINE measured for it.
+
+    THIS IS THE FIRST THING ON ANY SURFACE HERE THAT SERVES THE SECOND HALF OF THE OWNER'S RULE
+    -- "other valid options, at what cost". The first half, who and why, has been served since
+    round 5. The second half was served by nothing, and the reason turned out not to be that the
+    engine could not answer it:
+
+        bye_profile.worst_week_detail   starters_out, players_out, bench_used,
+                                        bench_value_used, lineup_value, value_lost
+
+    All six have been measured and sitting in the fixture the whole time. `front_claims.compose`
+    lifts ONE of them. Round 6 printed all six (`round6/ledger/build_ledger.py:275-278`) and
+    round 7 kept the claim and dropped the detail. So this is a RESTORATION, not an invention.
+
+    WHAT THE TWO CASES SAY, which is why these particular numbers are the right ones:
+
+        1 starter out, 0 bench promoted, lineup 220, lost 95
+            -> there was NO other valid option. That is WHY it costs the whole 95.
+        2 starters out, 2 promoted worth 25, lineup 335, lost 68
+            -> the alternative WAS taken, here is what it was worth, and here is what it
+               still cost after taking it.
+
+    `bench_used: 0` is not an empty state. It is the honest statement that nothing on the bench
+    could play -- the hardest half of the rule to say, and the one a surface usually fakes by
+    showing nothing at all.
+
+    NOTHING IS DERIVED HERE (`#338`). The keys are printed as the engine emits them. `lineup_value`
+    and `value_lost` are NOT added together, tempting as it is: that sum would be this file
+    inventing a quantity, which is the defect this codebase keeps catching.
+
+    It REPLACES the week-by-week table that used to fill this popover, which was a strict subset
+    of the ledger panel 400px below it -- so this costs no space, it spends space that was
+    already being wasted.
+    """
+    detail = ((fx.get("bye_profile") or {}).get("worst_week_detail") or {})
+    week = (fx.get("bye_profile") or {}).get("worst_week")
+    if not detail:
+        return (f'<p class="popnote">{absent("the engine measured no detail for the worst week")}'
+                f'</p>')
+
+    def row(label, key, note=""):
+        v = detail.get(key)
+        cell = (f'<dd class="n">{esc(ds.figure(v))}</dd>' if isinstance(v, (int, float))
+                else f'<dd>{absent("this figure was not measured for that week")}</dd>')
+        return f'<dt>{esc(label)}</dt>{cell}'
+
+    rows = "".join([
+        row("starters out", "starters_out"),
+        row("players out", "players_out"),
+        row("bench promoted", "bench_used"),
+        row("value promoted", "bench_value_used"),
+        row("solved lineup", "lineup_value"),
+        row("value lost", "value_lost"),
+    ])
+    none_available = detail.get("bench_used") == 0
+    tail = ("Nothing on the bench could fill the hole, which is why the whole cost stands."
+            if none_available else
+            "A bench player was promoted into the hole. The cost shown is what remained AFTER "
+            "that substitution, not before it.")
+    return (f'<dl class="kv">{rows}</dl>'
+            f'<p class="popnote">Week {esc(week)} is the worst of the measured weeks. '
+            f'&ldquo;Promoted&rdquo; means the lineup solve moved a bench player into a starting '
+            f'slot left open by a bye. {tail} Figures are in {currency_stamp("trade value")}.</p>')
+
+
+def expansion(c: dict, fx: dict, detail: bool = False) -> str:
     """The popout for one claim, or "" where the engine computes no second layer.
 
     RULE 2 OF EXPANSION, AND IT IS STRICT: what expands must be something the engine computes
@@ -234,6 +300,8 @@ def expansion(c: dict, fx: dict) -> str:
                 f'<td class="n">{esc(ds.figure(lost))}</td>'
                 f'<td class="barcell"><span class="bar {tone}" '
                 f'style="width:{max(2, round(share * 100))}%"></span></td></tr>')
+        if detail:
+            return worst_week_block(fx)
         return (f'<p class="popnote">Every week with a measured bye cost, in '
                 f'{currency_stamp("trade value")}. Each week is its own solve of the lineup with '
                 f'that week\'s byes removed &mdash; eighteen separate results, not one number '

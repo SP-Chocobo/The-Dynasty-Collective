@@ -259,7 +259,38 @@ def dash_css() -> str:
 .dash .who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dash .chip{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;color:var(--muted)}
 .dash .barcell{width:40%;min-width:110px}
-.dash .barcell div{height:7px;border-radius:4px;background:var(--gold);min-width:2px}
+/* `#374`: THESE SIX RULES WERE IMPORTED AS MARKUP AND NEVER AS STYLE.
+   `build_dashboard` takes `bye_ledger`, `expansion` and `pill` from round 5 by path, but round 7
+   writes its own `dash_css`, and round 5's stylesheet did not come with them. Measured on the
+   committed page: 12 `<span class="bar">`, 16 `<s>`, one `tr.peak`, one `table.weeks` and two
+   `.pill` -- all emitted, none styled. So the bars rendered 0x0 and transparent, 40% of the
+   ledger was an empty reserved column, and every value rendered STRUCK THROUGH, which on a panel
+   about value lost reads as "does not count".
+
+   The rule that WAS here, `.dash .barcell div`, targeted a `div` the markup has never emitted --
+   written against round 7's own earlier markup and dead from the moment round 5's was imported.
+   It is replaced rather than left, because a dead rule beside a live one is the next reader's
+   trap.
+
+   The module docstring says this contract was "checked by grepping the imported functions for
+   their class contract rather than by rendering and hoping". That grep looked for COLLISIONS and
+   found two. It could not see ABSENCES. Rendering would have -- `#352` in a new shape. */
+.dash .bar{display:block;height:9px;border-radius:2px;min-width:3px}
+.dash .bar.recede{background:var(--dim)}
+.dash .bar.mid{background:var(--gold)}
+.dash .bar.hot{background:linear-gradient(90deg,var(--gold),var(--gold-b))}
+.dash .chip i{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
+.dash .chip s{font-family:var(--mono);color:var(--muted);text-decoration:none;font-size:.78rem}
+.dash .led tbody tr.peak td{background:rgba(117,80,36,.14)}
+.dash .led .peak .wk{color:var(--gold-b)}
+.dash .led .peak .n{color:var(--gold-b)}
+.dash table.weeks{width:100%;border-collapse:collapse;font-size:.84rem}
+.dash .weeks th{font:400 .76rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+  text-align:left;color:var(--muted);padding:6px 12px 6px 0}
+.dash .weeks td{padding:6px 0}
+.dash .weeks td.n{font-family:var(--mono);text-align:right;padding-right:14px;color:var(--ink);
+  font-variant-numeric:tabular-nums}
+.dash .weeks .barcell{width:46%;min-width:0}
 .dash .ledfoot{display:flex;gap:18px;flex-wrap:wrap;margin-top:13px;font-size:.84rem;
   color:var(--muted)}
 .dash .slots{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0;padding:0;list-style:none}
@@ -363,7 +394,10 @@ def build(fx: dict, *, home: str | None = None, unbuilt=()) -> str:
 
     cards, pops = [], []
     for i, c in enumerate(shown):
-        parts, exp, pid = claim_parts(c), expansion(c, fx), f"exp{i}"
+        # `detail=True` is `#375`: the bye popover becomes the worst week's six measured figures
+        # instead of a week table that was a strict SUBSET of the ledger 400px below it.
+        # Round 5 keeps the old behaviour on the default, so its committed pages do not move.
+        parts, exp, pid = claim_parts(c), expansion(c, fx, detail=True), f"exp{i}"
         pos = c.get("position") or (c.get("positions") or [None])[0]
         controls = [f'<a class="btn ghost" href="#{esc(c["route"].lower().replace(" ", "-"))}">'
                     f'{esc(c["route"])} &rsaquo;</a>']

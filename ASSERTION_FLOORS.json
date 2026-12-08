@@ -16480,17 +16480,31 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 13,
+      "test_methods": 25,
       "asserts": {
-        "assertEqual": 4,
+        "assertEqual": 6,
         "assertGreaterEqual": 1,
-        "assertIn": 6,
+        "assertIn": 20,
         "assertIsNone": 3,
-        "assertNotIn": 2,
+        "assertIsNotNone": 1,
+        "assertNotIn": 6,
         "assertRaises": 3,
         "assertTrue": 1
       },
       "by_method": {
+        "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_a_value_on_the_loss_panel_is_not_struck_through": {
+          "assertIn": 2,
+          "assertIsNotNone": 1
+        },
+        "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_the_bars_the_ledger_draws_are_actually_drawable": {
+          "assertIn": 3
+        },
+        "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_the_dashboard_styles_every_class_it_emits": {
+          "assertEqual": 1
+        },
+        "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_the_landing_pages_style_every_class_they_emit": {
+          "assertEqual": 1
+        },
         "NoPythonValueEscapesItsFormatter.test_absences_are_labelled_and_never_bare": {
           "assertIn": 1
         },
@@ -16530,6 +16544,33 @@
         },
         "TheDashboardComputesNothing.test_the_lead_figure_is_the_engines_own": {
           "assertIn": 1
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_a_bench_option_that_WAS_taken_says_the_cost_is_what_remained": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_a_missing_figure_renders_its_absence_rather_than_a_zero": {
+          "assertIn": 1
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_all_six_measured_figures_are_printed": {
+          "assertIn": 1
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_no_bench_option_is_stated_as_a_FINDING_not_as_an_empty_state": {
+          "assertIn": 2
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_no_detail_at_all_is_an_absence_carrying_its_reason": {
+          "assertIn": 1
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_nothing_is_derived_from_the_six_figures": {
+          "assertNotIn": 1
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_round_five_keeps_its_old_popover_on_the_default": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_the_served_popover_no_longer_duplicates_the_panel_below_it": {
+          "assertIn": 1,
+          "assertNotIn": 1
         }
       },
       "disabled": {

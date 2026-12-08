@@ -257,6 +257,14 @@ a{color:inherit}
   font:400 .78rem/1 var(--display);letter-spacing:.2em;text-transform:uppercase}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 
+/* `#374`: BOTH round-7 builders import `pill()` from round 5 by path, and neither inherited
+   round 5's rule for it, so every position tag rendered as an untinted block hugging its glyphs.
+   Declared HERE, in the stylesheet both pages include, rather than in `dash_css` where only one
+   of them would get it -- the markup has one home, so its style does too (`#126`). */
+.pill{display:inline-flex;align-items:center;padding:0 8px;height:21px;border-radius:3px;
+  font:600 .75rem/1 var(--mono);letter-spacing:.06em}
+/* Emitted beside `.ckey` and `.cstate`, which are both declared; this one never was. */
+.cname{color:var(--ink);font-size:.88rem}
 .crow{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;
   padding:11px 0;border-bottom:1px solid var(--line);font-size:.88rem}
 .crow:last-of-type{border-bottom:0}
@@ -271,6 +279,13 @@ a{color:inherit}
 .sage b{color:var(--ink)}
 
 .absent{color:var(--dim);border-bottom:1px dotted var(--line-2);cursor:help}
+/* `#374`: BESIDE `.absent` DELIBERATELY, because they are the same affordance -- a word whose
+   reason lives in a `title`. `.currency` carries the single most important caveat the dashboard
+   makes, that a figure is dynasty trade value and NOT this league's points, and it shipped with
+   no underline, no cursor and nothing to suggest hovering. The caveat was reachable only by
+   accident. A gold dot rather than `--line-2`, because this one qualifies a NUMBER rather than
+   replacing it. */
+.currency{color:var(--muted);border-bottom:1px dotted var(--gold);cursor:help}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
   border:1px dashed var(--line-2);border-radius:4px;padding:6px 9px}
@@ -372,7 +387,38 @@ a{color:inherit}
 .dash .who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dash .chip{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;color:var(--muted)}
 .dash .barcell{width:40%;min-width:110px}
-.dash .barcell div{height:7px;border-radius:4px;background:var(--gold);min-width:2px}
+/* `#374`: THESE SIX RULES WERE IMPORTED AS MARKUP AND NEVER AS STYLE.
+   `build_dashboard` takes `bye_ledger`, `expansion` and `pill` from round 5 by path, but round 7
+   writes its own `dash_css`, and round 5's stylesheet did not come with them. Measured on the
+   committed page: 12 `<span class="bar">`, 16 `<s>`, one `tr.peak`, one `table.weeks` and two
+   `.pill` -- all emitted, none styled. So the bars rendered 0x0 and transparent, 40% of the
+   ledger was an empty reserved column, and every value rendered STRUCK THROUGH, which on a panel
+   about value lost reads as "does not count".
+
+   The rule that WAS here, `.dash .barcell div`, targeted a `div` the markup has never emitted --
+   written against round 7's own earlier markup and dead from the moment round 5's was imported.
+   It is replaced rather than left, because a dead rule beside a live one is the next reader's
+   trap.
+
+   The module docstring says this contract was "checked by grepping the imported functions for
+   their class contract rather than by rendering and hoping". That grep looked for COLLISIONS and
+   found two. It could not see ABSENCES. Rendering would have -- `#352` in a new shape. */
+.dash .bar{display:block;height:9px;border-radius:2px;min-width:3px}
+.dash .bar.recede{background:var(--dim)}
+.dash .bar.mid{background:var(--gold)}
+.dash .bar.hot{background:linear-gradient(90deg,var(--gold),var(--gold-b))}
+.dash .chip i{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
+.dash .chip s{font-family:var(--mono);color:var(--muted);text-decoration:none;font-size:.78rem}
+.dash .led tbody tr.peak td{background:rgba(117,80,36,.14)}
+.dash .led .peak .wk{color:var(--gold-b)}
+.dash .led .peak .n{color:var(--gold-b)}
+.dash table.weeks{width:100%;border-collapse:collapse;font-size:.84rem}
+.dash .weeks th{font:400 .76rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+  text-align:left;color:var(--muted);padding:6px 12px 6px 0}
+.dash .weeks td{padding:6px 0}
+.dash .weeks td.n{font-family:var(--mono);text-align:right;padding-right:14px;color:var(--ink);
+  font-variant-numeric:tabular-nums}
+.dash .weeks .barcell{width:46%;min-width:0}
 .dash .ledfoot{display:flex;gap:18px;flex-wrap:wrap;margin-top:13px;font-size:.84rem;
   color:var(--muted)}
 .dash .slots{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0;padding:0;list-style:none}
@@ -443,7 +489,7 @@ a{color:inherit}
       <section class="panel"><div class="phead"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><h2>Week by week</h2></div><div class="pbody"><table class="led"><thead><tr><th>Week</th><th style="text-align:right">Lost</th><th></th><th>Away</th></tr></thead><tbody><tr class="peak"><td class="wk">Wk 6</td><td class="n">95</td><td class="barcell"><span class="bar hot" style="width:100%"></span></td><td><div class="who"><span class="chip"><i style="background:#0ca89c"></i>Jahmyr Gibbs<s>95</s></span></div></td></tr><tr class=""><td class="wk">Wk 7</td><td class="n">8</td><td class="barcell"><span class="bar recede" style="width:8%"></span></td><td><div class="who"><span class="chip"><i style="background:#4aa8ef"></i>Terry McLaurin<s>24</s></span><span class="chip"><i style="background:#4aa8ef"></i>Quentin Johnston<s>14</s></span><span class="chip"><i style="background:#fab87e"></i>Tyler Bass<s>0</s></span><span class="chip"><i style="background:#ff6042"></i>Dawson Knox<s>0</s></span></div></td></tr><tr class=""><td class="wk">Wk 8</td><td class="n">51</td><td class="barcell"><span class="bar mid" style="width:54%"></span></td><td><div class="who"><span class="chip"><i style="background:#4aa8ef"></i>Chris Olave<s>52</s></span><span class="chip"><i style="background:#ef7fc0"></i>Houston Texans<s>9</s></span><span class="chip"><i style="background:#4aa8ef"></i>Jayden Higgins<s>21</s></span></div></td></tr><tr class=""><td class="wk">Wk 9</td><td class="n">4</td><td class="barcell"><span class="bar recede" style="width:4%"></span></td><td><div class="who"><span class="chip"><i style="background:#4aa8ef"></i>Wan'Dale Robinson<s>20</s></span></div></td></tr><tr class=""><td class="wk">Wk 10</td><td class="n">56</td><td class="barcell"><span class="bar mid" style="width:59%"></span></td><td><div class="who"><span class="chip"><i style="background:#0ca89c"></i>Saquon Barkley<s>42</s></span><span class="chip"><i style="background:#2a81fc"></i>Caleb Williams<s>29</s></span><span class="chip"><i style="background:#4aa8ef"></i>Chris Godwin<s>15</s></span></div></td></tr><tr class=""><td class="wk">Wk 11</td><td class="n">23</td><td class="barcell"><span class="bar recede" style="width:24%"></span></td><td><div class="who"><span class="chip"><i style="background:#ff6042"></i>Kyle Pitts<s>23</s></span><span class="chip"><i style="background:#4aa8ef"></i>Romeo Doubs<s>16</s></span><span class="chip"><i style="background:#fab87e"></i>Andy Borregales<s>0</s></span><span class="chip"><i style="background:#2a81fc"></i>Sam Darnold<s>15</s></span></div></td></tr></tbody></table><div class="ledfoot"><span>season <b>237</b></span><span>worst week <b>40%</b> of it</span><span>unknown byes <b>0</b></span></div></div></section>
     </div>
   </div>
-  <div id="exp0" popover><h4>Bye damage</h4><p class="popnote">Every week with a measured bye cost, in <span class="currency" tabindex="0" title="dynasty trade value, not this league's points. `bye_collision` prices whatever its caller supplies and this page supplies Draft Sharks Dynasty Rankings value, selected by a three-field format hint -- so a league's own bonuses never reach it. The ruling is that grading belongs in league points; that conversion is not built yet">trade value</span>. Each week is its own solve of the lineup with that week's byes removed &mdash; eighteen separate results, not one number spread out.</p><table class="weeks"><tbody><tr><th>Week 6</th><td class="n">95</td><td class="barcell"><span class="bar hot" style="width:100%"></span></td></tr><tr><th>Week 7</th><td class="n">8</td><td class="barcell"><span class="bar recede" style="width:8%"></span></td></tr><tr><th>Week 8</th><td class="n">51</td><td class="barcell"><span class="bar mid" style="width:54%"></span></td></tr><tr><th>Week 9</th><td class="n">4</td><td class="barcell"><span class="bar recede" style="width:4%"></span></td></tr><tr><th>Week 10</th><td class="n">56</td><td class="barcell"><span class="bar mid" style="width:59%"></span></td></tr><tr><th>Week 11</th><td class="n">23</td><td class="barcell"><span class="bar recede" style="width:24%"></span></td></tr></tbody></table><div class="popclose"><button class="btn ghost" popovertarget="exp0" popovertargetaction="hide">Close</button></div></div><div id="exp1" popover><h4>Thin room</h4><dl class="kv"><dt>rostered</dt><dd class="n">1</dd><dt>priced</dt><dd class="n">1</dd><dt>band</dt><dd>Weak</dd></dl><p class="popnote">The band is a RATIO against this league's own mean, not a rank. Nothing here orders teams within a position, so there is no "worst in the league" to report.</p><div class="popclose"><button class="btn ghost" popovertarget="exp1" popovertargetaction="hide">Close</button></div></div><div id="exp2" popover><h4>Thin room</h4><dl class="kv"><dt>rostered</dt><dd class="n">2</dd><dt>priced</dt><dd class="n">1</dd><dt>band</dt><dd>Weak</dd></dl><p class="popnote">The band is a RATIO against this league's own mean, not a rank. Nothing here orders teams within a position, so there is no "worst in the league" to report.</p><div class="popclose"><button class="btn ghost" popovertarget="exp2" popovertargetaction="hide">Close</button></div></div>
+  <div id="exp0" popover><h4>Bye damage</h4><dl class="kv"><dt>starters out</dt><dd class="n">1</dd><dt>players out</dt><dd class="n">1</dd><dt>bench promoted</dt><dd class="n">0</dd><dt>value promoted</dt><dd class="n">0</dd><dt>solved lineup</dt><dd class="n">220</dd><dt>value lost</dt><dd class="n">95</dd></dl><p class="popnote">Week 6 is the worst of the measured weeks. &ldquo;Promoted&rdquo; means the lineup solve moved a bench player into a starting slot left open by a bye. Nothing on the bench could fill the hole, which is why the whole cost stands. Figures are in <span class="currency" tabindex="0" title="dynasty trade value, not this league's points. `bye_collision` prices whatever its caller supplies and this page supplies Draft Sharks Dynasty Rankings value, selected by a three-field format hint -- so a league's own bonuses never reach it. The ruling is that grading belongs in league points; that conversion is not built yet">trade value</span>.</p><div class="popclose"><button class="btn ghost" popovertarget="exp0" popovertargetaction="hide">Close</button></div></div><div id="exp1" popover><h4>Thin room</h4><dl class="kv"><dt>rostered</dt><dd class="n">1</dd><dt>priced</dt><dd class="n">1</dd><dt>band</dt><dd>Weak</dd></dl><p class="popnote">The band is a RATIO against this league's own mean, not a rank. Nothing here orders teams within a position, so there is no "worst in the league" to report.</p><div class="popclose"><button class="btn ghost" popovertarget="exp1" popovertargetaction="hide">Close</button></div></div><div id="exp2" popover><h4>Thin room</h4><dl class="kv"><dt>rostered</dt><dd class="n">2</dd><dt>priced</dt><dd class="n">1</dd><dt>band</dt><dd>Weak</dd></dl><p class="popnote">The band is a RATIO against this league's own mean, not a rank. Nothing here orders teams within a position, so there is no "worst in the league" to report.</p><div class="popclose"><button class="btn ghost" popovertarget="exp2" popovertargetaction="hide">Close</button></div></div>
 
   <p class="foot">
     One league, in depth. Which league wants you is the landing page&rsquo;s question, not this

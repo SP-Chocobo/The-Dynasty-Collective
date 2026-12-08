@@ -828,6 +828,14 @@ a{color:inherit}
   font:400 .78rem/1 var(--display);letter-spacing:.2em;text-transform:uppercase}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 
+/* `#374`: BOTH round-7 builders import `pill()` from round 5 by path, and neither inherited
+   round 5's rule for it, so every position tag rendered as an untinted block hugging its glyphs.
+   Declared HERE, in the stylesheet both pages include, rather than in `dash_css` where only one
+   of them would get it -- the markup has one home, so its style does too (`#126`). */
+.pill{display:inline-flex;align-items:center;padding:0 8px;height:21px;border-radius:3px;
+  font:600 .75rem/1 var(--mono);letter-spacing:.06em}
+/* Emitted beside `.ckey` and `.cstate`, which are both declared; this one never was. */
+.cname{color:var(--ink);font-size:.88rem}
 .crow{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;
   padding:11px 0;border-bottom:1px solid var(--line);font-size:.88rem}
 .crow:last-of-type{border-bottom:0}
@@ -842,6 +850,13 @@ a{color:inherit}
 .sage b{color:var(--ink)}
 
 .absent{color:var(--dim);border-bottom:1px dotted var(--line-2);cursor:help}
+/* `#374`: BESIDE `.absent` DELIBERATELY, because they are the same affordance -- a word whose
+   reason lives in a `title`. `.currency` carries the single most important caveat the dashboard
+   makes, that a figure is dynasty trade value and NOT this league's points, and it shipped with
+   no underline, no cursor and nothing to suggest hovering. The caveat was reachable only by
+   accident. A gold dot rather than `--line-2`, because this one qualifies a NUMBER rather than
+   replacing it. */
+.currency{color:var(--muted);border-bottom:1px dotted var(--gold);cursor:help}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
   border:1px dashed var(--line-2);border-radius:4px;padding:6px 9px}

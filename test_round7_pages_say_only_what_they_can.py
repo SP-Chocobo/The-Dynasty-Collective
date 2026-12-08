@@ -25,6 +25,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -189,6 +190,185 @@ class PagesRebuildIdentically(unittest.TestCase):
             self.assertEqual(path.read_text(), html,
                              f"{name}.html on disk differs from what the builder produces now "
                              f"-- regenerate it, or the page is stale (`#332`)")
+
+
+
+class EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt(unittest.TestCase):
+    """`#374`. Round 7 imports round 5's MARKUP by path -- `bye_ledger`, `expansion`, `pill` --
+    and writes its own stylesheet. Round 5's rules did not come with them.
+
+    Measured on the committed dashboard before the repair: 12 `<span class="bar">`, 16 `<s>`,
+    one `tr.peak`, one `table.weeks` and two `.pill`, all emitted and none styled. Bars rendered
+    0x0 and transparent, 40% of the ledger was an empty reserved column, and every value rendered
+    STRUCK THROUGH -- on a panel about value lost, which reads as "does not count".
+
+    The module docstring said the class contract was "checked by grepping the imported functions
+    for their class contract rather than by rendering and hoping". That grep looked for
+    COLLISIONS and found two. **It could not see ABSENCES.** This test can, because it compares
+    what the markup emits against what the stylesheet declares, which is the question that was
+    actually being asked.
+    """
+
+    #: Emitted deliberately without a rule of their own. Each is either a STATE flag read by a
+    #: compound selector elsewhere (`.on`, `.off`, `hot`/`mid`/`recede` are `.bar.hot` etc.) or a
+    #: semantic hook with no visual job. A new name here needs a reason, which is the point.
+    UNSTYLED_BY_DESIGN = {
+        "on", "off", "hot", "mid", "recede", "quiet", "bye", "thin", "hole", "danger",
+        "empty", "n", "warn", "bad", "ok", "dim", "sub",
+    }
+
+    def _page(self, name):
+        return (ROOT / "ui_explore" / "round7" / name).read_text()
+
+    def _classes_emitted(self, html):
+        import re
+        out = set()
+        for attr in re.findall(r'class="([^"]+)"', html):
+            out |= {c for c in attr.split() if c}
+        return out
+
+    def _classes_styled(self, html):
+        """COMMENTS STRIPPED FIRST, and that is not fastidiousness.
+
+        The first version scanned the raw stylesheet, so a CSS comment naming a class counted as
+        styling it -- and the comment this repo writes beside every rule explaining WHY it exists
+        names the class it is about. A mutation that deleted the `.currency` rule and left its
+        comment SURVIVED this test. The guard was defeated by the house style it was written in.
+        """
+        import re
+        style = "\n".join(re.findall(r"<style>(.*?)</style>", html, re.S))
+        style = re.sub(r"/\*.*?\*/", "", style, flags=re.S)
+        return set(re.findall(r"\.([A-Za-z][\w-]*)", style))
+
+    def test_the_dashboard_styles_every_class_it_emits(self):
+        for name in ("dashboard.html", "dashboard_quiet.html"):
+            html = self._page(name)
+            missing = (self._classes_emitted(html) - self._classes_styled(html)
+                       - self.UNSTYLED_BY_DESIGN)
+            self.assertEqual(missing, set(),
+                             f"{name} emits classes its own stylesheet never declares: "
+                             f"{sorted(missing)} -- markup was imported without its style")
+
+    def test_the_landing_pages_style_every_class_they_emit(self):
+        for name in ("landing.html", "landing_unsynced.html"):
+            html = self._page(name)
+            missing = (self._classes_emitted(html) - self._classes_styled(html)
+                       - self.UNSTYLED_BY_DESIGN)
+            self.assertEqual(missing, set(),
+                             f"{name} emits classes its own stylesheet never declares: "
+                             f"{sorted(missing)}")
+
+    def test_the_bars_the_ledger_draws_are_actually_drawable(self):
+        """THE SPECIFIC REGRESSION, named so it cannot come back quietly. A `.bar` with no
+        `display` and no `height` computes 0x0 however many of them the markup emits."""
+        html = self._page("dashboard.html")
+        self.assertIn('class="bar', html, "the ledger stopped emitting bars")
+        style = html[html.index("<style>"):html.index("</style>")]
+        self.assertIn(".bar{", style.replace(" ", ""),
+                      "the ledger emits bars and the page declares no `.bar` rule")
+        self.assertIn("height:9px", style, "the bar rule declares no height, so it draws nothing")
+
+    def test_a_value_on_the_loss_panel_is_not_struck_through(self):
+        """`<s>` defaults to line-through. On a panel about value LOST, a crossed-out number
+        reads as "does not count" -- the opposite of what it means."""
+        import re
+        html = self._page("dashboard.html")
+        self.assertIn("<s>", html, "the ledger stopped emitting its value chips")
+        style = html[html.index("<style>"):html.index("</style>")]
+        # SCOPED TO THE RULE, not to the whole sheet. The first version asserted that
+        # `text-decoration:none` appeared ANYWHERE, and `.room` declares it too -- so deleting
+        # the cancel from `.chip s` left the test green while every value went back to being
+        # crossed out.
+        rule = re.search(r"\.chip\s+s\s*\{([^}]*)\}", style)
+        self.assertIsNotNone(rule, "no `.chip s` rule at all -- <s> renders struck through")
+        self.assertIn("text-decoration:none", rule.group(1),
+                      "the `.chip s` rule no longer cancels the default strikethrough")
+
+
+
+
+class TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost(unittest.TestCase):
+    """`#375` -- the first thing on any surface here that serves the SECOND half of the owner's
+    standing rule: "clean who, why, and other valid options, at what cost".
+
+    Who and why have been served since round 5. Options and cost were served by nothing, and the
+    reason was never that the engine could not answer:
+    `bye_profile.worst_week_detail` has carried six measured keys the whole time and
+    `front_claims.compose` lifts ONE. Round 6 printed all six. Round 7 kept the claim and dropped
+    the detail, so this is a RESTORATION.
+    """
+
+    def _r5(self):
+        import importlib.util as ilu
+        spec = ilu.spec_from_file_location(
+            "r5_worst", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
+        mod = ilu.module_from_spec(spec)
+        sys.modules.setdefault("r5_worst", mod)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def _fx(self, **detail):
+        base = {"basis": "measured", "starters_out": 1, "players_out": 1, "bench_used": 0,
+                "bench_value_used": 0, "lineup_value": 220.0, "value_lost": 95.0}
+        base.update(detail)
+        return {"bye_profile": {"worst_week": 6, "worst_week_detail": base}}
+
+    def test_all_six_measured_figures_are_printed(self):
+        out = self._r5().worst_week_block(self._fx())
+        for label in ("starters out", "players out", "bench promoted", "value promoted",
+                      "solved lineup", "value lost"):
+            self.assertIn(label, out, f"{label} never reaches the reader")
+
+    def test_no_bench_option_is_stated_as_a_FINDING_not_as_an_empty_state(self):
+        """`bench_used: 0` is the hardest half of the rule to say, and the half a surface
+        usually fakes by showing nothing at all. It means NOTHING COULD PLAY."""
+        out = self._r5().worst_week_block(self._fx(bench_used=0))
+        self.assertIn("Nothing on the bench could fill the hole", out)
+        self.assertIn("why the whole cost stands", out)
+
+    def test_a_bench_option_that_WAS_taken_says_the_cost_is_what_remained(self):
+        """Otherwise a reader takes 68 for the damage before the substitution, not after."""
+        out = self._r5().worst_week_block(self._fx(bench_used=2, bench_value_used=25.0,
+                                                   lineup_value=335.0, value_lost=68.0))
+        self.assertIn("promoted into the hole", out)
+        self.assertIn("AFTER", out)
+        self.assertNotIn("Nothing on the bench", out)
+
+    def test_nothing_is_derived_from_the_six_figures(self):
+        """`#338`. `lineup_value + value_lost` is 315 and is exactly the kind of number a render
+        layer invents because it looks like it belongs. It must not appear."""
+        out = self._r5().worst_week_block(self._fx())
+        self.assertNotIn("315", out, "the page summed two engine figures into a third")
+
+    def test_a_missing_figure_renders_its_absence_rather_than_a_zero(self):
+        """`#187`: a key the engine did not emit is not a measured 0."""
+        fx = self._fx()
+        del fx["bye_profile"]["worst_week_detail"]["bench_value_used"]
+        out = self._r5().worst_week_block(fx)
+        self.assertIn("not measured", out)
+
+    def test_no_detail_at_all_is_an_absence_carrying_its_reason(self):
+        out = self._r5().worst_week_block({"bye_profile": {"worst_week": 6}})
+        self.assertIn("measured no detail", out)
+
+    def test_round_five_keeps_its_old_popover_on_the_default(self):
+        """Which is why round 5's three committed pages did not move."""
+        r5 = self._r5()
+        c = {"kind": "bye"}
+        fx = {"bye_profile": {"weeks": {"6": {"value_lost": 95.0}}, "worst_week": 6,
+                              "worst_week_detail": {"bench_used": 0}}}
+        self.assertIn("<table", r5.expansion(c, fx))
+        self.assertNotIn("<table", r5.expansion(c, fx, detail=True))
+
+    def test_the_served_popover_no_longer_duplicates_the_panel_below_it(self):
+        """It used to hold a week table that was a strict SUBSET of the ledger 400px down, so
+        this change spends space that was already being wasted rather than adding any."""
+        page = (ROOT / "ui_explore" / "round7" / "dashboard.html").read_text()
+        exp = page[page.index('id="exp0"'):]
+        exp = exp[:exp.index("</div>")]
+        self.assertNotIn("<table", exp, "the bye popover is a week table again")
+        self.assertIn("bench promoted", exp)
+
 
 
 if __name__ == "__main__":
