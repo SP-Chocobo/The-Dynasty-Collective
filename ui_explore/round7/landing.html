@@ -349,7 +349,7 @@ a{color:inherit}
 
   <div class="shell">
     <div class="rail-left">
-      <section class="panel"><div class="phead"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg><h2>Connections</h2></div><div class="pbody">
+      <section class="panel" id="conn"><div class="phead"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg><h2>Connections</h2></div><div class="pbody">
   <p class="sub">Sleeper is where the leagues come from. Everything on this page is computed
      without a model provider &mdash; they are optional, and only the assistant uses them.</p>
   <div class="crow"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 8 0 0 1 16 0"/></svg><span>Sleeper <span class="ckey">cincandella
@@ -377,7 +377,7 @@ a{color:inherit}
   <p class="hint" style="margin-top:15px">Keys are read from the environment or pasted as a
      <code>.env</code> block. This page never shows a key&rsquo;s value, only whether one is
      set, and the name beside each is the credential it travels under.</p></div></section>
-      <section class="panel"><div class="phead"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 9 1.3 9 3s-4 3-9 3-9-1.3-9-3 4-3 9-3M3 6v12c0 1.7 4 3 9 3s9-1.3 9-3V6M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg><h2>On disk</h2></div><div class="pbody">
+      <section class="panel" id="ondisk"><div class="phead"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 9 1.3 9 3s-4 3-9 3-9-1.3-9-3 4-3 9-3M3 6v12c0 1.7 4 3 9 3s9-1.3 9-3V6M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg><h2>On disk</h2></div><div class="pbody">
   <p class="sub">What a resync refreshes, and how old each source is now.</p>
   <div class="srow"><span>Draft Sharks Dynasty Rankings</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Draft Sharks Trade Value Chart</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Sleeper player database</span><span class="sage"><code>2026-09-07</code> &middot; <b>62</b>d</span></div><div class="srow"><span>Draft Sharks Free Agent Finder</span><span class="sage"><span class="absent" tabindex="0" title="not loaded, so it has no date and no age to report">&mdash;</span></span></div>
   <p class="hint" style="margin-top:15px">A source with no date is not loaded. It renders as an
@@ -803,10 +803,10 @@ a{color:inherit}
           <s>one by ID, or a whole account</s></button>
         <button class="cmd" popovertarget="pop-manage"><svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5zM2 14l10 5 10-5M2 11l10 5 10-5"/></svg>Manage
           <s>2 archived &middot; 1 left</s></button>
-        <button class="cmd" popovertarget="pop-conn"><svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>Connections
-          <s>Sleeper &middot; 1 of 3 providers</s></button>
-        <button class="cmd" popovertarget="pop-data"><svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 9 1.3 9 3s-4 3-9 3-9-1.3-9-3 4-3 9-3M3 6v12c0 1.7 4 3 9 3s9-1.3 9-3V6M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>Data
-          <s>oldest source 62d</s></button>
+        <a class="cmd" href="#conn"><svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>Connections
+          <s>Sleeper &middot; 1 of 3 providers</s></a>
+        <a class="cmd" href="#ondisk"><svg class="ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 9 1.3 9 3s-4 3-9 3-9-1.3-9-3 4-3 9-3M3 6v12c0 1.7 4 3 9 3s9-1.3 9-3V6M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>Data
+          <s>oldest source 62d</s></a>
       </div>
       <div popover id="pop-add" class="pop">
   <p class="sub">Two different things, so they are two different fields.</p>
@@ -845,39 +845,6 @@ a{color:inherit}
       <li>cached Sleeper snapshots for this league</li><li>its own Draft Sharks uploads &mdash; never the shared rankings pool</li><li>chat history and compaction backups</li><li>decisions, objectives and pinned messages</li><li>its format override, and any attachment scoped only to it</li></ul>
     <p class="pcost"><b>It never touches Sleeper. If you are still a member the league reappears, unsynced, the next time you sync the account.</b></p>
   </div></div>
-      <div popover id="pop-conn" class="pop">
-  <p class="sub">Sleeper is where the leagues come from. Everything on this page is computed
-     without a model provider &mdash; they are optional, and only the assistant uses them.</p>
-  <div class="crow"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 8 0 0 1 16 0"/></svg><span>Sleeper <span class="ckey">cincandella
-     </span></span><span class="cstate on"><svg class="ok" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12l3 3 5-6"/></svg> connected</span></div>
-  <div class="sechead" style="margin:17px 0 2px"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
-    <p class="eyebrow">Model providers</p><span class="rule"></span></div>
-  <p class="sub" style="margin-bottom:6px">Listed from the registry, not written into this
-     page. A provider registered in the app appears here on its own.</p>
-  
-    <div class="crow">
-      <span class="cname">Claude</span>
-      <code class="ckey">anthropic</code>
-      <span class="cstate on"><span class='ok'>&#10003;</span> configured</span>
-    </div>
-    <div class="crow">
-      <span class="cname">Gemini</span>
-      <code class="ckey">gemini</code>
-      <span class="cstate no"><span class='off'>&mdash;</span> not set</span>
-    </div>
-    <div class="crow">
-      <span class="cname">ChatGPT</span>
-      <code class="ckey">openai</code>
-      <span class="cstate no"><span class='off'>&mdash;</span> not set</span>
-    </div>
-  <p class="hint" style="margin-top:15px">Keys are read from the environment or pasted as a
-     <code>.env</code> block. This page never shows a key&rsquo;s value, only whether one is
-     set, and the name beside each is the credential it travels under.</p></div>
-      <div popover id="pop-data" class="pop">
-  <p class="sub">What a resync refreshes, and how old each source is now.</p>
-  <div class="srow"><span>Draft Sharks Dynasty Rankings</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Draft Sharks Trade Value Chart</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Sleeper player database</span><span class="sage"><code>2026-09-07</code> &middot; <b>62</b>d</span></div><div class="srow"><span>Draft Sharks Free Agent Finder</span><span class="sage"><span class="absent" tabindex="0" title="not loaded, so it has no date and no age to report">&mdash;</span></span></div>
-  <p class="hint" style="margin-top:15px">A source with no date is not loaded. It renders as an
-     em dash carrying its reason, never as a zero.</p></div>
     </div>
   </div>
 

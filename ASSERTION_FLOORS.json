@@ -16493,18 +16493,33 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 25,
+      "test_methods": 29,
       "asserts": {
-        "assertEqual": 6,
-        "assertGreaterEqual": 1,
-        "assertIn": 20,
+        "assertEqual": 7,
+        "assertGreaterEqual": 2,
+        "assertIn": 23,
         "assertIsNone": 3,
         "assertIsNotNone": 1,
+        "assertNotEqual": 1,
         "assertNotIn": 6,
         "assertRaises": 3,
-        "assertTrue": 1
+        "assertTrue": 2
       },
       "by_method": {
+        "ACommandPointsAtAPanelRatherThanReprintingIt.test_each_panel_body_is_rendered_exactly_once": {
+          "assertEqual": 1
+        },
+        "ACommandPointsAtAPanelRatherThanReprintingIt.test_each_panel_carries_the_anchor_its_command_points_at": {
+          "assertIn": 2
+        },
+        "ACommandPointsAtAPanelRatherThanReprintingIt.test_every_command_resolves_to_an_id_the_page_defines": {
+          "assertGreaterEqual": 1,
+          "assertIn": 1
+        },
+        "ACommandPointsAtAPanelRatherThanReprintingIt.test_the_two_commands_are_links_and_not_dead_popover_buttons": {
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
         "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_a_value_on_the_loss_panel_is_not_struck_through": {
           "assertIn": 2,
           "assertIsNotNone": 1

@@ -22364,3 +22364,53 @@ pressure, is the same move with better manners. Recorded, surfaced to the owner,
 
 The engine property itself is not obviously violated -- 1/7.86 is still a wide separation. It is
 the specific 10x threshold that is unstable.
+
+---
+
+## `#378` THE LANDING PAGE PRINTED TWO OF ITS PANELS TWICE, AND NOTHING WAS WRONG WITH EITHER COPY
+
+Found by reading the rendered page, which is now where nine of the last fourteen items came
+from. The Connections panel and the On-disk panel each existed **twice** in one document: once
+in the left rail, and once again, whole, inside a popover that the matching command button in
+the rail opened.
+
+    rail panel    "Sleeper is where the leagues come from"        x2
+    rail panel    "What a resync refreshes, and how old each..."  x2
+    markup        <div popover id="pop-conn" class="pop">{conn_body}</div>
+                  <div popover id="pop-data" class="pop">{data_body}</div>
+
+Same provider table, same source dates, same em-dash absences, rendered twice. **Both copies
+were correct**, which is exactly why 4,699 tests had nothing to say about it: there was no wrong
+value anywhere. The defect is structural, and it is the owner's standing rule broken at the
+level the rule is actually about --
+
+> "Emphasize clean dissemination of information over just having as much on the screen as you
+> can fit."
+
+-- two copies of one fact is the opposite of that, and it is also `#126` (ONE HOME) showing up
+in the render layer rather than in a helper.
+
+**THE REPAIR IS THE CHEAPER STRUCTURE ANYWAY.** `panel()` takes an optional `anchor`, which
+gives the section an `id`; the two `<button popovertarget=...>` commands become
+`<a href="#conn">` / `<a href="#ondisk">`; the duplicate markup is deleted. The page lost
+**3,147 bytes** (211,240 -> 208,093) and gained a working scroll target.
+
+**WHAT THIS RULES OUT.** The page has 18 fragment links that resolve to nothing, and they are
+NOT this defect and NOT a defect at all. 24 seat links plus 6 room tabs are dead in the
+STANDALONE mockup **by design**, per `#365`: a mockup may carry a tab that goes nowhere, and
+`server.py` passes `seat_route` and a real `home_href` so the served page does not. A guard that
+asserted "every href resolves" would therefore assert the opposite of `#365`'s ruling. The new
+`test_every_command_resolves_to_an_id_the_page_defines` is scoped to `class="cmd"` for exactly
+that reason, and its docstring says so, so the next reader does not widen it.
+
+Also ruled out: the `.pop` rule is NOT dead CSS after the deletion (the `#374` family). 15
+per-seat league popovers still emit `class="pop"`; only the two duplicated panels went.
+
+**VERIFICATION.** Four tests, mutation-checked **4/4** with each arm asserting its own edit
+found exactly one site first -- because a mutation that does not apply is indistinguishable from
+one that survives (`#352`), and this register has twice recorded a "survived" that was really a
+missed `sed`. The arms: restore the popover duplicates; drop the `anchor=` arguments; revert a
+command to a `popovertarget` button; point a command at an id nothing defines. All four fired,
+and the restored tree re-ran green.
+
+225 tests across the five landing-touching files pass. Eleven ratchets pass.

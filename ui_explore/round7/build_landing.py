@@ -980,9 +980,11 @@ def head(title):
 <div class="wrap">"""
 
 
-def panel(ic, title, body):
-    return (f'<section class="panel"><div class="phead">{icon(ic, 19)}<h2>{esc(title)}</h2></div>'
-            f'<div class="pbody">{body}</div></section>')
+def panel(ic, title, body, anchor=""):
+    """`anchor` gives the panel an id so a command can point AT it instead of reprinting it."""
+    at = f' id="{esc(anchor)}"' if anchor else ""
+    return (f'<section class="panel"{at}><div class="phead">{icon(ic, 19)}<h2>{esc(title)}</h2>'
+            f'</div><div class="pbody">{body}</div></section>')
 
 
 def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
@@ -1081,8 +1083,8 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
 
   <div class="shell">
     <div class="rail-left">
-      {panel('link', 'Connections', conn_body)}
-      {panel('disk', 'On disk', data_body)}
+      {panel('link', 'Connections', conn_body, anchor='conn')}
+      {panel('disk', 'On disk', data_body, anchor='ondisk')}
     </div>
 
     <div class="rail-main">
@@ -1113,15 +1115,13 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
           <s>one by ID, or a whole account</s></button>
         <button class="cmd" popovertarget="pop-manage">{icon('layers', 21)}Manage
           <s>{len(archived)} archived &middot; {len(left)} left</s></button>
-        <button class="cmd" popovertarget="pop-conn">{icon('link', 21)}Connections
-          <s>Sleeper &middot; {n_on} of {n_prov} providers</s></button>
-        <button class="cmd" popovertarget="pop-data">{icon('disk', 21)}Data
-          <s>oldest source {oldest}</s></button>
+        <a class="cmd" href="#conn">{icon('link', 21)}Connections
+          <s>Sleeper &middot; {n_on} of {n_prov} providers</s></a>
+        <a class="cmd" href="#ondisk">{icon('disk', 21)}Data
+          <s>oldest source {oldest}</s></a>
       </div>
       <div popover id="pop-add" class="pop">{add_body}</div>
       <div popover id="pop-manage" class="pop">{manage_body}</div>
-      <div popover id="pop-conn" class="pop">{conn_body}</div>
-      <div popover id="pop-data" class="pop">{data_body}</div>
     </div>
   </div>
 

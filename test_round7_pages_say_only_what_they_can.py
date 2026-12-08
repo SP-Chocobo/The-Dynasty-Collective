@@ -373,3 +373,69 @@ class TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ACommandPointsAtAPanelRatherThanReprintingIt(unittest.TestCase):
+    """`#378` — the landing page printed the Connections and On-disk panels TWICE.
+
+    Both sat in the left rail AND were duplicated whole into a popover that the matching
+    command button opened. Same markup, same provider table, same source dates, rendered
+    twice into one page. Nothing was wrong with either copy, which is why no test caught it
+    and why reading the page found it immediately: the second copy is not a defect in any
+    value, it is the owner's standing rule broken at the structural level -- the same
+    information occupying the screen twice is the opposite of clean dissemination.
+
+    The repair is the cheaper structure anyway: the panel takes an `id`, the command becomes
+    an anchor pointing at it, and the duplicate markup is deleted. `test_every_command_...`
+    below is the part that generalises, because it fails on ANY command that points at an
+    anchor the page does not define -- including a future panel renamed without its link.
+    """
+
+    #: One sentence from each panel body, distinctive enough that its count IS the copy count.
+    BODIES = (("conn", "Sleeper is where the leagues come from"),
+              ("ondisk", "What a resync refreshes, and how old each source is now."))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.page = _pages()["landing"]
+
+    def test_each_panel_body_is_rendered_exactly_once(self):
+        for anchor, sentence in self.BODIES:
+            self.assertEqual(
+                1, self.page.count(sentence),
+                f"the {anchor!r} panel body appears {self.page.count(sentence)} times; it was "
+                f"duplicated into a popover before #378 and the whole point is that it is one "
+                f"panel with one home (#126)")
+
+    def test_each_panel_carries_the_anchor_its_command_points_at(self):
+        for anchor, _ in self.BODIES:
+            self.assertIn(f'id="{anchor}"', self.page,
+                          f"no element carries id={anchor!r}, so its command scrolls nowhere")
+            self.assertIn(f'href="#{anchor}"', self.page,
+                          f"nothing links to #{anchor}, so the panel has no command")
+
+    def test_the_two_commands_are_links_and_not_dead_popover_buttons(self):
+        """A `popovertarget` on these two commands means the duplicate markup is back."""
+        for anchor, _ in self.BODIES:
+            i = self.page.find(f'href="#{anchor}"')
+            self.assertNotEqual(-1, i, f"#{anchor} command is missing entirely")
+            opens = self.page.rfind("<", 0, i)
+            self.assertTrue(
+                self.page[opens:i].startswith("<a "),
+                f"the #{anchor} command is a {self.page[opens:i + 20]!r}, not an anchor")
+
+    def test_every_command_resolves_to_an_id_the_page_defines(self):
+        """The generalising guard: no command may point at an anchor that does not exist.
+
+        Scoped to `class="cmd"` elements deliberately. The room tabs and seat rows also carry
+        fragment hrefs in the STANDALONE mockup and are dead there BY DESIGN (`#365`: a mockup
+        may carry a tab that goes nowhere, and `server.py` passes `seat_route` and `home_href`
+        so the served page does not). Widening this test to every href would therefore assert
+        the opposite of `#365`'s ruling.
+        """
+        ids = set(re.findall(r'id="([^"]+)"', self.page))
+        cmds = re.findall(r'<a\s[^>]*class="cmd"[^>]*href="#([^"]+)"', self.page)
+        self.assertGreaterEqual(len(cmds), 2, "the two rail commands are not being found at all")
+        for frag in cmds:
+            self.assertIn(frag, ids,
+                          f"a command points at #{frag}, which no element on the page defines")
