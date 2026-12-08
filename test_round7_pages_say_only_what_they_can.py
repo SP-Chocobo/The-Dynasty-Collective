@@ -439,3 +439,69 @@ class ACommandPointsAtAPanelRatherThanReprintingIt(unittest.TestCase):
         for frag in cmds:
             self.assertIn(frag, ids,
                           f"a command points at #{frag}, which no element on the page defines")
+
+
+class AClaimNamesItsPositionOnceNotTwice(unittest.TestCase):
+    """`#379` — every "thin" claim row printed its position twice, and read as a stutter.
+
+    `claim_line` emitted `pill(top["position"])`, which renders the position as TEXT in its own
+    colour, and then opened the body with that same position again:
+
+        rendered:  [WR] WR rates Weak · 3 rostered
+        source:    bits.append(pill(top["position"]))              # "WR"
+                   body = f'{top["position"]} rates <b>...</b>'    # "WR" again
+
+    10 of the committed page's 12 league rows -- every row whose top claim is `kind == "thin"`.
+    It is the one line each league row exists to show, so it was the most-read string on the
+    surface. `pill()` carries no aria-hidden and no aria-label, so the duplication was also
+    read aloud.
+
+    The pill is the subject of the sentence, which is what a colour-coded position chip is for,
+    so the body drops its copy and the line reads "[WR] rates Weak". Nothing is lost even for an
+    unknown position: `position_pill_color` falls back to a muted colour but `pill()` still
+    renders `esc(position)`, so the pill's copy is never the absent one.
+
+    Same family as `#378` one layer in: a fact rendered twice, both copies correct.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.landing = _load("r7_landing_dbl", R7 / "build_landing.py")
+        cls.page = _pages()["landing"]
+
+    @staticmethod
+    def _text(html_fragment):
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html_fragment)).strip()
+
+    def test_a_thin_claim_names_its_position_exactly_once(self):
+        """Unit-level, on a synthetic row, so it fails even if no fixture happens to be thin."""
+        row = {"top": {"kind": "thin", "position": "WR", "label": "Weak", "count": 3,
+                       "valued_count": 3}, "open": 1, "summary": "x"}
+        text = self._text(self.landing.claim_line(row))
+        self.assertEqual(1, text.count("WR"),
+                         f"the position is named {text.count('WR')} times in {text!r}")
+
+    def test_no_row_on_the_page_stutters_its_position(self):
+        """Page-level sweep: the real fixtures, every row, every position."""
+        seen = 0
+        for m in re.finditer(r'<div class="lclaim">(.*?)</div>', self.page, re.S):
+            frag = m.group(1)
+            pill = re.search(r'<span class="pill"[^>]*>([^<]+)</span>', frag)
+            if not pill:
+                continue          # the `top is None` / bye / hole branches carry no pill
+            seen += 1
+            pos = pill.group(1).strip()
+            text = self._text(frag)
+            self.assertEqual(
+                1, text.count(pos),
+                f"{pos} appears {text.count(pos)}x in one claim line: {text!r}")
+        self.assertGreaterEqual(seen, 8, f"only {seen} pill-bearing rows found; the sweep is "
+                                         f"not reaching the rows it is meant to check")
+
+    def test_the_other_branches_still_say_what_is_open(self):
+        """Removing the body's copy must not empty the line for the non-thin kinds."""
+        for top, want in (({"kind": "bye", "week": 6}, "Bye damage"),
+                          ({"kind": "hole", "slot": "FLEX"}, "Unfilled starting slot"),
+                          (None, "Nothing open")):
+            row = {"top": top, "open": 1, "summary": "3 checks, all clean"}
+            self.assertIn(want, self._text(self.landing.claim_line(row)))

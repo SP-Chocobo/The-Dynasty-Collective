@@ -16493,11 +16493,11 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 29,
+      "test_methods": 32,
       "asserts": {
-        "assertEqual": 7,
-        "assertGreaterEqual": 2,
-        "assertIn": 23,
+        "assertEqual": 9,
+        "assertGreaterEqual": 3,
+        "assertIn": 24,
         "assertIsNone": 3,
         "assertIsNotNone": 1,
         "assertNotEqual": 1,
@@ -16506,6 +16506,16 @@
         "assertTrue": 2
       },
       "by_method": {
+        "AClaimNamesItsPositionOnceNotTwice.test_a_thin_claim_names_its_position_exactly_once": {
+          "assertEqual": 1
+        },
+        "AClaimNamesItsPositionOnceNotTwice.test_no_row_on_the_page_stutters_its_position": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
+        },
+        "AClaimNamesItsPositionOnceNotTwice.test_the_other_branches_still_say_what_is_open": {
+          "assertIn": 1
+        },
         "ACommandPointsAtAPanelRatherThanReprintingIt.test_each_panel_body_is_rendered_exactly_once": {
           "assertEqual": 1
         },

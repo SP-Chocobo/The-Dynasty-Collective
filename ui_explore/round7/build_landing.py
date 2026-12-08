@@ -301,7 +301,12 @@ def claim_line(row):
         bits.append(pill(top["position"]))
         count = top.get("count")
         valued = top.get("valued_count")
-        body = f'{top["position"]} rates <b>{esc(top.get("label") or "Weak")}</b>'
+        # `#379`: NOT `{top["position"]} rates ...`. `pill()` on the line above already
+        # renders the position as text in its own colour, so naming it again here printed it
+        # twice -- "[WR] WR rates Weak" on 10 of the committed page's 12 rows, on the one line
+        # each league row exists to show. The pill is the SUBJECT of this sentence, which is
+        # what a colour-coded position chip is for.
+        body = f'rates <b>{esc(top.get("label") or "Weak")}</b>'
         if count is not None:
             body += f' &middot; <b>{count}</b> rostered'
         # `#190`: valued_count travels with count and names a DIFFERENT set.

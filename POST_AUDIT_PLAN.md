@@ -22414,3 +22414,58 @@ command to a `popovertarget` button; point a command at an id nothing defines. A
 and the restored tree re-ran green.
 
 225 tests across the five landing-touching files pass. Eleven ratchets pass.
+
+---
+
+## `#379` EVERY CLAIM ROW NAMED ITS POSITION TWICE, AND THE LINE READ AS A STUTTER
+
+Found by reading the rendered landing page, which is now the fourth consecutive item found that
+way and none of them by a test.
+
+    rendered     [WR] WR rates Weak &middot; 3 rostered
+    source       bits.append(pill(top["position"]))                   # renders "WR"
+                 body = f'{top["position"]} rates <b>{...}</b>'       # renders "WR" again
+
+`pill()` is not decoration: it renders the position as TEXT in its own colour from
+`design_system.POSITION_PILL_TOKENS`. It carries no `aria-hidden` and no `aria-label`, so the
+duplication was read aloud as well as seen.
+
+**MEASURED ON THE COMMITTED PAGE: 10 of 12 league rows** -- every row whose top claim is
+`kind == "thin"`. The two rows in "Nothing open" take the `top is None` branch and were
+unaffected.
+
+    Needs you   Team 2 DEFDEF · Team 4 DEFDEF · Team 5 DEFDEF · Team 1 DEFDEF
+                Team 7 RBRB · Team 8 QBQB · Team 3 WRWR · Team 6 QBQB
+    Archived    Team 9 WRWR · Team 12 DEFDEF
+
+It is the one line each league row exists to show, so it was the most-read string on the
+surface. Same family as `#378` one layer in: a fact rendered twice, both copies correct, no
+wrong value anywhere for a test to assert on.
+
+**THE FIX.** The body drops its copy; the pill is the subject of the sentence, which is what a
+colour-coded position chip is for. Now reads `[WR] rates Weak &middot; 3 rostered`. Nothing is
+lost when the position is unknown: `position_pill_color` falls back to `POSITION_PILL_ABSENT`
+(a muted grey) but `pill()` still renders `esc(position)`, so the pill's copy is never the
+absent one -- checked, not assumed.
+
+**WHAT THIS RULES OUT -- two findings on my own queue, both of which were WRONG.** Recorded
+because a queue that carries false items costs the next reader the same time a register does.
+
+1. *"+N more has no separator"* -- NOT a defect. `.lclaim` is `display:flex;gap:9px` and
+   `.more` is styled at `build_landing.py:788`, so there is a real 9px gap. The joined
+   `"rostered+2 more"` came from MY probe stripping tags before counting. **A measurement taken
+   through a lossy transform reports on the transform** -- the same shape as `#351`'s near-miss,
+   where `head` cut the only row that mattered.
+2. *"the headline counts 10 while archived rows show claims"* -- mis-recorded against the wrong
+   page. The landing page has **no headline at all**; the three-case headline is `#371`'s and
+   lives in the DASHBOARD builder. Archived rows do carry live claims, but that section says
+   "Hidden from the list above. Still synced.", so a still-synced league still having a finding
+   is correct rather than contradictory.
+
+Also checked: `claim_line` has exactly ONE home (`#126` clean).
+
+**VERIFICATION.** Three tests, mutation **3/3**, every arm asserting its own edit found exactly
+one site first. A unit arm on a synthetic row (so it fails even if no fixture happens to be
+thin), a page sweep over the real fixtures that asserts it reached at least 8 pill-bearing rows
+(a sweep that silently matches nothing is `#352`'s vacuous test), and an arm proving the
+bye/hole/nothing-open branches still say what is open.
