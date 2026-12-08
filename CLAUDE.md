@@ -85,9 +85,16 @@ failure through before.
 > valid options, at what cost. for any pick you make, there are going to be multiple valid
 > options, which means that not taking the engine's #1 isn't inherently wrong"
 
-WHO and WHY are served. **OTHER VALID OPTIONS and AT WHAT COST are still the open product gap**,
-and it is the real one -- `#375` served the first sliver of "at what cost" (the worst bye week now
-says what the alternative was and what it cost, from six measured keys), but nothing yet presents
-a SET of valid options with their prices, which is what the rule is actually asking for. A
-comparison needs a surface built for comparing; the Roster room deliberately does not attempt it,
-and `HANDOFF.md` carries the next step.
+**ALL FOUR PARTS ARE NOW SERVED** (`#385`, 2026-12-08). WHO and WHY by the Roster and Matchup
+rooms; OTHER VALID OPTIONS and AT WHAT COST by `lineup_optimizer.slot_alternatives`, placed in
+the Matchup room as "start Romeo Doubs at WR, costs 4" beside "taking none of them is also
+valid -- the cost is what it costs, not a verdict".
+
+That last clause is load-bearing and the easiest thing in the build to drop: the rule says
+**"not taking the engine's #1 isn't inherently wrong"**, so a list of costs without it reads as
+a scolding rather than as options. A test asserts it is on the page.
+
+What remains is BREADTH, not a missing kind of answer: three of the five rooms are unbuilt, and
+the costs are currently shown for the lineup decision only. Before adding a surface, read
+`#381` and `#383` -- between them, eight defects passed every green gate and were found only by
+rendering the page.

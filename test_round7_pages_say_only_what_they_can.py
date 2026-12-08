@@ -918,10 +918,57 @@ class TheMatchupRoomComparesHoldingsAndSaysSo(unittest.TestCase):
         self.assertLessEqual(len(sums), 2, f"{len(sums)} sums in this builder; each one needs "
                                            f"a reason and this test only knows about coverage")
 
-    def test_the_page_says_what_it_does_NOT_compare(self):
-        """The owner's rule asks for four things and this room serves two. Claiming the other
-        two by silence is the failure `#336` names: a wrong reason reads as reassurance."""
-        self.assertIn("does <b>not</b> compare lineups", self.page)
+    def test_the_page_SERVES_other_valid_options_at_what_cost(self):
+        """`#385` REPLACED THE TEST THAT USED TO BE HERE, and the replacement is the close.
+
+        `#383` shipped this room printing "it does NOT compare lineups: ... the engine has no
+        per-slot alternatives helper yet", and `test_the_page_says_what_it_does_NOT_compare`
+        asserted that sentence was present. `#384` built the helper, so the sentence became
+        false and the test became a guard holding a lie in place.
+
+        **Deleting that disclaimer is the test that `#383` was built honestly** -- a page that
+        states a limit and then quietly keeps stating it after the limit is gone has learned to
+        say a reassuring thing rather than a true one. So the assertion is inverted: the
+        disclaimer must be ABSENT, and the costs it stood in for must be PRESENT.
+        """
+        self.assertNotIn("does <b>not</b> compare lineups", self.page,
+                         "the disclaimer outlived the limitation it described")
+        self.assertIn("Other valid options", self.page)
+        bench = self.fx["lineup_options"]["bench_options"]
+        self.assertTrue(bench, "the fixture offers no bench option, so this proves nothing")
+        name = {r["id"]: r["name"] for r in self.fx["roster"]}
+        for option in bench:
+            with self.subTest(player=option["player_id"]):
+                self.assertIn(self.mup.esc(name[option["player_id"]]), self.page)
+                self.assertIn("&minus;" + f"{option['cost']:.0f}", self.page,
+                              "an option is named without its cost, which is half the rule")
+
+    def test_the_page_says_that_declining_every_option_is_also_valid(self):
+        """The owner's rule in full: "not taking the engine's #1 isn't inherently wrong". A
+        page that lists costs without saying that reads as a scolding."""
+        self.assertIn("Taking none of them is also valid", self.page)
+        self.assertIn("not a verdict", self.page)
+
+    def test_an_unpriced_bench_player_is_named_but_never_costed(self):
+        """`#346`/`#190`: his row carries 0.0 as a stand-in, so printing a cost would make him
+        the cheapest option on the page. Named so he is not hidden, uncosted so he is not a lie."""
+        unmeasured = self.fx["lineup_options"]["bench_unmeasured"]
+        self.assertTrue(unmeasured, "the fixture has no unpriced bench player")
+        name = {r["id"]: r["name"] for r in self.fx["roster"]}
+        costed = {o["player_id"] for o in self.fx["lineup_options"]["bench_options"]}
+        for pid in unmeasured:
+            self.assertNotIn(pid, costed, "an unpriced player reached the costed list")
+            self.assertIn(self.mup.esc(name[pid]), self.page, "an unpriced player was hidden")
+        self.assertIn("unmeasured</b>, not free", self.page,
+                      "the page does not say WHY they are listed separately")
+
+    def test_an_unpriced_roster_renders_an_absence_rather_than_free_options(self):
+        """`lineup_options` is None when nothing priced the roster. Every option would then
+        cost 0.0 against an optimum of 0.0 -- not a cheap decision, no measurement at all."""
+        page = self.mup.build(dict(self.fx, lineup_options=None))
+        self.assertIn("Other valid options", page)
+        self.assertIn("absent", page)
+        self.assertNotIn('class="olist"', page, "a cost table was drawn with nothing priced")
 
     def test_no_opponent_renders_the_PRODUCERS_reason_not_an_invented_one(self):
         why = self.bye_fx["opponent_why"]

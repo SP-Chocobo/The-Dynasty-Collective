@@ -82,6 +82,405 @@
   "starting_slots": 10
  },
  "league_name": null,
+ "lineup_options": {
+  "bench_options": [
+   {
+    "cost": 4.0,
+    "label": "WR",
+    "lineup_value": 311.0,
+    "player_id": "8121",
+    "slot_id": "WR_3",
+    "value": 16.0
+   },
+   {
+    "cost": 5.0,
+    "label": "WR",
+    "lineup_value": 310.0,
+    "player_id": "4037",
+    "slot_id": "WR_3",
+    "value": 15.0
+   },
+   {
+    "cost": 6.0,
+    "label": "WR",
+    "lineup_value": 309.0,
+    "player_id": "9754",
+    "slot_id": "WR_3",
+    "value": 14.0
+   },
+   {
+    "cost": 14.0,
+    "label": "QB",
+    "lineup_value": 301.0,
+    "player_id": "4943",
+    "slot_id": "QB_0",
+    "value": 15.0
+   }
+  ],
+  "bench_unmeasured": [
+   "12713",
+   "5906"
+  ],
+  "optimum": 315.0,
+  "slots": [
+   {
+    "alternatives": [
+     {
+      "cost": 14.0,
+      "currently": null,
+      "lineup_value": 301.0,
+      "player_id": "4943",
+      "value": 15.0
+     }
+    ],
+    "label": "QB",
+    "slot_id": "QB_0",
+    "started": {
+     "player_id": "11560",
+     "priced": true,
+     "value": 29.0
+    },
+    "unmeasured": []
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "RB_2",
+      "lineup_value": 315.0,
+      "player_id": "4866",
+      "value": 42.0
+     }
+    ],
+    "label": "RB",
+    "slot_id": "RB_1",
+    "started": {
+     "player_id": "9221",
+     "priced": true,
+     "value": 95.0
+    },
+    "unmeasured": []
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "RB_1",
+      "lineup_value": 315.0,
+      "player_id": "9221",
+      "value": 95.0
+     }
+    ],
+    "label": "RB",
+    "slot_id": "RB_2",
+    "started": {
+     "player_id": "4866",
+     "priced": true,
+     "value": 42.0
+    },
+    "unmeasured": []
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "WR_4",
+      "lineup_value": 315.0,
+      "player_id": "5927",
+      "value": 24.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "FLEX_6",
+      "lineup_value": 315.0,
+      "player_id": "12484",
+      "value": 21.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "FLEX_7",
+      "lineup_value": 315.0,
+      "player_id": "8126",
+      "value": 20.0
+     },
+     {
+      "cost": 4.0,
+      "currently": null,
+      "lineup_value": 311.0,
+      "player_id": "8121",
+      "value": 16.0
+     },
+     {
+      "cost": 5.0,
+      "currently": null,
+      "lineup_value": 310.0,
+      "player_id": "4037",
+      "value": 15.0
+     },
+     {
+      "cost": 6.0,
+      "currently": null,
+      "lineup_value": 309.0,
+      "player_id": "9754",
+      "value": 14.0
+     }
+    ],
+    "label": "WR",
+    "slot_id": "WR_3",
+    "started": {
+     "player_id": "8144",
+     "priced": true,
+     "value": 52.0
+    },
+    "unmeasured": []
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "WR_3",
+      "lineup_value": 315.0,
+      "player_id": "8144",
+      "value": 52.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "FLEX_6",
+      "lineup_value": 315.0,
+      "player_id": "12484",
+      "value": 21.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "FLEX_7",
+      "lineup_value": 315.0,
+      "player_id": "8126",
+      "value": 20.0
+     },
+     {
+      "cost": 4.0,
+      "currently": null,
+      "lineup_value": 311.0,
+      "player_id": "8121",
+      "value": 16.0
+     },
+     {
+      "cost": 5.0,
+      "currently": null,
+      "lineup_value": 310.0,
+      "player_id": "4037",
+      "value": 15.0
+     },
+     {
+      "cost": 6.0,
+      "currently": null,
+      "lineup_value": 309.0,
+      "player_id": "9754",
+      "value": 14.0
+     }
+    ],
+    "label": "WR",
+    "slot_id": "WR_4",
+    "started": {
+     "player_id": "5927",
+     "priced": true,
+     "value": 24.0
+    },
+    "unmeasured": []
+   },
+   {
+    "alternatives": [],
+    "label": "TE",
+    "slot_id": "TE_5",
+    "started": {
+     "player_id": "7553",
+     "priced": true,
+     "value": 23.0
+    },
+    "unmeasured": [
+     "5906"
+    ]
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "WR_3",
+      "lineup_value": 315.0,
+      "player_id": "8144",
+      "value": 52.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "WR_4",
+      "lineup_value": 315.0,
+      "player_id": "5927",
+      "value": 24.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "FLEX_7",
+      "lineup_value": 315.0,
+      "player_id": "8126",
+      "value": 20.0
+     },
+     {
+      "cost": 4.0,
+      "currently": null,
+      "lineup_value": 311.0,
+      "player_id": "8121",
+      "value": 16.0
+     },
+     {
+      "cost": 5.0,
+      "currently": null,
+      "lineup_value": 310.0,
+      "player_id": "4037",
+      "value": 15.0
+     },
+     {
+      "cost": 6.0,
+      "currently": null,
+      "lineup_value": 309.0,
+      "player_id": "9754",
+      "value": 14.0
+     },
+     {
+      "cost": 20.0,
+      "currently": "RB_1",
+      "lineup_value": 295.0,
+      "player_id": "9221",
+      "value": 95.0
+     },
+     {
+      "cost": 20.0,
+      "currently": "RB_2",
+      "lineup_value": 295.0,
+      "player_id": "4866",
+      "value": 42.0
+     },
+     {
+      "cost": 20.0,
+      "currently": "TE_5",
+      "lineup_value": 295.0,
+      "player_id": "7553",
+      "value": 23.0
+     }
+    ],
+    "label": "FLEX",
+    "slot_id": "FLEX_6",
+    "started": {
+     "player_id": "12484",
+     "priced": true,
+     "value": 21.0
+    },
+    "unmeasured": [
+     "5906"
+    ]
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "WR_3",
+      "lineup_value": 315.0,
+      "player_id": "8144",
+      "value": 52.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "WR_4",
+      "lineup_value": 315.0,
+      "player_id": "5927",
+      "value": 24.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "FLEX_6",
+      "lineup_value": 315.0,
+      "player_id": "12484",
+      "value": 21.0
+     },
+     {
+      "cost": 4.0,
+      "currently": null,
+      "lineup_value": 311.0,
+      "player_id": "8121",
+      "value": 16.0
+     },
+     {
+      "cost": 5.0,
+      "currently": null,
+      "lineup_value": 310.0,
+      "player_id": "4037",
+      "value": 15.0
+     },
+     {
+      "cost": 6.0,
+      "currently": null,
+      "lineup_value": 309.0,
+      "player_id": "9754",
+      "value": 14.0
+     },
+     {
+      "cost": 20.0,
+      "currently": "RB_1",
+      "lineup_value": 295.0,
+      "player_id": "9221",
+      "value": 95.0
+     },
+     {
+      "cost": 20.0,
+      "currently": "RB_2",
+      "lineup_value": 295.0,
+      "player_id": "4866",
+      "value": 42.0
+     },
+     {
+      "cost": 20.0,
+      "currently": "TE_5",
+      "lineup_value": 295.0,
+      "player_id": "7553",
+      "value": 23.0
+     }
+    ],
+    "label": "FLEX",
+    "slot_id": "FLEX_7",
+    "started": {
+     "player_id": "8126",
+     "priced": true,
+     "value": 20.0
+    },
+    "unmeasured": [
+     "5906"
+    ]
+   },
+   {
+    "alternatives": [],
+    "label": "K",
+    "slot_id": "K_14",
+    "started": {
+     "player_id": "7042",
+     "priced": false,
+     "value": 0.0
+    },
+    "unmeasured": [
+     "12713"
+    ]
+   },
+   {
+    "alternatives": [],
+    "label": "DEF",
+    "slot_id": "DEF_15",
+    "started": {
+     "player_id": "HOU",
+     "priced": true,
+     "value": 9.0
+    },
+    "unmeasured": []
+   }
+  ]
+ },
  "opponent": {
   "roster": [
    {

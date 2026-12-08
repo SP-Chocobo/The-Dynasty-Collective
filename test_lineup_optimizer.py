@@ -293,5 +293,105 @@ class SlotAlternativesTests(unittest.TestCase):
                                  [a["player_id"] for a in slot["alternatives"]])
 
 
+class BenchOptionsTests(unittest.TestCase):
+    """`#385` — the decision view: each benched player ONCE, at his cheapest slot.
+
+    The per-slot table repeats itself on a real roster, because interchangeable receivers are
+    alternatives for every WR and FLEX slot at the same price. Measured on the owner's fixture:
+    the same three names at the same three costs, four times over. Collapsing that is a
+    derivation, so it happens here and not in a page (`#338`).
+    """
+
+    POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "BN", "BN"]
+
+    def _roster(self):
+        return [
+            _player("qb1", 29.0, {"QB"}), _player("qb2", 15.0, {"QB"}),
+            _player("rb1", 95.0, {"RB"}), _player("rb2", 42.0, {"RB"}),
+            _player("wr1", 52.0, {"WR"}), _player("wr2", 24.0, {"WR"}),
+            _player("wr3", 20.0, {"WR"}), _player("wr4", 16.0, {"WR"}),
+            _player("te1", 23.0, {"TE"}),
+        ]
+
+    def test_each_benched_player_appears_exactly_once(self):
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        ids = [b["player_id"] for b in out["bench_options"]]
+        self.assertEqual(len(ids), len(set(ids)), f"a player is offered twice: {ids}")
+        # and the per-slot table DOES repeat him, which is what makes the collapse worth doing
+        per_slot = [a["player_id"] for s in out["slots"] for a in s["alternatives"]
+                    if a["currently"] is None]
+        self.assertGreater(len(per_slot), len(ids),
+                           "the per-slot table does not repeat anyone, so this roster cannot "
+                           "demonstrate what the collapse is for")
+
+    def test_a_player_is_offered_at_his_CHEAPEST_slot(self):
+        """THE ROSTER HERE IS CHOSEN SO THE COSTS ACTUALLY DIFFER BY SLOT, and the first
+        version of this test used one where they could not.
+
+        The solver reshuffles so well that a candidate's cost is usually the SAME at every slot
+        he can fill: removing any slot just drops the lowest-valued placement, and the
+        remaining players flex into whatever is left. Mutation proved it -- flipping `<` to `>`
+        in the cheapest-slot selection changed nothing, because min and max were equal.
+
+        Costs diverge only where ELIGIBILITY blocks the reshuffle. Here a dual-eligible
+        candidate can take a QB slot (the other quarterback still plays, so little is lost) or
+        the WR slot (which strands a 40-point receiver who cannot play quarterback): 20.0
+        against 35.0. The assertion below is now capable of failing.
+        """
+        locked = [_player("qb1", 30.0, {"QB"}), _player("qb2", 25.0, {"QB"}),
+                  _player("wr1", 40.0, {"WR"}), _player("cand", 5.0, {"QB", "WR"})]
+        out = lo.slot_alternatives(locked, ["QB", "QB", "WR", "BN"])
+        spread = {a["cost"] for s in out["slots"] for a in s["alternatives"]
+                  if a["player_id"] == "cand"}
+        self.assertGreater(len(spread), 1,
+                           "this candidate costs the same at every slot, so the cheapest-slot "
+                           "choice cannot be observed and this test proves nothing")
+        chosen = next(b for b in out["bench_options"] if b["player_id"] == "cand")
+        self.assertEqual(min(spread), chosen["cost"])
+        self.assertEqual("QB", chosen["label"], "the dearer slot was named")
+
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        for option in out["bench_options"]:
+            costs = [a["cost"] for s in out["slots"] for a in s["alternatives"]
+                     if a["player_id"] == option["player_id"] and a["currently"] is None]
+            with self.subTest(player=option["player_id"]):
+                self.assertEqual(min(costs), option["cost"],
+                                 "a more expensive way to start the same man is not a second "
+                                 "option, it is a worse version of the same one")
+                named = next(a for a in next(s for s in out["slots"]
+                                             if s["slot_id"] == option["slot_id"])["alternatives"]
+                             if a["player_id"] == option["player_id"])
+                self.assertEqual(option["cost"], named["cost"],
+                                 "the slot named is not the slot the cost came from")
+
+    def test_only_BENCHED_players_appear_never_rearrangements(self):
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        seated = {a["player_id"] for s in out["slots"] if s["started"]
+                  for a in [s["started"]]}
+        for option in out["bench_options"]:
+            self.assertNotIn(option["player_id"], seated,
+                             "a player the optimum already starts is offered as a bench call-up")
+
+    def test_cheapest_first(self):
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        costs = [b["cost"] for b in out["bench_options"]]
+        self.assertEqual(sorted(costs), costs)
+
+    def test_unpriced_bench_players_are_named_once_and_never_costed(self):
+        roster = self._roster() + [dict(_player("teX", 0.0, {"TE"}), priced=False),
+                                   dict(_player("teY", 0.0, {"TE"}), priced=False)]
+        out = lo.slot_alternatives(roster, self.POSITIONS)
+        self.assertEqual(["teX", "teY"], out["bench_unmeasured"])
+        self.assertNotIn("teX", [b["player_id"] for b in out["bench_options"]])
+        self.assertNotIn("teY", [b["player_id"] for b in out["bench_options"]])
+
+    def test_a_roster_with_nobody_benched_offers_nothing(self):
+        """An empty list is a measured answer here -- every priced player is already starting
+        -- and must not be confused with "not computed"."""
+        out = lo.slot_alternatives([_player("qb1", 29.0, {"QB"})], ["QB", "BN"])
+        self.assertEqual([], out["bench_options"])
+        self.assertEqual([], out["bench_unmeasured"])
+
+
 if __name__ == "__main__":
     unittest.main()

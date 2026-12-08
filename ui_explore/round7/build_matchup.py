@@ -146,6 +146,56 @@ def side_column(label, team, rows, rail, league) -> str:
 </section>'''
 
 
+NO_PRICE_REASON = ("nothing priced this roster, so no option can be costed -- every "
+                   "alternative would read as free, which is not a cheap decision but an "
+                   "unmeasured one")
+
+
+def options_block(fx) -> str:
+    """`#385`. The owner's rule, placed: "other valid options, at what cost".
+
+    Reads `lineup_options.bench_options`, which the PRODUCER already collapsed to one row per
+    benched player at his cheapest slot. This function sorts nothing, totals nothing and
+    decides nothing (`#338`) -- it places rows the engine ordered.
+
+    An unpriced bench player is named under his own sentence rather than listed with a cost,
+    because he has none: his row carries 0.0 as a stand-in, and printing that would make him
+    read as the cheapest option on the page (`#346`/`#190`).
+    """
+    opts = fx.get("lineup_options")
+    if not opts:
+        return ('<section class="opts"><p class="ohead">Other valid options</p>'
+                '<p class="onone">' + absent(NO_PRICE_REASON) + '</p></section>')
+    bench = opts.get("bench_options") or []
+    unmeasured = opts.get("bench_unmeasured") or []
+    name = {r.get("id"): r.get("name") for r in (fx.get("roster") or [])}
+
+    rows = ""
+    for b in bench:
+        who = esc(name.get(b["player_id"]) or b["player_id"])
+        cost = esc("{:.0f}".format(b["cost"]))
+        rows += ('<li><span class="onm">' + who + '</span>'
+                 '<span class="oslot">at ' + esc(b["label"]) + '</span>'
+                 '<span class="ocost">&minus;' + cost + '</span></li>')
+    body = ('<ul class="olist">' + rows + '</ul>' if bench else
+            '<p class="onone">Every priced player on this roster is already starting, so there '
+            'is no bench decision to make.</p>')
+
+    extra = ""
+    if unmeasured:
+        named = ", ".join("<b>" + esc(name.get(i) or i) + "</b>" for i in unmeasured)
+        extra = ('<p class="ounmeasured">Also on the bench, with no price on file: ' + named +
+                 '. Not listed above because an unpriced player is <b>unmeasured</b>, not '
+                 'free.</p>')
+
+    optimum = esc("{:.0f}".format(opts["optimum"]))
+    return ('<section class="opts">'
+            '<p class="ohead">Other valid options</p>'
+            '<p class="osub">What each would cost against the best legal lineup '
+            '(<b>' + optimum + '</b>). Taking none of them is also valid &mdash; the cost is '
+            'what it costs, not a verdict.</p>' + body + extra + '</section>')
+
+
 def no_opponent(why) -> str:
     """`#187`: the absence carries the reason the PRODUCER gave, never one invented here."""
     return f'''
@@ -165,9 +215,23 @@ def css() -> str:
   letter-spacing:.04em}
 .mup .mhead p{margin:0;color:var(--muted);font-size:.86rem}
 .mup .arm{font:400 .8rem/1 var(--mono);color:var(--dim)}
-.mup .scope{margin:0 0 24px;padding:11px 14px;border-radius:7px;font-size:.86rem;
-  border:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
-.mup .scope b{color:var(--ink)}
+.mup .opts{margin:0 0 28px;padding:16px 18px;border-radius:8px;
+  border:1px solid var(--line-2);background:var(--surface-2)}
+.mup .ohead{margin:0;font:400 1.05rem/1.2 var(--display);color:var(--gold-b);
+  letter-spacing:.04em}
+.mup .osub{margin:6px 0 14px;color:var(--muted);font-size:.84rem;max-width:56rem}
+.mup .osub b{color:var(--ink);font-family:var(--mono)}
+.mup ul.olist{list-style:none;margin:0;padding:0;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:2px 20px}
+.mup ul.olist li{display:flex;align-items:baseline;gap:10px;padding:6px 0;
+  border-bottom:1px solid var(--line)}
+.mup .onm{color:var(--ink);font-size:.92rem;flex:1;min-width:0;overflow-wrap:anywhere}
+.mup .oslot{color:var(--dim);font:400 .76rem/1 var(--mono);flex:0 0 auto}
+.mup .ocost{font:400 .95rem/1 var(--mono);font-variant-numeric:tabular-nums;
+  color:var(--gold);flex:0 0 auto;min-width:3rem;text-align:right}
+.mup .onone{margin:0;color:var(--muted);font-size:.86rem}
+.mup .ounmeasured{margin:13px 0 0;color:var(--dim);font-size:.82rem;max-width:56rem}
+.mup .ounmeasured b{color:var(--muted)}
 .mup .pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
 .mup .side{border-top:2px solid var(--line-2);padding-top:12px;min-width:0}
 .mup .side.ours{border-top-color:var(--status-ok)}
@@ -212,10 +276,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     <p>{esc(fx.get("league_name")) if fx.get("league_name") else absent("this capture carries a league CONFIG but no league name")}</p>
     {f'<code class="arm">{esc(arm)}</code>' if arm else ''}
   </div>
-  <p class="scope">This page compares <b>holdings</b> &mdash; who each side has, and what each
-    player is priced at. It does <b>not</b> compare lineups: "other valid options, at what cost"
-    is a per-slot question and the engine has no per-slot alternatives helper yet, so the page
-    says so rather than implying a comparison it has not made.</p>
+  {options_block(fx)}
   {body}
   <p class="mfoot">Both rosters are priced in one pass with one contested set, so the same
     player carries the same number on either side. Coverage is stated per side because they

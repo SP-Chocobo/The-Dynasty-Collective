@@ -339,9 +339,23 @@ a{color:inherit}
   letter-spacing:.04em}
 .mup .mhead p{margin:0;color:var(--muted);font-size:.86rem}
 .mup .arm{font:400 .8rem/1 var(--mono);color:var(--dim)}
-.mup .scope{margin:0 0 24px;padding:11px 14px;border-radius:7px;font-size:.86rem;
-  border:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
-.mup .scope b{color:var(--ink)}
+.mup .opts{margin:0 0 28px;padding:16px 18px;border-radius:8px;
+  border:1px solid var(--line-2);background:var(--surface-2)}
+.mup .ohead{margin:0;font:400 1.05rem/1.2 var(--display);color:var(--gold-b);
+  letter-spacing:.04em}
+.mup .osub{margin:6px 0 14px;color:var(--muted);font-size:.84rem;max-width:56rem}
+.mup .osub b{color:var(--ink);font-family:var(--mono)}
+.mup ul.olist{list-style:none;margin:0;padding:0;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:2px 20px}
+.mup ul.olist li{display:flex;align-items:baseline;gap:10px;padding:6px 0;
+  border-bottom:1px solid var(--line)}
+.mup .onm{color:var(--ink);font-size:.92rem;flex:1;min-width:0;overflow-wrap:anywhere}
+.mup .oslot{color:var(--dim);font:400 .76rem/1 var(--mono);flex:0 0 auto}
+.mup .ocost{font:400 .95rem/1 var(--mono);font-variant-numeric:tabular-nums;
+  color:var(--gold);flex:0 0 auto;min-width:3rem;text-align:right}
+.mup .onone{margin:0;color:var(--muted);font-size:.86rem}
+.mup .ounmeasured{margin:13px 0 0;color:var(--dim);font-size:.82rem;max-width:56rem}
+.mup .ounmeasured b{color:var(--muted)}
 .mup .pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
 .mup .side{border-top:2px solid var(--line-2);padding-top:12px;min-width:0}
 .mup .side.ours{border-top-color:var(--status-ok)}
@@ -384,10 +398,7 @@ a{color:inherit}
     <p><span class="absent" tabindex="0" title="this capture carries a league CONFIG but no league name">&mdash;</span></p>
     <code class="arm">12T_ppr_K_DEF</code>
   </div>
-  <p class="scope">This page compares <b>holdings</b> &mdash; who each side has, and what each
-    player is priced at. It does <b>not</b> compare lineups: "other valid options, at what cost"
-    is a per-slot question and the engine has no per-slot alternatives helper yet, so the page
-    says so rather than implying a comparison it has not made.</p>
+  <section class="opts"><p class="ohead">Other valid options</p><p class="osub">What each would cost against the best legal lineup (<b>315</b>). Taking none of them is also valid &mdash; the cost is what it costs, not a verdict.</p><ul class="olist"><li><span class="onm">Romeo Doubs</span><span class="oslot">at WR</span><span class="ocost">&minus;4</span></li><li><span class="onm">Chris Godwin</span><span class="oslot">at WR</span><span class="ocost">&minus;5</span></li><li><span class="onm">Quentin Johnston</span><span class="oslot">at WR</span><span class="ocost">&minus;6</span></li><li><span class="onm">Sam Darnold</span><span class="oslot">at QB</span><span class="ocost">&minus;14</span></li></ul><p class="ounmeasured">Also on the bench, with no price on file: <b>Andy Borregales</b>, <b>Dawson Knox</b>. Not listed above because an unpriced player is <b>unmeasured</b>, not free.</p></section>
   
 <section class="nobody">
   <p class="nhead">No opponent this week</p>

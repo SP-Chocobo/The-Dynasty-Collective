@@ -23034,3 +23034,77 @@ independently rather than trusting the function's own arithmetic.
 **NOT YET RENDERED.** The Matchup room (`#383`) still prints that it has not answered this
 question. Placing it there, and deleting that disclaimer, is the next item -- and the deletion
 is the test that `#383` was built honestly.
+
+---
+
+## `#385` THE RULE IS SERVED, AND THE DISCLAIMER THAT STOOD IN FOR IT IS DELETED
+
+`#383` shipped the Matchup room printing, in its own body, that it did **not** compare lineups
+and that "other valid options, at what cost" was a per-slot question the engine could not
+answer. `#384` built `slot_alternatives`. That sentence is now false, and **deleting it is the
+item** -- a page that states a limit and keeps stating it after the limit is gone has learned
+to say a reassuring thing rather than a true one.
+
+What the room shows, from the owner's own fixture:
+
+    OTHER VALID OPTIONS
+    What each would cost against the best legal lineup (315). Taking none of them is also
+    valid -- the cost is what it costs, not a verdict.
+
+      Romeo Doubs       at WR    -4      Chris Godwin      at WR    -5
+      Quentin Johnston  at WR    -6      Sam Darnold       at QB   -14
+
+    Also on the bench, with no price on file: Andy Borregales, Dawson Knox. Not listed above
+    because an unpriced player is unmeasured, not free.
+
+The second sentence is the half of the rule that is easiest to drop: *"not taking the engine's
+#1 isn't inherently wrong"*. A list of costs without it reads as a scolding, and a test asserts
+it is present.
+
+### THE DECISION VIEW IS AN ENGINE CONCERN, NOT A PAGE ONE
+
+`slot_alternatives` answers "what could fill THIS slot". The reader's question is smaller:
+"who on my bench could I start, and what would it cost". On a real roster those differ sharply
+-- three interchangeable receivers are alternatives for all four WR and FLEX slots at the same
+price, so the per-slot table printed **the same three names at the same three costs, four times
+over**. Collapsing that is a derivation, so `bench_options` was added to `slot_alternatives`
+(`#338`): each benched priced player once, at his CHEAPEST slot, cheapest first. A more
+expensive way to start the same man is not a second option; it is a worse version of the same
+one.
+
+### A SECOND VACUOUS TEST, AND THE REASON IT WAS VACUOUS IS WORTH KEEPING
+
+`test_a_player_is_offered_at_his_CHEAPEST_slot` passed with the comparison **inverted**.
+Mutation caught it, and the cause is a real property of the solver rather than a careless
+roster: **a candidate's cost is usually identical at every slot he can fill.** Removing any
+slot just drops the lowest-valued placement, and the remaining players flex into whatever is
+left, so `min == max` and the choice is unobservable.
+
+Costs diverge only where ELIGIBILITY blocks the reshuffle. The repaired test uses a
+dual-eligible candidate against two quarterbacks and one receiver: taking a QB slot costs 20.0
+(the other quarterback still plays) and taking the WR slot costs 35.0 (it strands a 40-point
+receiver who cannot play quarterback). The test now asserts it FOUND a spread before checking
+which end was chosen -- `#352`, and the third time in three items that an arm has caught a
+test that could not fail.
+
+### `lineup_options` IS NONE RATHER THAN EMPTY WHEN NOTHING PRICED THE ROSTER
+
+Every option would then cost 0.0 against an optimum of 0.0, which is not a cheap decision but
+no measurement at all. The producer returns None and the page renders an absence carrying that
+reason (`#187`), rather than a table of free swaps -- which would be the most confidently wrong
+page in the build.
+
+**MINE ONLY, deliberately.** The opponent's bench is not a decision I can make. Printing what
+HE could do would be "every variable" (the rule rejects it) and would invite reading his
+alternatives as predictions, which they are not.
+
+**VERIFICATION.** Mutation **8/8** across the engine and the room. Four new page tests, six new
+engine tests. The replaced test is the close itself: `test_the_page_says_what_it_does_NOT_compare`
+became `test_the_page_SERVES_other_valid_options_at_what_cost`, which asserts the disclaimer is
+ABSENT and every costed option is present with its number. `page_contract` holds with
+`lineup_options` now read.
+
+**THE OWNER'S RULE, FOUR PARTS, AFTER THIS ITEM:** WHO is served (the Roster and Matchup rooms),
+WHY is served (priced values with their basis), OTHER VALID OPTIONS and AT WHAT COST are served
+here. The gap `CLAUDE.md` has named since `#373` is closed; what remains is breadth -- three
+rooms unbuilt -- not a missing kind of answer.

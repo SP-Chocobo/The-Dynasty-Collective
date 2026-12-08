@@ -238,8 +238,15 @@ def slot_alternatives(roster_players: list[dict], roster_positions: list[str]) -
 
         {"optimum": float,
          "slots": [{"slot_id", "label", "started": {"player_id","value","priced"} | None,
-                    "alternatives": [{"player_id","value","lineup_value","cost"}, ...],
-                    "unmeasured": [player_id, ...]}, ...]}
+                    "alternatives": [{"player_id","value","lineup_value","cost","currently"},
+                                     ...],
+                    "unmeasured": [player_id, ...]}, ...],
+         "bench_options": [{"player_id","value","cost","lineup_value","slot_id","label"}, ...],
+         "bench_unmeasured": [player_id, ...]}
+
+    `bench_options` is the DECISION VIEW: each benched priced player once, at his cheapest
+    slot, cheapest first. See the comment at the bottom of this function for why collapsing it
+    belongs here and not in a page.
 
     `alternatives` is ordered by cost ascending -- cheapest sacrifice first, which is the order
     a reader deciding between them wants and the order "other valid options" implies.
@@ -303,7 +310,37 @@ def slot_alternatives(roster_players: list[dict], roster_positions: list[str]) -
             "alternatives": alternatives,
             "unmeasured": sorted(unmeasured, key=str),
         })
-    return {"optimum": optimum, "slots": out}
+    # ---- THE DECISION VIEW -------------------------------------------------------------
+    # The per-slot table above answers "what could fill THIS slot". A reader's actual question
+    # is smaller and different: "who on my bench could I start, and what would it cost" -- and
+    # on a real roster the per-slot answer repeats itself, because three interchangeable
+    # receivers are alternatives for all four of the WR and FLEX slots at the same price.
+    # Measured on the owner's fixture: the same three names at the same three costs, four
+    # times over.
+    #
+    # COLLAPSED HERE RATHER THAN IN A PAGE, because deduplicating across slots is a derivation
+    # and `#338` forbids the render layer doing it. Each bench player appears once, at his
+    # CHEAPEST slot, because that is the decision actually on offer -- a more expensive way to
+    # start the same man is not a second option, it is a worse version of the same one.
+    cheapest: dict = {}
+    for slot in out:
+        for alt in slot["alternatives"]:
+            if alt["currently"] is not None:
+                continue                      # a rearrangement is not a bench decision
+            prior = cheapest.get(alt["player_id"])
+            if prior is None or alt["cost"] < prior["cost"]:
+                cheapest[alt["player_id"]] = {
+                    "player_id": alt["player_id"], "value": alt["value"],
+                    "cost": alt["cost"], "lineup_value": alt["lineup_value"],
+                    "slot_id": slot["slot_id"], "label": slot["label"],
+                }
+    bench = sorted(cheapest.values(),
+                   key=lambda b: (b["cost"], -b["value"], str(b["player_id"])))
+    # Named once, unranked, for the same reason they are unranked per slot: an unpriced bench
+    # player is unmeasured, not free.
+    unmeasured = sorted({pid for slot in out for pid in slot["unmeasured"]}, key=str)
+    return {"optimum": optimum, "slots": out,
+            "bench_options": bench, "bench_unmeasured": unmeasured}
 
 
 def eligibility_bonus(

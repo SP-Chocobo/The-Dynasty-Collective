@@ -19,16 +19,38 @@ draws is between two genuinely-priced sides -- which is the property the page is
 """
 import json
 import pathlib
+import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import lineup_optimizer as lo
 MINE = HERE / "seats" / "seat01.json"
 THEIRS = HERE / "seats" / "seat07.json"
 OUT = HERE / "matchup_fixture.json"
 OUT_BYE = HERE / "matchup_bye_fixture.json"
 
 
+def lineup_options(fx: dict) -> dict | None:
+    """`#385`. `slot_alternatives` over MY roster, computed HERE because a fixture is data and
+    the page that reads it must derive nothing (`#338`).
+
+    The rows arrive from `#351`'s capture with `eligible` as a sorted LIST, and the solver
+    intersects it as a set, so it is converted back here. That round trip is the price of a
+    fixture being JSON, and doing it at the boundary -- rather than teaching the solver to
+    accept both -- keeps one shape inside the engine.
+    """
+    rows = fx.get("roster") or []
+    positions = (fx.get("league") or {}).get("roster_positions") or []
+    if not rows or not positions:
+        return None
+    return lo.slot_alternatives([dict(r, eligible=set(r.get("eligible") or ())) for r in rows],
+                                positions)
+
+
 def compose(mine: dict, theirs: dict) -> dict:
     out = dict(mine)
+    out["lineup_options"] = lineup_options(mine)
     out["opponent"] = {
         "roster_id": (theirs.get("_provenance") or {}).get("seat"),
         "team": theirs.get("team"),
@@ -63,6 +85,7 @@ def compose_bye(mine: dict) -> dict:
     one, so this is the common branch, not an edge case -- and it is the branch most likely to
     render a blank where a reason belongs."""
     out = dict(mine)
+    out["lineup_options"] = lineup_options(mine)
     out["opponent"] = None
     out["opponent_why"] = BYE_REASON
     prov = dict(out.get("_provenance") or {})

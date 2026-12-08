@@ -10607,19 +10607,40 @@
       }
     },
     "test_lineup_optimizer.py": {
-      "test_methods": 20,
+      "test_methods": 26,
       "asserts": {
-        "assertEqual": 33,
-        "assertGreater": 3,
+        "assertEqual": 42,
+        "assertGreater": 5,
         "assertIn": 1,
         "assertIs": 1,
         "assertIsNone": 1,
         "assertIsNotNone": 3,
         "assertLess": 1,
-        "assertNotIn": 3,
+        "assertNotIn": 6,
         "assertTrue": 1
       },
       "by_method": {
+        "BenchOptionsTests.test_a_player_is_offered_at_his_CHEAPEST_slot": {
+          "assertEqual": 4,
+          "assertGreater": 1
+        },
+        "BenchOptionsTests.test_a_roster_with_nobody_benched_offers_nothing": {
+          "assertEqual": 2
+        },
+        "BenchOptionsTests.test_cheapest_first": {
+          "assertEqual": 1
+        },
+        "BenchOptionsTests.test_each_benched_player_appears_exactly_once": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "BenchOptionsTests.test_only_BENCHED_players_appear_never_rearrangements": {
+          "assertNotIn": 1
+        },
+        "BenchOptionsTests.test_unpriced_bench_players_are_named_once_and_never_costed": {
+          "assertEqual": 1,
+          "assertNotIn": 2
+        },
         "EligibilityBonusTests.test_bonus_is_zero_when_the_flexible_slot_is_already_taken": {
           "assertEqual": 1
         },
@@ -16606,21 +16627,21 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 55,
+      "test_methods": 58,
       "asserts": {
         "assertEqual": 23,
         "assertGreater": 1,
         "assertGreaterEqual": 6,
-        "assertIn": 36,
+        "assertIn": 44,
         "assertIsInstance": 3,
         "assertIsNone": 3,
         "assertIsNotNone": 2,
         "assertLessEqual": 2,
         "assertNotEqual": 2,
-        "assertNotIn": 15,
+        "assertNotIn": 18,
         "assertRaises": 5,
         "assertRegex": 1,
-        "assertTrue": 6
+        "assertTrue": 8
       },
       "by_method": {
         "AClaimNamesItsPositionOnceNotTwice.test_a_thin_claim_names_its_position_exactly_once": {
@@ -16722,6 +16743,15 @@
           "assertEqual": 1,
           "assertNotIn": 1
         },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_an_unpriced_bench_player_is_named_but_never_costed": {
+          "assertIn": 2,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_an_unpriced_roster_renders_an_absence_rather_than_free_options": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
         "TheMatchupRoomComparesHoldingsAndSaysSo.test_both_sides_use_the_LEAGUES_position_order_not_the_alphabet": {
           "assertEqual": 3
         },
@@ -16738,8 +16768,13 @@
         "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_opponents_rows_are_PRICED_not_raw": {
           "assertGreaterEqual": 1
         },
-        "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_says_what_it_does_NOT_compare": {
-          "assertIn": 1
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_SERVES_other_valid_options_at_what_cost": {
+          "assertIn": 3,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_says_that_declining_every_option_is_also_valid": {
+          "assertIn": 2
         },
         "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_totals_nothing": {
           "assertIn": 1,

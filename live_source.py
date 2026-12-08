@@ -367,6 +367,10 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # than reporting a bye.
     opponent, opponent_why = (None, owner_unresolved) if owner_unresolved else \
         opponent_from(snap, mine, rosters, users)
+    #: `#385`. None until a merger prices the roster: an unpriced roster would make every
+    #: option cost 0.0 against an optimum of 0.0, which is not a cheap decision, it is no
+    #: measurement at all (`#187`).
+    options = None
 
     # WITH A MERGER, THE EXPENSIVE CLAIMS BECOME AVAILABLE. Without one the page still renders,
     # and the two claims it cannot make say so rather than reporting a measured-looking zero.
@@ -391,6 +395,16 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
             opponent = dict(opponent, roster=jsonable_rows(
                 price_rows(roster_rows(opponent["players"], players_db, byes),
                            merger, contested)))
+        # `#385`: COMPUTED HERE, BEFORE `jsonable_rows` FLATTENS THE SETS. `slot_alternatives`
+        # intersects `eligible` against each slot, so it needs the solver shape -- the same
+        # reason `#351` had to be careful about where that conversion happens.
+        #
+        # MINE ONLY, deliberately. The opponent's bench is not a decision I can make; printing
+        # what HE could do instead would be "every variable" (the owner's rule rejects it) and
+        # would also invite reading his alternatives as predictions, which they are not.
+        if rows and positions:
+            import lineup_optimizer as _lo
+            options = _lo.slot_alternatives(rows, positions)
         thin, _my_key, join_fail = priced_claims(snap, players_db, merger, owner_id)
         if join_fail:
             # A MISSED JOIN IS A WIRING ERROR, NOT AN ABSENCE, and this is the one place the
@@ -466,6 +480,9 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # a bye and a torn snapshot are different facts and the page must not flatten them.
         "opponent": opponent,
         "opponent_why": opponent_why,
+        # `#385`. `lineup_options` is None when nothing priced the roster, so the surface
+        # renders an absence rather than a table of free swaps.
+        "lineup_options": options,
         "roster": jsonable_rows(rows),
         "structural_holes": holes,
         "_provenance": {
