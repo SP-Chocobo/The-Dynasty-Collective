@@ -36,7 +36,7 @@ dashboard, each league is managed from its own row menu.
 
 Each one unlocks or de-risks the next. Do not reorder without a reason.
 
-1. **`#373` THE DOCUMENTS THAT ONBOARD A RETURNING READER.** Cheapest multiplier in the list,
+1. ~~**`#373` THE DOCUMENTS THAT ONBOARD A RETURNING READER.**~~ **DONE** `cf196ae`. Cheapest multiplier in the list,
    because everything after it is done by someone who had to orient first — and the owner just
    lost a month to exactly this. Four verified defects:
    - `server.py:18` says **"THIS SERVER WRITES NOTHING… safe to run beside `app.py`"**. It has
@@ -49,7 +49,7 @@ Each one unlocks or de-risks the next. Do not reorder without a reason.
      and Setup sits at line 232 of 1000. Needs a 15-line `## Start here` above line 1.
    - `HANDOFF.md` — this file — was 18 items stale and said milestone 1 was unbuilt.
 
-2. **`#374` THE BYE LEDGER RENDERS BROKEN.** Six CSS rules exist in `round5/build_dashboard.py`
+2. ~~**`#374` THE BYE LEDGER RENDERS BROKEN.**~~ **DONE** `3e27e1f`. Six CSS rules exist in `round5/build_dashboard.py`
    (lines 333, 341–349, 397–403) and are absent from round 7's `dash_css`, while round 7 imports
    round 5's MARKUP. Verified: round 5 declares `.bar`, `.chip i`, `.chip s`, `.pill`; round 7
    declares none of them, and `dashboard.html` emits 12 bars and 16 `<s>` elements. So bars are
@@ -57,7 +57,7 @@ Each one unlocks or de-risks the next. Do not reorder without a reason.
    and the worst week carries no mark. **This is the panel the owner singled out.** Six copied
    rules, scoped under `.dash`.
 
-3. **`#375` THE FIRST REAL SERVICE OF "OTHER VALID OPTIONS, AT WHAT COST".** Unlocked by 2: the
+3. ~~**`#375`**~~ **DONE** `3e27e1f`. THE FIRST REAL SERVICE OF "OTHER VALID OPTIONS, AT WHAT COST".** Unlocked by 2: the
    `exp0` popover is where it goes, and it should render correctly first. `bye_profile.
    worst_week_detail` already carries six measured keys — `starters_out`, `players_out`,
    `bench_used`, `bench_value_used`, `lineup_value`, `value_lost` — and `front_claims.compose`
@@ -66,7 +66,7 @@ Each one unlocks or de-risks the next. Do not reorder without a reason.
    (`#338`). The wording already exists in `round6/ledger/build_ledger.py:275-278`.
    It turns "this costs 95" into "this costs 95 **because nothing on your bench could play**".
 
-4. **`#376` THE ELEVENTH RATCHET — page reads vs producer writes.** Now that the instrument
+4. ~~**`#376` THE ELEVENTH RATCHET**~~ **DONE** — `page_contract.py`, baselined at ZERO dead reads. page reads vs producer writes. Now that the instrument
    exists, lock the family closed. It compares every key a builder reads off `fx` against every
    key `from_snapshot` and `live_chrome` produce. It finds dead reads (`format`, read in two
    builders and produced by nothing) and produced-but-unread keys (`record`). Would have caught

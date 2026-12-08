@@ -22271,3 +22271,96 @@ assumed.
 Mutation: `.bar` removed **1**, strikethrough cancel removed **1**, shared `.pill` removed **1**,
 `.currency` removed **1**, the no-option sentence suppressed **1**, the two OPTION rows dropped
 **3**, round 7 reverted to the duplicate table **1**.
+---
+
+## `#376` — THE ELEVENTH RATCHET, AND THE TWO SHALLOW LOOKUPS IT FOUND IMMEDIATELY
+
+`#366` shipped a league row whose second line was **EMPTY on every served page for a month**. The
+builder read `fx["arm"] or fx["format"]` and no producer had ever written either key. 4,600 tests
+were green the entire time, and they were right to be: nothing was broken in a way a test can
+see. The page rendered, the markup was valid, the absence was simply blank. **It took the owner
+looking at nine identical rows.**
+
+`page_contract.py` compares the two populations mechanically:
+
+    READ      every `fx["x"]` / `fx.get("x")` across all four surfaces that read a fixture
+    WRITTEN   every key `from_snapshot` and `live_chrome` actually produce, measured by RUNNING
+              them rather than by reading their source
+
+**IT RUNS THE PRODUCERS ON PURPOSE.** The first version of this instrument parsed source for
+assignments and returned SEVEN FALSE POSITIVES, because it knew about one producer and three
+readers while the system has two of each. An instrument that does not know the system it measures
+is `#222`'s failure wearing new clothes, and it is the third time this register has recorded it.
+
+### WHAT IT FOUND, ON ITS FIRST REAL RUN
+
+`format` is read in **both** builders -- `build_landing.py:262` and `build_dashboard.py:159` --
+and written by nothing, anywhere, ever. The seat fixtures carry it at `_provenance.format`
+(`"12T_ppr_K_DEF"`); the live path composes a label into `arm` (`#366`). So both lookups were one
+level too shallow: **the same defect as `#366`'s own `fx["league"]` vs `league_name`, a question
+asked of the wrong key and answered with silence.**
+
+Measured on the committed landing page before the repair:
+
+    12  <p class="lmeta"></p>            an empty element, on every row
+    12  <p class="popmeta"> &middot;     an ORPHAN separator with nothing before it
+
+After: 0 and 0, and twelve rows now carry a format that tells them apart -- which matters,
+because `NOTES.md` already flagged that five of those rows read identically.
+
+A separator is never emitted with nothing before it now. That is a correctness rule, not a
+cosmetic one: an orphan middot is the page saying "and also" about nothing.
+
+### THE BASELINE IS ZERO, NOT "ZERO GROWTH"
+
+`SKIP_GATES` baselines a large existing population and forbids growth, because clearing it was
+not realistic. Here there was exactly ONE dead read, so it was **fixed rather than enshrined**
+and this ratchet starts honest. The single remaining `written-never-read` is `record`, which is
+an open owner decision (drop it from `EXPECTS`, or display it) and is recorded as such rather
+than quietly accepted.
+
+`bye_profile` and `thin_positions` are exempt BY NAME, because `#187` omits them rather than
+emptying them when they cannot be measured. A ratchet that called those dead reads would be
+arguing against the absence contract it exists to protect.
+
+Mutation: shallow lookup restored **1**, the second producer forgotten **2**, the
+omitted-by-contract exemption removed **2**.
+
+---
+
+## `#377` — A STANDING SUITE FAILURE, DIAGNOSED AND DELIBERATELY NOT FIXED
+
+`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` fails:
+
+    AssertionError: 0.25 not less than 0.19643085845414027
+
+**IT IS NOT A REGRESSION.** Verified by checking out `14395e4` -- the commit before any of this
+session's work -- where it fails identically. It passed on the previous container and fails on
+this one, which is the first clue to what it actually measures.
+
+Measured directly:
+
+    draftsharks     0.356468       bot_research    0.025000
+    dynastyprocess  0.261824
+    fantasypros     0.280616       research x 10 = 0.25
+    keeptradecut    0.196431       min(structured) = 0.196   ->  ratio 1/7.86, not 1/10
+
+**THE MECHANISM.** `bot_research` carries a FIXED 0.025. The structured sources carry base
+weights (`keeptradecut: 0.7` and friends) that are **re-normalized across whichever sources have
+an opinion about that particular player** -- `data_merger.py:2784` says so explicitly. And the
+test picks its subject dynamically: `cls.target = unambiguous[0]["name"]`.
+
+So the threshold holds only when FEW ENOUGH sources happen to cover whatever player lands at
+index 0. Four cover `D Maye`, so the smallest renormalizes to 0.196 and a 10x separation is
+arithmetically unreachable. **The test's outcome depends on a population it never pinned** --
+which is the same family as every instrument defect in this register.
+
+**WHY IT IS LEFT ALONE.** Two repairs are defensible: pin the target, or assert the property
+against the UNNORMALIZED base weights, which is arguably what "a research claim must weigh less
+than a tenth of a source" was always about. Both change what a safety-adjacent test measures, and
+I would be choosing between them **in order to make my own push green**. This repo's rule is that
+you never weaken a test to get a ratchet green; choosing which property it tests, under that
+pressure, is the same move with better manners. Recorded, surfaced to the owner, untouched.
+
+The engine property itself is not obviously violated -- 1/7.86 is still a wide separation. It is
+the specific 10x threshold that is unstable.

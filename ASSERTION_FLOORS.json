@@ -15164,12 +15164,12 @@
       }
     },
     "test_register_index.py": {
-      "test_methods": 12,
+      "test_methods": 16,
       "asserts": {
-        "assertEqual": 12,
-        "assertIn": 4,
-        "assertNotIn": 2,
-        "assertTrue": 1
+        "assertEqual": 13,
+        "assertIn": 8,
+        "assertNotIn": 3,
+        "assertTrue": 3
       },
       "by_method": {
         "EveryRatchetsBareInvocationRunsItsCheck.test_bare_invocation_produces_the_checks_own_output": {
@@ -15208,6 +15208,19 @@
           "assertEqual": 2
         },
         "TheDigitBoundAndTheMentionTest.test_the_register_is_searched_for_MENTIONS_not_headings": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "ThePageContractFiresOnAKeyNoProducerWrites.test_a_key_read_by_no_producer_is_reported_with_its_location": {
+          "assertTrue": 2
+        },
+        "ThePageContractFiresOnAKeyNoProducerWrites.test_it_runs_the_producers_rather_than_reading_them": {
+          "assertIn": 2
+        },
+        "ThePageContractFiresOnAKeyNoProducerWrites.test_the_baseline_is_at_zero_dead_reads": {
+          "assertEqual": 1
+        },
+        "ThePageContractFiresOnAKeyNoProducerWrites.test_the_omitted_by_contract_keys_are_not_called_dead": {
           "assertIn": 2,
           "assertNotIn": 1
         }

@@ -156,7 +156,11 @@ def seat_line(fx: dict, omit_league: bool = False) -> str:
     elif not omit_league:
         bits.append(esc(league.strip()) if isinstance(league, str) and league.strip()
                     else absent("this capture carries a league CONFIG but no league name"))
-    arm = fx.get("arm") or fx.get("format")
+    # `#376`: SAME SHALLOW LOOKUP AS THE LANDING ROW. `format` has never been written at the
+    # top level by anything; the seat fixtures carry it at `_provenance.format` and the live
+    # path composes a label into `arm`. Asking the wrong key is answered with silence, which
+    # here renders as a missing clause in the line that says WHO THIS PAGE IS ABOUT.
+    arm = fx.get("arm") or (fx.get("_provenance") or {}).get("format")
     if arm:
         bits.append(f'<code>{esc(arm)}</code>')
     wk = fx.get("current_week")

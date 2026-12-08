@@ -1,0 +1,7 @@
+{
+  "_comment": "Keys the pages read vs keys the producers write. A DEAD READ is a page asking a question nothing answers -- `#366` shipped one for a month and 4,600 tests stayed green. Regenerate with --write only after deciding each new entry is intended.",
+  "dead_reads": {},
+  "written_never_read": [
+    "record"
+  ]
+}

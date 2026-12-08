@@ -34,7 +34,7 @@ import register_index as ri
 #: Every ratchet in the repo. A tenth must be added here, which is the point: the list is the
 #: thing that makes the rule enforceable rather than remembered.
 RATCHETS = ("assertion_floors", "boundary_census", "skip_gates", "suite_reach", "api_surface",
-            "doc_index", "prose_names", "state_vocabulary", "register_index")
+            "doc_index", "prose_names", "state_vocabulary", "register_index", "page_contract")
 
 
 class RegisterIndexFiresOnANewUnmentionedCitation(unittest.TestCase):
@@ -177,3 +177,61 @@ class EveryRatchetsBareInvocationRunsItsCheck(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThePageContractFiresOnAKeyNoProducerWrites(unittest.TestCase):
+    """`#376` -- the eleventh ratchet, and the one that would have caught `#366` on day one.
+
+    `#366` shipped a league row whose second line was EMPTY on every served page for a month:
+    the builder read `fx["arm"] or fx["format"]` and no producer had ever written either key.
+    4,600 tests stayed green the whole time, because nothing was broken in a way a test could
+    see -- the page rendered, the markup was valid, the absence was simply blank. It took the
+    owner looking at nine identical rows.
+
+    On its first real run this found `format` read in BOTH builders and written by nothing
+    anywhere, which is that same defect still present in a second place.
+    """
+
+    def _survey(self):
+        import page_contract
+        return page_contract.survey()
+
+    def test_the_baseline_is_at_zero_dead_reads(self):
+        """NOT baselined-and-forbidden-to-grow, which is the weaker form `SKIP_GATES` uses for a
+        population too large to clear. There was exactly one dead read; it was fixed rather than
+        enshrined, so this ratchet starts honest."""
+        self.assertEqual(self._survey()["dead_reads"], {},
+                         "a page asks for a key no producer writes")
+
+    def test_it_runs_the_producers_rather_than_reading_them(self):
+        """THE FIRST VERSION OF THIS INSTRUMENT PARSED SOURCE and got seven false positives,
+        because it knew about ONE producer and three readers while the system has two of each.
+        An instrument that does not know the system it measures is `#222`'s failure."""
+        import ast
+        import inspect
+        import page_contract
+        calls = {(n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", ""))
+                 for n in ast.walk(ast.parse(inspect.getsource(page_contract.keys_written)))
+                 if isinstance(n, ast.Call)}
+        self.assertIn("from_snapshot", calls)
+        self.assertIn("live_chrome", calls)
+
+    def test_a_key_read_by_no_producer_is_reported_with_its_location(self):
+        """A bare "dead read" is not actionable; the line is."""
+        import pathlib
+        import page_contract
+        read = page_contract.keys_read(
+            pathlib.Path(page_contract.ROOT) / "ui_explore" / "round7" / "build_landing.py")
+        self.assertTrue(read, "the reader scan found no keys at all -- it has stopped working")
+        for key, locs in read.items():
+            self.assertTrue(all(":" in l for l in locs),
+                            f"{key} was reported without a file:line")
+
+    def test_the_omitted_by_contract_keys_are_not_called_dead(self):
+        """`#187`: `bye_profile` and `thin_positions` are OMITTED, not emptied, when they cannot
+        be measured. A ratchet that called those dead reads would be arguing against the absence
+        contract it exists to protect."""
+        import page_contract
+        self.assertIn("bye_profile", page_contract.BY_CONTRACT)
+        self.assertIn("thin_positions", page_contract.BY_CONTRACT)
+        self.assertNotIn("bye_profile", self._survey()["dead_reads"])

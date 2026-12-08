@@ -66,9 +66,10 @@ failure through before.
 - Chromium is pre-provisioned at `/opt/pw-browsers/chromium`. Do NOT run `playwright install`.
 - Closing a register item has a procedure: `.claude/skills/close-register-item`.
 - Before any probe, ablation or measurement: `.claude/skills/engine-measurement`.
-- Ten ratchets fail loudly on regression: `assertion_floors`, `boundary_census`, `skip_gates`,
-  `suite_reach`, `api_surface`, `doc_index`, `prose_names`, `state_vocabulary`, `register_index`,
-  `invariant_registry`.
+- Eleven ratchets fail loudly on regression: `assertion_floors`, `boundary_census`,
+  `skip_gates`, `suite_reach`, `api_surface`, `doc_index`, `prose_names`, `state_vocabulary`,
+  `register_index`, `invariant_registry`, `page_contract`. Run each with `--check`; a bare run
+  also checks, deliberately (`#355`).
 
 ## The owner's standing rule for every surface
 

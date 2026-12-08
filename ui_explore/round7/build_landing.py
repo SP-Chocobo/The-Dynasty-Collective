@@ -259,7 +259,14 @@ def league_rows_from(pairs, archived_ids):
             # rebuild byte-identically.
             "league": str(fx.get("league_name") or "").strip() or None,
             "team": str(fx.get("team") or "").strip() or None,
-            "arm": fx.get("arm") or fx.get("format"),
+            # `#376`: `format` WAS READ ONE LEVEL TOO SHALLOW, and the new page-contract
+            # ratchet is what named it: the builders ask for `fx["format"]` and no producer has
+            # ever written it there. The seat fixtures carry it at `_provenance.format`
+            # ("12T_ppr_K_DEF"); the live path writes a composed label to `arm` (`#366`). Same
+            # defect as `#366`'s own `fx["league"]` vs `league_name` -- a question asked of the
+            # wrong key, answered with silence, rendered as a blank line on twelve rows.
+            "arm": (fx.get("arm")
+                    or (fx.get("_provenance") or {}).get("format")),
             "shown": shown,
             "hidden": hidden,
             "open": len(shown) + len(hidden),
@@ -347,7 +354,7 @@ def row_html(row, idx, link=seat_fragment):
   <span class="rail"></span>
   <a class="lid" href="{href}">
     <p class="lname">{esc(name) if not team_absent else team_absent}</p>
-    <p class="lmeta">{esc(row['arm'] or '')}</p>
+    {f'<p class="lmeta">{esc(row["arm"])}</p>' if row['arm'] else ''}
   </a>
   <div class="lclaim">{claim_line(row)}</div>
   <div class="lacts">
@@ -356,7 +363,7 @@ def row_html(row, idx, link=seat_fragment):
   </div>
   <div popover id="{pop}" class="pop">
     <p class="popttl">{esc(name)}</p>
-    <p class="popmeta">{esc(row['arm'] or '')} &middot; {row['summary']}</p>
+    <p class="popmeta">{(esc(row['arm']) + ' &middot; ') if row['arm'] else ''}{row['summary']}</p>
     <form method="post" action="/resync">
       <input type="hidden" name="league_id" value="{esc(row['seat'])}">
       <button class="pact" type="submit">Resync this league</button>
