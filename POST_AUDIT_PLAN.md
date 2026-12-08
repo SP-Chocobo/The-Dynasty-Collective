@@ -22080,3 +22080,104 @@ without asking who is calling.
 **The `.ps1` and `.bat` were NOT executed** -- this container is Linux, and claiming otherwise
 would be the kind of unearned confidence this register exists to prevent. Their shell twin
 passes `bash -n`. The owner is the first person to run the Windows pair.
+---
+
+## `#373`–`#376` — THREE COLD READERS, AND WHAT A MONTH AWAY MADE VISIBLE
+
+The owner came back after a month and could not remember how to start his own app. That is the
+finding. Everything below is what three deliberately COLD readers found when pointed at the
+places where having no history is the instrument rather than the handicap.
+
+**WHY COLD, AND WHERE NOT.** Accumulated context actively HURTS on "can a returning reader
+orient" and "does this page read well" -- you cannot un-know how a thing works. It is exactly
+the wrong instrument for the defect family of `#362`-`#372`, where the whole value is
+remembering that one mistake has now appeared in nine disguises. So: three cold readers on
+documentation, visual craft and scope; the pattern-hunting stayed in session.
+
+### `#373` — THE DOCUMENTS THAT ONBOARD A RETURNING READER ARE WRONG, AND ONE IS WRONG ABOUT SAFETY
+
+| claim | verified |
+|---|---|
+| `README.md` never mentions the app in use | **`server.py` appears 0 times**; `streamlit run app.py` 3 times |
+| its only start command is the wrong one | yes, and Setup sits at line 232 of 1000 |
+| `HANDOFF.md` says *"read this before doing anything"* | yes, line 1 -- and line 29 said milestone 1 was unbuilt, which is `server.py` |
+| no `CLAUDE.md` anywhere | confirmed |
+
+**The one that is not a documentation problem.** `server.py:18` states:
+
+> THIS SERVER WRITES NOTHING. Every handler reads. That is what makes it safe to run beside
+> `app.py`, which remains the only writer. `test_server.py` holds that property directly rather
+> than trusting this paragraph.
+
+It has **four POST routes**. Four lines ABOVE that sentence, the same docstring warns that a
+second process *"adds a SECOND WRITER to unsynchronised files -- an architectural constraint that
+currently protects data integrity."* **The document licensing the pair is advice against
+itself**, and `test_server.py` DOES NOT EXIST.
+
+Severity measured rather than assumed: both write `data/sleeper_snapshots/*_latest.json` through
+`os.replace`, which is atomic, so there is **no torn file**. The real risk is a **lost sync** --
+sync in both and one silently overwrites the other. Bad, not catastrophic, and the claim is still
+false. `POST_AUDIT_PLAN.md:21235` repeats it and was never retracted.
+
+### `#374` — THE BYE LEDGER RENDERS BROKEN, AND THE GREP THAT CHECKED IT COULD NOT SEE IT
+
+Round 7 imports round 5's MARKUP (`bye_ledger`, `pill`) and writes its own `dash_css`. Verified
+by counting declarations: round 5 declares `.bar`, `.chip i`, `.chip s`, `.pill`; **round 7
+declares none of them**, and `dashboard.html` emits **12 bars and 16 `<s>` elements**.
+
+So on every populated dashboard: bars are 0x0 and transparent, 40% of the table is an empty
+reserved column, every value renders **struck through** -- on a panel about value lost, a
+crossed-out number reads as "does not count" -- and the worst week carries no mark.
+
+The module docstring says the class contract was *"checked by grepping the imported functions for
+their class contract rather than by rendering and hoping."* **That grep searched for COLLISIONS
+and found two. It could not find ABSENCES.** Rendering would have. This is `#352` in a new shape:
+a verification that could not fail in the direction the defect actually lay.
+
+### `#375` — THE MISSING HALF OF THE OWNER'S RULE IS ALREADY MEASURED AND SITTING IN THE FIXTURE
+
+`bye_profile.worst_week_detail` carries six keys: `starters_out`, `players_out`, `bench_used`,
+`bench_value_used`, `lineup_value`, `value_lost`. `front_claims.compose` lifts **only the first**.
+
+Those five dropped keys ARE the third and fourth parts of the standing rule:
+
+    front fixture, wk 6   1 starter out, 0 bench promoted, lineup 220, lost 95
+                          -> there was NO other valid option; that is why it costs the whole 95
+    quiet fixture, wk 8   2 starters out, 2 promoted worth 25, lineup 335, lost 68
+                          -> the alternative WAS taken, here is what it was worth, and what it still cost
+
+Round 6 printed exactly this (`round6/ledger/build_ledger.py:275-278`). Round 7 kept the claim
+and dropped the detail. The `exp0` popover currently shows a strict SUBSET of the panel 400px
+below it, so serving the rule here **replaces dead content rather than adding a section**.
+
+`front_claims.compose`'s own docstring quotes the owner's rule verbatim and reasons from all four
+parts. The ENGINE layer took it seriously. Only the render layer stopped at the first two.
+
+### `#376` — THE ELEVENTH RATCHET: WHAT A PAGE READS vs WHAT A PRODUCER WRITES
+
+Built in session, from the `#366` family. It compares every key a builder reads off `fx` against
+every key `from_snapshot` and `live_chrome` produce. First run found two real things: **`format`**
+is read in two builders and produced by NOTHING anywhere, and **`record`** is produced every
+request, displayed nowhere, and sits in `EXPECTS` -- so its absence pads the red banner with a
+field no surface shows.
+
+**A CORRECTION TO MY OWN FIRST ATTEMPT.** Version one knew about ONE producer and three readers,
+and flagged seven keys that `live_chrome` and `front_claims` supply perfectly well. Seven false
+positives from an instrument that did not know the system it was measuring -- the same mistake
+this register has recorded three times under "the wrong instrument". Fixed, re-run, two findings.
+
+### WHAT THE SCOPE AUDIT FOUND, WHICH WAS MOSTLY "NO"
+
+Worth recording because it RESISTED its own brief. Sent to find dead weight across 394 modules,
+46 probe scripts, seven design rounds and 287 markdown files, it reported **"much less than it
+looks"** and killed three of its own confident deletions on evidence -- each time because a
+recorded ruling had already decided to keep the thing.
+
+What survived: **`sleeper_weekly_2024.json` is 38.4 MB, 63% of the tree.** Verified: gzips to
+3.87 MB, is tracked, and is the ONLY large input outside `baseline_manifest.DECLARED_INPUT_DIRS`
+while its four siblings in `data/fixtures/` are already `.gz`. And `ui_explore/round6/` is the
+only dead round -- no importer, no test pin, and `#345` already discharged it.
+
+The 46 `run_*.py` scripts are NOT debris: `test_measurement_script_boundary.py` states they are
+the repo's measurement record, 29 of 46 are named nowhere else, and for those **the script IS the
+record**. The same burden of proof that protects the register protects them.

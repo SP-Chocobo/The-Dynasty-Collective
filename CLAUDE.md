@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+Orientation for a session that has just started. Two minutes here saves an hour of re-deriving.
+This file holds ONLY what does not change often. Current state and next actions are in
+`HANDOFF.md`; the reasoning behind every decision is in `POST_AUDIT_PLAN.md`.
+
+## What this is
+
+A local fantasy-football dynasty front office for ONE person. The engine is CDME (Contextual
+Decision Matrix Engine): `draft_room.py` is base valuation, `pick_synthesis.py` is the contextual
+layer on top of it.
+
+## How to run it
+
+    python3 server.py        # THE APP -> http://127.0.0.1:8765
+    streamlit run app.py     # the OLD interface; still holds the five rooms the server lacks
+
+Or `start.bat` (Windows, double-click) / `./update_and_run.sh`, which pull, install and launch.
+
+`server.py` has been the thing in use since 2026-11-09. **README.md predates it and still tells
+you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
+and Project-layout sections until `#373` fixes them.
+
+## Where current state lives
+
+**The TAIL of `POST_AUDIT_PLAN.md`.** It is an append-only numbered register and it WINS over any
+status line in any other document (`#292`). Read the last two or three entries first; they are
+almost always the context you need.
+
+- `HANDOFF.md` -- state and next actions, in dependency order.
+- Freeze records v1-v4, `ROADMAP.md`, `REPAIR_*.md`, `OWNER_DECISIONS_PENDING.md` are HISTORICAL.
+- `DOC_INDEX.md` is derived, not curated, and files the live register as SUPERSEDED. That is a
+  known classifier artifact, explained at `POST_AUDIT_PLAN.md:7`. Do not trust its labels.
+
+## Tests
+
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # ~2s, run this constantly
+    python -m unittest discover                                   # ~25 min, licenses a push
+
+unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
+a full run (`#240`). A full green suite is what licenses a push -- not a subset, which has let a
+failure through before.
+
+## The rules that were earned the hard way
+
+- **`#126` ONE HOME.** A fact lives in exactly one place. Most defects here are a second copy
+  that drifted. Before adding a helper, look for the one that exists.
+- **`#187` AN ABSENCE CARRIES ITS REASON.** Never a 0, never a blank. A missing key is not a
+  missing value. If something could not be measured, the page says so and says why.
+- **`#338` THE RENDER LAYER COMPUTES NOTHING.** A page places values; it does not derive them.
+- **`#352` A VERIFICATION THAT CANNOT FAIL IS NOT ONE.** Mutate the code a test defends and
+  confirm the test fires. Record the counts. A mutation that does not APPLY looks identical to
+  one that survives -- make every arm fail loudly if its edit misses.
+- **THE FROZEN-TREE RULE.** From suite launch until it returns, do not edit the tree. A commit
+  is safe; an edit is not.
+
+## Things that will waste your time if you do not know them
+
+- `data/sleeper_snapshots/` is empty on a fresh clone. **You cannot verify against the owner's
+  real league.** Build synthetic snapshots from real capture ids instead.
+- Nine of the last twelve register items are ONE family: a surface showing something no producer
+  fills, or a document that stopped tracking what it describes. Suspect it first.
+- **Screenshots find what tests do not.** Every defect found since `#362` was found by looking at
+  a rendered page. 4,600 tests found none of them.
+- Branch: derive it with `git rev-parse --abbrev-ref HEAD`. Never read it out of a document.
+- Chromium is pre-provisioned at `/opt/pw-browsers/chromium`. Do NOT run `playwright install`.
+- Closing a register item has a procedure: `.claude/skills/close-register-item`.
+- Before any probe, ablation or measurement: `.claude/skills/engine-measurement`.
+- Ten ratchets fail loudly on regression: `assertion_floors`, `boundary_census`, `skip_gates`,
+  `suite_reach`, `api_surface`, `doc_index`, `prose_names`, `state_vocabulary`, `register_index`,
+  `invariant_registry`.
+
+## The owner's standing rule for every surface
+
+> "Emphasize clean dissemination of information over just having as much on the screen as you can
+> fit. I dont need all the variables, i dont need every everything. clean who, why, and other
+> valid options, at what cost. for any pick you make, there are going to be multiple valid
+> options, which means that not taking the engine's #1 isn't inherently wrong"
+
+WHO and WHY are served. **OTHER VALID OPTIONS and AT WHAT COST are not yet served by anything.**
+That is the open product gap, and `HANDOFF.md` carries the cheapest step toward it.

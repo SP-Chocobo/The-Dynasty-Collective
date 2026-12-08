@@ -1,63 +1,121 @@
-# Session handoff — read this before doing anything
+# Session handoff — state and next actions
 
-Written against compaction. The register (`POST_AUDIT_PLAN.md`) holds the reasoning; **this
-holds the STATE and the NEXT ACTIONS**, which are the two things a summary loses.
+Orientation for a new session is `CLAUDE.md`. Reasoning is `POST_AUDIT_PLAN.md`, which WINS over
+this file (`#292`/`#353`). **This file holds only STATE and NEXT ACTIONS** — the two things a
+summary loses.
 
-Branch: `claude/fantasy-football-control-center-ff6qlu`. Everything below is pushed unless the
-"in flight" section says otherwise.
+Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND
+## WHERE THINGS STAND — as of `#372`, 2026-12-08
+
+The web app works end to end: triage page names each league, each row opens that league's
+dashboard, each league is managed from its own row menu.
 
 | item | state |
 |---|---|
-| `#337` / `#337b` shared season projections | **CERTIFIED** 4467 tests / 1549.379s OK |
-| `#339` thin_positions cross-interface | **CERTIFIED** 4444 / 1465.001s OK |
-| `#342` `checks_run` + the quiet page | **CERTIFIED** 4467 / 1549.379s OK |
-| `#340` landing-page cost measurement | measured, doc-only |
-| `#341` grading currency ruled | recorded, **conversion unbuilt** (2 owner rulings open) |
-| `#343` dashboard | **CERTIFIED** |
-| `#344` / `#344b` landing page | **CERTIFIED** |
-| `#345` round 6 | brief + 2 of 3 explorations; **register entry written late — see `#353`** |
-| `#346` two defects in my own code | **FIXED AT SOURCE + CERTIFIED** 4531 / 1356.954s OK |
-| `#347` landing page is not an analysis surface | rebuilt as entry/management surface |
-| `#348` provider registry agnostic; 3 tables in `app.py` are not | **RECORDED, NOT FIXED** |
-| `#349` ornament + the art pipeline | shipped; contrast correction published at `e055a01` |
-| `#350` in-league dashboard wired | **CERTIFIED** 4531 / 1356.954s OK |
-| `#351` two serialization defects, one deliberate | **RECORDED, NOT FIXED** (needs its own pass) |
-| `#352` a verification that cannot fail is not one | **STANDING RULE**, owner-adopted 2026-11-08 |
-| `#353` register authority; `HANDOFF` is state, not findings | **STANDING RULE**, owner-adopted |
-| `#354` server-rendered, one process, localhost first | **RULED**; milestone 1 not built |
+| `#357` milestone 1 — the read-only server | **BUILT AND IN USE.** `server.py`, 12 routes |
+| `#358` asset repair (content-addressed images) | **SHIPPED** |
+| `#362`–`#364` owner resolution, derived chrome, entry point | **CERTIFIED** 4624 OK |
+| `#365`–`#367` leagues named + routed, nav honest, management wired | **CERTIFIED** 4652 OK |
+| `#368`/`#369` absence reasons reach the reader; phone order | **CERTIFIED** 4666 OK |
+| `#370` the front door reads its own disk | **CERTIFIED** 4670 OK |
+| `#371` the second home of the `rosters[0]` fallback | **CERTIFIED** 4679 OK |
+| `#372` the launcher started the wrong program | pushed `86ed713`, suite blocked on environment |
+| `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
+| `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
+| `#351` two serialization defects | **RECORDED, NOT FIXED** (needs its own pass) |
+| the passphrase gate into `app.py` | **CANCELLED** by the owner, 2026-12-08 — ease over security |
+| the five rooms (Matchup, Roster, Draft Room, League, Import Audit) | **UNBUILT** in the server |
+| delete-local-data | deliberately disabled; needs the owner present |
+
+**NOT CERTIFIED HERE.** A fresh container lacks dependencies the previous one had: 3 tests fail
+(2 on missing `streamlit`, 1 pre-existing at `14395e4`) and 20 browser tests skip. Run
+`pip install -r requirements.txt` before trusting a suite result on a new machine.
 
 ## THE NEXT ACTIONS, IN THIS ORDER — the order is load-bearing
 
-Everything in the previous list is DONE: the `standing` subagent reported, `#346` is fixed at
-source, every fixture and page was regenerated, and one full suite certified `#343` / `#344` /
-`#344b` / `#346` / `#350` together (4531 tests / 1356.954s OK at `409b8a9`).
+Each one unlocks or de-risks the next. Do not reorder without a reason.
 
-1. **A REGISTER-COMPLETENESS RATCHET.** `#353` is a rule with no instrument, which `#352` says is
-   the weak form. Nothing checks that an item number cited in code or docs resolves to a register
-   heading — which is exactly how `#345`, `#349`, `#350` and `#351` went unrecorded while a test
-   file asserted one of them WAS recorded. Measure the current population first; if the gap is
-   large, baseline it and forbid growth the way `SKIP_GATES.json` does, rather than inventing
-   entries to reach zero.
-2. **MILESTONE 1 — the read-only server, on `127.0.0.1` ONLY** (`#354`, owner's ruling). Two routes
-   rendering through the existing builders unchanged. Acceptance criteria are in `#354`, and the
-   one most easily skipped is the last: measure END-TO-END REQUEST LATENCY and REAL TRANSFER SIZE.
-   The 0.5 ms figure is composition and was never the request.
-3. **The asset repair, inside milestone 1.** 83% of the dashboard page is three inlined base64
-   images. Content-addressed filenames, `Cache-Control: public, max-age=31536000, immutable`.
-   148.4 KB per navigation -> 9.9 KB after the first. The cache headers are not a nicety; without
-   them the change is churn. Measure brotli then too — it is NOT installed here, so it is unmeasured.
-4. **The passphrase gate into `app.py` only** (owner's ruling). `app_auth.py` is built and tested
-   in scratchpad, three-state. Not the mockups: they are fixture-built and leak no league data.
-5. **`#351`'s own pass.** Two mechanisms, one deliberate. Repairing the serializer changes every
-   fixture's bytes, so it needs its own regeneration and its own suite run.
-6. **Present all three round-6 designs beside the base**, which is what the owner asked for.
-7. **`#348`** — three hardcoded provider tables in `app.py` that the registry does not reach.
+1. **`#373` THE DOCUMENTS THAT ONBOARD A RETURNING READER.** Cheapest multiplier in the list,
+   because everything after it is done by someone who had to orient first — and the owner just
+   lost a month to exactly this. Four verified defects:
+   - `server.py:18` says **"THIS SERVER WRITES NOTHING… safe to run beside `app.py`"**. It has
+     four POST routes. Four lines above, the same docstring warns that a second process "adds a
+     SECOND WRITER to unsynchronised files". Both write `data/sleeper_snapshots/*_latest.json`
+     through an atomic replace, so the risk is a LOST SYNC, not a torn file — but the sentence
+     licensing the pair is false, and it cites `test_server.py`, which does not exist.
+   - `POST_AUDIT_PLAN.md:21235` repeats the same claim and was never retracted.
+   - `README.md` mentions `server.py` **zero times**; its only start command is the wrong one,
+     and Setup sits at line 232 of 1000. Needs a 15-line `## Start here` above line 1.
+   - `HANDOFF.md` — this file — was 18 items stale and said milestone 1 was unbuilt.
 
-**NOT a next action: redesigning the landing page.** Owner's call, 2026-11-08: hold it until the
-first live deployment runs, because navigating the real thing will say what belongs on it better
-than another mockup round will.
+2. **`#374` THE BYE LEDGER RENDERS BROKEN.** Six CSS rules exist in `round5/build_dashboard.py`
+   (lines 333, 341–349, 397–403) and are absent from round 7's `dash_css`, while round 7 imports
+   round 5's MARKUP. Verified: round 5 declares `.bar`, `.chip i`, `.chip s`, `.pill`; round 7
+   declares none of them, and `dashboard.html` emits 12 bars and 16 `<s>` elements. So bars are
+   0×0 and transparent, every value renders struck through, 40% of the table is an empty column,
+   and the worst week carries no mark. **This is the panel the owner singled out.** Six copied
+   rules, scoped under `.dash`.
+
+3. **`#375` THE FIRST REAL SERVICE OF "OTHER VALID OPTIONS, AT WHAT COST".** Unlocked by 2: the
+   `exp0` popover is where it goes, and it should render correctly first. `bye_profile.
+   worst_week_detail` already carries six measured keys — `starters_out`, `players_out`,
+   `bench_used`, `bench_value_used`, `lineup_value`, `value_lost` — and `front_claims.compose`
+   lifts only the first. `exp0` currently shows a strict SUBSET of the panel below it, so this
+   replaces dead content rather than adding a section. Print the keys verbatim; derive nothing
+   (`#338`). The wording already exists in `round6/ledger/build_ledger.py:275-278`.
+   It turns "this costs 95" into "this costs 95 **because nothing on your bench could play**".
+
+4. **`#376` THE ELEVENTH RATCHET — page reads vs producer writes.** Now that the instrument
+   exists, lock the family closed. It compares every key a builder reads off `fx` against every
+   key `from_snapshot` and `live_chrome` produce. It finds dead reads (`format`, read in two
+   builders and produced by nothing) and produced-but-unread keys (`record`). Would have caught
+   `#366` on the day it appeared.
+
+5. **THE ROSTER ROOM** — first of the five. The data already exists in `fx["roster"]` as priced
+   rows with byes and real names, so it is a render job, not an engine job.
+
+## LATER — RECORDED, NOT URGENT
+
+From three cold audits run 2026-12-08. None of these block anything; they are here so they are
+not rediscovered.
+
+- **`sleeper_weekly_2024.json` is 38.4 MB — 63% of the tree.** Verified: gzips to 3.87 MB, is
+  tracked, and is the ONLY large input outside `baseline_manifest.DECLARED_INPUT_DIRS`, while
+  its four siblings in `data/fixtures/` are already `.gz`. Moving it to
+  `data/fixtures/weekly_stats_2024.json.gz` recovers 34.5 MB AND brings it under the ratchet.
+  Two path edits in `evidence/w18_instrument/`. Not deletable — two probes read it.
+- **`ui_explore/round6/` is the only dead round.** No module imports it, no test pins it, and
+  `#345` already discharged it as an exploration whose surviving rulings were lifted into round
+  7. Retire the six built pages and three builders; KEEP `BRIEF.md` and the three `NOTES.md`,
+  which are the exploration's own record. Rounds 2, 3, 4, 5 and 7 are all live — round 5 in
+  particular is a live dependency of round 7's builders.
+- **The landing page prints its Connections and Data panels TWICE** — once in the always-open
+  left rail and again inside the `pop-conn`/`pop-data` popovers. On a phone the last ~21% of the
+  page repeats what two buttons above it already hold. This is the most direct violation of
+  "clean dissemination over as much as you can fit" in the build. Pick one home.
+- **The type scale has twelve sizes inside 2.4px** (12 → 14.4). Drift, not hierarchy.
+- **The QB position pill measures 4.06:1** — the only sub-4.5 contrast pair in the system.
+- `sleeper_client.get_draft` claims a caller that does not exist; `roster_diagnostics`
+  `AGE_TRAJECTORY_UNAVAILABLE_REASON` is read by nothing.
+- Sleeper writes: official `v1` is read-only, no OAuth. An unofficial `sleeper.app/graphql`
+  carries ~350 mutations with OPEN introspection, so a token-free schema inventory is possible.
+  Recorded as a finding, NOT a direction.
+
+## OPEN, WAITING ON THE OWNER
+
+- **`record`** is computed every request, displayed nowhere, and sits in `EXPECTS["snapshot"]` —
+  so its absence pads the red WIRED WRONG banner with a field nothing shows. Drop it from the
+  contract, or display it?
+- **`#341`** needs two sub-rulings: which weeks a season-points grade sums, and what a
+  partial-coverage floor means in the new currency.
+- **The bye guard is all-or-nothing** — ONE unpriced bench player refuses the whole profile.
+  Needs the owner's real roster to know whether it reads "2 of 26" (loosen the guard) or
+  "24 of 26" (fix pricing coverage).
+- **delete-local-data** — irreversible, five local stores.
+- **Sleeper writes.** Recorded as a finding, not a direction: the official `v1` API is read-only
+  with no OAuth; an unofficial `sleeper.app/graphql` carries ~350 mutations with OPEN
+  introspection. A read-only schema inventory costs nothing and needs no token. Not started.
 
 ## OWNER RULINGS — settled, do not re-litigate
 
