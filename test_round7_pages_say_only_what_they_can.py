@@ -1196,3 +1196,68 @@ class TheServerOffersTheLeagueRoomItActuallyHas(unittest.TestCase):
         by_path = {rt.path: rt for rt in self.server.app.routes if isinstance(rt, _r.Route)}
         self.assertIs(by_path["/league/{league_id}"].endpoint, self.server.league)
         self.assertIs(by_path["/league/{league_id}/league"].endpoint, self.server.league_room)
+
+
+class ARecordHasTHREEStatesOnThePageNotTwo(unittest.TestCase):
+    """`#391` — reported whole, reported without ties, and not reported at all.
+
+    `#389`'s fixture had two of these because two were the branches I thought of, and that is
+    precisely why nothing caught the defect: the room used `has_record` (which demands `ties`)
+    as its display gate, so a league reporting no ties had its entire table refused. A fixture
+    built from the branches you enumerated cannot find the one you did not.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.lgu = _load("r7_league_t3", R7 / "build_league.py")
+        cls.fx = json.loads(pathlib.Path(cls.lgu.LOUD).read_text())
+        cls.page = cls.lgu.build(cls.fx)
+
+    def _row_for(self, team):
+        for m in re.finditer(r'<tr class="trow( me)?">(.*?)</tr>', self.page, flags=re.S):
+            if f'scope="row">{team}<' in m.group(2):
+                return m.group(2)
+        self.fail(f"no row for {team}")
+
+    def test_the_fixture_carries_all_three_states(self):
+        """Non-vacuity. Without this, every assertion below passes on a fixture that stopped
+        containing the case -- `#352`'s rule, and the exact way this defect hid."""
+        import league_standings as L
+        rows = self.fx["standings"]
+        whole = [r for r in rows if L.has_record(r)]
+        partial = [r for r in rows if L.has_displayable_record(r) and not L.has_record(r)]
+        none = [r for r in rows if not L.has_displayable_record(r)]
+        self.assertTrue(whole and partial and none,
+                        f"states present: whole={len(whole)} partial={len(partial)} "
+                        f"none={len(none)} -- all three are required")
+
+    def test_a_record_without_ties_STAYS_in_the_table_and_is_ranked(self):
+        import league_standings as L
+        partial = next(r for r in self.fx["standings"]
+                       if L.has_displayable_record(r) and not L.has_record(r))
+        row = self._row_for(partial["team"])
+        self.assertNotIn("No record reported", row,
+                         "a roster reporting wins and losses was written off as having none")
+        self.assertIn('class="rk"', row, "it was shown but not ranked")
+        self.assertIn(f'{partial["wins"]}-{partial["losses"]}', row)
+
+    def test_an_unreported_tie_count_is_an_absence_not_a_zero(self):
+        """`#187`, and the repair's own trap: fixing "refused the table" by printing `-0`
+        would trade one fabrication for another."""
+        import league_standings as L
+        partial = next(r for r in self.fx["standings"]
+                       if L.has_displayable_record(r) and not L.has_record(r))
+        row = self._row_for(partial["team"])
+        rec = re.search(r'<td class="rec">(.*?)</td>', row, flags=re.S).group(1)
+        self.assertIn('class="absent"', rec, "the missing tie count carries no reason")
+        self.assertNotIn(f'{partial["wins"]}-{partial["losses"]}-0', rec,
+                         "a tie count nobody reported was printed as 0")
+        self.assertIn("different facts", self.lgu.NO_TIES_REASON)
+
+    def test_the_record_spelling_has_ONE_home(self):
+        """The card and the table both state my record; two spellings is how they come to
+        disagree about one roster (`#126`)."""
+        mine = next(r for r in self.fx["standings"] if r["mine"])
+        spelled = self.lgu.record_text(mine)
+        self.assertIn(f'<span class="myrec">{spelled}</span>', self.page)
+        self.assertIn(f'<td class="rec">{spelled}</td>', self._row_for(mine["team"]))

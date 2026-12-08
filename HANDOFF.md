@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#389`, 2026-12-08
+## WHERE THINGS STAND — as of `#391`, 2026-12-08
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and THREE of the five in-league ROOMS are
@@ -36,6 +36,8 @@ now served**, so the nav is no longer five dead tabs.
 | `#387` the server's docstring said it writes nothing | **CORRECTED** `2d656f7` |
 | `#388` README told a reader to run the wrong program | **DONE** — `#372`'s root cause |
 | `#389` **THE LEAGUE ROOM**, plus the `#126` name collapse it needed | **BUILT AND SERVED** |
+| `#390` a hand-picked test list missed a scanner, 2nd time this session | **FIXED** — run `--tier fast` |
+| `#391` the League room erased a league over a field it never shows | **FIXED** — and `#389`'s claim corrected |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup and League SERVED.** Draft Room, Import Audit unbuilt |
@@ -67,24 +69,35 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
 1. **THE FOURTH ROOM.** Three are served; `#381`, `#383` and `#389` built the pattern and the
    gates. Two remain and they are not close in cost.
 
-   **Import Audit** is the cheaper: `sleeper_import_report.py` is behind it and is UNMEASURED,
-   so the first step is to read what it actually produces rather than to design a page. Its
-   subject -- what came in, what did not, and why -- is also the one most likely to be all
-   absence, which is this project's strongest suit (`#187`) and its easiest surface to render
-   as a page of em dashes nobody can act on.
+   **MEASURED, not guessed -- and the measurement reversed the first answer written here.**
+   This file said "Import Audit is the cheaper". It is not, and the reason is architectural:
 
-   **Draft Room** is the heaviest. `compute_draft_board` is behind it and the FULL
-   engine-measurement fixture discipline applies: the capture-backed universe, season
-   projections, `set_league_format` before every format. Read
+   | room | its producer | shape | reaches the network? |
+   |---|---|---|---|
+   | Draft Room | `compute_draft_board(merger, players_db, picks, my_roster_id, league)` | disk + snapshot | **no** |
+   | Import Audit | `build_report(username, league_id, raw)` | **constructs a live `SleeperClient`, six probes** | **yes, every run** |
+
+   **Every served GET room reads a snapshot off disk.** `server.py` reaches Sleeper only on its
+   four POST routes. The Streamlit Import Audit is button-driven behind a spinner and keeps the
+   result in session state, with a warning when the stored report is about a different league
+   than the one selected -- none of which a stateless GET has. Porting it means either a
+   long network probe inside a request handler, or **a different room with the same name**:
+   auditing what the snapshot on disk CONTAINS rather than probing Sleeper live. The second is
+   probably the better room and it is a design question, not a port.
+
+   **Draft Room is heavy but aligned.** `compute_draft_board` takes no client, and `server.py`
+   already warms `ENGINE` with a merger and prices under `_price_lock` -- most of the wiring is
+   there. The full engine-measurement fixture discipline applies (capture-backed universe,
+   season projections, `set_league_format` before every format): read
    `.claude/skills/engine-measurement` before writing a line of it. It is also the room the
    owner's rule was originally written about, so it is the one worth doing slowly.
 
-   **`#389`'s warning, which cost it three defects:** League looked like "a pure render job
-   with no producer work at all" when it was scoped in this file, and it was not. It needed a
-   new producer (`standings_ranks`), a new payload key with two absence branches, and a
-   three-way `#126` collapse before a line of markup was worth writing. A room's cost is the
-   PRODUCER's cost; the page is the cheap half. Scope the next one from what a surface would
-   have to be handed, not from what already exists nearby.
+   **SCOPE A ROOM FROM ITS PRODUCER, AND THIS FILE GOT IT WRONG TWICE IN AN HOUR.** League was
+   scoped here as "a pure render job with no producer work at all"; it needed a new producer, a
+   new payload key with two absence branches, a three-way `#126` collapse -- and it still
+   shipped `#391`. The correction was written into this very paragraph, and the next sentence
+   then mis-scoped Import Audit by looking at what existed nearby instead of at what a surface
+   would have to be handed. A room's cost is the PRODUCER's cost.
 
 2. ~~**THE SECOND ROOM.**~~ **DONE** `#383`. `#381` built the pattern and the gates that make a room safe to add:
    `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,

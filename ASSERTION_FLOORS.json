@@ -6816,17 +6816,18 @@
       }
     },
     "test_doc_index.py": {
-      "test_methods": 13,
+      "test_methods": 16,
       "asserts": {
-        "assertEqual": 6,
+        "assertEqual": 7,
         "assertGreater": 3,
-        "assertIn": 4,
+        "assertIn": 6,
         "assertIsNotNone": 1,
         "assertLess": 1,
         "assertLessEqual": 1,
         "assertNotEqual": 2,
         "assertNotIn": 3,
-        "assertTrue": 2
+        "assertRegex": 2,
+        "assertTrue": 3
       },
       "by_method": {
         "TheClassifierIsNotVacuous.test_an_untracked_markdown_file_is_not_a_document": {
@@ -6847,6 +6848,16 @@
         },
         "TheClassifierIsNotVacuousPart2.test_every_document_lands_in_exactly_one_bucket": {
           "assertEqual": 1
+        },
+        "TheFastTierFigureAgreesWithTheLiveCensus.test_it_says_not_to_hand_pick_modules": {
+          "assertIn": 2
+        },
+        "TheFastTierFigureAgreesWithTheLiveCensus.test_the_measured_figures_carry_the_date_they_were_taken": {
+          "assertRegex": 2
+        },
+        "TheFastTierFigureAgreesWithTheLiveCensus.test_the_stated_module_count_is_the_live_one": {
+          "assertEqual": 1,
+          "assertTrue": 1
         },
         "TheHeaderIsTheDocumentsOwnProse.test_an_unterminated_fence_is_not_frontmatter": {
           "assertEqual": 1
@@ -10367,12 +10378,12 @@
       }
     },
     "test_league_standings.py": {
-      "test_methods": 21,
+      "test_methods": 25,
       "asserts": {
-        "assertEqual": 24,
-        "assertFalse": 2,
-        "assertIsNone": 9,
-        "assertTrue": 1
+        "assertEqual": 28,
+        "assertFalse": 4,
+        "assertIsNone": 10,
+        "assertTrue": 3
       },
       "by_method": {
         "StandingsRanksOrderTwoFieldsAndInventNothing.test_a_roster_with_no_record_is_UNRANKED_not_last": {
@@ -10444,6 +10455,20 @@
         },
         "TeamStandingsTests.test_wins_losses_ties_pass_through_unmodified": {
           "assertEqual": 3
+        },
+        "TwoQuestionsAboutARecordNotOne.test_a_record_without_ties_is_ORDERED_by_its_wins_not_dumped_last": {
+          "assertEqual": 1
+        },
+        "TwoQuestionsAboutARecordNotOne.test_a_record_without_ties_is_RANKED": {
+          "assertEqual": 2
+        },
+        "TwoQuestionsAboutARecordNotOne.test_the_two_tests_differ_EXACTLY_on_a_missing_ties_field": {
+          "assertFalse": 2,
+          "assertTrue": 2
+        },
+        "TwoQuestionsAboutARecordNotOne.test_ties_is_reported_as_absent_and_never_filled_with_zero": {
+          "assertEqual": 1,
+          "assertIsNone": 1
         }
       },
       "disabled": {
@@ -10869,22 +10894,22 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 153,
+      "test_methods": 156,
       "asserts": {
-        "assertEqual": 99,
+        "assertEqual": 102,
         "assertFalse": 6,
-        "assertGreaterEqual": 1,
-        "assertIn": 86,
+        "assertGreaterEqual": 2,
+        "assertIn": 87,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 9,
         "assertIsNotNone": 5,
         "assertLess": 3,
         "assertNotEqual": 2,
-        "assertNotIn": 26,
+        "assertNotIn": 27,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 15
+        "assertTrue": 16
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11408,6 +11433,18 @@
           "assertNotEqual": 1
         },
         "TheSyncRoutesRefuseBeforeTheyAct.test_the_token_is_not_baked_into_the_committed_page": {
+          "assertNotIn": 1
+        },
+        "TheTwoPATHSToMyRecordAgreeOnEverySHAPE.test_a_league_that_reports_no_ties_still_gets_its_table": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "TheTwoPATHSToMyRecordAgreeOnEverySHAPE.test_every_shape_of_the_record_fields_gives_ONE_answer": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
+        },
+        "TheTwoPATHSToMyRecordAgreeOnEverySHAPE.test_the_games_played_sum_still_demands_ALL_THREE_fields": {
+          "assertIn": 1,
           "assertNotIn": 1
         }
       },
@@ -16716,23 +16753,23 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 74,
+      "test_methods": 78,
       "asserts": {
         "assertEqual": 25,
         "assertGreater": 2,
         "assertGreaterEqual": 6,
-        "assertIn": 57,
+        "assertIn": 63,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 3,
         "assertIsNotNone": 2,
         "assertLessEqual": 2,
         "assertNotEqual": 4,
-        "assertNotIn": 24,
+        "assertNotIn": 26,
         "assertRaises": 5,
         "assertRegex": 1,
-        "assertTrue": 13,
-        "fail": 1
+        "assertTrue": 14,
+        "fail": 2
       },
       "by_method": {
         "AClaimNamesItsPositionOnceNotTwice.test_a_thin_claim_names_its_position_exactly_once": {
@@ -16758,6 +16795,20 @@
         "ACommandPointsAtAPanelRatherThanReprintingIt.test_the_two_commands_are_links_and_not_dead_popover_buttons": {
           "assertNotEqual": 1,
           "assertTrue": 1
+        },
+        "ARecordHasTHREEStatesOnThePageNotTwo.test_a_record_without_ties_STAYS_in_the_table_and_is_ranked": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "ARecordHasTHREEStatesOnThePageNotTwo.test_an_unreported_tie_count_is_an_absence_not_a_zero": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "ARecordHasTHREEStatesOnThePageNotTwo.test_the_fixture_carries_all_three_states": {
+          "assertTrue": 1
+        },
+        "ARecordHasTHREEStatesOnThePageNotTwo.test_the_record_spelling_has_ONE_home": {
+          "assertIn": 2
         },
         "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_a_value_on_the_loss_panel_is_not_struck_through": {
           "assertIn": 2,

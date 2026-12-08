@@ -383,7 +383,7 @@
    "rank_by_wins": 9,
    "roster_id": 9,
    "team": "Team 9",
-   "ties": 0,
+   "ties": null,
    "wins": 4
   },
   {

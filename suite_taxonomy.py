@@ -13,18 +13,26 @@ TIER -- which tier does this module run in?
 
     1. "everything else costs milliseconds" IS NO LONGER TRUE, and the tier name should not be
        read as a cost promise. Constructing a DataMerger is ONE cost driver; it stopped being
-       the only one. Measured across the fast tier, run module by module: the whole tier is
-       ~205 seconds, and the slowest members are the self-integrity instruments -- an AST walk
-       of the tree, importing app.py several times, a Playwright render -- none of which touch
-       a DataMerger and none of which this detector can see. `tier_census()` below reports the
-       live counts so no number in this prose can rot again; the docstring used to carry "53
-       fast modules, 845 tests, 1.5 seconds" against a reality of ~124 and ~205s.
+       the only one. The slowest members are the self-integrity instruments -- an AST walk of
+       the tree, importing app.py several times, a Playwright render -- none of which touch a
+       DataMerger and none of which this detector can see.
+
+       THE COUNTS ARE NOT STATED HERE. `tier_census()` below reports them live, and ASKING IT
+       is the only way to get a figure that is true. This paragraph used to carry "~124 fast,
+       50 full, ~205 seconds" as the correction to an older "53 fast modules, 845 tests, 1.5
+       seconds" -- and by `#390` the correction had rotted too, against a live census of 191
+       and 67. The helper that exists to stop a number rotting was added and the sentence
+       beside it was never pointed at it, so it rotted twice in the same docstring. A cost in
+       wall-clock seconds cannot be derived, so the one figure worth keeping lives in
+       `CLAUDE.md` WITH THE DATE AND COMMIT IT WAS MEASURED AT, which is this repo's rule for
+       every measured number (see `.claude/skills/close-register-item`).
 
     2. Detection is now an AST walk rather than the substring `"DataMerger()" in source`. That
        substring called a docstring MENTION a construction, and could not see
-       `DataMerger(league_dir=...)` or one built through a helper. On today's tree the two agree
-       exactly -- 50 full, 124 fast, zero disagreements -- so this changes nothing now and
-       closes the hole before it opens, which is the honest description of it.
+       `DataMerger(league_dir=...)` or one built through a helper. When it was made, the two
+       agreed exactly with zero disagreements, so it changed nothing then and closed the hole
+       before it opened, which is the honest description of it. The counts that sentence used
+       to quote are `tier_census()`'s to report (`#390`).
 
     The tiers exist so CI can run the fast one on EVERY push. They are NOT a mechanism for
     deciding which tests a given change needs -- that would be a map from touched files to

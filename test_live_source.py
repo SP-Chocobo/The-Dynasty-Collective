@@ -2061,19 +2061,103 @@ class OneHomeForWhichManagerOwnsWhichRoster(unittest.TestCase):
         by number. This asserts the collapse did not change what that surface renders.
 
         RUN, NOT READ. `import app` executes a Streamlit page and dies on module scope, so the
-        one function is lifted out by AST span and executed against the real
-        `sleeper_client` -- the same technique `test_override_provenance_boundary` uses. A
-        source-text assertion would have proved only that the call was written, which is the
+        one function is lifted out by AST span and executed against the real `sleeper_client`.
+        A source-text assertion would have proved only that the call was written, which is the
         half that was never in doubt.
+
+        THROUGH `ui_source`, NOT `app.py` OFF DISK, and the first draft did it the wrong way --
+        caught by `test_ui_source`, on the full suite, after 509 targeted tests passed clean.
+        That module's rule is that the UI surface is read through `ui_source.text()` because an
+        `app.py` read "stops covering anything the moment a view is extracted". I had cited
+        `test_override_provenance_boundary` as the technique I was copying and then copied only
+        half of it: the AST span, not the one-home reader it spans. `unit_containing` is also
+        strictly stronger here -- it follows this function if it moves to another UI module, and
+        raises by name if it stops existing.
         """
         import ast as _ast
         import sleeper_client
-        source = pathlib.Path("app.py").read_text()
+        import ui_source
+        source = ui_source.unit_containing("def roster_owner_names(snapshot: dict)")
         tree = _ast.parse(source)
         fn = next((n for n in tree.body
                    if isinstance(n, _ast.FunctionDef) and n.name == "roster_owner_names"), None)
-        self.assertIsNotNone(fn, "app.py no longer defines roster_owner_names")
+        self.assertIsNotNone(fn, "the UI surface no longer defines roster_owner_names")
         ns = {"sleeper_client": sleeper_client}
-        exec(compile(_ast.Module(body=[fn], type_ignores=[]), "app.py", "exec"), ns)
+        exec(compile(_ast.Module(body=[fn], type_ignores=[]), "<ui_source>", "exec"), ns)
         got = ns["roster_owner_names"]({"rosters": self.ROSTERS, "users": self.USERS})
         self.assertEqual({1: "Alpha", 2: "Custom Only", 3: "Roster 3"}, got)
+
+
+class TheTwoPATHSToMyRecordAgreeOnEverySHAPE(unittest.TestCase):
+    """`#391` — the test that found the defect, kept so it cannot come back.
+
+    `#389`'s register entry asserted that `fx["record"]` and my own standings row "agree by
+    construction, so this is not a drift -- it is a second computation". THAT CLAIM WAS FALSE,
+    and it was written without measuring. Measuring it took one loop over every shape
+    `settings` can take in the two fields the two paths read, and 9 of 48 disagreed -- every
+    one of them the case where `wins` and `losses` are reported and `ties` is not.
+
+    The consequence was not cosmetic. `fx["record"]` read `"8-5"`; `standings_from` went
+    through `has_record`, which requires `ties`, found no row with one, and refused the ENTIRE
+    table with the reason "none of the 12 rosters in this snapshot reports a won-lost record --
+    either it was taken before the season scored a game, or the capture dropped the settings
+    block". Both halves false. The dashboard on the next tab showed that roster at 8-5.
+
+    This is the general form of that measurement. It is cheap, it is exhaustive over the shapes
+    that matter, and the claim it defends is the one `#126` is about: one fact, one answer.
+    """
+
+    @staticmethod
+    def _snapshot(settings):
+        return {"league": {"name": "L", "roster_positions": ["QB"]}, "nfl_state": {"week": 9},
+                "rosters": [{"roster_id": 1, "owner_id": "me", "players": [],
+                             "settings": settings}],
+                "users": [{"user_id": "me", "display_name": "Me"}]}
+
+    def test_every_shape_of_the_record_fields_gives_ONE_answer(self):
+        import itertools
+        disagreed, checked = [], 0
+        for wins, losses, ties in itertools.product([None, 0, 3, 11], [None, 0, 3, 11],
+                                                    [None, 0, 2]):
+            settings = {k: v for k, v in
+                        (("wins", wins), ("losses", losses), ("ties", ties)) if v is not None}
+            fx, _report = ls.from_snapshot(self._snapshot(settings), {}, {}, owner_id="me")
+            row = next((r for r in (fx.get("standings") or []) if r["mine"]), None)
+            import league_standings
+            shown = (f'{row["wins"]}-{row["losses"]}'
+                     if row is not None and league_standings.has_displayable_record(row)
+                     else None)
+            checked += 1
+            if fx.get("record") != shown:
+                disagreed.append((settings, fx.get("record"), shown))
+        self.assertGreaterEqual(checked, 48, "the sweep stopped covering the shape space")
+        self.assertEqual([], disagreed,
+                         f"{len(disagreed)} of {checked} settings shapes give the dashboard and "
+                         f"the League room different records for one roster: {disagreed[:4]}")
+
+    def test_a_league_that_reports_no_ties_still_gets_its_table(self):
+        """The reproduction, at twelve teams, which is what the owner would have seen."""
+        snap = {"league": {"name": "L", "roster_positions": ["QB"]}, "nfl_state": {"week": 9},
+                "rosters": [{"roster_id": i, "owner_id": str(i), "players": [],
+                             "settings": {"wins": 13 - i, "losses": i, "fpts": 1400 - 10 * i}}
+                            for i in range(1, 13)],
+                "users": [{"user_id": str(i), "display_name": f"Team {i}"} for i in range(1, 13)]}
+        rows, why = ls.standings_from(snap, {"roster_id": 1})
+        self.assertEqual("", why, "the whole table was refused over a field nothing displays")
+        self.assertEqual(12, len(rows))
+        self.assertTrue(all(r["rank_by_wins"] is not None for r in rows))
+
+    def test_the_games_played_sum_still_demands_ALL_THREE_fields(self):
+        """The repair must not sweep up the caller that is right. `app.py` adds
+        `wins + losses + ties`, so it needs `has_record` and would raise on a None.
+
+        READ THROUGH `ui_source`, which is this item's other lesson: the first draft of a test
+        in `#389` read `app.py` off disk and `test_ui_source` failed the full suite for it.
+        """
+        import ui_source
+        source = ui_source.unit_containing('row["wins"] + row["losses"] + row["ties"]')
+        line = next(l for l in source.splitlines() if "recorded_rows = " in l)
+        self.assertIn("has_record(row)", line,
+                      "the games-played total was switched to the displayable test; it sums "
+                      "all three fields and would add None")
+        self.assertNotIn("has_displayable_record", line)

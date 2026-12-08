@@ -165,3 +165,61 @@ class TheREADMENamesTheProgramThatIsActuallyRun(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheFastTierFigureAgreesWithTheLiveCensus(unittest.TestCase):
+    """`#390` — `CLAUDE.md` advertised the fast tier at "~2s" against a measured 214s.
+
+    THE FIGURE WAS A DESCENDANT OF ONE ALREADY RETIRED. `suite_taxonomy.tier_census()` exists,
+    by its own docstring, "so prose never has to carry a number that can rot", and it was added
+    when the module docstring's "53 fast modules, 845 tests, 1.5 seconds" was found stale. The
+    correction that replaced it ("~124 fast, 50 full, ~205s") then rotted too, against a live
+    census of 191 and 67 -- in the same docstring, beside the helper built to prevent it.
+    `CLAUDE.md` kept a third descendant, and a four-minute gate read as a formality.
+
+    THE COST WAS NOT HYPOTHETICAL. Hand-picking modules instead of running that tier let a
+    failure through twice in one session (`#386`, `#390`), and the fast tier contains both of
+    the scanners that caught them.
+
+    WHAT IS GUARDED AND WHAT IS NOT. The module count is derivable, so it is checked against
+    the census and cannot drift. Wall-clock seconds and a test total are MEASUREMENTS -- they
+    cannot be derived and they legitimately move -- so they carry the date and commit they were
+    taken at, which is this repo's rule for every measured number, and this test checks that a
+    date is present rather than pretending to verify the number.
+    """
+
+    CLAUDE_MD = Path(__file__).resolve().parent / "CLAUDE.md"
+
+    def setUp(self):
+        self.text = self.CLAUDE_MD.read_text()
+
+    def test_the_stated_module_count_is_the_live_one(self):
+        import re
+        import suite_taxonomy
+        live = suite_taxonomy.tier_census()["fast"]
+        stated = re.findall(r"(\d+) modules", self.text)
+        self.assertTrue(stated, "CLAUDE.md no longer states a fast-tier module count; if that "
+                                "is deliberate, delete this arm rather than leaving it vacuous")
+        for value in stated:
+            self.assertEqual(live, int(value),
+                             f"CLAUDE.md says {value} fast-tier modules and "
+                             f"tier_census() reports {live}. The count is derivable -- ask it.")
+
+    def test_the_measured_figures_carry_the_date_they_were_taken(self):
+        """A seconds figure cannot be derived, so the only thing that keeps it honest is a date
+        a reader can compare against their own work."""
+        import re
+        block = self.text.split("## Tests", 1)[1].split("##", 1)[0]
+        self.assertRegex(block, r"[Mm]easured \d{4}-\d{2}-\d{2}",
+                         "the fast-tier cost is stated with no date, which is how '~2s' "
+                         "survived for months")
+        self.assertRegex(block, r"\d+(\.\d+)?s\b", "no measured cost is stated at all")
+
+    def test_it_says_not_to_hand_pick_modules(self):
+        """The instruction is the repair; the numbers are only what makes it credible. Two
+        failures in one session came from hand-picking, not from the stale figure."""
+        block = self.text.split("## Tests", 1)[1].split("## The rules", 1)[0].lower()
+        self.assertIn("do not hand-pick modules", block)
+        self.assertIn("no subject", block,
+                      "the reason is missing -- a scanner has no subject, so no heuristic "
+                      "selects it, which is why this is structural and not carelessness")

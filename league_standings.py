@@ -59,8 +59,37 @@ def has_record(row: dict) -> bool:
     return all(row[field] is not None for field in ("wins", "losses", "ties"))
 
 
+def has_displayable_record(row: dict) -> bool:
+    """Wins and losses both reported -- the test for whether a record can be SHOWN or ORDERED.
+
+    `#391`. NOT `has_record`, and the difference is the whole point. `has_record` additionally
+    requires `ties`, because its stated job is to guard ARITHMETIC: "the one test every caller
+    should use before doing arithmetic on wins/losses/ties, so 'no record' cannot be summed
+    into a claim about how many games the league has played". Summing games played genuinely
+    needs all three. Showing "8-5" does not, and neither does ordering by wins.
+
+    `#389` BUILT THE LEAGUE ROOM ON THE WRONG ONE, and the cost was measured rather than
+    imagined: on a snapshot whose rosters carry wins and losses but no `ties`, `standings_from`
+    refused the WHOLE TABLE and the page said "none of the 12 rosters in this snapshot reports
+    a won-lost record -- either it was taken before the season scored a game, or the capture
+    dropped the settings block". Both halves false; the settings block was right there. The
+    dashboard, reading the same snapshot by a different path, showed that roster at 8-5. Nine
+    of forty-eight settings shapes disagreed, every one of them the ties-absent case.
+
+    `_sort_key` had it one layer down too: a roster with a real record sorted as "unranked",
+    alphabetically last, among teams it had beaten.
+
+    `app.py`'s games-played total still uses `has_record` and must -- it adds all three fields.
+    Two tests because there are two questions (`#126` is about one answer per question, not one
+    function per word).
+    """
+    return row.get("wins") is not None and row.get("losses") is not None
+
+
 def _sort_key(row: dict):
-    unranked = not has_record(row)
+    # `#391`: DISPLAYABLE, not `has_record`. Ordering reads `wins`, so requiring `ties` here
+    # pushed real records to the bottom of the table under the heading "unranked".
+    unranked = not has_displayable_record(row)
     return (
         unranked,
         0 if unranked else -row["wins"],
@@ -131,10 +160,13 @@ def standings_ranks(rows: list[dict]) -> list[dict]:
     """
     out = [dict(row) for row in rows]
     for field, name in (("wins", "rank_by_wins"), ("points_for", "rank_by_points")):
-        # `has_record` guards `wins`: a row reporting wins but not losses has no record, and
-        # ranking it by the half that arrived would put a torn row in among whole ones.
+        # `has_displayable_record` guards `wins`: a row reporting wins but not losses has no
+        # record, and ranking it by the half that arrived would put a torn row in among whole
+        # ones. `#391` corrected this from `has_record`, which additionally required `ties` and
+        # therefore unranked every roster in a league that does not report them.
         ok = [r for r in out
-              if r.get(field) is not None and (field != "wins" or has_record(r))]
+              if r.get(field) is not None
+              and (field != "wins" or has_displayable_record(r))]
         ordered = sorted(ok, key=lambda r: -r[field])
         seen = 0
         for i, row in enumerate(ordered):

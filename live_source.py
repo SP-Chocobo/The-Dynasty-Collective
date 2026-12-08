@@ -252,7 +252,8 @@ def standings_from(snap: dict, mine: dict) -> tuple[list[dict] | None, str]:
         It says exactly that rather than picking the cheerful one.
 
     A league where SOME rosters report a record and others do not is neither: it is measured,
-    and the unreported rows travel in the table carrying `None`, where `has_record` marks them.
+    and the unreported rows travel in the table carrying `None`, where
+    `has_displayable_record` marks them.
     """
     rosters = (snap or {}).get("rosters") or []
     if not rosters:
@@ -262,7 +263,11 @@ def standings_from(snap: dict, mine: dict) -> tuple[list[dict] | None, str]:
     rows = league_standings.standings_ranks(
         league_standings.team_standings(rosters, _sc.roster_owner_names(
             rosters, (snap or {}).get("users") or [])))
-    if not any(league_standings.has_record(r) for r in rows):
+    # `#391`: DISPLAYABLE, not `has_record`. This gate decides whether there is a table at
+    # all, and reading it through the arithmetic test erased entire leagues over a `ties`
+    # field the page never shows -- while telling the owner, falsely, that nothing reported a
+    # record. See `league_standings.has_displayable_record`.
+    if not any(league_standings.has_displayable_record(r) for r in rows):
         return None, (f"none of the {len(rows)} rosters in this snapshot reports a won-lost "
                       "record \u2014 either it was taken before the season scored a game, or "
                       "the capture dropped the settings block Sleeper returns them in. These "

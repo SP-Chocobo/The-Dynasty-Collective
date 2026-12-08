@@ -43,12 +43,27 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # ~2s, run this constantly
-    python -m unittest discover                                   # ~25 min, licenses a push
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 191 modules, ~3.6 min
+    python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
 a full run (`#240`). A full green suite is what licenses a push -- not a subset, which has let a
 failure through before.
+
+**RUN THE FAST TIER WHILE ITERATING. DO NOT HAND-PICK MODULES.** That has now failed twice in one
+session: `#386` (a scanner found a failure 40 hand-picked modules missed) and `#390` (the same,
+with 20). The reason is structural -- **a whole-codebase scanner has no subject**, so no "which
+modules does this touch" heuristic will ever select it, and `suite_taxonomy`'s own docstring says
+why such a map must not be built: it "rots SILENTLY: it would skip the test that mattered and
+still report green". The fast tier is derived, cannot rot, and **contains both misses**
+(`test_ui_source`, `test_quantity_readers`).
+
+Measured 2026-12-08 at `7e3b4a1`, `__pycache__` cleared first: the fast tier is **3264 tests in
+214.0s** and the full suite **4805 in 1161.2s**. So the fast tier is 68% of the suite for 18% of
+the time. This line said "~2s" for months -- a descendant of a figure `suite_taxonomy` had already
+retired as stale -- which made a four-minute gate read as a formality. The module count is checked
+against `suite_taxonomy.tier_census()` by a test; the two measurements carry their date instead,
+and if that date is older than your work, re-measure rather than trusting it.
 
 ## The rules that were earned the hard way
 

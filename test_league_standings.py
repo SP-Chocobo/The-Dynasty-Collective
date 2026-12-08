@@ -4,7 +4,8 @@ sorting follows the league's real record, never an invented rating."""
 
 import unittest
 
-from league_standings import has_record, standings_ranks, team_standings
+from league_standings import (has_displayable_record, has_record, standings_ranks,
+                              team_standings)
 
 
 def _roster(roster_id, **settings_overrides) -> dict:
@@ -178,3 +179,50 @@ class StandingsRanksOrderTwoFieldsAndInventNothing(unittest.TestCase):
 
     def test_an_empty_league_ranks_nothing_and_does_not_raise(self):
         self.assertEqual([], standings_ranks([]))
+
+
+class TwoQuestionsAboutARecordNotOne(unittest.TestCase):
+    """`#391` — `has_record` guards arithmetic; `has_displayable_record` guards showing and
+    ordering. `#389` built the League room on the first and erased whole leagues with it.
+    """
+
+    @staticmethod
+    def _row(**settings):
+        return team_standings([{"roster_id": 1, "settings": settings}], {1: "A"})[0]
+
+    def test_the_two_tests_differ_EXACTLY_on_a_missing_ties_field(self):
+        """If they ever agree on every shape, one of them is redundant and this whole item was
+        a misreading. They must differ here and nowhere else."""
+        no_ties = self._row(wins=8, losses=5, fpts=1000)
+        self.assertTrue(has_displayable_record(no_ties))
+        self.assertFalse(has_record(no_ties), "ties is absent, so this cannot be summed")
+        for whole in (self._row(wins=8, losses=5, ties=0, fpts=1000),):
+            self.assertTrue(has_record(whole) and has_displayable_record(whole))
+        for torn in (self._row(wins=8, fpts=1000), self._row(losses=5, fpts=1000),
+                     self._row(fpts=1000)):
+            self.assertFalse(has_record(torn) or has_displayable_record(torn))
+
+    def test_a_record_without_ties_is_ORDERED_by_its_wins_not_dumped_last(self):
+        """`_sort_key` had it too: a real record sorted as "unranked", alphabetically last,
+        among teams it had beaten."""
+        rows = team_standings([
+            {"roster_id": 1, "settings": {"wins": 2, "losses": 11, "ties": 0, "fpts": 900}},
+            {"roster_id": 2, "settings": {"wins": 9, "losses": 4, "fpts": 1400}},
+        ], {1: "Zeta weak", 2: "Alpha strong"})
+        self.assertEqual(["Alpha strong", "Zeta weak"], [r["team"] for r in rows],
+                         "the ties-less row sorted as unranked rather than by its nine wins")
+
+    def test_a_record_without_ties_is_RANKED(self):
+        rows = standings_ranks(team_standings([
+            {"roster_id": 1, "settings": {"wins": 9, "losses": 4, "fpts": 1400}},
+            {"roster_id": 2, "settings": {"wins": 4, "losses": 9, "ties": 0, "fpts": 1500}},
+        ], {1: "NoTies", 2: "Whole"}))
+        by_team = {r["team"]: r for r in rows}
+        self.assertEqual(1, by_team["NoTies"]["rank_by_wins"])
+        self.assertEqual(2, by_team["NoTies"]["rank_by_points"])
+
+    def test_ties_is_reported_as_absent_and_never_filled_with_zero(self):
+        """`#187`: an unreported tie count and a measured zero are different facts. The repair
+        must not trade one fabrication for another."""
+        self.assertIsNone(self._row(wins=8, losses=5, fpts=1000)["ties"])
+        self.assertEqual(0, self._row(wins=8, losses=5, ties=0, fpts=1000)["ties"])

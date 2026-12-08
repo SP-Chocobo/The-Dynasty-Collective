@@ -23442,3 +23442,161 @@ placement, the `mine` flag, the no-record row's words, the teens in `ordinal`, a
 verdict, a planted points-against column, and the handler-name shadowing. Two arms ABORTED
 before running on a non-unique or stale anchor and were re-anchored -- the check that stops an
 edit which misses from looking exactly like a mutation that survived.
+
+---
+
+## `#390` A HAND-PICKED TEST LIST MISSED A SCANNER, FOR THE SECOND TIME IN ONE SESSION
+
+`#389` was committed after **509 targeted tests passed clean across 20 hand-picked modules**,
+every ratchet green and 15/15 mutation. The full suite then returned **two** failures: `#377`,
+the standing one, and a new one that was mine.
+
+    FAIL: test_ui_source.NoTestReadsAppPyDirectlyTests.test_no_test_module_reads_app_py_off_disk
+    AssertionError: Lists differ: ['test_live_source.py'] != []
+
+The push was held. That is the second time in this session (`#386` was the first, with 40
+hand-picked modules and `test_quantity_readers`), and the shape is identical.
+
+### THE DEFECT ITSELF, WHICH IS SMALL AND INSTRUCTIVE
+
+`#389` added a test that lifts `app.roster_owner_names` out by AST span and executes it, because
+`import app` runs a Streamlit page and dies at module scope. Its docstring says it is using "the
+same technique `test_override_provenance_boundary` uses". **It copied half of that technique.**
+That module reads the UI through `ui_source.text()`; mine read `app.py` off disk.
+
+`ui_source` exists because `assertNotIn` against `app.py` PASSES FOREVER once a view is
+extracted -- the forbidden pattern really is absent from that file, and the code it policed now
+lives somewhere unexamined. `unit_containing` is also strictly stronger for my case: it follows
+the function if it moves to another UI module and raises by name if it stops existing. The fix
+is one line and the test is better for it.
+
+### THE PROCESS FINDING, WHICH IS THE POINT
+
+The instinct after `#386` was to build a better list. **`suite_taxonomy`'s own docstring already
+forbids that**, and it is right:
+
+> The tiers ... are NOT a mechanism for deciding which tests a given change needs -- that would
+> be a map from touched files to relevant tests, and such a map rots SILENTLY: it would skip the
+> test that mattered and still report green.
+
+So the answer is not a sharper heuristic. **A whole-codebase scanner has no subject**, so no map
+from touched files can ever select one. The answer already existed, derived and unable to rot:
+
+| | tests | wall clock | contains `test_ui_source`? | contains `test_quantity_readers`? |
+|---|---|---|---|---|
+| `--tier fast` (191 modules) | 3264 | **214.0s** | yes | yes |
+| `discover` | 4805 | 1161.2s | yes | yes |
+| my hand-picked 20 | 509 | 101.9s | **no** | yes |
+
+**The fast tier contains both misses and costs 3.6 minutes.** It is 68% of the suite for 18% of
+the time. Both failures would have been caught before either commit.
+
+### AND `CLAUDE.md` ADVERTISED THAT GATE AT "~2s"
+
+Off by a factor of a hundred, which makes a four-minute gate read as a formality. The figure is
+the **third generation of one stale number**:
+
+* `suite_taxonomy`'s docstring once said "53 fast modules, 845 tests, 1.5 seconds";
+* that was found stale and corrected to "~124 fast, 50 full, ~205s", and `tier_census()` was
+  added at the same time, with the docstring "Live counts per tier, so prose never has to carry
+  a number that can rot";
+* **the correction then rotted too** -- live census today is 191 and 67 -- in the same docstring,
+  three lines from the helper built to prevent it. The helper was added and the sentence beside
+  it was never pointed at it.
+* `CLAUDE.md` carried a descendant of the first.
+
+Counts are now ASKED FOR, not stated: the taxonomy's prose cites `tier_census()` and states no
+number. Wall-clock seconds cannot be derived, so the one figure worth keeping carries the date
+and commit it was measured at, which is this repo's rule for every measured number.
+
+**The repair that matters is the instruction, not the figures.** `CLAUDE.md` now says to run the
+fast tier while iterating and NOT to hand-pick, and says why it is structural rather than
+carelessness.
+
+**VERIFICATION.** Three tests, mutation **5/5**: the count drifting from the census, the cost
+losing its date, the instruction dropped, its reason dropped, and the original defect replanted
+(`test_ui_source` fires on it).
+
+---
+
+## `#391` THE LEAGUE ROOM ERASED A WHOLE LEAGUE OVER A FIELD IT NEVER SHOWS
+
+### FIRST, A CORRECTION IN FULL
+
+`#389`'s entry, above, closes with this:
+
+> `fx["record"]` and my own standings row are now the same fact reached by two code paths off
+> one `settings` dict. **They agree by construction**, so this is not a drift -- it is a second
+> computation ...
+
+**THAT CLAIM IS FALSE AND IT WAS WRITTEN WITHOUT MEASURING IT.** Measuring took one loop over
+every shape `settings` can take in the fields the two paths read:
+
+    48 settings shapes compared        9 DISAGREED
+    every disagreement                 wins and losses reported, `ties` absent
+
+### WHAT THE DISAGREEMENT DID
+
+`has_record` requires wins AND losses AND ties. Its docstring says exactly why -- it is "the one
+test every caller should use before doing arithmetic on wins/losses/ties, so 'no record' cannot
+be summed into a claim about how many games the league has played". Summing games played needs
+all three. **Showing "8-5" does not, and neither does ordering by wins.** `#389` used it as the
+display gate anyway, in three places.
+
+On a twelve-team snapshot reporting wins and losses and no ties:
+
+    dashboard   fx["record"]      ->  "8-5"
+    League room fx["standings"]   ->  None
+    League room says              ->  "none of the 12 rosters in this snapshot reports a
+                                       won-lost record -- either it was taken before the season
+                                       scored a game, or the capture dropped the settings block"
+
+Both halves of that reason are false; the settings block is right there with a played season in
+it. The room refused its entire content, and said so in the confident voice this project
+reserves for measured facts. `_sort_key` had it one layer down too: a real record sorted as
+"unranked", alphabetically last, among teams it had beaten.
+
+### THE REPAIR: TWO QUESTIONS, NOT ONE FUNCTION PER WORD
+
+`has_displayable_record` (wins and losses) now gates showing and ordering; `has_record` keeps
+`ties` and keeps guarding arithmetic -- **`app.py`'s games-played total still uses it and must**,
+because it adds all three and would add a `None`. A test pins that it was not swept along.
+
+`ties` absent renders as `4-9-` plus an absence carrying its reason, never `4-9-0`. Fixing
+"refused the table" by printing a zero would trade one fabrication for another (`#187`), and
+`record_text` is the single home for that spelling because the card and the table both state it.
+
+### WHY NO GATE CAUGHT IT, WHICH IS THE LESSON
+
+**`#389`'s fixture did not contain the case.** It has a whole-record row and a no-settings row,
+because those were the two branches I enumerated. The absence contract has a third -- a record
+that CAN be shown and CANNOT be summed -- and **a fixture built from the branches you thought of
+cannot find the branch you did not.** The fixture now carries all three and refuses to be written
+without them.
+
+It also could not have been caught against the owner's league: `data/sleeper_snapshots/` is empty
+on a fresh clone. Whether Sleeper omits `ties` in practice is **unverified here and this entry
+does not claim it does**. The defect does not depend on it: the two surfaces disagree about one
+roster, and the reason the room prints is false by construction on any roster that reports wins
+and losses without ties.
+
+### A MUTATION HARNESS THAT REPORTED A SURVIVOR IT DID NOT PRODUCE
+
+Two arms came back SURVIVED and neither was. One was a harness bug worth recording, because it
+is `#240` one level in:
+
+**Python invalidates a `.pyc` on source mtime (whole seconds) plus size.** Arms 3 and 4 both
+removed exactly 12 characters from `league_standings.py`, so two arms running inside one second
+produced identical `(mtime, size)` and arm 4 silently executed **arm 3's bytecode** -- `_sort_key`
+mutated, `standings_ranks` intact -- under which the test legitimately passes. Run by hand in a
+mutated tree the same test fails correctly. Every cache is now cleared before every arm, and
+`#389`'s 15/15 was re-run under the fix and holds.
+
+The other was not a bug: the fixture maker's own guard refused to write a fixture missing the
+case, so the rebuild failed and the stale file survived. That refusal IS the defence, and the
+harness now counts it as the arm firing instead of reporting a false survivor.
+
+**VERIFICATION.** 11 tests (4 on the two record questions, 3 on the producer, 4 on the page),
+mutation **9/9**. The centrepiece is the 48-shape sweep that found
+this, kept as a permanent test, so the claim `#389` asserted without measuring is now the thing
+a failure would report.

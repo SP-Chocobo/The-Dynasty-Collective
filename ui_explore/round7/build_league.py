@@ -116,6 +116,26 @@ def ordinal(n) -> str:
     return f"{n}{suffix}"
 
 
+NO_TIES_REASON = (
+    "this roster's record is reported without a ties field, so the third number is not shown "
+    "rather than printed as a 0 \u2014 an unreported tie count and a measured zero ties are "
+    "different facts (`#187`). The wins and losses are real and are stated")
+
+
+def record_text(row) -> str:
+    """`9-4-0`, or `8-5` and an absence when the snapshot reports no ties.
+
+    `#391`. ONE HOME for the spelling, because the card and the table both state it and a
+    second copy is how they come to disagree. Never fabricates the third number: `#389` learnt
+    the cost of reading an absent `ties` as a reason to say nothing, and printing `-0` instead
+    would be the opposite error -- asserting a measurement nobody made.
+    """
+    base = f'{row["wins"]}-{row["losses"]}'
+    if row.get("ties") is None:
+        return esc(base) + "-" + absent(NO_TIES_REASON)
+    return esc(f'{base}-{row["ties"]}')
+
+
 def standing_line(row) -> str:
     """MY row's two ranks, in a sentence. Reads both ranks from the producer and states them;
     it does not compare them, because the comparison is the reader's (`#56`).
@@ -146,12 +166,11 @@ def mine_block(rows, why) -> str:
                 (absent(why) if why else
                  absent("no row in this table is flagged as yours and the producer gave no "
                         "reason, which is itself a defect")) + '</p></section>')
-    rec = (f'{mine["wins"]}-{mine["losses"]}-{mine["ties"]}'
-           if league_standings.has_record(mine) else None)
+    rec = (record_text(mine) if league_standings.has_displayable_record(mine) else None)
     return ('<section class="mycard"><p class="mylabel">Where you stand</p>'
             '<p class="myteam">' + (esc(mine["team"]) if mine.get("team") else
                                     absent("no manager name is on file for your roster")) +
-            (f'<span class="myrec">{esc(rec)}</span>' if rec else '') + '</p>' +
+            (f'<span class="myrec">{rec}</span>' if rec else '') + '</p>' +
             standing_line(mine) + '</section>')
 
 
@@ -167,7 +186,7 @@ def table(rows) -> str:
         cls = " me" if row.get("mine") else ""
         team = (esc(row["team"]) if row.get("team")
                 else absent("no manager name is on file for this roster"))
-        if not league_standings.has_record(row):
+        if not league_standings.has_displayable_record(row):
             # THE WORDS ARE ON THE PAGE, not only in the hover. `absent()` is built for a cell
             # under a column heading, where the dash is read against a label that says what is
             # missing; a cell spanning four columns has no such label, and rendered as a lone
@@ -183,7 +202,7 @@ def table(rows) -> str:
         prank = (esc(ordinal(row["rank_by_points"])) if row.get("rank_by_points") is not None
                  else absent("no points total, so there is nothing to rank"))
         body += (f'<tr class="trow{cls}"><th scope="row">{team}</th>'
-                 f'<td class="rec">{row["wins"]}-{row["losses"]}-{row["ties"]}</td>'
+                 f'<td class="rec">{record_text(row)}</td>'
                  f'<td class="pts">{pts}</td>'
                  f'<td class="rk">{esc(ordinal(row["rank_by_wins"]))}</td>'
                  f'<td class="rk">{prank}</td></tr>')

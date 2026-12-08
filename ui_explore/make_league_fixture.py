@@ -50,8 +50,16 @@ OUT_NOGAMES = HERE / "league_nogames_fixture.json"
 #:     value across two rows while the table's own order does not. That is the case the
 #:     footer explains, and it is the case a reader would otherwise read as an off-by-one.
 #:   * SEAT 7 HAS NO SETTINGS BLOCK AT ALL, so its row carries `None` through the table and
-#:     `has_record` marks it. `#187`: a roster with no record is not a roster at 0-0, and this
-#:     is the fixture that makes the page prove it keeps them apart.
+#:     `has_displayable_record` marks it. `#187`: a roster with no record is not a roster at
+#:     0-0, and this is the fixture that makes the page prove it keeps them apart.
+#:   * SEAT 9 REPORTS WINS AND LOSSES AND NO `ties` (`t` is None below, so the key is omitted
+#:     rather than set). `#391`: this case was NOT in the fixture when `#389` shipped, and its
+#:     absence is exactly why no gate caught the defect -- the room read `has_record`, which
+#:     requires all three fields, as its display gate, so a league that reports no ties had its
+#:     ENTIRE table refused under a reason that was false. The fixture enumerated "has a
+#:     record" and "has no record" because those were the two branches I thought of; the
+#:     absence contract has a third, and a fixture built from the branches you enumerated
+#:     cannot find the one you did not.
 RECORDS = {
     1:  (5,  8, 0, 1538, 40, 1455, 10),
     2:  (9,  4, 0, 1402, 10, 1301, 55),
@@ -60,7 +68,7 @@ RECORDS = {
     5:  (7,  6, 0, 1388,  0, 1340, 30),
     6:  (6,  7, 0, 1290, 75, 1355, 85),
     8:  (8,  5, 0, 1310,  0, 1266, 40),
-    9:  (4,  9, 0, 1205, 40, 1402, 65),
+    9:  (4,  9, None, 1205, 40, 1402, 65),   # `#391`: wins and losses, no `ties` key at all
     10: (7,  6, 0, 1366, 80, 1333, 15),
     11: (2, 11, 0, 1098, 25, 1420, 50),
     12: (10, 3, 0, 1420, 90, 1210, 95),
@@ -85,9 +93,15 @@ def snapshot(with_records: bool) -> dict:
         roster = {"roster_id": n, "owner_id": str(n), "players": []}
         if with_records and n in RECORDS:
             w, l, t, pf, pfd, pa, pad = RECORDS[n]
-            roster["settings"] = {"wins": w, "losses": l, "ties": t, "fpts": pf,
+            roster["settings"] = {"wins": w, "losses": l, "fpts": pf,
                                   "fpts_decimal": pfd, "fpts_against": pa,
                                   "fpts_against_decimal": pad}
+            # OMITTED, NOT SET TO None. Sleeper either sends the field or does not; a key
+            # present with a null is a third shape and this fixture is not claiming to have
+            # seen one. `_reported` reads both as absent anyway, so the distinction costs
+            # nothing here and keeps the fixture honest about what it is modelling.
+            if t is not None:
+                roster["settings"]["ties"] = t
         rosters.append(roster)
         users.append({"user_id": str(n), "display_name": fx.get("team")})
     return {"rosters": rosters, "users": users}
@@ -107,7 +121,7 @@ def compose(with_records: bool) -> dict:
     # spelling `live_source.from_snapshot` uses, so the two agree by construction here exactly
     # as they agree by construction in the live read, where both come off `mine["settings"]`.
     my_row = next((r for r in (rows or []) if r.get("mine")), None)
-    if my_row is not None and league_standings.has_record(my_row):
+    if my_row is not None and league_standings.has_displayable_record(my_row):
         out["record"] = f"{my_row['wins']}-{my_row['losses']}"
     else:
         out["record"] = None
@@ -149,8 +163,15 @@ def main() -> int:
     wins_ranks = [r["rank_by_wins"] for r in rows if r["rank_by_wins"] is not None]
     if len(wins_ranks) == len(set(wins_ranks)):
         raise SystemExit("no two rows share a `rank_by_wins`; the tie case is not exercised")
-    if not any(not league_standings.has_record(r) for r in rows):
+    if not any(not league_standings.has_displayable_record(r) for r in rows):
         raise SystemExit("every row has a record; the absent-row case is not exercised")
+    # `#391`: the third branch of the absence contract -- a record that CAN be shown and
+    # cannot be summed. Its absence from this fixture is what let `#389` ship the defect.
+    partial = [r for r in rows
+               if league_standings.has_displayable_record(r) and not league_standings.has_record(r)]
+    if not partial:
+        raise SystemExit("no row reports wins and losses without ties; the case `#391` was "
+                         "about is not exercised and its gates guard nothing")
     if quiet["standings"] is not None or not quiet["standings_why"]:
         raise SystemExit("the no-record fixture carries a table, or carries no reason")
 
