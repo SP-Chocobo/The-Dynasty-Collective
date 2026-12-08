@@ -22865,3 +22865,95 @@ and this register has an entry (`#351`) that existed for a month precisely becau
 carried its reason.
 
 Mutation **2/2**: the two files drift by one value; the pairing is pointed at a different seat.
+
+---
+
+## `#383` THE MATCHUP ROOM — TWO PRICED ROSTERS, ONE PRICING PASS, AND AN HONEST ACCOUNT OF WHAT IT IS NOT
+
+The second room. `server.py` now serves `/league/{id}/matchup` beside `/roster`, and
+`SERVED_ROOMS` is `("Roster", "Matchup")` against three still unbuilt.
+
+### THE PRODUCER DID THE WORK, BECAUSE THE RENDER LAYER MAY NOT
+
+`live_source.opponent_from` resolves who this roster faces, delegating the hard half to
+`sleeper_client.find_opponent_roster_id`, which already refuses to guess (`#126`). Four distinct
+absences, each carrying its OWN reason, because they call for different actions:
+
+    no roster of mine    "nobody to be matched against"
+    no schedule          "Sleeper had not posted a schedule ... normal in the preseason"
+    a bye                "no single roster is paired with yours this week"
+    a torn snapshot      "this week's matchup names roster N, which is not in this snapshot's
+                          roster list -- the two halves disagree"
+
+The fourth is the one worth having: a matchup naming a roster the roster list lacks is a
+**file disagreeing with itself**, not a bye, and telling the owner "you have no opponent this
+week" would be a wrong reason -- the failure `front_page.split_reason` already records as worse
+than a clumsy one.
+
+**`opponent` IS DELIBERATELY NOT IN `EXPECTS["snapshot"]`.** A field there that does not arrive
+is a READ_FAILED and paints the red WIRED WRONG banner. A bye is a LEGITIMATE absence, and half
+the league is on one in any week that has one -- listing it would paint the banner every bye
+week and teach the owner to ignore the one thing that must never be ignored. My own scoping
+note for this room said to add it; writing the function out is what showed that would be wrong,
+and the note is corrected in the code rather than silently dropped.
+
+### ONE CONTESTED SET, BOTH SIDES
+
+Both rosters are priced in a single `price_rows` call with one `contested_keys` set computed
+over the whole league. Two sets would be two pricings, and a comparison between two pricings is
+not a comparison: the same player could carry a different number on each half of the page with
+nothing on it to say why.
+
+### WHAT THE PAGE REFUSES, AND SAYS IT REFUSES
+
+**No totals, and the reason is sharper here than on one roster.** The two sides are measured to
+DIFFERENT depths -- 13 of 16 priced against 15 of 16 -- so a single total per side would compare
+two different-sized measurements and present the result as one number. Each side states its own
+coverage instead (`#190`: the count travels with the thing it qualifies).
+
+**It does not compare LINEUPS, and the page says so in its own body.** The owner's rule asks for
+four things; this room serves WHO and WHY and prints a note that "other valid options, at what
+cost" is a per-slot question it has not answered. The number is reachable -- `optimize_lineup`
+returns a total, so forcing a candidate into a slot and re-solving gives the cost exactly -- but
+there is no per-slot alternatives helper, and writing one belongs in `lineup_optimizer`, not in
+a builder (`#338`). **Recorded as the next item rather than half-built**: `#336`'s rule that a
+claim with nowhere to rank is not a repair applies equally to a cost with nowhere to come from.
+Claiming the other two halves by silence would have been the cheapest and worst option.
+
+### THE DEFECT A SCREENSHOT FOUND, AGAIN
+
+The first build passed `{"league": {}}` to `position_order`. `roster_positions` was therefore
+empty, the league-order branch matched nothing, every group fell through to the alphabetical
+fallback, and the page listed **DEF, K, QB, RB, TE, WR** instead of the league's own QB, RB, WR,
+TE, K, DEF. No error, no gate, a page that looked deliberate. The fallback itself is correct
+(`#381`: a position the league never declares must still appear); what was wrong was reaching it
+with an empty league -- "a missing key is not a missing value" (`#187`) one layer up, where the
+missing thing is an argument rather than a field.
+
+`#381`'s three new gates all passed on the first build and none could have caught this. They
+guard the stylesheet; this was the data. **That is now five consecutive items found by looking
+at a render**, and the count is the argument.
+
+### A TEXT GUARD DEFEATED BY ITS OWN PROSE, FOR THE THIRD TIME THIS SESSION
+
+`test_the_page_totals_nothing` first scanned the rendered page for the word "total" -- and
+failed on this page's own footer, which uses the word while EXPLAINING why there is no total.
+`#351` hit this twice (`default=str` and `str(prov)[:200]` matched the comments documenting
+their removal) and `#374` before that. The shape is now explicit: **in a codebase whose house
+style is to name what it forbids, a guard must read STRUCTURE, not prose.** Rewritten as an AST
+check that every `sum()` in the builder is a coverage count over `priced` flags.
+
+### SERVED, AND VERIFIED SERVED
+
+Against a synthetic snapshot carrying real `matchups` and two real rosters from the capture
+universe: `GET /league/m1/matchup?owner=me` returns 200 with no banner, two sides (SP-Chocobo
+vs Rival Two), coverage 13-of-16 against 15-of-16, 32 players, the league's position order on
+both columns, and both served room tabs resolving to real URLs.
+
+**VERIFICATION.** Eleven tests, mutation **7/7**, each arm asserting its own edit found exactly
+one site first -- and two arms had to be rebuilt from the file's actual text after the apply
+check caught them matching nothing, which is the check earning its place. Both branches of the
+page are committed artifacts and both join `_pages()`, so the Python-repr and absence guards
+cover the bye case as well as the paired one; the bye page's reason is copied VERBATIM from
+`opponent_from` so the committed artifact shows the string the live path produces.
+`page_contract` sees all seven keys the room reads with zero dead reads.

@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""The Matchup room: who I am playing, and how the two rosters compare, position by position.
+
+`#383`. The second room, and the first that puts two priced rosters on one page.
+
+WHAT THIS ROOM DOES, AND WHAT IT DELIBERATELY DOES NOT YET DO. The owner's standing rule asks
+for four things -- "clean who, why, and other valid options, at what cost". This room serves
+WHO (which two teams, and which players each holds at what price) and it is honest that it does
+not yet serve the second half:
+
+    OTHER VALID OPTIONS AT WHAT COST is a LINEUP question -- for each of my starting slots,
+    who else could fill it and what would taking him cost me against the optimum. The number
+    exists (`optimize_lineup` returns a total, so forcing a candidate in and re-solving gives
+    the cost exactly), but there is no helper for "the alternatives for THIS slot" and writing
+    one belongs in `lineup_optimizer`, not here, because `#338` forbids the render layer
+    deriving it. That is the next item, recorded rather than half-built -- `#336`'s rule, that
+    a claim with nowhere to rank is not a repair, applies to a cost with nowhere to come from.
+
+So this page compares HOLDINGS, says so, and does not imply it has compared lineups.
+
+NO TOTALS, for the same reason the Roster room has none: summing `value` across players whose
+`priced` flags differ adds measured numbers to stand-in zeros. Here it would be worse than on
+one roster, because the two sides have DIFFERENT coverage -- 15 of 16 priced against 13 of 16
+-- so a single total per side would be a comparison between two different-sized measurements
+presented as one number. Each side states its own coverage instead, which is `#190`'s rule that
+`valued_count` travels with `count`.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
+
+import design_system as ds
+
+
+def _by_path(name, path):
+    """Load by PATH -- round5 and round7 both contain `build_landing.py` and
+    `build_dashboard.py`, so a plain import binds by `sys.path` order and differs between a
+    standalone run and `unittest discover`. `#381` hit this; see its entry."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault(name, mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_R5_DASH = _by_path("r5m_build_dashboard", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
+absent, esc, pill = _R5_DASH.absent, _R5_DASH.esc, _R5_DASH.pill
+LAND = _by_path("r7m_build_landing", HERE / "build_landing.py")
+#: ONE HOME for "which positions, in what order, and how is a group sorted" (`#126`). The
+#: Roster room settled those questions; a second copy here would be a second answer.
+ROOM = _by_path("r7m_build_roster", HERE / "build_roster.py")
+
+LOUD = ROOT / "ui_explore" / "matchup_fixture.json"
+BYE = ROOT / "ui_explore" / "matchup_bye_fixture.json"
+OUT = HERE / "matchup.html"
+OUT_BYE = HERE / "matchup_bye.html"
+
+TYPE_FLOOR_REM = 0.75
+NON_TEXT_FLOOR = 3.0
+#: Marks this page draws rather than writes. Checked by a gate that reads THIS tuple (`#381`).
+MARKS = (("mine rail", "status-ok"), ("theirs rail", "tie-b"))
+
+UNPRICED_REASON = ("no provider priced this player, so he has no trade value here. This is not "
+                   "a value of zero -- an unpriced player and a player measured at zero are "
+                   "different facts and the page keeps them apart")
+
+
+def assert_marks_are_visible():
+    """Reads THIS file's `MARKS`. A gate that cannot fail on the file it guards is hollow."""
+    bad = [(n, t, round(ds.contrast_ratio(t, "bg"), 2))
+           for n, t in MARKS if ds.contrast_ratio(t, "bg") < NON_TEXT_FLOOR]
+    if bad:
+        raise SystemExit(f"marks below the {NON_TEXT_FLOOR}:1 non-text floor: {bad}")
+
+
+def assert_no_class_is_already_claimed(sheet: str):
+    """`#381`: scoping under `.mup` does not stop an UNSCOPED shared rule applying here."""
+    import re
+    mine = set(re.findall(r"\.([A-Za-z][\w-]*)", re.sub(r"/\*.*?\*/", "", sheet, flags=re.S)))
+    shared = re.sub(r"/\*.*?\*/", "",
+                    LAND.css() + ds.position_pill_css_block() + ds.root_css_block(), flags=re.S)
+    clash = sorted((mine - {"mup"}) & set(re.findall(r"\.([A-Za-z][\w-]*)", shared)))
+    if clash:
+        raise SystemExit(f"{len(clash)} class name(s) this page styles are ALREADY styled by "
+                         f"the shared stylesheet: {clash}. Rename them.")
+
+
+def assert_sheet_ships(page: str, sheet: str):
+    """`#381`: a gate on a stylesheet the page does not contain is not a gate."""
+    anchors = [l.split("{", 1)[0].strip() for l in sheet.splitlines()
+               if l.startswith(".mup") and "{" in l]
+    if len(anchors) < 6:
+        raise SystemExit(f"only {len(anchors)} `.mup` rules; this gate points at nothing")
+    missing = [a for a in anchors if a not in page]
+    if missing:
+        raise SystemExit(f"{len(missing)} of {len(anchors)} rules are not in the built page -- "
+                         f"the stylesheet was gated but never shipped: {missing[:4]}")
+
+
+def coverage(rows) -> tuple[int, int]:
+    """`(priced, total)`. Counted, not derived: `#190`'s rule that a coverage count travels
+    beside the thing it qualifies, so a reader can see that 15-of-16 and 13-of-16 are not the
+    same measurement before comparing anything across them."""
+    rows = rows or []
+    return sum(1 for r in rows if r.get("priced")), len(rows)
+
+
+def side_column(label, team, rows, rail, league) -> str:
+    """`league` IS NOT OPTIONAL, and the first version of this made it so by accident.
+
+    It passed `{"league": {}}` to `position_order`, so `roster_positions` was empty, the
+    league-order branch matched nothing and every group fell through to the alphabetical
+    fallback -- the page listed DEF, K, QB, RB, TE, WR instead of the league's own QB, RB, WR,
+    TE, K, DEF. No error, no gate, a page that looked deliberate. Found by looking at it.
+
+    The fallback itself is right (`#381`: a position the league never declares must still
+    appear); what was wrong was reaching it with an empty league, which is the "missing key is
+    not a missing value" shape (`#187`) one layer up.
+    """
+    priced, total = coverage(rows)
+    groups = ROOM.grouped({"roster": rows, "starters": []})
+    order = ROOM.position_order({"roster": rows, "league": league or {}})
+    blocks = ""
+    for pos in order:
+        blocks += f'''
+<div class="pgrp">{pill(pos)}<ul class="plist">''' + "".join(
+            f'''<li><span class="nm">{esc(r.get("name") or "")}</span>'''
+            f'''<span class="vl">{esc(f"{float(r.get('value') or 0.0):.0f}") if r.get("priced") else absent(UNPRICED_REASON)}</span></li>'''
+            for r in groups[pos]) + "</ul></div>"
+    return f'''
+<section class="side {rail}">
+  <div class="shead">
+    <p class="slabel">{esc(label)}</p>
+    <p class="steam">{esc(team) if team else absent("no team name is on file for this roster")}</p>
+    <p class="scov"><b>{priced}</b> of <b>{total}</b> priced</p>
+  </div>
+  {blocks}
+</section>'''
+
+
+def no_opponent(why) -> str:
+    """`#187`: the absence carries the reason the PRODUCER gave, never one invented here."""
+    return f'''
+<section class="nobody">
+  <p class="nhead">No opponent this week</p>
+  <p class="nwhy">{esc(why) if why else absent("the producer gave no reason, which is itself a defect")}</p>
+</section>'''
+
+
+def css() -> str:
+    """Matchup-only rules, EVERY ONE scoped under `.mup`, with names the shared sheet does not
+    already claim (`#381` -- scoping alone does not protect against an unscoped shared rule)."""
+    return """
+.mup{max-width:70rem;margin:0 auto;padding:0 22px 64px;position:relative;z-index:2}
+.mup .mhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 18px}
+.mup .mhead h1{font:400 1.75rem/1.15 var(--display);color:var(--gold-b);margin:0;
+  letter-spacing:.04em}
+.mup .mhead p{margin:0;color:var(--muted);font-size:.86rem}
+.mup .arm{font:400 .8rem/1 var(--mono);color:var(--dim)}
+.mup .scope{margin:0 0 24px;padding:11px 14px;border-radius:7px;font-size:.86rem;
+  border:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
+.mup .scope b{color:var(--ink)}
+.mup .pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+.mup .side{border-top:2px solid var(--line-2);padding-top:12px;min-width:0}
+.mup .side.ours{border-top-color:var(--status-ok)}
+.mup .side.theirs{border-top-color:var(--tie-b)}
+.mup .shead{margin:0 0 16px}
+.mup .slabel{margin:0;font:400 .75rem/1 var(--display);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--dim)}
+.mup .steam{margin:5px 0 0;font:400 1.1rem/1.2 var(--display);color:var(--ink)}
+.mup .scov{margin:4px 0 0;font-size:.8rem;color:var(--muted)}
+.mup .scov b{font-family:var(--mono);color:var(--ink)}
+.mup .pgrp{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}
+.mup ul.plist{list-style:none;margin:0;padding:0;flex:1;min-width:0}
+.mup ul.plist li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;
+  border-bottom:1px solid var(--line);font-size:.9rem}
+.mup .nm{color:var(--ink);overflow-wrap:anywhere}
+.mup .vl{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);
+  flex:0 0 auto}
+.mup .nobody{border:1px solid var(--line-2);border-radius:8px;padding:22px 24px;
+  background:var(--surface-2)}
+.mup .nhead{margin:0;font:400 1.1rem/1.2 var(--display);color:var(--gold-b)}
+.mup .nwhy{margin:8px 0 0;color:var(--muted);font-size:.9rem;max-width:44rem}
+.mup .mfoot{margin:30px 0 0;color:var(--dim);font-size:.82rem;max-width:48rem}
+@media (max-width:760px){.mup .pair{grid-template-columns:1fr;gap:30px}}
+"""
+
+
+def build(fx, home=None, unbuilt=(), room_href=None) -> str:
+    opp, why = fx.get("opponent"), fx.get("opponent_why")
+    league = fx.get("league") or {}
+    body = (f'<div class="pair">'
+            f'{side_column("You", fx.get("team"), fx.get("roster"), "ours", league)}'
+            f'{side_column("Opponent", opp.get("team"), opp.get("roster"), "theirs", league)}'
+            f'</div>') if opp else no_opponent(why)
+    # BOTH SIDES READ THE SAME LEAGUE, deliberately: they are in it together, so a difference
+    # in group order between the two columns could only come from a bug.
+    arm = (fx.get("_provenance") or {}).get("format")
+    return f"""{LAND.head('Matchup', css())}
+{LAND.topbar(None, None, home=bool(home), active='Matchup', home_href=home,
+             unbuilt=unbuilt, room_href=room_href or LAND.room_fragment)}
+<div class="mup">
+  <div class="mhead"><h1>Matchup</h1>
+    <p>{esc(fx.get("league_name")) if fx.get("league_name") else absent("this capture carries a league CONFIG but no league name")}</p>
+    {f'<code class="arm">{esc(arm)}</code>' if arm else ''}
+  </div>
+  <p class="scope">This page compares <b>holdings</b> &mdash; who each side has, and what each
+    player is priced at. It does <b>not</b> compare lineups: "other valid options, at what cost"
+    is a per-slot question and the engine has no per-slot alternatives helper yet, so the page
+    says so rather than implying a comparison it has not made.</p>
+  {body}
+  <p class="mfoot">Both rosters are priced in one pass with one contested set, so the same
+    player carries the same number on either side. Coverage is stated per side because they
+    differ: comparing a 15-of-16 measurement against a 13-of-16 one without saying so is how a
+    total becomes a lie.</p>
+</div>
+</body></html>"""
+
+
+def main(argv=None):
+    assert_marks_are_visible()
+    assert_no_class_is_already_claimed(css())
+    LAND.assert_type_floor(css())
+    LAND.assert_vars_resolve(ds.root_css_block(), LAND.font_vars(),
+                             ds.position_pill_css_block(), LAND.css(), css())
+    for path, fixture in ((OUT, LOUD), (OUT_BYE, BYE)):
+        page = build(json.loads(fixture.read_text()))
+        assert_sheet_ships(page, css())
+        path.write_text(page)
+        print(f"{path}  {len(page):,} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -111,6 +111,7 @@ def _load(name: str, path: pathlib.Path):
 DASH = _load("r7_dashboard_server", R7 / "build_dashboard.py")
 LAND = _load("r7_landing_server", R7 / "build_landing.py")
 ROOM = _load("r7_roster_server", R7 / "build_roster.py")
+MUP = _load("r7_matchup_server", R7 / "build_matchup.py")
 
 
 class Engine:
@@ -339,7 +340,7 @@ async def index(request):
 #: does nothing (`#365`). Derived from the builder's own tuple MINUS the ones this server now
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
-SERVED_ROOMS = ("Roster",)
+SERVED_ROOMS = ("Roster", "Matchup")
 UNBUILT_ROOMS = tuple(label for _icon, label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
@@ -459,6 +460,17 @@ async def roster(request):
     href = _room_href(request.path_params["league_id"])
     return _render(fx, report,
                    build=lambda f: ROOM.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def matchup(request):
+    """`#383`. Same fx as the dashboard and the roster -- the opponent is resolved and priced in
+    `from_snapshot`, so this route builds a page and derives nothing."""
+    fx, report, refusal = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    href = _room_href(request.path_params["league_id"])
+    return _render(fx, report,
+                   build=lambda f: MUP.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
 
 
 async def fixture(request):
@@ -799,6 +811,7 @@ app = Starlette(
         Route("/health", health),
         Route("/league/{league_id}", league),
         Route("/league/{league_id}/roster", roster),
+        Route("/league/{league_id}/matchup", matchup),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),

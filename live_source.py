@@ -180,6 +180,49 @@ def jsonable_rows(rows: list[dict]) -> list[dict]:
     return [{k: (sorted(v) if isinstance(v, set) else v) for k, v in r.items()} for r in rows]
 
 
+def opponent_from(snap: dict, mine: dict, rosters: list[dict],
+                  users: list[dict]) -> tuple[dict | None, str]:
+    """Who `mine` faces this week: `{roster_id, team, players}`, or `None` and the REASON.
+
+    `#383`. Resolution goes through `sleeper_client.find_opponent_roster_id`, which already owns
+    this question and already refuses to guess: a bye, an unpaired roster, an empty preseason
+    schedule and a malformed payload sharing one `matchup_id` across three rosters all return
+    None rather than a plausible opponent (`#126`).
+
+    **NOT ADDED TO `EXPECTS["snapshot"]`, AND THAT IS THE DESIGN.** A field in that set which
+    does not arrive is a READ_FAILED and raises the red WIRED WRONG banner. An opponent is
+    LEGITIMATELY absent on a bye week and in the preseason -- listing it there would paint the
+    banner on every bye and teach the owner to ignore the one thing that must never be ignored.
+    So this returns its reason instead, and the surface renders an absence carrying it (`#187`).
+    My own scoping note for this room said to add it to `EXPECTS`; writing it out is what showed
+    that would be wrong.
+    """
+    matchups = (snap or {}).get("matchups") or []
+    my_id = (mine or {}).get("roster_id")
+    if my_id is None:
+        return None, ("no roster in this league is yours, so there is nobody to be matched "
+                      "against")
+    if not matchups:
+        return None, ("this snapshot carries no matchups \u2014 Sleeper had not posted a "
+                      "schedule for the week it was taken, which is normal in the preseason")
+    import sleeper_client as _sc
+    opp_id = _sc.find_opponent_roster_id(matchups, my_id)
+    if opp_id is None:
+        return None, ("no single roster is paired with yours this week \u2014 a bye, an "
+                      "unpaired roster, or a schedule this snapshot caught mid-generation")
+    opp = next((r for r in rosters if r.get("roster_id") == opp_id), None)
+    if opp is None:
+        # The matchup names a roster the roster list does not contain. That is a torn snapshot,
+        # not a bye, and saying so is the difference between "you have no opponent this week"
+        # and "this file disagrees with itself".
+        return None, (f"this week's matchup names roster {opp_id}, which is not in this "
+                      f"snapshot's roster list \u2014 the two halves disagree")
+    who = next((u for u in users if u.get("user_id") == opp.get("owner_id")), {})
+    return {"roster_id": opp_id,
+            "team": who.get("display_name"),
+            "players": opp.get("players") or []}, ""
+
+
 def holes_from(rows: list[dict], roster_positions: list[str]) -> list[str]:
     """`structural_holes` -- the engine's answer, not a count derived here.
 
@@ -318,6 +361,13 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     positions = league.get("roster_positions") or []
     rows = roster_rows(mine.get("players") or [], players_db, byes)
 
+    # `#383`. Resolved BEFORE pricing so the opponent's roster goes through the same
+    # `price_rows` call with the same contested set, below. With no resolved owner there is no
+    # "mine", so there is nobody to be matched against and the reason says exactly that rather
+    # than reporting a bye.
+    opponent, opponent_why = (None, owner_unresolved) if owner_unresolved else \
+        opponent_from(snap, mine, rosters, users)
+
     # WITH A MERGER, THE EXPENSIVE CLAIMS BECOME AVAILABLE. Without one the page still renders,
     # and the two claims it cannot make say so rather than reporting a measured-looking zero.
     thin: list[dict] = []
@@ -331,7 +381,16 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         league_rows = []
         for other in rosters:
             league_rows.extend(roster_rows(other.get("players") or [], players_db, byes))
-        rows = price_rows(rows, merger, contested_keys(league_rows, merger))
+        # `#383`: ONE contested set, computed over the whole league, used for BOTH sides. Two
+        # sets would be two pricings, and a comparison between two pricings is not a
+        # comparison -- the same player could carry a different number on each half of the
+        # page with nothing on it to say why.
+        contested = contested_keys(league_rows, merger)
+        rows = price_rows(rows, merger, contested)
+        if opponent is not None:
+            opponent = dict(opponent, roster=jsonable_rows(
+                price_rows(roster_rows(opponent["players"], players_db, byes),
+                           merger, contested)))
         thin, _my_key, join_fail = priced_claims(snap, players_db, merger, owner_id)
         if join_fail:
             # A MISSED JOIN IS A WIRING ERROR, NOT AN ABSENCE, and this is the one place the
@@ -403,6 +462,10 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # nobody; None says no lineup has been submitted at all. Different facts, and `#187`
         # forbids collapsing them -- the reason travels in the field's basis.
         "starters": mine.get("starters") or None,
+        # `#383`. None when there is no opponent, and `opponent_why` beside it says why --
+        # a bye and a torn snapshot are different facts and the page must not flatten them.
+        "opponent": opponent,
+        "opponent_why": opponent_why,
         "roster": jsonable_rows(rows),
         "structural_holes": holes,
         "_provenance": {

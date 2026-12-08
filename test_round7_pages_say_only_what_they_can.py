@@ -59,6 +59,12 @@ def _pages():
     room = _load("r7_roster", R7 / "build_roster.py")
     for label, fixture in (("roster", room.LOUD), ("roster_quiet", room.QUIET)):
         out[label] = room.build(json.loads(pathlib.Path(fixture).read_text()))
+    # `#383`. BOTH branches, because the no-opponent page is the design and not an edge: a bye
+    # week is the common case for half the league every week, and it is the branch most likely
+    # to print a Python value or an unlabelled blank.
+    mup = _load("r7_matchup", R7 / "build_matchup.py")
+    for label, fixture in (("matchup", mup.LOUD), ("matchup_bye", mup.BYE)):
+        out[label] = mup.build(json.loads(pathlib.Path(fixture).read_text()))
     return out
 
 
@@ -842,3 +848,98 @@ class TwoFIXTURESWITHONECONTENTMayNotDrift(unittest.TestCase):
                              f"the two fixtures disagree on {key}, so they are not the same "
                              f"capture and this pairing is wrong")
         self.assertEqual(first.get("current_week"), second.get("current_week"))
+
+
+class TheMatchupRoomComparesHoldingsAndSaysSo(unittest.TestCase):
+    """`#383` — two priced rosters on one page, and an honest account of what that is not."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mup = _load("r7_matchup_t", R7 / "build_matchup.py")
+        cls.fx = json.loads(pathlib.Path(cls.mup.LOUD).read_text())
+        cls.page = cls.mup.build(cls.fx)
+        cls.bye_fx = json.loads(pathlib.Path(cls.mup.BYE).read_text())
+        cls.bye = cls.mup.build(cls.bye_fx)
+
+    @staticmethod
+    def _sides(page):
+        return re.split(r'<section class="side ', page)[1:]
+
+    def test_both_sides_use_the_LEAGUES_position_order_not_the_alphabet(self):
+        """The defect a screenshot found: the first build passed an EMPTY league to
+        `position_order`, so every group fell through to the alphabetical fallback and the page
+        read DEF, K, QB, RB, TE, WR. No error, no gate, a page that looked deliberate."""
+        want = self.mup.ROOM.position_order(self.fx)
+        self.assertEqual(["QB", "RB", "WR", "TE", "K", "DEF"], want,
+                         "the fixture's league no longer declares the order this pins")
+        sides = self._sides(self.page)
+        self.assertEqual(2, len(sides))
+        for side in sides:
+            got = re.findall(r'<span class="pill"[^>]*>([A-Z]{1,3})<', side)
+            self.assertEqual(want, got, "a column is not in the league's own order")
+
+    def test_each_side_states_its_OWN_coverage_and_they_differ(self):
+        """`#190`: a coverage count travels beside the thing it qualifies. The two sides are
+        measured to different depths, and a reader must see that before comparing."""
+        counts = re.findall(r'class="scov"><b>(\d+)</b> of <b>(\d+)</b>', self.page)
+        self.assertEqual(2, len(counts), "a side is not stating its coverage")
+        self.assertNotEqual(counts[0], counts[1],
+                            "both sides report identical coverage; this fixture no longer "
+                            "demonstrates the asymmetry the page exists to disclose")
+        for priced, total in counts:
+            self.assertLessEqual(int(priced), int(total))
+
+    def test_the_page_totals_nothing(self):
+        """Worse here than on one roster: a total per side would compare a 15-of-16
+        measurement against a 13-of-16 one and present the result as a single number.
+
+        ASSERTED ON THE AST, AND THE FIRST DRAFT WAS NOT. It scanned the rendered page for the
+        word "total" -- and failed, on this page's own footer, which uses the word while
+        EXPLAINING why there is no total. That is the third time this session a text guard has
+        been defeated by this repo's house style of documenting what it removes (`#351` twice,
+        `#374` before that). The lesson has a shape: **in a codebase that names what it forbids,
+        a guard must read structure, not prose.**
+
+        `sum()` over roster values is the derivation this page must not do. `coverage()` counts
+        PRICED FLAGS, which is a different thing -- it qualifies a measurement rather than
+        combining measurements -- so it is allowed and is the one permitted `sum`.
+        """
+        import ast
+        tree = ast.parse(pathlib.Path(R7 / "build_matchup.py").read_text())
+        sums = [n for n in ast.walk(tree)
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                and n.func.id == "sum"]
+        for call in sums:
+            src = ast.unparse(call)
+            self.assertIn("priced", src,
+                          f"a sum that is not a coverage count: {src[:70]!r}. Summing `value` "
+                          f"across rows whose `priced` flags differ adds measured numbers to "
+                          f"stand-in zeros (#346).")
+        self.assertLessEqual(len(sums), 2, f"{len(sums)} sums in this builder; each one needs "
+                                           f"a reason and this test only knows about coverage")
+
+    def test_the_page_says_what_it_does_NOT_compare(self):
+        """The owner's rule asks for four things and this room serves two. Claiming the other
+        two by silence is the failure `#336` names: a wrong reason reads as reassurance."""
+        self.assertIn("does <b>not</b> compare lineups", self.page)
+
+    def test_no_opponent_renders_the_PRODUCERS_reason_not_an_invented_one(self):
+        why = self.bye_fx["opponent_why"]
+        self.assertTrue(why, "the bye fixture carries no reason, so this proves nothing")
+        self.assertIn(self.mup.esc(why), self.bye)
+        self.assertNotIn('class="pair"', self.bye, "a comparison was drawn with no opponent")
+        self.assertIn("No opponent this week", self.bye)
+
+    def test_a_present_opponent_and_a_reason_never_appear_together(self):
+        """They are mutually exclusive by construction; a page showing both would be
+        contradicting itself the way `#346`'s dashboard did."""
+        self.assertNotIn("No opponent this week", self.page)
+        self.assertEqual("", self.fx["opponent_why"])
+
+    def test_the_opponents_rows_are_PRICED_not_raw(self):
+        """The whole point of resolving the opponent in the producer: both sides come out of
+        one `price_rows` call with one contested set."""
+        priced = [r for r in self.fx["opponent"]["roster"] if r.get("priced")]
+        self.assertGreaterEqual(len(priced), 10,
+                                f"only {len(priced)} opponent rows are priced; the opponent is "
+                                f"arriving unpriced and the comparison is hollow")

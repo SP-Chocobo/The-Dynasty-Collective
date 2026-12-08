@@ -1734,3 +1734,62 @@ class TheCaptureRefusesToFabricateAValueItCannotSerialize(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheOpponentIsResolvedOrRefusedNeverGuessed(unittest.TestCase):
+    """`#383` — who this roster faces this week, and the four ways there is nobody.
+
+    `opponent_from` delegates the hard half to `sleeper_client.find_opponent_roster_id`, which
+    already refuses to guess (`#126`). What is asserted here is the part this module owns: that
+    each kind of absence arrives with its OWN reason, because "you have a bye" and "this file
+    disagrees with itself" are different facts and a page that flattens them tells the owner
+    the wrong thing to do about it.
+    """
+
+    ROSTERS = [{"roster_id": 1, "owner_id": "me", "players": ["a"]},
+               {"roster_id": 7, "owner_id": "o7", "players": ["b", "c"]}]
+    USERS = [{"user_id": "o7", "display_name": "Rival Seven"}]
+
+    def test_a_paired_roster_resolves_with_its_team_and_players(self):
+        snap = {"matchups": [{"roster_id": 1, "matchup_id": 3}, {"roster_id": 7, "matchup_id": 3}]}
+        opp, why = ls.opponent_from(snap, {"roster_id": 1}, self.ROSTERS, self.USERS)
+        self.assertEqual("", why, "a resolved opponent must carry no reason")
+        self.assertEqual({"roster_id": 7, "team": "Rival Seven", "players": ["b", "c"]}, opp)
+
+    def test_each_kind_of_absence_carries_its_OWN_reason(self):
+        cases = {
+            "no roster of mine": ({"matchups": [{"roster_id": 1, "matchup_id": 3}]}, {},
+                                  "nobody to be matched against"),
+            "no schedule at all": ({}, {"roster_id": 1}, "no matchups"),
+            "a bye": ({"matchups": [{"roster_id": 1, "matchup_id": None}]}, {"roster_id": 1},
+                      "no single roster is paired"),
+            "a torn snapshot": ({"matchups": [{"roster_id": 1, "matchup_id": 9},
+                                              {"roster_id": 99, "matchup_id": 9}]},
+                                {"roster_id": 1}, "not in this snapshot's roster list"),
+        }
+        seen = set()
+        for label, (snap, mine, fragment) in cases.items():
+            with self.subTest(case=label):
+                opp, why = ls.opponent_from(snap, mine, self.ROSTERS, self.USERS)
+                self.assertIsNone(opp, f"{label}: an opponent was fabricated")
+                self.assertIn(fragment, why, f"{label}: wrong reason -- {why!r}")
+                seen.add(why)
+        self.assertEqual(len(cases), len(seen),
+                         "two different absences share one reason, which is the flattening "
+                         "this test exists to prevent")
+
+    def test_a_shared_matchup_id_across_three_rosters_refuses_rather_than_picking(self):
+        """The malformed-payload case `find_opponent_roster_id` documents."""
+        snap = {"matchups": [{"roster_id": 1, "matchup_id": 2}, {"roster_id": 7, "matchup_id": 2},
+                             {"roster_id": 9, "matchup_id": 2}]}
+        opp, why = ls.opponent_from(snap, {"roster_id": 1}, self.ROSTERS, self.USERS)
+        self.assertIsNone(opp, "one of two candidates was picked")
+        self.assertIn("no single roster is paired", why)
+
+    def test_opponent_is_NOT_in_EXPECTS_so_a_bye_raises_no_banner(self):
+        """The design decision, pinned. A field in EXPECTS that does not arrive is READ_FAILED
+        and paints the red WIRED WRONG banner. A bye is a legitimate absence, so listing
+        `opponent` there would paint the banner every bye week and teach the owner to ignore
+        the one thing that must never be ignored."""
+        self.assertNotIn("opponent", ls.EXPECTS["snapshot"])
+        self.assertNotIn("opponent", ls.EXPECTS["fixture"])

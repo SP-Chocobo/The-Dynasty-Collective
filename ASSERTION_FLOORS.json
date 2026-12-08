@@ -10767,18 +10767,18 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 135,
+      "test_methods": 139,
       "asserts": {
-        "assertEqual": 84,
+        "assertEqual": 87,
         "assertFalse": 4,
-        "assertIn": 78,
+        "assertIn": 80,
         "assertIs": 9,
         "assertIsInstance": 5,
-        "assertIsNone": 5,
+        "assertIsNone": 7,
         "assertIsNotNone": 4,
         "assertLess": 3,
         "assertNotEqual": 2,
-        "assertNotIn": 23,
+        "assertNotIn": 25,
         "assertRaises": 3,
         "assertRegex": 1,
         "assertTrue": 11
@@ -11104,6 +11104,21 @@
         },
         "TheLeagueFormatIsSetBeforeAnythingIsPriced.test_the_hint_is_derived_from_the_leagues_own_settings": {
           "assertEqual": 1
+        },
+        "TheOpponentIsResolvedOrRefusedNeverGuessed.test_a_paired_roster_resolves_with_its_team_and_players": {
+          "assertEqual": 2
+        },
+        "TheOpponentIsResolvedOrRefusedNeverGuessed.test_a_shared_matchup_id_across_three_rosters_refuses_rather_than_picking": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheOpponentIsResolvedOrRefusedNeverGuessed.test_each_kind_of_absence_carries_its_OWN_reason": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheOpponentIsResolvedOrRefusedNeverGuessed.test_opponent_is_NOT_in_EXPECTS_so_a_bye_raises_no_banner": {
+          "assertNotIn": 2
         },
         "TheOwnersRosterIsResolvedNeverGuessed.test_an_owner_with_no_roster_in_this_league_is_also_a_READ_FAILURE": {
           "assertEqual": 1
@@ -16549,20 +16564,21 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 48,
+      "test_methods": 55,
       "asserts": {
-        "assertEqual": 18,
+        "assertEqual": 23,
         "assertGreater": 1,
-        "assertGreaterEqual": 5,
-        "assertIn": 32,
+        "assertGreaterEqual": 6,
+        "assertIn": 36,
         "assertIsInstance": 3,
         "assertIsNone": 3,
         "assertIsNotNone": 2,
-        "assertNotEqual": 1,
-        "assertNotIn": 13,
+        "assertLessEqual": 2,
+        "assertNotEqual": 2,
+        "assertNotIn": 15,
         "assertRaises": 5,
         "assertRegex": 1,
-        "assertTrue": 5
+        "assertTrue": 6
       },
       "by_method": {
         "AClaimNamesItsPositionOnceNotTwice.test_a_thin_claim_names_its_position_exactly_once": {
@@ -16659,6 +16675,33 @@
         "TheDashboardComputesNothing.test_the_real_fixtures_now_carry_a_date_where_they_used_to_carry_an_absence": {
           "assertIsNotNone": 1,
           "assertRegex": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_a_present_opponent_and_a_reason_never_appear_together": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_both_sides_use_the_LEAGUES_position_order_not_the_alphabet": {
+          "assertEqual": 3
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_each_side_states_its_OWN_coverage_and_they_differ": {
+          "assertEqual": 1,
+          "assertLessEqual": 1,
+          "assertNotEqual": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_no_opponent_renders_the_PRODUCERS_reason_not_an_invented_one": {
+          "assertIn": 2,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_opponents_rows_are_PRICED_not_raw": {
+          "assertGreaterEqual": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_says_what_it_does_NOT_compare": {
+          "assertIn": 1
+        },
+        "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_totals_nothing": {
+          "assertIn": 1,
+          "assertLessEqual": 1
         },
         "TheRosterRoomPlacesValuesAndDerivesNone.test_a_position_the_league_never_declares_is_still_shown": {
           "assertIn": 2
