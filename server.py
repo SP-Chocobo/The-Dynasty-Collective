@@ -15,9 +15,35 @@ OWNER'S RULINGS THIS IMPLEMENTS (2026-11-08/09), recorded at `#354`:
     to unsynchronised files. One process is an architectural constraint that currently protects
     data integrity.
 
-THIS SERVER WRITES NOTHING. Every handler reads. That is what makes it safe to run beside
-`app.py`, which remains the only writer: `app.py` syncs and writes the snapshot, this reads it.
-`test_server.py` holds that property directly rather than trusting this paragraph.
+THIS SERVER WRITES. The sentence here used to say the opposite -- "THIS SERVER WRITES NOTHING.
+Every handler reads. That is what makes it safe to run beside `app.py`, which remains the only
+writer ... `test_server.py` holds that property directly rather than trusting this paragraph."
+Every clause of that was false, and it is restated rather than deleted because it licensed a
+practice (`#387`; diagnosed at `#373`).
+
+FOUR POST ROUTES, and what each one writes:
+
+    /discover   ->  live_source.save_identity      who you are
+    /archive    ->  live_source.save_archived      which leagues are hidden from the list
+    /add        ->  sleeper_client.sync_league     data/sleeper_snapshots/<id>_latest.json
+    /resync     ->  sleeper_client.sync_league     the SAME file `app.py` writes
+
+So the ONE PROCESS ruling three paragraphs above is not a note about performance: **this server
+is the second writer it warns about**, whenever `app.py` is running too.
+
+THE SEVERITY IS MEASURED, NOT ASSUMED, and it is smaller than that sounds. Every write goes
+through `store_io.replace_atomically` -- a sibling temp file then `os.replace` -- so no reader
+ever sees a prefix and there is NO TORN FILE. The failure mode is a LOST SYNC: sync the same
+league in both processes and one silently replaces the other's snapshot. `_write_snapshot` also
+keeps ten timestamped snapshots per league, so a lost sync is recoverable rather than
+destructive.
+
+Inside this process, `_sync_ids` refuses rather than queues while a sync is running, which is
+why two of ITS routes cannot collide. That guard cannot see `app.py`, and nothing here can.
+
+`test_server.py` does not exist and never did. What holds these properties is
+`test_live_source.py`, which imports this module and asserts its routes, its room partition and
+its refusals directly.
 
 WHY THE STATUS SURFACE IS NOT A NICE-TO-HAVE. I cannot verify this against the owner's league --
 `data/sleeper_snapshots/` holds nothing but a `.gitkeep`, and the committed league captures carry

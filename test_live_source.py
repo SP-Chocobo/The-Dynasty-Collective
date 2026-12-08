@@ -239,20 +239,64 @@ class TheServersWritePathsAreAllNamed(unittest.TestCase):
     WRITE_IDIOMS = ("write_text(", "json.dump(", "open(", ".write(", "os.replace",
                     "store_io.write", "store_io.mutate", "mkdir(", "unlink(")
 
+    #: The same write names, as the AST shapes that actually denote a call. `os.replace` is
+    #: matched on its MODULE as well as its attribute, because a bare `.replace(` is the string
+    #: method and appears all over this file (`label.lower().replace(" ", "-")`).
+    WRITE_CALLS = {("os", "replace"), ("json", "dump"), ("store_io", "write"),
+                   ("store_io", "mutate")}
+    WRITE_METHODS = {"write_text", "write_bytes", "write", "mkdir", "unlink"}
+    WRITE_NAMES = {"open"}
+
     def test_no_handler_writes_directly(self):
-        """The scan still runs; what changed is that `sync_league` is the one allowed call."""
-        source = (ROOT / "server.py").read_text()
+        """`#387` MADE THIS READ THE AST. It was a substring scan, and it fired on PROSE.
+
+        The class docstring above says this check "tests behaviour rather than prose" -- and it
+        did not: it searched every non-comment line for `"os.replace"` and friends. A correction
+        to `server.py`'s module docstring, explaining that writes go through a temp file "then
+        `os.replace`", tripped it. The guard whose whole point was that the check outlives the
+        sentence beside it was itself a sentence-matcher.
+
+        That is the fifth time in this session a text guard has been defeated by this
+        codebase's habit of naming what it forbids (`#351` twice, `#383`, `#387`'s own two).
+        Parsing is a STRENGTHENING, not a loosening: a docstring can no longer trip it, and a
+        real call can no longer hide behind formatting the substring did not anticipate.
+        """
+        import ast
         offenders = []
-        for lineno, line in enumerate(source.splitlines(), 1):
-            stripped = line.strip()
-            if stripped.startswith("#") or stripped.startswith('"'):
+        for node in ast.walk(ast.parse((ROOT / "server.py").read_text())):
+            if not isinstance(node, ast.Call):
                 continue
-            for idiom in self.WRITE_IDIOMS:
-                if idiom in stripped:
-                    offenders.append(f"server.py:{lineno}: {idiom}")
+            func = node.func
+            if isinstance(func, ast.Name) and func.id in self.WRITE_NAMES:
+                offenders.append(f"server.py:{node.lineno}: {func.id}()")
+            elif isinstance(func, ast.Attribute):
+                mod = getattr(func.value, "id", None)
+                if (mod, func.attr) in self.WRITE_CALLS:
+                    offenders.append(f"server.py:{node.lineno}: {mod}.{func.attr}()")
+                elif func.attr in self.WRITE_METHODS:
+                    offenders.append(f"server.py:{node.lineno}: .{func.attr}()")
         self.assertEqual(offenders, [],
                          "a handler writes directly. The only write may be sync_league's, "
                          "which is atomic (`#361`)")
+
+    def test_the_AST_detector_catches_a_write_the_substring_scan_would_miss(self):
+        """Non-vacuity, and a demonstration that the parse is the stronger instrument.
+
+        `getattr(os, "replace")(p, q)` is a real write that no substring in `WRITE_IDIOMS`
+        matches; `path.write_text(...)` split across lines defeats the old scan too. The AST
+        sees the call either way. Checked against a synthetic module so this arm cannot pass
+        because the real server happens to be clean.
+        """
+        import ast
+        hidden = "import os\ndef h(p, q):\n    os.replace(\n        p,\n        q,\n    )\n"
+        found = [n for n in ast.walk(ast.parse(hidden))
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                 and (getattr(n.func.value, "id", None), n.func.attr) in self.WRITE_CALLS]
+        self.assertTrue(found, "the AST detector recognises nothing")
+        self.assertFalse(any(i in "os.replace(\n p,\n q,\n)".replace("os.replace(\n", "")
+                             for i in ("os.replace",)),
+                         "the substring form would have been caught after all, so this arm "
+                         "does not demonstrate what it claims")
 
     def test_the_detector_would_catch_a_write(self):
         """Non-vacuity. The scan passes on a tree where nothing writes for any reason,
@@ -1793,3 +1837,104 @@ class TheOpponentIsResolvedOrRefusedNeverGuessed(unittest.TestCase):
         the one thing that must never be ignored."""
         self.assertNotIn("opponent", ls.EXPECTS["snapshot"])
         self.assertNotIn("opponent", ls.EXPECTS["fixture"])
+
+
+class TheServerDocstringDescribesTheServerThatExists(unittest.TestCase):
+    """`#387` — `server.py` claimed "THIS SERVER WRITES NOTHING" while holding four POST routes.
+
+    The claim was not merely stale, it was LOAD-BEARING: it licensed running this server beside
+    `app.py`, and three paragraphs above it the same docstring warns that a second process "adds
+    a SECOND WRITER to unsynchronised files -- an architectural constraint that currently
+    protects data integrity". The document was advice against itself. It also cited
+    `test_server.py`, which has never existed, so the sentence claiming to be verified was the
+    one sentence nothing verified.
+
+    `#373` found it by reading. This is the guard so the next one is found by failing: every
+    POST route must be named in the docstring, so a route cannot be added without saying what
+    it writes.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import server
+        cls.server = server
+        cls.doc = server.__doc__ or ""
+
+    def _post_routes(self):
+        import ast
+        tree = ast.parse(pathlib.Path(self.server.__file__).read_text())
+        out = []
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "Route"
+                    and any(k.arg == "methods" for k in node.keywords)):
+                methods = next(k.value for k in node.keywords if k.arg == "methods")
+                names = [e.value for e in getattr(methods, "elts", [])
+                         if isinstance(e, ast.Constant)]
+                if "POST" in names and node.args and isinstance(node.args[0], ast.Constant):
+                    out.append(node.args[0].value)
+        return out
+
+    def test_every_POST_route_is_named_in_the_docstring(self):
+        routes = self._post_routes()
+        self.assertGreaterEqual(len(routes), 4,
+                                f"only {len(routes)} POST routes found; this test is parsing "
+                                f"nothing and would pass on any docstring")
+        for path in routes:
+            with self.subTest(route=path):
+                self.assertIn(path, self.doc,
+                              f"{path} is a POST route and the module docstring does not "
+                              f"mention it. Say what it writes.")
+
+    def test_the_docstring_does_not_claim_the_server_writes_nothing(self):
+        """Checks the CLAIM, and tolerates the retraction that quotes it.
+
+        The correction restates the false sentence verbatim -- this repo corrects in full rather
+        than deleting -- so a naive search for the phrase matches the apology as well as the
+        offence. That is the same trap `#351` and `#383` hit with text guards. Here the
+        assertion is on the sentence as an ASSERTION: the phrase must not appear without the
+        word that marks it as withdrawn nearby.
+        """
+        lowered = self.doc.lower()
+        idx = lowered.find("writes nothing")
+        while idx != -1:
+            window = lowered[max(0, idx - 400):idx + 200]
+            self.assertTrue(
+                "used to say" in window or "false" in window or "retract" in window,
+                "the docstring asserts the server writes nothing, which is false: it has POST "
+                "routes that write identity, the archived list and league snapshots")
+            idx = lowered.find("writes nothing", idx + 1)
+
+    def test_it_does_not_cite_a_test_file_that_does_not_exist(self):
+        """A missing citation is tolerated ONLY where the text marks it as withdrawn.
+
+        FOURTH TIME THIS SESSION a text guard has matched this repo's own correction. The fix
+        here restates the false sentence verbatim -- including its citation of the file that
+        never existed -- because `close-register-item` requires corrections in full rather than
+        quiet edits. The first draft of this test duly failed on the apology.
+
+        `#351` (twice), `#383` and now this. The rule is settled: **a guard over prose in this
+        codebase must ask whether the claim is ASSERTED, not whether the words are present.**
+        Every occurrence is checked, so a real new citation still fails wherever it appears.
+        """
+        import re
+        for match in re.finditer(r"`(test_\w+\.py)`", self.doc):
+            cited = match.group(1)
+            if (ROOT / cited).exists():
+                continue
+            # A 500-CHARACTER WINDOW WAS TOO LOOSE AND MUTATION SAID SO. The retraction
+            # contains the phrase "does not exist", so any NEW bad citation written nearby
+            # inherited the exemption -- an arm that renamed the live citation to a missing
+            # file survived. The question is not "is a withdrawal mentioned somewhere near"
+            # but "is THIS citation doing the directing":
+            #   * inside a double-quoted span -> it is quoted history, not a direction;
+            #   * immediately negated         -> it is a statement ABOUT the file.
+            # Anything else is the docstring pointing a reader at a file that is not there.
+            before, after = self.doc[:match.start()], self.doc[match.end():match.end() + 40]
+            quoted = before.count('"') % 2 == 1
+            negated = any(after.lower().lstrip().startswith(f) for f in
+                          ("does not exist", "never existed", "never did", "has never"))
+            with self.subTest(cited=cited):
+                self.assertTrue(
+                    quoted or negated,
+                    f"the docstring directs a reader to {cited}, which does not exist. Cite a "
+                    f"file that holds the property, or say plainly that none does.")

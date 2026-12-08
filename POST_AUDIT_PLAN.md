@@ -21232,9 +21232,17 @@ Pricing is not wired in this pass, so `structural_holes` is the one claim a snap
 ### `#357` — WHAT THE SERVER MEASURED
 
 Starlette + uvicorn (both already installed; no FastAPI, no pydantic). Four routes: `/`,
-`/status`, `/league/{id}`, `/fixture/{name}`. **It writes nothing** — pinned by a source scan with
-its own non-vacuity control, because that is the single property making it safe beside `app.py`'s
-unsynchronised single writer.
+`/status`, `/league/{id}`, `/fixture/{name}`. ~~**It writes nothing**~~ — pinned by a source scan
+with its own non-vacuity control, because that is the single property making it safe beside
+`app.py`'s unsynchronised single writer.
+
+> **RETRACTED at `#387`.** "It writes nothing" was true of the four routes listed here and became
+> false as POST routes were added; it was never corrected. The server now has nine routes, four
+> of them POST, and two of those write the same `data/sleeper_snapshots/*_latest.json` that
+> `app.py` writes. The full correction, including why the risk is a lost sync and not a torn
+> file, is at `#387`. Struck rather than edited: `#373` found this sentence by reading it here
+> and in `server.py`, and a reader who follows that trail must find the claim, not its tidy
+> replacement.
 
 | | measured |
 |---|---|
@@ -23170,3 +23178,93 @@ only part worth keeping.
 still grades them write-only -- which `#375` already recorded as reported-not-overridden under
 `#222`'s rule that you never overrule the instrument with a reconstruction of it. That
 disagreement is unexplained and stays unexplained rather than being resolved by assertion.
+
+---
+
+## `#387` THE SERVER'S OWN DOCSTRING SAID IT WRITES NOTHING, AND IT HAS FOUR POST ROUTES
+
+`#373` found this by reading and recorded it in full. **The fix was never applied**, and the
+entry said so: *"`POST_AUDIT_PLAN.md:21235` repeats it and was never retracted."* This applies
+both halves.
+
+The sentence, in `server.py`'s module docstring:
+
+> THIS SERVER WRITES NOTHING. Every handler reads. That is what makes it safe to run beside
+> `app.py`, which remains the only writer ... `test_server.py` holds that property directly
+> rather than trusting this paragraph.
+
+**Every clause was false**, and it was load-bearing: it licensed running the two processes
+together. Three paragraphs ABOVE it, the same docstring warns that a second process *"adds a
+SECOND WRITER to unsynchronised files -- an architectural constraint that currently protects
+data integrity."* The document was advice against itself.
+
+### WHAT IS TRUE, RE-MEASURED RATHER THAN COPIED FROM `#373`
+
+    /discover   ->  live_source.save_identity      who you are
+    /archive    ->  live_source.save_archived      which leagues are hidden
+    /add        ->  sleeper_client.sync_league     data/sleeper_snapshots/<id>_latest.json
+    /resync     ->  sleeper_client.sync_league     the SAME file `app.py` writes
+
+So this server IS the second writer its own ruling warns about.
+
+**THE SEVERITY IS SMALLER THAN THAT SOUNDS, AND MEASURING IT IS THE POINT.** `_write_snapshot`
+goes through `store_io.replace_atomically` -- sibling temp file, then `os.replace` -- so no
+reader ever sees a prefix and there is NO TORN FILE. The failure mode is a **LOST SYNC**: sync
+the same league in both processes and one silently replaces the other's snapshot. Ten
+timestamped snapshots per league survive pruning, so it is recoverable rather than destructive.
+Bad, not catastrophic -- and the claim was still false.
+
+Inside this process `_sync_ids` refuses rather than queues while a sync runs, which is why its
+own two routes cannot collide. That guard cannot see `app.py`, and nothing here can.
+
+**`test_server.py` HAS NEVER EXISTED.** The sentence that claimed to be verified was the one
+sentence nothing verified. `test_live_source.py` is what actually imports this module and
+asserts its routes, its room partition and its refusals.
+
+### THE REGISTER'S COPY IS STRUCK, NOT EDITED
+
+`#357`'s "**It writes nothing**" is struck through in place with a retraction pointing here.
+Not silently rewritten: `#373` found the defect by following that sentence from the register to
+the code, and a reader repeating that trail must find the CLAIM, not a tidy replacement
+(`close-register-item`: *"Corrections in full ... Do not quietly edit it."*). It was also true
+when written -- the server then had four GET routes -- which is the more useful lesson than
+"someone was careless": **a claim about a surface rots when the surface grows, and nothing in
+this repo was watching that one.**
+
+### THE GUARD, AND THE FOURTH TIME THIS SESSION THE HOUSE STYLE DEFEATED ONE
+
+`TheServerDocstringDescribesTheServerThatExists` parses the module for POST routes and requires
+each to be NAMED in the docstring, so a route cannot be added without saying what it writes. Two
+more arms check that the false claim is not re-asserted and that no cited test file is missing.
+
+Both prose guards had to be rewritten, for the same reason, twice over:
+
+1. The first draft searched for "writes nothing" -- and matched the retraction, which quotes the
+   false sentence verbatim because this repo corrects in full.
+2. The citation guard then allowed any missing file within 500 characters of a withdrawal
+   marker. The retraction contains "does not exist", so a mutation that renamed the LIVE
+   citation to a missing file inherited the exemption and **survived**. Rewritten to ask what
+   the sentence is DOING: a missing citation passes only if it sits inside a quoted span
+   (history) or is immediately negated (a statement about the file), never merely because a
+   withdrawal is mentioned nearby.
+
+**AND THEN A THIRD, WHICH WAS NOT MINE.** `TheServersWritePathsAreAllNamed.
+test_no_handler_writes_directly` already existed and failed on this item's correction: it
+searched every non-comment line of `server.py` for `"os.replace"`, and the new docstring
+explains that writes go through a temp file "then `os.replace`". **The guard whose class
+docstring says it "tests behaviour rather than prose" was a prose-matcher**, and that same
+docstring already records the adjacent lesson -- "the check was right and the sentence beside
+it was not" -- while being the inverse case nobody had noticed.
+
+Rewritten to parse. That is a STRENGTHENING and it is demonstrable: a mutation putting
+`os.replace(` across four lines inside a handler is a real write that the substring scan could
+not see, and the AST catches it. `.replace(` as a string method is matched on its MODULE, so
+`label.lower().replace(" ", "-")` -- which `#381` added to this very file -- does not trip it.
+
+That is `#351` (twice), `#383`, and three in this item. The rule is settled and worth stating
+once more: **in a codebase whose style is to restate what it removed, a guard over prose must
+ask whether the claim is ASSERTED, not whether the words are present** -- and the stronger form
+of that rule is simply to stop guarding prose where the question is about code.
+
+**VERIFICATION.** Six tests, mutation **3/3** on the docstring guards and **3/3** on the
+rewritten write-path scan, the last including the split-line write the substring form missed.

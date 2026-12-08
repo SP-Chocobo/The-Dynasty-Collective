@@ -10830,11 +10830,12 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 139,
+      "test_methods": 143,
       "asserts": {
         "assertEqual": 87,
-        "assertFalse": 4,
-        "assertIn": 80,
+        "assertFalse": 5,
+        "assertGreaterEqual": 1,
+        "assertIn": 81,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 7,
@@ -10844,7 +10845,7 @@
         "assertNotIn": 25,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 11
+        "assertTrue": 14
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11226,6 +11227,16 @@
           "assertIs": 1,
           "assertIsInstance": 1
         },
+        "TheServerDocstringDescribesTheServerThatExists.test_every_POST_route_is_named_in_the_docstring": {
+          "assertGreaterEqual": 1,
+          "assertIn": 1
+        },
+        "TheServerDocstringDescribesTheServerThatExists.test_it_does_not_cite_a_test_file_that_does_not_exist": {
+          "assertTrue": 1
+        },
+        "TheServerDocstringDescribesTheServerThatExists.test_the_docstring_does_not_claim_the_server_writes_nothing": {
+          "assertTrue": 1
+        },
         "TheServerStillHasOnlyNamedWritePaths.test_an_unreadable_archive_file_hides_nothing": {
           "assertEqual": 1
         },
@@ -11258,6 +11269,10 @@
         },
         "TheServersWritePathsAreAllNamed.test_no_handler_writes_directly": {
           "assertEqual": 1
+        },
+        "TheServersWritePathsAreAllNamed.test_the_AST_detector_catches_a_write_the_substring_scan_would_miss": {
+          "assertFalse": 1,
+          "assertTrue": 1
         },
         "TheServersWritePathsAreAllNamed.test_the_detector_would_catch_a_write": {
           "assertTrue": 1
