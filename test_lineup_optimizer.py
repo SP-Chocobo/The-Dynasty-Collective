@@ -156,5 +156,142 @@ class EligibilityBonusTests(unittest.TestCase):
         self.assertEqual(result["eligibility_bonus"], 0.0)
 
 
+class SlotAlternativesTests(unittest.TestCase):
+    """`#384` — "other valid options, at what cost", which is the owner's standing rule and
+    the thing nothing in this repo computed until now.
+
+    The correctness bar is that the cost is EXACT, not an estimate and not a comparison of one
+    player's value against another's. Displacing a starter reshuffles every flex slot behind
+    him, so `olave.value - doubs.value` is the wrong number; the right one is the difference
+    between two solved lineups. These tests check that against an independently re-solved
+    lineup rather than against this function's own arithmetic.
+    """
+
+    POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "BN", "BN"]
+
+    def _roster(self):
+        return [
+            _player("qb1", 29.0, {"QB"}), _player("qb2", 15.0, {"QB"}),
+            _player("rb1", 95.0, {"RB"}), _player("rb2", 42.0, {"RB"}),
+            _player("wr1", 52.0, {"WR"}), _player("wr2", 24.0, {"WR"}),
+            _player("wr3", 20.0, {"WR"}), _player("wr4", 16.0, {"WR"}),
+            _player("te1", 23.0, {"TE"}),
+        ]
+
+    def test_the_optimum_is_optimize_lineups_own_total(self):
+        roster = self._roster()
+        out = lo.slot_alternatives(roster, self.POSITIONS)
+        direct = lo.optimize_lineup(roster, lo.slots_from_roster_positions(self.POSITIONS))
+        self.assertEqual(direct["total_value"], out["optimum"])
+
+    def test_every_cost_is_the_difference_between_two_SOLVED_lineups(self):
+        """Re-solved here independently, so the function cannot agree with itself."""
+        roster = self._roster()
+        slots = lo.slots_from_roster_positions(self.POSITIONS)
+        out = lo.slot_alternatives(roster, self.POSITIONS)
+        checked = 0
+        for slot in out["slots"]:
+            rest = [s for s in slots if s["slot_id"] != slot["slot_id"]]
+            for alt in slot["alternatives"]:
+                cand = next(p for p in roster if p["id"] == alt["player_id"])
+                others = [p for p in roster if p["id"] != cand["id"]]
+                want = round(cand["value"] + lo.optimize_lineup(others, rest)["total_value"], 2)
+                with self.subTest(slot=slot["slot_id"], alt=alt["player_id"]):
+                    self.assertEqual(want, alt["lineup_value"])
+                    self.assertEqual(round(out["optimum"] - want, 2), alt["cost"])
+                checked += 1
+        self.assertGreater(checked, 8, f"only {checked} alternatives checked; the sweep is not "
+                                       f"reaching the data it is meant to check")
+
+    def test_a_cost_is_never_the_naive_value_difference(self):
+        """The trap this function exists to avoid, demonstrated on this roster.
+
+        Starting wr4 (16.0) over wr1 (52.0) does NOT cost 36.0: wr1 drops into the FLEX slot
+        and displaces wr3, so the real cost is far smaller. A caller who subtracted values
+        would overstate it by a factor of several."""
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        wr_slot = next(s for s in out["slots"]
+                       if s["started"] and s["started"]["player_id"] == "wr1")
+        alt = next(a for a in wr_slot["alternatives"] if a["player_id"] == "wr4")
+        self.assertLess(alt["cost"], 36.0 - 1,
+                        "the cost equals the naive value difference, so the lineup was never "
+                        "re-solved")
+        self.assertGreater(alt["cost"], 0.0)
+
+    def test_an_unpriced_candidate_is_unmeasured_and_never_ranked(self):
+        """`#346`/`#190` with the sign flipped, which is worse: an unpriced row carries 0.0 as
+        a stand-in, so ranking him by cost would put him top of every list as a free swap."""
+        roster = self._roster() + [dict(_player("teX", 0.0, {"TE"}), priced=False)]
+        out = lo.slot_alternatives(roster, self.POSITIONS)
+        te = next(s for s in out["slots"] if s["label"] == "TE")
+        self.assertIn("teX", te["unmeasured"])
+        self.assertNotIn("teX", [a["player_id"] for a in te["alternatives"]])
+        for slot in out["slots"]:
+            self.assertNotIn("teX", [a["player_id"] for a in slot["alternatives"]],
+                             f"{slot['slot_id']}: an unpriced player was ranked as an option")
+
+    def test_a_started_player_says_whether_he_was_priced(self):
+        """Found by running this on the real fixture: a position where EVERY candidate is
+        unpriced seats one of them at 0.0, and a bare value reads as "worth nothing"."""
+        roster = [dict(_player("k1", 0.0, {"K"}), priced=False),
+                  dict(_player("k2", 0.0, {"K"}), priced=False)]
+        out = lo.slot_alternatives(roster, ["K", "BN"])
+        started = out["slots"][0]["started"]
+        self.assertIsNotNone(started, "the solver seated nobody in the only slot")
+        self.assertIs(False, started["priced"])
+        self.assertEqual(0.0, started["value"])
+
+    def test_an_alternative_says_whether_it_is_a_call_up_or_a_rearrangement(self):
+        """Two different answers to "who else could start here", and conflating them misleads:
+        a player the optimum already seats elsewhere vacates that slot when moved."""
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        qb = next(s for s in out["slots"] if s["label"] == "QB")
+        bench = next(a for a in qb["alternatives"] if a["player_id"] == "qb2")
+        self.assertIsNone(bench["currently"], "a benched player is reported as seated")
+        rb = next(s for s in out["slots"]
+                  if s["started"] and s["started"]["player_id"] == "rb1")
+        swap = next(a for a in rb["alternatives"] if a["player_id"] == "rb2")
+        self.assertIsNotNone(swap["currently"], "a seated player is reported as benched")
+        self.assertTrue(swap["currently"].startswith("RB"))
+
+    def test_alternatives_are_ordered_cheapest_first_with_call_ups_before_swaps(self):
+        """THE TIE-BREAK NEEDS A ROSTER THAT ACTUALLY TIES, and the first version of this did
+        not have one. On the main roster a bench call-up always costs more than a
+        rearrangement, so every equal-cost run contained only one kind and the ordering held
+        whichever way the tie-break pointed -- mutation flipped the term and the test survived.
+
+        Three identical receivers for two identical slots produce the tie directly: the
+        optimum seats two, benches one, and all three are interchangeable at cost 0.0.
+        """
+        same = [_player("a", 20.0, {"WR"}), _player("b", 20.0, {"WR"}),
+                _player("c", 20.0, {"WR"})]
+        out = lo.slot_alternatives(same, ["WR", "WR", "BN"])
+        tied = next((s for s in out["slots"]
+                     if len({a["cost"] for a in s["alternatives"]}) == 1
+                     and len({a["currently"] is None for a in s["alternatives"]}) == 2), None)
+        self.assertIsNotNone(tied, "no slot offers a call-up and a swap at the SAME cost, so "
+                                   "this test cannot see the tie-break it exists to check")
+        kinds = [a["currently"] is None for a in tied["alternatives"]]
+        self.assertEqual([True, False], kinds,
+                         "at equal cost the bench call-up must come first: 'start him instead' "
+                         "is a smaller change than 'move two people'")
+        for slot in out["slots"] + lo.slot_alternatives(self._roster(), self.POSITIONS)["slots"]:
+            keys = [(a["cost"], a["currently"] is not None) for a in slot["alternatives"]]
+            self.assertEqual(sorted(keys), keys, f"{slot['slot_id']} is not ordered")
+
+    def test_a_candidate_who_cannot_fill_the_slot_never_appears(self):
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        qb = next(s for s in out["slots"] if s["label"] == "QB")
+        self.assertEqual({"qb2"}, {a["player_id"] for a in qb["alternatives"]},
+                         "a non-quarterback was offered for the QB slot")
+
+    def test_the_seated_player_is_not_an_alternative_to_himself(self):
+        out = lo.slot_alternatives(self._roster(), self.POSITIONS)
+        for slot in out["slots"]:
+            if slot["started"]:
+                self.assertNotIn(slot["started"]["player_id"],
+                                 [a["player_id"] for a in slot["alternatives"]])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -204,6 +204,108 @@ def marginal_lineup_value(
     }
 
 
+def slot_alternatives(roster_players: list[dict], roster_positions: list[str]) -> dict:
+    """Per starting slot: who the optimum seats there, who ELSE could fill it, and what taking
+    each of them would cost against that optimum.
+
+    `#384`. This is the engine half of the owner's standing rule -- "other valid options, at
+    what cost ... not taking the engine's #1 isn't inherently wrong". Nothing computed it
+    before, which is why the Matchup room (`#383`) shipped printing that it had not answered
+    the question rather than answering it in the render layer (`#338`).
+
+    THE COST IS EXACT, NOT ESTIMATED. For a candidate `c` and slot `s`: seat `c` in `s`, remove
+    both from the pool, and solve the remaining players against the remaining slots. The result
+    is the best lineup in which `c` starts at `s`, so `optimum - that` is precisely what taking
+    him costs. No heuristic, no "roughly", and no comparison of one player's value against
+    another's -- which would be the wrong number, because displacing a starter reshuffles every
+    flex slot behind him.
+
+    RETURNS BOTH TOTALS, NEVER THE DELTA ALONE. `marginal_lineup_value` above sets that rule --
+    "so a caller (or a human auditing a recommendation) can see both lineups' actual totals,
+    not just trust a single subtracted number" -- and a cost is exactly the kind of figure that
+    invites being trusted unseen.
+
+    AN UNPRICED CANDIDATE IS NOT A ZERO-COST OPTION; HE IS AN UNMEASURED ONE. A row carrying
+    `priced is False` holds `value` 0.0 as a stand-in (`#190`), so ranking him among the
+    alternatives would put him top of every list -- "costs you nothing" -- which is `#346`'s
+    defect with the sign flipped and far more damaging, because this output is a
+    recommendation. Those candidates come back under `unmeasured`, named and unranked, so a
+    surface can say "and three more nobody has priced" instead of either hiding them or lying
+    about them. A roster with no `priced` key at all is treated as fully priced, which is what
+    the solver-shaped inputs elsewhere in this module already assume.
+
+    Returns::
+
+        {"optimum": float,
+         "slots": [{"slot_id", "label", "started": {"player_id","value","priced"} | None,
+                    "alternatives": [{"player_id","value","lineup_value","cost"}, ...],
+                    "unmeasured": [player_id, ...]}, ...]}
+
+    `alternatives` is ordered by cost ascending -- cheapest sacrifice first, which is the order
+    a reader deciding between them wants and the order "other valid options" implies.
+
+    EACH ALTERNATIVE SAYS WHERE IT CURRENTLY IS, because "who else could start here" has two
+    different answers and conflating them misleads. `currently: None` is a benched player --
+    starting him is a genuine call-up. `currently: "<slot_id>"` is a player the optimum already
+    seats somewhere else, so taking him here is a REARRANGEMENT that vacates that slot, and the
+    cost already accounts for whoever backfills it. The first version of this returned both
+    kinds in one undifferentiated list, where a receiver already starting in the other WR slot
+    appeared as an "option" for this one at zero cost -- true, and unreadable as advice.
+
+    A zero cost is a real and useful answer, not noise: two identical slots make their
+    occupants interchangeable, and "it does not matter which" is exactly what the owner's rule
+    means by a pick that is not inherently wrong.
+    """
+    slots = slots_from_roster_positions(roster_positions)
+    best = optimize_lineup(roster_players, slots)
+    optimum = best["total_value"]
+    seated = {a["slot_id"]: a for a in best["assignments"]}
+    #: Where the optimum puts each player, so an alternative can say whether taking him is a
+    #: call-up from the bench or a rearrangement that empties another slot.
+    slot_of = {a["player_id"]: a["slot_id"] for a in best["assignments"]}
+    by_id = {p["id"]: p for p in roster_players}
+
+    out = []
+    for slot in slots:
+        here = seated.get(slot["slot_id"])
+        alternatives, unmeasured = [], []
+        for cand in roster_players:
+            if here is not None and cand["id"] == here["player_id"]:
+                continue                      # already seated here; not an alternative to itself
+            if not (cand.get("eligible") or set()) & slot["eligible"]:
+                continue                      # cannot fill this slot at all
+            if cand.get("priced") is False:
+                unmeasured.append(cand["id"])
+                continue
+            others = [p for p in roster_players if p["id"] != cand["id"]]
+            rest = [sl for sl in slots if sl["slot_id"] != slot["slot_id"]]
+            forced = round(cand["value"] + optimize_lineup(others, rest)["total_value"], 2)
+            alternatives.append({
+                "player_id": cand["id"], "value": cand["value"],
+                "lineup_value": forced, "cost": round(optimum - forced, 2),
+                "currently": slot_of.get(cand["id"]),
+            })
+        # Bench call-ups before rearrangements at equal cost: "start him instead" is a smaller
+        # change than "move two people", and at the same price the smaller change wins.
+        alternatives.sort(key=lambda a: (a["cost"], a["currently"] is not None,
+                                         -a["value"], str(a["player_id"])))
+        out.append({
+            "slot_id": slot["slot_id"], "label": slot["label"],
+            # `priced` TRAVELS WITH THE VALUE, and leaving it off reproduced `#346` inside
+            # this very function: the optimum legitimately seats an unpriced kicker (every
+            # candidate for the slot is unpriced, so the solver picks one at a stand-in 0.0),
+            # and `{"value": 0.0}` alone reads as "worth nothing" rather than "nobody priced
+            # him". Caught by running it on the real fixture, which is the only place a
+            # position where EVERY option is unpriced actually occurs.
+            "started": ({"player_id": here["player_id"], "value": here["value"],
+                         "priced": by_id.get(here["player_id"], {}).get("priced", True)}
+                        if here is not None else None),
+            "alternatives": alternatives,
+            "unmeasured": sorted(unmeasured, key=str),
+        })
+    return {"optimum": optimum, "slots": out}
+
+
 def eligibility_bonus(
     roster_players: list[dict], candidate_id, candidate_value: float,
     candidate_full_eligible: set[str], candidate_primary_position: Optional[str],

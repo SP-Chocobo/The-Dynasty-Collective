@@ -10607,10 +10607,17 @@
       }
     },
     "test_lineup_optimizer.py": {
-      "test_methods": 11,
+      "test_methods": 20,
       "asserts": {
-        "assertEqual": 26,
-        "assertGreater": 1
+        "assertEqual": 33,
+        "assertGreater": 3,
+        "assertIn": 1,
+        "assertIs": 1,
+        "assertIsNone": 1,
+        "assertIsNotNone": 3,
+        "assertLess": 1,
+        "assertNotIn": 3,
+        "assertTrue": 1
       },
       "by_method": {
         "EligibilityBonusTests.test_bonus_is_zero_when_the_flexible_slot_is_already_taken": {
@@ -10646,6 +10653,41 @@
         },
         "OptimizeLineupTests.test_single_eligible_position_is_a_trivial_assignment": {
           "assertEqual": 3
+        },
+        "SlotAlternativesTests.test_a_candidate_who_cannot_fill_the_slot_never_appears": {
+          "assertEqual": 1
+        },
+        "SlotAlternativesTests.test_a_cost_is_never_the_naive_value_difference": {
+          "assertGreater": 1,
+          "assertLess": 1
+        },
+        "SlotAlternativesTests.test_a_started_player_says_whether_he_was_priced": {
+          "assertEqual": 1,
+          "assertIs": 1,
+          "assertIsNotNone": 1
+        },
+        "SlotAlternativesTests.test_alternatives_are_ordered_cheapest_first_with_call_ups_before_swaps": {
+          "assertEqual": 2,
+          "assertIsNotNone": 1
+        },
+        "SlotAlternativesTests.test_an_alternative_says_whether_it_is_a_call_up_or_a_rearrangement": {
+          "assertIsNone": 1,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
+        },
+        "SlotAlternativesTests.test_an_unpriced_candidate_is_unmeasured_and_never_ranked": {
+          "assertIn": 1,
+          "assertNotIn": 2
+        },
+        "SlotAlternativesTests.test_every_cost_is_the_difference_between_two_SOLVED_lineups": {
+          "assertEqual": 2,
+          "assertGreater": 1
+        },
+        "SlotAlternativesTests.test_the_optimum_is_optimize_lineups_own_total": {
+          "assertEqual": 1
+        },
+        "SlotAlternativesTests.test_the_seated_player_is_not_an_alternative_to_himself": {
+          "assertNotIn": 1
         }
       },
       "disabled": {

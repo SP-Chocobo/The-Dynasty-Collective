@@ -22957,3 +22957,80 @@ page are committed artifacts and both join `_pages()`, so the Python-repr and ab
 cover the bye case as well as the paired one; the bye page's reason is copied VERBATIM from
 `opponent_from` so the committed artifact shows the string the live path produces.
 `page_contract` sees all seven keys the room reads with zero dead reads.
+
+---
+
+## `#384` "OTHER VALID OPTIONS, AT WHAT COST" NOW HAS A NUMBER BEHIND IT
+
+The owner's standing rule has four parts and three of them were served. This is the fourth:
+
+> "clean who, why, and **other valid options, at what cost**. for any pick you make, there are
+>  going to be multiple valid options, which means that not taking the engine's #1 isn't
+>  inherently wrong"
+
+`lineup_optimizer.slot_alternatives(roster_players, roster_positions)` answers it per starting
+slot: who the optimum seats there, who else could fill it, and what taking each would cost.
+
+### THE COST IS EXACT, AND THE OBVIOUS SHORTCUT IS WRONG
+
+For a candidate `c` and slot `s`: seat `c` in `s`, remove both from the pool, solve the rest.
+`optimum - that` is precisely what taking him costs. **Subtracting one player's value from
+another's is a different and wrong number**, because displacing a starter reshuffles every flex
+slot behind him. Measured on the test roster: starting a 16.0 receiver over a 52.0 one does not
+cost 36.0 -- the 52.0 drops into FLEX and displaces a 20.0 -- and a test asserts the cost is
+nowhere near the naive difference, so the shortcut cannot creep back in.
+
+### MEASURED ON THE OWNER'S OWN FIXTURE, WHICH IS WHERE IT STOPS BEING A TOY
+
+    optimum lineup value 315.0
+    WR  Chris Olave        52     instead: Romeo Doubs      costs 4.0   (from the bench)
+                                           Chris Godwin     costs 5.0   (from the bench)
+                                           Quentin Johnston costs 6.0   (from the bench)
+    QB  Caleb Williams     29     instead: Sam Darnold      costs 14.0  (from the bench)
+
+That is the rule's sentence rendered as arithmetic: three valid options, none of them the
+engine's #1, each with its price. Four points to start Doubs over Olave is a decision a person
+can actually make.
+
+### TWO HONESTY PROBLEMS, ONE OF WHICH I SHIPPED INTO MY OWN OUTPUT
+
+**1. An unpriced candidate is not a free option.** A row with `priced is False` carries `0.0`
+as a stand-in (`#190`), so ranking him by cost would put him at the TOP of every list as a
+costless swap -- `#346`'s defect with the sign flipped, and far worse here because this output
+is a recommendation. Those come back under `unmeasured`, named and unranked.
+
+**2. `started` reproduced `#346` inside this very function, and the real fixture is what found
+it.** The optimum legitimately seats an unpriced kicker -- every candidate for that slot is
+unpriced, so the solver picks one at 0.0 -- and `started: {"player_id": ..., "value": 0.0}`
+reads as "worth nothing" rather than "nobody priced him". `priced` now travels with the value.
+No synthetic roster in the test file had a position where EVERY option is unpriced; the owner's
+roster does.
+
+### "WHO ELSE COULD START HERE" HAS TWO ANSWERS AND THEY ARE NOT THE SAME
+
+`currently: None` is a benched player -- a genuine call-up. `currently: "<slot_id>"` is someone
+the optimum already seats elsewhere, so taking him here is a REARRANGEMENT that empties that
+slot, and the cost already accounts for whoever backfills it. The first version returned both
+kinds in one undifferentiated list, where a receiver already starting in the other WR slot
+appeared as a zero-cost "option" for this one: true, and unreadable as advice. Call-ups sort
+before rearrangements at equal cost, because the smaller change wins at the same price.
+
+Returning **both totals, never the delta alone**, follows `marginal_lineup_value`'s stated rule
+-- "so a caller (or a human auditing a recommendation) can see both lineups' actual totals" --
+and a cost is exactly the figure that invites being trusted unseen.
+
+### A VACUOUS TEST, CAUGHT BY MUTATION, FOR THE SECOND TIME IN TWO ITEMS
+
+`test_alternatives_are_ordered_cheapest_first_with_call_ups_before_swaps` passed with the
+tie-break term INVERTED. On the main roster a bench call-up always costs more than a
+rearrangement, so no equal-cost run ever contained both kinds and the ordering held whichever
+way the term pointed. Repaired with three identical receivers for two identical slots, which
+produces the tie directly, and the test now asserts it FOUND such a slot before checking it --
+a sweep that silently matches nothing is `#352`'s vacuous test.
+
+**VERIFICATION.** Nine tests, mutation **8/8**. The exactness arms re-solve every lineup
+independently rather than trusting the function's own arithmetic.
+
+**NOT YET RENDERED.** The Matchup room (`#383`) still prints that it has not answered this
+question. Placing it there, and deleting that disclaimer, is the next item -- and the deletion
+is the test that `#383` was built honestly.
