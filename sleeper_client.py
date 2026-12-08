@@ -1225,6 +1225,41 @@ def find_roster_for_user(rosters: list[dict], user_id: str) -> Optional[dict]:
     return None
 
 
+def roster_owner_names(rosters: list[dict], users: list[dict]) -> dict:
+    """roster_id -> the manager's own name, for every roster whose owner this snapshot names.
+
+    `#389`. The third member of the who-is-who family, beside `find_roster_for_user` and
+    `find_opponent_roster_id`, and extracted because the resolution had grown THREE copies
+    (`#126`): `app.roster_owner_names` built the whole map, `live_source.from_snapshot`
+    resolved mine inline, and `live_source.opponent_from` resolved the opponent inline. Three
+    answers to one question is how two of them drift.
+
+    NAMES ONLY -- A ROSTER WITH NO NAMED OWNER IS SIMPLY ABSENT FROM THIS MAP, never filled
+    with `Roster 7`. The fill is a presentation decision and it already has a home in
+    `league_standings.team_standings`, which documents its own: `owner_names.get(roster_id,
+    f"Roster {roster_id}")`. Putting a second fill here would make that one dead code and
+    would hand `live_source` a fabricated name where its absence contract (`#187`) needs a
+    real absence it can report.
+
+    `display_name` THEN `metadata.team_name`, which is the order Sleeper's own interface
+    prefers them in, and both are names a human typed -- neither is derived. `app`'s copy
+    already read both; the two `live_source` copies read only `display_name`, so a manager who
+    set a custom team name and no display name rendered as an absence on the dashboard and as
+    his real name in the Streamlit league view. Same snapshot, two answers.
+    """
+    by_user = {}
+    for u in users or []:
+        name = u.get("display_name") or (u.get("metadata") or {}).get("team_name")
+        if name:
+            by_user[str(u.get("user_id"))] = name
+    out = {}
+    for r in rosters or []:
+        name = by_user.get(str(r.get("owner_id")))
+        if name:
+            out[r.get("roster_id")] = name
+    return out
+
+
 def find_opponent_roster_id(matchups: list[dict], my_roster_id: int) -> Optional[int]:
     """Given one week's raw get_matchups() list, the roster_id playing my_roster_id this week,
     or None if unresolved -- a bye week, an unpaired roster, or an empty/not-yet-generated

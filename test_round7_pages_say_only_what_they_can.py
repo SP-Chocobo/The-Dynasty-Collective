@@ -65,6 +65,12 @@ def _pages():
     mup = _load("r7_matchup", R7 / "build_matchup.py")
     for label, fixture in (("matchup", mup.LOUD), ("matchup_bye", mup.BYE)):
         out[label] = mup.build(json.loads(pathlib.Path(fixture).read_text()))
+    # `#389`. BOTH branches again, and the second one matters for the same reason the bye page
+    # does: a snapshot with no won-lost record anywhere is what the preseason looks like, so it
+    # is the state the owner sees for months, not an edge case.
+    lgu = _load("r7_league", R7 / "build_league.py")
+    for label, fixture in (("league", lgu.LOUD), ("league_nogames", lgu.QUIET)):
+        out[label] = lgu.build(json.loads(pathlib.Path(fixture).read_text()))
     return out
 
 
@@ -990,3 +996,203 @@ class TheMatchupRoomComparesHoldingsAndSaysSo(unittest.TestCase):
         self.assertGreaterEqual(len(priced), 10,
                                 f"only {len(priced)} opponent rows are priced; the opponent is "
                                 f"arriving unpriced and the comparison is hollow")
+
+
+class TheLeagueRoomStatesTwoOrderingsAndNoVerdict(unittest.TestCase):
+    """`#389` — the standings room, and the reason it is not a standings table.
+
+    `#383` rejected a League room because "a standings table serves none of the owner's rule".
+    What makes this one worth a click is the pair of orderings: a team can be 8th by wins and
+    1st by points scored, and Sleeper's own screen never says so. These tests guard the pair
+    and guard the silence around it -- the page must state both numbers and must not grade
+    them, because grading needs a magnitude nobody has argued for (`#56`).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.lgu = _load("r7_league_t", R7 / "build_league.py")
+        cls.fx = json.loads(pathlib.Path(cls.lgu.LOUD).read_text())
+        cls.page = cls.lgu.build(cls.fx)
+        cls.quiet_fx = json.loads(pathlib.Path(cls.lgu.QUIET).read_text())
+        cls.quiet = cls.lgu.build(cls.quiet_fx)
+
+    @staticmethod
+    def _rows(page):
+        return re.findall(r'<tr class="trow( me)?">(.*?)</tr>', page, flags=re.S)
+
+    def test_my_row_states_BOTH_orderings_in_words(self):
+        """The one claim this room adds. A sentence, not two more columns to decode."""
+        mine = next(r for r in self.fx["standings"] if r["mine"])
+        self.assertNotEqual(mine["rank_by_wins"], mine["rank_by_points"],
+                            "the fixture's own row no longer diverges, so this page would "
+                            "demonstrate nothing -- see make_league_fixture.py's guard")
+        want = (f'You are <b>{self.lgu.ordinal(mine["rank_by_wins"])} by wins</b> and '
+                f'<b>{self.lgu.ordinal(mine["rank_by_points"])} by points scored</b>.')
+        self.assertIn(want, self.page)
+
+    #: Words that would turn a measurement into a grade. The page may place the two ranks; it
+    #: may not tell the owner what they mean about a team.
+    VERDICTS = ("unlucky", "lucky", "deserved", "overachiev", "underachiev", "overperform",
+                "underperform", "better team", "worse team")
+
+    def test_the_page_grades_nobody(self):
+        """`#56`: a bound is not a threshold, and "how many places apart is unlucky" is exactly
+        the magnitude this project refuses to invent. The two ranks sit side by side and the
+        reader draws the conclusion.
+
+        IF A LEGITIMATE MENTION IS EVER NEEDED -- a footnote explaining that the page declines
+        to judge -- restructure the claim rather than weakening this guard. A page that can say
+        "unlucky" once can say it about a team.
+        """
+        for name, page in (("league", self.page), ("league_nogames", self.quiet)):
+            visible = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
+            for word in self.VERDICTS:
+                self.assertNotIn(word, visible.lower(),
+                                 f"{name} grades a team with {word!r}; this room states two "
+                                 f"orderings and draws no conclusion from them")
+
+    def test_teams_level_on_wins_SHARE_a_rank_while_the_table_separates_them(self):
+        """The case a reader would otherwise read as an off-by-one, and the case that proves
+        `rank_by_wins` is not quietly the table's own order."""
+        rows = self._rows(self.page)
+        self.assertGreater(len(rows), 2)
+        by_wins = [re.findall(r'<td class="rk">([^<]*)</td>', body) for _me, body in rows]
+        ranks = [cells[0] for cells in by_wins if len(cells) == 2]
+        dupes = [r for r in set(ranks) if ranks.count(r) > 1]
+        self.assertTrue(dupes, "no two rows share a `By wins` rank, so the shared-rank case "
+                               "this page's footer explains is not on the page")
+        # ...and the two tied rows are NOT adjacent-equal in the table's own ordering: the
+        # table separated them by points, which is the whole reason the column is needed.
+        tied = [i for i, r in enumerate(ranks) if r == dupes[0]]
+        pts = [re.findall(r'<td class="pts">([^<]*)</td>', rows[i][1])[0] for i in tied]
+        self.assertNotEqual(pts[0], pts[1], "the tied rows also carry identical points, so the "
+                                            "table's own tiebreak is not demonstrated")
+
+    def test_a_roster_with_no_record_is_neither_ranked_nor_zeroed(self):
+        """`#187`'s central case, and the one `team_standings`' own docstring records shipping:
+        a league whose rosters carried no settings rendered the confident claim "No games played
+        yet this season (0-0 across the board)" out of data that was never there."""
+        blank = [r for r in self.fx["standings"] if r["wins"] is None]
+        self.assertTrue(blank, "the fixture no longer contains a roster with no record")
+        self.assertIn("No record reported", self.page)
+        for row in self._rows(self.page):
+            if "No record reported" in row[1]:
+                self.assertIn('class="absent"', row[1],
+                              "the absence does not carry its reason")
+                # THE TITLE IS STRIPPED BEFORE THE CHECK, and the first draft did not strip
+                # it, so it failed on the reason's own sentence -- "which is not the same fact
+                # as a team that has played and stands at 0-0-0". That is now the SIXTH time a
+                # text guard here has been defeated by this repo's style of naming what it
+                # refuses (`#351` twice, `#383`, `#387` three times). The rule it keeps
+                # teaching: ask whether the claim is ASSERTED, not whether the words occur. A
+                # title attribute is the explanation; the cell's visible text is the claim.
+                visible = re.sub(r'\stitle="[^"]*"', "", row[1])
+                self.assertNotIn("0-0", visible,
+                                 "the row states a record of zeroes for a roster that reports "
+                                 "no record at all")
+                break
+        else:
+            self.fail("no row carries the no-record statement")
+
+    def test_the_absence_says_a_missing_record_is_NOT_a_record_of_zero(self):
+        """The reason itself has to make the distinction, or the words are decoration."""
+        self.assertIn("0-0-0", self.lgu.NO_RECORD_REASON)
+        self.assertIn("not the same fact", self.lgu.NO_RECORD_REASON)
+
+    def test_the_footer_travels_with_the_table_it_describes(self):
+        """Found by looking at the second page. The footer explains the two rank columns and
+        names the measured field they leave out; on the no-standings page there were no columns
+        for it to be about -- prose describing a surface that is not rendered, which is `#366`'s
+        family with the arrow reversed. Every gate was green on it."""
+        self.assertIn('<p class="lfoot">', self.page)
+        self.assertNotIn('<p class="lfoot">', self.quiet)
+
+    def test_the_no_standings_page_carries_the_PRODUCERS_reason_verbatim(self):
+        """`#187`: the reason is the producer's, never one the page invents. And it must keep
+        the two causes apart rather than picking the cheerful one."""
+        why = self.quiet_fx["standings_why"]
+        self.assertTrue(why)
+        self.assertIn("before the season scored a game", why)
+        self.assertIn("dropped the settings block", why)
+        self.assertIn(why, self.quiet)
+
+    def test_points_against_is_measured_and_deliberately_not_a_column(self):
+        """The owner's rule: "I dont need all the variables". `team_standings` returns points
+        against and this page leaves it out -- so no row may carry one."""
+        pa = [r["points_against"] for r in self.fx["standings"]
+              if r.get("points_against") is not None]
+        pf = {f'{r["points_for"]:.1f}' for r in self.fx["standings"]
+              if r.get("points_for") is not None}
+        self.assertTrue(pa, "the fixture reports no points against, so this guard is vacuous")
+        shown = {f"{v:.1f}" for v in pa} - pf      # a PA that equals some PF proves nothing
+        self.assertTrue(shown, "every points-against value coincides with a points-for value; "
+                               "this fixture cannot distinguish the two columns")
+        body = self.page.split("<tbody>", 1)[1]
+        for value in sorted(shown):
+            self.assertNotIn(value, body, f"points against ({value}) reached the table")
+
+    def test_the_marked_row_FOLLOWS_the_producers_flag(self):
+        """`#338`/`#126`: the page does not decide which row is the reader's. Moving the flag
+        moves the mark, which is the only way to tell "reads the flag" from "happens to agree
+        with it" on a fixture where one row is already correct."""
+        rows = self.fx["standings"]
+        moved = [dict(r, mine=(i == len(rows) - 1)) for i, r in enumerate(rows)]
+        page = self.lgu.build(dict(self.fx, standings=moved))
+        marked = re.findall(r'<tr class="trow me"><th scope="row">([^<]*)</th>', page)
+        self.assertEqual([moved[-1]["team"]], marked)
+
+    def test_an_unflagged_table_still_renders_and_says_why(self):
+        """`#389`'s asymmetry, on the page: who is top of the league is a fact about the
+        league, so an unresolved owner costs this room one highlight, not the table."""
+        none_mine = [dict(r, mine=False) for r in self.fx["standings"]]
+        why = "this server does not know which Sleeper user you are"
+        page = self.lgu.build(dict(self.fx, standings=none_mine,
+                                   _provenance={"why": {"whose_roster": why}}))
+        self.assertIn("<tbody>", page, "the table vanished with the flag")
+        self.assertNotIn('class="trow me"', page)
+        self.assertIn(why, page)
+
+    def test_the_ordinal_gets_the_teens_right(self):
+        """11th, not 11st. The case a naive `n % 10` fails, and a twelve-team league reaches
+        it on its last three rows."""
+        got = [self.lgu.ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 111, 112)]
+        self.assertEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th",
+                          "21st", "22nd", "23rd", "111th", "112th"], got)
+
+    def test_the_stylesheet_actually_ships_in_the_page(self):
+        """`#381`: the Roster room's entire sheet was gated and never shipped."""
+        self.lgu.assert_sheet_ships(self.page, self.lgu.css())
+        self.lgu.assert_sheet_ships(self.quiet, self.lgu.css())
+
+    def test_no_class_this_page_styles_is_already_claimed_by_the_shared_sheet(self):
+        """`#381`: five of the Roster room's names collided with UNSCOPED shared rules."""
+        self.lgu.assert_no_class_is_already_claimed(self.lgu.css())
+
+
+class TheServerOffersTheLeagueRoomItActuallyHas(unittest.TestCase):
+    """`#365`: a mockup may carry a tab that goes nowhere, a served page may not."""
+
+    @classmethod
+    def setUpClass(cls):
+        import server
+        cls.server = server
+
+    def test_league_is_served_and_is_not_marked_unbuilt(self):
+        self.assertIn("League", self.server.SERVED_ROOMS)
+        self.assertNotIn("League", self.server.UNBUILT_ROOMS)
+
+    def test_the_tab_points_at_a_route_this_server_has(self):
+        """The partition is derived, so the real risk is the other half: a room named as served
+        with no route behind it, which renders a lit tab leading to a 404."""
+        paths = {r.path for r in self.server.app.routes}
+        for label in self.server.SERVED_ROOMS:
+            href = self.server._room_href("{league_id}")(label)
+            self.assertIn(href, paths, f"{label} is marked served and has no route")
+
+    def test_the_league_room_handler_did_not_shadow_the_dashboard(self):
+        """`league_room`, not `league`. Rebinding the name would have replaced the route at
+        `/league/{league_id}` with the room, and nothing imports-clean would have said so."""
+        import starlette.routing as _r
+        by_path = {rt.path: rt for rt in self.server.app.routes if isinstance(rt, _r.Route)}
+        self.assertIs(by_path["/league/{league_id}"].endpoint, self.server.league)
+        self.assertIs(by_path["/league/{league_id}/league"].endpoint, self.server.league_room)

@@ -138,6 +138,7 @@ DASH = _load("r7_dashboard_server", R7 / "build_dashboard.py")
 LAND = _load("r7_landing_server", R7 / "build_landing.py")
 ROOM = _load("r7_roster_server", R7 / "build_roster.py")
 MUP = _load("r7_matchup_server", R7 / "build_matchup.py")
+LGU = _load("r7_league_server", R7 / "build_league.py")
 
 
 class Engine:
@@ -366,7 +367,7 @@ async def index(request):
 #: does nothing (`#365`). Derived from the builder's own tuple MINUS the ones this server now
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
-SERVED_ROOMS = ("Roster", "Matchup")
+SERVED_ROOMS = ("Roster", "Matchup", "League")
 UNBUILT_ROOMS = tuple(label for _icon, label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
@@ -497,6 +498,23 @@ async def matchup(request):
     href = _room_href(request.path_params["league_id"])
     return _render(fx, report,
                    build=lambda f: MUP.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def league_room(request):
+    """`#389`, the third room. NAMED `league_room`, not `league`, because `league` is already
+    this module's dashboard handler and rebinding it would have silently replaced the route at
+    `/league/{league_id}` with this one -- a shadowing that no test asserts against and that
+    `python3 -c "import server"` reports as nothing at all.
+
+    Same fx again. `standings_from` resolved the table, the ranks and which row is the owner's,
+    so this route builds a page and derives nothing (`#338`).
+    """
+    fx, report, refusal = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    href = _room_href(request.path_params["league_id"])
+    return _render(fx, report,
+                   build=lambda f: LGU.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
 
 
 async def fixture(request):
@@ -838,6 +856,7 @@ app = Starlette(
         Route("/league/{league_id}", league),
         Route("/league/{league_id}/roster", roster),
         Route("/league/{league_id}/matchup", matchup),
+        Route("/league/{league_id}/league", league_room),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),

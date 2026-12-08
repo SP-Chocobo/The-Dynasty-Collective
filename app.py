@@ -1491,13 +1491,20 @@ def delete_league_completely(league_id: str) -> list[str]:
 
 def roster_owner_names(snapshot: dict) -> dict[int, str]:
     """roster_id -> display name, for resolving Sleeper's traded-picks data (which speaks in
-    roster_id, not names or user_id directly)."""
-    user_names = {
-        str(u.get("user_id")): u.get("display_name") or (u.get("metadata") or {}).get("team_name")
-        for u in (snapshot.get("users") or [])
-    }
+    roster_id, not names or user_id directly).
+
+    `#389`: THE RESOLUTION MOVED to `sleeper_client.roster_owner_names`, beside the other two
+    who-is-who readers, because it had three copies. What stays here is this surface's own
+    FILL, which is a presentation decision and not a fact: every roster gets a label, because
+    a traded-pick line reading "holds via trade" against a blank owner is worse than one
+    naming a roster by number. `live_source` deliberately does NOT fill -- its absence
+    contract needs a real absence to report (`#187`) -- so the two surfaces differ in
+    presentation and agree on fact, which is the point of extracting only the resolution.
+    """
+    named = sleeper_client.roster_owner_names(
+        snapshot.get("rosters") or [], snapshot.get("users") or [])
     return {
-        r.get("roster_id"): user_names.get(str(r.get("owner_id"))) or f"Roster {r.get('roster_id', '?')}"
+        r.get("roster_id"): named.get(r.get("roster_id")) or f"Roster {r.get('roster_id', '?')}"
         for r in (snapshot.get("rosters") or [])
     }
 

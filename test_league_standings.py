@@ -4,7 +4,7 @@ sorting follows the league's real record, never an invented rating."""
 
 import unittest
 
-from league_standings import has_record, team_standings
+from league_standings import has_record, standings_ranks, team_standings
 
 
 def _roster(roster_id, **settings_overrides) -> dict:
@@ -101,3 +101,80 @@ class TeamStandingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StandingsRanksOrderTwoFieldsAndInventNothing(unittest.TestCase):
+    """`#389` — the two orderings the League room puts side by side.
+
+    A rank here is a position in an ordering of a field `team_standings` already returns.
+    Nothing is scaled, weighted or combined, and no conclusion is drawn from the pair: this
+    module states records and does not rate teams.
+    """
+
+    def test_rank_by_wins_IGNORES_points_so_the_two_can_disagree(self):
+        """THE LOAD-BEARING CHOICE. `_sort_key` breaks equal wins with `points_for`, which is
+        the right tiebreak for DISPLAYING a table and the wrong one for ranking. Reusing it
+        would make points partly determine `rank_by_wins`, the two ranks could never diverge
+        for the reason the room exists to show, and the page would read as a clean null
+        result -- the shape this project has mistaken for a finding before."""
+        rows = standings_ranks(team_standings([
+            _roster(1, wins=9, losses=4, fpts=1400),
+            _roster(2, wins=9, losses=4, fpts=1200),
+        ], {1: "A", 2: "B"}))
+        self.assertEqual([1, 1], [r["rank_by_wins"] for r in rows],
+                         "equal wins did not share a rank -- points leaked into the ordering")
+        self.assertEqual([1, 2], [r["rank_by_points"] for r in rows])
+
+    def test_a_shared_rank_SKIPS_the_next_position(self):
+        """Standard competition ranking: 1, 2, 2, 4. Two teams tied for 2nd means nobody is
+        3rd, and a page that printed 1, 2, 2, 3 would be claiming otherwise."""
+        rows = standings_ranks(team_standings([
+            _roster(1, wins=10, fpts=900), _roster(2, wins=9, fpts=800),
+            _roster(3, wins=9, fpts=700), _roster(4, wins=8, fpts=600),
+        ], {}))
+        self.assertEqual([1, 2, 2, 4], [r["rank_by_wins"] for r in rows])
+
+    def test_a_roster_with_no_record_is_UNRANKED_not_last(self):
+        """`#187`. A rank of 12 is a claim that this team finished behind eleven others; the
+        absence of a record is not that claim, and the two must not render alike."""
+        rows = standings_ranks(team_standings(
+            [_roster(1, wins=5, fpts=1000), {"roster_id": 2}], {1: "A", 2: "B"}))
+        by_team = {r["team"]: r for r in rows}
+        self.assertEqual(1, by_team["A"]["rank_by_wins"])
+        self.assertIsNone(by_team["B"]["rank_by_wins"])
+        self.assertIsNone(by_team["B"]["rank_by_points"])
+
+    def test_a_torn_record_is_not_ranked_on_the_half_that_arrived(self):
+        """A roster reporting wins but not losses has NO record (`has_record` is the one test
+        for that), so ranking it by its wins alone would place a torn row in among whole
+        ones -- and it would be placed WELL, which is the dangerous direction."""
+        rows = standings_ranks(team_standings([
+            {"roster_id": 1, "settings": {"wins": 99, "ties": 0, "fpts": 10}},
+            _roster(2, wins=5, losses=1, fpts=900),
+        ], {1: "Torn", 2: "Whole"}))
+        by_team = {r["team"]: r for r in rows}
+        self.assertIsNone(by_team["Torn"]["rank_by_wins"])
+        self.assertEqual(1, by_team["Whole"]["rank_by_wins"])
+
+    def test_points_are_ranked_even_where_the_record_is_not(self):
+        """The two fields are ranked independently, so a roster that reports points and a torn
+        record still has a real points rank. Collapsing them would lose a measured fact to
+        keep a rule tidy."""
+        rows = standings_ranks(team_standings([
+            {"roster_id": 1, "settings": {"wins": 3, "fpts": 1500}},
+            _roster(2, wins=5, losses=1, fpts=900),
+        ], {1: "Torn", 2: "Whole"}))
+        by_team = {r["team"]: r for r in rows}
+        self.assertIsNone(by_team["Torn"]["rank_by_wins"])
+        self.assertEqual(1, by_team["Torn"]["rank_by_points"])
+
+    def test_the_input_rows_are_not_mutated(self):
+        """`team_standings`' output is handed to more than one caller; a rank written back
+        into it would reach a surface that never asked for one."""
+        rows = team_standings([_roster(1, wins=5, fpts=900)], {1: "A"})
+        before = [dict(r) for r in rows]
+        standings_ranks(rows)
+        self.assertEqual(before, rows)
+
+    def test_an_empty_league_ranks_nothing_and_does_not_raise(self):
+        self.assertEqual([], standings_ranks([]))

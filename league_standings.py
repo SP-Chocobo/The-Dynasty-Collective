@@ -92,3 +92,55 @@ def _decimal_points(settings: dict, whole_key: str, decimal_key: str) -> Optiona
         return None
     decimal = _reported(settings, decimal_key) or 0
     return round(whole + decimal / 100, 2)
+
+
+def standings_ranks(rows: list[dict]) -> list[dict]:
+    """`rows` with `rank_by_wins` and `rank_by_points` added -- the league's own two orderings
+    of facts it already reports, so a record and the scoring behind it can be read against each
+    other.
+
+    `#389`. THIS INVENTS NO QUANTITY. Both ranks are positions in an ordering of a field
+    `team_standings` already returns; nothing is scaled, weighted or combined. That matters
+    because this module's whole premise is that it states records and never rates teams --
+    "strength is an entry point, never a conclusion" -- and a rank is the weakest thing that
+    can be said about a column without saying anything new.
+
+    AND IT DRAWS NO CONCLUSION. A team 2nd by points and 8th by wins has been unlucky, and this
+    function does not say so, because saying so needs a magnitude nobody has argued for -- how
+    many places apart is "unlucky"? `#56`: a bound is not a threshold. The two numbers sit side
+    by side and the reader draws it, which is also the owner's rule ("clean dissemination ...
+    I dont need all the variables") rather than a verdict dressed as a measurement.
+
+    WINS ALONE, NOT THE DISPLAY SORT, AND THIS IS THE LOAD-BEARING CHOICE. `_sort_key` breaks
+    equal wins with `points_for`, because that is the standard tiebreak for showing a table.
+    Reusing it here would make `points_for` partly DETERMINE `rank_by_wins`, so the two ranks
+    could never disagree for the reason the page exists to show -- the comparison would be
+    against itself and would read as a clean null result. Equal wins therefore SHARE a rank
+    (standard competition ranking: 1, 2, 2, 4), and so do equal points.
+
+    `rank_by_wins` IS NOT A RANK BY RECORD, deliberately -- and the name is spelled out here
+    rather than backticked as a field, because no such field exists and a backticked name reads
+    as a reference to real code (`prose_names` fires on exactly that). Ranking a *record* means deciding
+    what to do about ties and unequal games played, and this function decides neither; it ranks
+    the one field it names. The engine-measurement rule applies to ordinals as much as to board
+    rows: label it with what it actually measured, never with the conclusion a reader wants.
+
+    ABSENT, NOT LAST. A row whose `wins` was never reported gets `rank_by_wins: None` -- it is
+    not ranked 12th, because that is a claim it finished behind someone. Same for points. `None`
+    and a real rank are different facts and `#187` forbids collapsing them.
+    """
+    out = [dict(row) for row in rows]
+    for field, name in (("wins", "rank_by_wins"), ("points_for", "rank_by_points")):
+        # `has_record` guards `wins`: a row reporting wins but not losses has no record, and
+        # ranking it by the half that arrived would put a torn row in among whole ones.
+        ok = [r for r in out
+              if r.get(field) is not None and (field != "wins" or has_record(r))]
+        ordered = sorted(ok, key=lambda r: -r[field])
+        seen = 0
+        for i, row in enumerate(ordered):
+            if i == 0 or row[field] != ordered[i - 1][field]:
+                seen = i + 1          # standard competition ranking: equal values share a rank
+            row[name] = seen
+        for row in out:
+            row.setdefault(name, None)
+    return out

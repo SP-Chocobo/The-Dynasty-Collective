@@ -66,6 +66,16 @@ CENSUS: dict[str, int] = {
     "sleeper_client.SleeperClient": 1,
     "sleeper_client.compute_points_from_stats": 1,
     "sleeper_client.find_roster_for_user": 1,
+    # `#389`: the third member of that same who-is-who family, and a reach the hull did not
+    # make before because it was doing the work itself. The census is right that this is new;
+    # it is new in the direction this boundary wants. `app.roster_owner_names` held its own
+    # copy of "resolve a manager's name off `users`, keyed by `owner_id`" while `live_source`
+    # held two more, and the hull's copy was the one that read `metadata.team_name` -- so one
+    # snapshot gave two answers depending on which surface asked (`#126`). What the hull now
+    # does is ASK A NAMED QUESTION instead of reimplementing a vendor-shape read, which is the
+    # thing this file exists to push toward. The fill it still performs is presentation and
+    # stays in the hull deliberately.
+    "sleeper_client.roster_owner_names": 1,
     "sleeper_client.league_format_summary": 2,
     # 43 -> 41: both freshness entries left the hull with `build_freshness_manifest` when it
     # moved to freshness.py (#300, another scoped piece of #137). Delisted rather than set to 0,

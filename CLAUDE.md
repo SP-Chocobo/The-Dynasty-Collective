@@ -13,7 +13,7 @@ layer on top of it.
 ## How to run it
 
     python3 server.py        # THE APP -> http://127.0.0.1:8765
-    streamlit run app.py     # the OLD interface; still holds the four rooms the server lacks
+    streamlit run app.py     # the OLD interface; still holds the two rooms the server lacks
 
 Or `start.bat` (Windows, double-click) / `./update_and_run.sh`, which pull, install and launch.
 
@@ -22,11 +22,13 @@ you to run Streamlit** -- that cost a month once (`#372`). Trust this file over 
 and Project-layout sections.
 
 It serves the league list, each league's dashboard, and -- since `#381` -- that league's **Roster
-room** at `/league/{id}/roster`. The other four rooms (Matchup, Draft Room, League, Import Audit)
-are still Streamlit-only, and the nav says so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition
+rooms**: Roster (`#381`), Matchup (`#383`) and League (`#389`), at `/league/{id}/roster`,
+`/matchup` and `/league`. The other two (Draft Room, Import Audit) are still Streamlit-only, and
+the nav says so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition
 `build_landing.ROOMS`, so an unserved room renders as TEXT rather than as a link (`#365`).
 **Adding a room: read `#381` first.** It built the gates that make one safe to add, and four of
-its defects passed every green gate and were found only by rendering the page.
+its defects passed every green gate and were found only by rendering the page. Across `#381`,
+`#383` and `#389` that count is now ELEVEN.
 
 ## Where current state lives
 
@@ -94,7 +96,7 @@ That last clause is load-bearing and the easiest thing in the build to drop: the
 **"not taking the engine's #1 isn't inherently wrong"**, so a list of costs without it reads as
 a scolding rather than as options. A test asserts it is on the page.
 
-What remains is BREADTH, not a missing kind of answer: three of the five rooms are unbuilt, and
+What remains is BREADTH, not a missing kind of answer: two of the five rooms are unbuilt, and
 the costs are currently shown for the lineup decision only. Before adding a surface, read
-`#381` and `#383` -- between them, eight defects passed every green gate and were found only by
-rendering the page.
+`#381`, `#383` and `#389` -- between them, eleven defects passed every green gate and were found
+only by rendering the page.

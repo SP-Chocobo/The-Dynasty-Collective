@@ -50,6 +50,7 @@ import pathlib
 import time
 from typing import Any
 
+import league_standings
 import lineup_optimizer as lo
 import player_universe as pu
 
@@ -223,6 +224,58 @@ def opponent_from(snap: dict, mine: dict, rosters: list[dict],
             "players": opp.get("players") or []}, ""
 
 
+def standings_from(snap: dict, mine: dict) -> tuple[list[dict] | None, str]:
+    """Every roster's real record and points, ranked two ways, with MY row flagged -- or `None`
+    and the REASON.
+
+    `#389`. Goes through `league_standings`, which already owns this question and already
+    refuses to fabricate: every field is a direct read off Sleeper's own `roster["settings"]`,
+    an unreported field reads `None` rather than `0`, and `standings_ranks` adds two orderings
+    of those same fields without inventing a quantity (`#126`, `#187`).
+
+    THE ONE CLAIM ON THIS PAGE THAT SURVIVES AN UNRESOLVED OWNER, and the reason this function
+    does not take `owner_unresolved` the way `opponent_from` does. Who is top of the league is
+    a fact about the league, not about me; it is true whether or not this server knows which
+    roster is mine. So the table is produced either way and only the `mine` flag goes dark --
+    which is also why that flag is set HERE rather than on the page (`#338`): a surface that
+    decided for itself which row was the reader's would have to resolve the owner a second
+    time, and a second answer to that question is exactly what `#126` is about.
+
+    TWO DISTINCT ABSENCES, NOT ONE. `league_standings.team_standings`' own docstring records
+    what happens when they are flattened: a league whose rosters carried no settings at all
+    produced the confident on-screen claim "No games played yet this season (0-0 across the
+    board)" out of data that was never there. So:
+
+      * no rosters in the snapshot is a TORN FILE -- the league exists and its teams do not;
+      * rosters with no record anywhere is a snapshot taken before any game was scored, OR a
+        capture that dropped the settings block, and this function cannot tell those apart.
+        It says exactly that rather than picking the cheerful one.
+
+    A league where SOME rosters report a record and others do not is neither: it is measured,
+    and the unreported rows travel in the table carrying `None`, where `has_record` marks them.
+    """
+    rosters = (snap or {}).get("rosters") or []
+    if not rosters:
+        return None, ("this snapshot carries a league but no rosters \u2014 the two halves "
+                      "disagree, so there is no table to build")
+    import sleeper_client as _sc
+    rows = league_standings.standings_ranks(
+        league_standings.team_standings(rosters, _sc.roster_owner_names(
+            rosters, (snap or {}).get("users") or [])))
+    if not any(league_standings.has_record(r) for r in rows):
+        return None, (f"none of the {len(rows)} rosters in this snapshot reports a won-lost "
+                      "record \u2014 either it was taken before the season scored a game, or "
+                      "the capture dropped the settings block Sleeper returns them in. These "
+                      "are different facts and this read cannot tell them apart, so it reports "
+                      "neither as a 0-0 standings table")
+    my_id = (mine or {}).get("roster_id")
+    for row in rows:
+        # FLAGGED, NOT FILTERED. `my_id is None` leaves every row False, which is the honest
+        # state when the owner did not resolve -- never row 0, the fallback `#371` records.
+        row["mine"] = my_id is not None and row.get("roster_id") == my_id
+    return rows, ""
+
+
 def holes_from(rows: list[dict], roster_positions: list[str]) -> list[str]:
     """`structural_holes` -- the engine's answer, not a count derived here.
 
@@ -367,6 +420,11 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # than reporting a bye.
     opponent, opponent_why = (None, owner_unresolved) if owner_unresolved else \
         opponent_from(snap, mine, rosters, users)
+    # `#389`. NOT GATED ON `owner_unresolved`, unlike the opponent above, and the asymmetry is
+    # the finding rather than an oversight: who is top of this league is a fact about the
+    # league. `standings_from` flags my row when it can and flags nothing when it cannot, so an
+    # unresolved owner costs this surface one highlight instead of the whole table.
+    standings, standings_why = standings_from(snap, mine)
     #: `#385`. None until a merger prices the roster: an unpriced roster would make every
     #: option cost 0.0 against an optimum of 0.0, which is not a cheap decision, it is no
     #: measurement at all (`#187`).
@@ -480,6 +538,11 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # a bye and a torn snapshot are different facts and the page must not flatten them.
         "opponent": opponent,
         "opponent_why": opponent_why,
+        # `#389`. The League room. `None` with `standings_why` beside it when the snapshot
+        # cannot support a table -- a torn file and a league that has not scored a game are
+        # different facts and neither renders as 0-0.
+        "standings": standings,
+        "standings_why": standings_why,
         # `#385`. `lineup_options` is None when nothing priced the roster, so the surface
         # renders an absence rather than a table of free swaps.
         "lineup_options": options,

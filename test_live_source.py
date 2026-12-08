@@ -1938,3 +1938,142 @@ class TheServerDocstringDescribesTheServerThatExists(unittest.TestCase):
                     quoted or negated,
                     f"the docstring directs a reader to {cited}, which does not exist. Cite a "
                     f"file that holds the property, or say plainly that none does.")
+
+
+class TheStandingsAreTheLEAGUESFactNotTheOWNERS(unittest.TestCase):
+    """`#389` — the table, its two absences, and the asymmetry that separates it from the
+    opponent.
+
+    `opponent_from` refuses outright when the owner is unresolved, because an opponent is MY
+    opponent and there is nobody to be matched against. A standings table is not like that:
+    who is top of the league is true whether or not this server knows which roster is mine, so
+    an unresolved owner costs this surface one highlight and not the table. That asymmetry is
+    the thing most likely to be "tidied" by a later reader, so it is pinned here.
+    """
+
+    @staticmethod
+    def _snap(settings_by_id, names=True):
+        return {
+            "rosters": [{"roster_id": i, "owner_id": str(i),
+                         **({"settings": s} if s is not None else {})}
+                        for i, s in settings_by_id.items()],
+            "users": ([{"user_id": str(i), "display_name": f"Team {i}"}
+                       for i in settings_by_id] if names else []),
+        }
+
+    def test_a_measured_league_flags_exactly_my_row(self):
+        rows, why = ls.standings_from(
+            self._snap({1: {"wins": 9, "losses": 4, "ties": 0, "fpts": 1400},
+                        2: {"wins": 4, "losses": 9, "ties": 0, "fpts": 1500}}),
+            {"roster_id": 2})
+        self.assertEqual("", why, "a measured table must carry no reason")
+        self.assertEqual([2], [r["roster_id"] for r in rows if r["mine"]])
+        self.assertEqual(["Team 1", "Team 2"], sorted(r["team"] for r in rows))
+
+    def test_an_unresolved_owner_still_gets_the_whole_table(self):
+        """THE ASYMMETRY. `#371` records what happened the last time a surface filled in for
+        an unresolved owner: every league row on the landing page described whoever Sleeper
+        listed first. The answer there was to refuse. The answer HERE is different, and it is
+        different because the claim is about the league and not about me -- so nothing is
+        substituted and nothing is withheld; one flag goes dark."""
+        rows, why = ls.standings_from(
+            self._snap({1: {"wins": 9, "losses": 4, "ties": 0, "fpts": 1400}}), {})
+        self.assertEqual("", why)
+        self.assertEqual(1, len(rows))
+        self.assertFalse(any(r["mine"] for r in rows),
+                         "a row was flagged as mine with no resolved owner -- the `rosters[0]` "
+                         "fallback `#371` was written against, one layer down")
+
+    def test_no_rosters_is_a_TORN_FILE_and_says_so(self):
+        rows, why = ls.standings_from({"league": {"name": "L"}, "rosters": []}, {})
+        self.assertIsNone(rows)
+        self.assertIn("the two halves disagree", why)
+
+    def test_no_record_anywhere_refuses_to_pick_the_CHEERFUL_cause(self):
+        """`team_standings`' own docstring records the defect: a league whose rosters carried
+        no settings produced the positive on-screen claim "No games played yet this season
+        (0-0 across the board)" out of data that was never there. A dropped settings block
+        looks identical from here and means something else entirely, so the reason names both
+        and asserts neither."""
+        rows, why = ls.standings_from(self._snap({1: None, 2: None}), {"roster_id": 1})
+        self.assertIsNone(rows)
+        self.assertIn("before the season scored a game", why)
+        self.assertIn("dropped the settings block", why)
+        self.assertIn("cannot tell them apart", why)
+        self.assertIn("2 rosters", why, "the reason does not say how many rosters it looked at")
+
+    def test_SOME_rosters_without_a_record_is_measured_not_refused(self):
+        """Neither absence: the league has played, and one roster's row carries `None` through
+        the table where `has_record` marks it. Refusing the whole table here would lose eleven
+        measured records to one missing one."""
+        rows, why = ls.standings_from(
+            self._snap({1: {"wins": 9, "losses": 4, "ties": 0, "fpts": 1400}, 2: None}),
+            {"roster_id": 1})
+        self.assertEqual("", why)
+        self.assertEqual(2, len(rows))
+        self.assertEqual(1, sum(1 for r in rows if r["wins"] is None))
+        self.assertTrue(all("rank_by_wins" in r for r in rows), "the ranks were never added")
+
+    def test_a_roster_with_no_named_owner_is_labelled_by_team_standings_not_here(self):
+        """`#126`: `sleeper_client.roster_owner_names` resolves names and fabricates none; the
+        `Roster 7` fill is `team_standings`' own documented decision and stays its."""
+        rows, _why = ls.standings_from(
+            self._snap({7: {"wins": 1, "losses": 0, "ties": 0, "fpts": 10}}, names=False), {})
+        self.assertEqual(["Roster 7"], [r["team"] for r in rows])
+
+
+class OneHomeForWhichManagerOwnsWhichRoster(unittest.TestCase):
+    """`#389` — the resolution had three copies and now has one.
+
+    `app.roster_owner_names` built the whole map; `live_source.from_snapshot` resolved mine
+    inline; `live_source.opponent_from` resolved the opponent inline. The two inline copies
+    read only `display_name`, so a manager who set a custom team name and no display name
+    rendered as an absence on the dashboard and as his real name in the Streamlit league view
+    -- one snapshot, two answers, which is what `#126` is about.
+    """
+
+    ROSTERS = [{"roster_id": 1, "owner_id": "u1"}, {"roster_id": 2, "owner_id": "u2"},
+               {"roster_id": 3, "owner_id": "nobody"}]
+    USERS = [{"user_id": "u1", "display_name": "Alpha"},
+             {"user_id": "u2", "metadata": {"team_name": "Custom Only"}}]
+
+    def test_both_of_sleepers_own_names_resolve_in_sleepers_own_order(self):
+        import sleeper_client
+        got = sleeper_client.roster_owner_names(self.ROSTERS, self.USERS)
+        self.assertEqual({1: "Alpha", 2: "Custom Only"}, got)
+
+    def test_an_unnamed_roster_is_OMITTED_and_never_fabricated(self):
+        """A fill here would make `team_standings`' own documented fill dead code AND would
+        hand `live_source` a fabricated name where its absence contract needs a real absence."""
+        import sleeper_client
+        self.assertNotIn(3, sleeper_client.roster_owner_names(self.ROSTERS, self.USERS))
+
+    def test_display_name_wins_over_a_custom_team_name(self):
+        import sleeper_client
+        got = sleeper_client.roster_owner_names(
+            [{"roster_id": 1, "owner_id": "u"}],
+            [{"user_id": "u", "display_name": "Real", "metadata": {"team_name": "Other"}}])
+        self.assertEqual({1: "Real"}, got)
+
+    def test_the_streamlit_surface_still_fills_every_roster(self):
+        """The fill is a PRESENTATION decision and it stayed where it was used: a traded-pick
+        line reading "holds via trade" against a blank owner is worse than one naming a roster
+        by number. This asserts the collapse did not change what that surface renders.
+
+        RUN, NOT READ. `import app` executes a Streamlit page and dies on module scope, so the
+        one function is lifted out by AST span and executed against the real
+        `sleeper_client` -- the same technique `test_override_provenance_boundary` uses. A
+        source-text assertion would have proved only that the call was written, which is the
+        half that was never in doubt.
+        """
+        import ast as _ast
+        import sleeper_client
+        source = pathlib.Path("app.py").read_text()
+        tree = _ast.parse(source)
+        fn = next((n for n in tree.body
+                   if isinstance(n, _ast.FunctionDef) and n.name == "roster_owner_names"), None)
+        self.assertIsNotNone(fn, "app.py no longer defines roster_owner_names")
+        ns = {"sleeper_client": sleeper_client}
+        exec(compile(_ast.Module(body=[fn], type_ignores=[]), "app.py", "exec"), ns)
+        got = ns["roster_owner_names"]({"rosters": self.ROSTERS, "users": self.USERS})
+        self.assertEqual({1: "Alpha", 2: "Custom Only", 3: "Roster 3"}, got)

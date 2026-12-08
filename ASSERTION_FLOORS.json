@@ -10367,14 +10367,38 @@
       }
     },
     "test_league_standings.py": {
-      "test_methods": 14,
+      "test_methods": 21,
       "asserts": {
-        "assertEqual": 16,
+        "assertEqual": 24,
         "assertFalse": 2,
-        "assertIsNone": 5,
+        "assertIsNone": 9,
         "assertTrue": 1
       },
       "by_method": {
+        "StandingsRanksOrderTwoFieldsAndInventNothing.test_a_roster_with_no_record_is_UNRANKED_not_last": {
+          "assertEqual": 1,
+          "assertIsNone": 2
+        },
+        "StandingsRanksOrderTwoFieldsAndInventNothing.test_a_shared_rank_SKIPS_the_next_position": {
+          "assertEqual": 1
+        },
+        "StandingsRanksOrderTwoFieldsAndInventNothing.test_a_torn_record_is_not_ranked_on_the_half_that_arrived": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "StandingsRanksOrderTwoFieldsAndInventNothing.test_an_empty_league_ranks_nothing_and_does_not_raise": {
+          "assertEqual": 1
+        },
+        "StandingsRanksOrderTwoFieldsAndInventNothing.test_points_are_ranked_even_where_the_record_is_not": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "StandingsRanksOrderTwoFieldsAndInventNothing.test_rank_by_wins_IGNORES_points_so_the_two_can_disagree": {
+          "assertEqual": 2
+        },
+        "StandingsRanksOrderTwoFieldsAndInventNothing.test_the_input_rows_are_not_mutated": {
+          "assertEqual": 1
+        },
         "TeamStandingsTests.test_a_measured_zero_record_is_still_a_zero_not_an_absence": {
           "assertEqual": 2,
           "assertTrue": 1
@@ -10845,22 +10869,22 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 143,
+      "test_methods": 153,
       "asserts": {
-        "assertEqual": 87,
-        "assertFalse": 5,
+        "assertEqual": 99,
+        "assertFalse": 6,
         "assertGreaterEqual": 1,
-        "assertIn": 81,
+        "assertIn": 86,
         "assertIs": 9,
         "assertIsInstance": 5,
-        "assertIsNone": 7,
-        "assertIsNotNone": 4,
+        "assertIsNone": 9,
+        "assertIsNotNone": 5,
         "assertLess": 3,
         "assertNotEqual": 2,
-        "assertNotIn": 25,
+        "assertNotIn": 26,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 14
+        "assertTrue": 15
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11086,6 +11110,19 @@
         },
         "NoPathAnywhereSubstitutesARoster.test_the_reason_is_the_same_one_the_banner_carries": {
           "assertIn": 1
+        },
+        "OneHomeForWhichManagerOwnsWhichRoster.test_an_unnamed_roster_is_OMITTED_and_never_fabricated": {
+          "assertNotIn": 1
+        },
+        "OneHomeForWhichManagerOwnsWhichRoster.test_both_of_sleepers_own_names_resolve_in_sleepers_own_order": {
+          "assertEqual": 1
+        },
+        "OneHomeForWhichManagerOwnsWhichRoster.test_display_name_wins_over_a_custom_team_name": {
+          "assertEqual": 1
+        },
+        "OneHomeForWhichManagerOwnsWhichRoster.test_the_streamlit_surface_still_fills_every_roster": {
+          "assertEqual": 1,
+          "assertIsNotNone": 1
         },
         "PricingKeepsTheCompanionFieldRule.test_a_player_measured_at_zero_IS_priced": {
           "assertEqual": 1,
@@ -11324,6 +11361,28 @@
         },
         "TheSetToListChoiceHasOneHome.test_it_round_trips_through_json_which_is_the_whole_point": {
           "assertEqual": 1
+        },
+        "TheStandingsAreTheLEAGUESFactNotTheOWNERS.test_SOME_rosters_without_a_record_is_measured_not_refused": {
+          "assertEqual": 3,
+          "assertTrue": 1
+        },
+        "TheStandingsAreTheLEAGUESFactNotTheOWNERS.test_a_measured_league_flags_exactly_my_row": {
+          "assertEqual": 3
+        },
+        "TheStandingsAreTheLEAGUESFactNotTheOWNERS.test_a_roster_with_no_named_owner_is_labelled_by_team_standings_not_here": {
+          "assertEqual": 1
+        },
+        "TheStandingsAreTheLEAGUESFactNotTheOWNERS.test_an_unresolved_owner_still_gets_the_whole_table": {
+          "assertEqual": 2,
+          "assertFalse": 1
+        },
+        "TheStandingsAreTheLEAGUESFactNotTheOWNERS.test_no_record_anywhere_refuses_to_pick_the_CHEERFUL_cause": {
+          "assertIn": 4,
+          "assertIsNone": 1
+        },
+        "TheStandingsAreTheLEAGUESFactNotTheOWNERS.test_no_rosters_is_a_TORN_FILE_and_says_so": {
+          "assertIn": 1,
+          "assertIsNone": 1
         },
         "TheSyncRoutesRefuseBeforeTheyAct.test_a_post_with_the_WRONG_token_is_refused": {
           "assertEqual": 1
@@ -16657,21 +16716,23 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 58,
+      "test_methods": 74,
       "asserts": {
-        "assertEqual": 23,
-        "assertGreater": 1,
+        "assertEqual": 25,
+        "assertGreater": 2,
         "assertGreaterEqual": 6,
-        "assertIn": 44,
+        "assertIn": 57,
+        "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 3,
         "assertIsNotNone": 2,
         "assertLessEqual": 2,
-        "assertNotEqual": 2,
-        "assertNotIn": 18,
+        "assertNotEqual": 4,
+        "assertNotIn": 24,
         "assertRaises": 5,
         "assertRegex": 1,
-        "assertTrue": 8
+        "assertTrue": 13,
+        "fail": 1
       },
       "by_method": {
         "AClaimNamesItsPositionOnceNotTwice.test_a_thin_claim_names_its_position_exactly_once": {
@@ -16769,6 +16830,49 @@
           "assertIsNotNone": 1,
           "assertRegex": 1
         },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_a_roster_with_no_record_is_neither_ranked_nor_zeroed": {
+          "assertIn": 2,
+          "assertNotIn": 1,
+          "assertTrue": 1,
+          "fail": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_an_unflagged_table_still_renders_and_says_why": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_my_row_states_BOTH_orderings_in_words": {
+          "assertIn": 1,
+          "assertNotEqual": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_points_against_is_measured_and_deliberately_not_a_column": {
+          "assertNotIn": 1,
+          "assertTrue": 2
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_teams_level_on_wins_SHARE_a_rank_while_the_table_separates_them": {
+          "assertGreater": 1,
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_the_absence_says_a_missing_record_is_NOT_a_record_of_zero": {
+          "assertIn": 2
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_the_footer_travels_with_the_table_it_describes": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_the_marked_row_FOLLOWS_the_producers_flag": {
+          "assertEqual": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_the_no_standings_page_carries_the_PRODUCERS_reason_verbatim": {
+          "assertIn": 3,
+          "assertTrue": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_the_ordinal_gets_the_teens_right": {
+          "assertEqual": 1
+        },
+        "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_the_page_grades_nobody": {
+          "assertNotIn": 1
+        },
         "TheMatchupRoomComparesHoldingsAndSaysSo.test_a_present_opponent_and_a_reason_never_appear_together": {
           "assertEqual": 1,
           "assertNotIn": 1
@@ -16845,6 +16949,16 @@
         },
         "TheRosterRoomPlacesValuesAndDerivesNone.test_the_stylesheet_actually_ships_in_the_page": {
           "assertRaises": 1
+        },
+        "TheServerOffersTheLeagueRoomItActuallyHas.test_league_is_served_and_is_not_marked_unbuilt": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheServerOffersTheLeagueRoomItActuallyHas.test_the_league_room_handler_did_not_shadow_the_dashboard": {
+          "assertIs": 2
+        },
+        "TheServerOffersTheLeagueRoomItActuallyHas.test_the_tab_points_at_a_route_this_server_has": {
+          "assertIn": 1
         },
         "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_a_bench_option_that_WAS_taken_says_the_cost_is_what_remained": {
           "assertIn": 2,

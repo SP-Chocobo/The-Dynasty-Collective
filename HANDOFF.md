@@ -6,10 +6,10 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#382`, 2026-12-08
+## WHERE THINGS STAND — as of `#389`, 2026-12-08
 
 The web app works end to end: the triage page names each league, each row opens that league's
-dashboard, each league is managed from its own row menu — **and the first in-league ROOM is
+dashboard, each league is managed from its own row menu — **and THREE of the five in-league ROOMS are
 now served**, so the nav is no longer five dead tabs.
 
 | item | state |
@@ -35,9 +35,10 @@ now served**, so the nav is no longer five dead tabs.
 | `#386` a write-only quantity gained a real reader | **DONE** `0f90ba7` |
 | `#387` the server's docstring said it writes nothing | **CORRECTED** `2d656f7` |
 | `#388` README told a reader to run the wrong program | **DONE** — `#372`'s root cause |
+| `#389` **THE LEAGUE ROOM**, plus the `#126` name collapse it needed | **BUILT AND SERVED** |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
-| the five rooms | **Roster and Matchup SERVED.** Draft Room, League, Import Audit unbuilt |
+| the five rooms | **Roster, Matchup and League SERVED.** Draft Room, Import Audit unbuilt |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
 | delete-local-data | deliberately disabled; needs the owner present |
@@ -63,15 +64,27 @@ it, 2 tests fail on missing `streamlit` and 20 browser tests skip.
 
 Items 1–5 of the previous list are all done; what follows is what they unlocked.
 
-1. **THE THIRD ROOM.** Two are served; `#381` and `#383` built the pattern and the gates.
-   **League is the cheapest** -- `league_standings.team_standings` already reads Sleeper's own
-   `roster["settings"]` directly, so it is a pure render job with no producer work at all.
-   **Import Audit** has `sleeper_import_report.py` behind it, unmeasured. **Draft Room** is the
-   heaviest and the full engine-measurement fixture discipline applies to it.
+1. **THE FOURTH ROOM.** Three are served; `#381`, `#383` and `#389` built the pattern and the
+   gates. Two remain and they are not close in cost.
 
-   Cheapest is not automatically right -- `#383` chose Matchup over League precisely because a
-   standings table serves none of the owner's rule -- but with all four parts of that rule now
-   served, breadth is the remaining goal and League is the cheapest breadth.
+   **Import Audit** is the cheaper: `sleeper_import_report.py` is behind it and is UNMEASURED,
+   so the first step is to read what it actually produces rather than to design a page. Its
+   subject -- what came in, what did not, and why -- is also the one most likely to be all
+   absence, which is this project's strongest suit (`#187`) and its easiest surface to render
+   as a page of em dashes nobody can act on.
+
+   **Draft Room** is the heaviest. `compute_draft_board` is behind it and the FULL
+   engine-measurement fixture discipline applies: the capture-backed universe, season
+   projections, `set_league_format` before every format. Read
+   `.claude/skills/engine-measurement` before writing a line of it. It is also the room the
+   owner's rule was originally written about, so it is the one worth doing slowly.
+
+   **`#389`'s warning, which cost it three defects:** League looked like "a pure render job
+   with no producer work at all" when it was scoped in this file, and it was not. It needed a
+   new producer (`standings_ranks`), a new payload key with two absence branches, and a
+   three-way `#126` collapse before a line of markup was worth writing. A room's cost is the
+   PRODUCER's cost; the page is the cheap half. Scope the next one from what a surface would
+   have to be handed, not from what already exists nearby.
 
 2. ~~**THE SECOND ROOM.**~~ **DONE** `#383`. `#381` built the pattern and the gates that make a room safe to add:
    `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,

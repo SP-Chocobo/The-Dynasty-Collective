@@ -1,0 +1,457 @@
+{
+ "_provenance": {
+  "basis": {
+   "bye_profile": "measured -- lineup_optimizer.bye_collision / bye_concentration",
+   "current_week": "CONSTRUCTED -- week 15 is a CHOSEN clock reading, not a measured one. A replayed draft has no point in a season; a live league reads season/week from Sleeper's NFL state. The roster, byes, holes and depth around it are measured -- only the clock is chosen",
+   "league_name": "ABSENT -- a format label is a battery arm, not a league's name",
+   "record": "COMPOSED -- rewritten from my own composed standings row so the fixture does not state two different records for one roster",
+   "standings": "COMPOSED RECORDS, REAL PRODUCER -- the twelve teams are a real replayed league and it played no games, so `settings.wins` is invented by ui_explore/make_league_fixture.py. The rows are not: they come from live_source.standings_from over a snapshot in Sleeper's own shape, so the ranks, the decimal-points recombination and the no-record row are the live path's own output",
+   "starters": "CONSTRUCTED -- optimize_lineup's best legal lineup. slot='Starter' is assigned in app.py from Sleeper's own `starters` array, which is a lineup a human submitted; a drafted roster has none, so this cannot be measured from a draft and is not presented as if it were",
+   "structural_holes": "measured -- slots_from_roster_positions + slot_coverage",
+   "team": "CONSTRUCTED -- the seat's label in a replayed battery, not an owner's team name. A live league has the real one",
+   "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
+  },
+  "format": "12T_ppr_K_DEF",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
+  "rounds": 16,
+  "seat": 1,
+  "strategy": "sharp_auto",
+  "teams": 12,
+  "universe_rows": 5357
+ },
+ "bye_profile": {
+  "basis": "measured",
+  "concentration": 0.401,
+  "total_loss": 237.0,
+  "unknown_byes": 0,
+  "weeks": {
+   "10": 56.0,
+   "11": 23.0,
+   "6": 95.0,
+   "7": 8.0,
+   "8": 51.0,
+   "9": 4.0
+  },
+  "worst_week": 6,
+  "worst_week_detail": {
+   "basis": "measured",
+   "bench_used": 0,
+   "bench_value_used": 0,
+   "lineup_value": 220.0,
+   "players_out": 1,
+   "starters_out": 1,
+   "value_lost": 95.0
+  },
+  "worst_week_loss": 95.0
+ },
+ "current_week": 15,
+ "league": {
+  "roster_positions": [
+   "QB",
+   "RB",
+   "RB",
+   "WR",
+   "WR",
+   "TE",
+   "FLEX",
+   "FLEX",
+   "BN",
+   "BN",
+   "BN",
+   "BN",
+   "BN",
+   "BN",
+   "K",
+   "DEF"
+  ],
+  "starting_slots": 10
+ },
+ "league_name": null,
+ "record": "5-8",
+ "roster": [
+  {
+   "bye": 6,
+   "eligible": [
+    "RB"
+   ],
+   "id": "9221",
+   "name": "Jahmyr Gibbs",
+   "position": "RB",
+   "priced": true,
+   "team": "DET",
+   "value": 95.0
+  },
+  {
+   "bye": 10,
+   "eligible": [
+    "RB"
+   ],
+   "id": "4866",
+   "name": "Saquon Barkley",
+   "position": "RB",
+   "priced": true,
+   "team": "PHI",
+   "value": 42.0
+  },
+  {
+   "bye": 8,
+   "eligible": [
+    "WR"
+   ],
+   "id": "8144",
+   "name": "Chris Olave",
+   "position": "WR",
+   "priced": true,
+   "team": "NO",
+   "value": 52.0
+  },
+  {
+   "bye": 7,
+   "eligible": [
+    "WR"
+   ],
+   "id": "5927",
+   "name": "Terry McLaurin",
+   "position": "WR",
+   "priced": true,
+   "team": "WAS",
+   "value": 24.0
+  },
+  {
+   "bye": 11,
+   "eligible": [
+    "TE"
+   ],
+   "id": "7553",
+   "name": "Kyle Pitts",
+   "position": "TE",
+   "priced": true,
+   "team": "ATL",
+   "value": 23.0
+  },
+  {
+   "bye": 8,
+   "eligible": [
+    "DEF"
+   ],
+   "id": "HOU",
+   "name": "Houston Texans",
+   "position": "DEF",
+   "priced": true,
+   "team": "HOU",
+   "value": 9.0
+  },
+  {
+   "bye": 10,
+   "eligible": [
+    "QB"
+   ],
+   "id": "11560",
+   "name": "Caleb Williams",
+   "position": "QB",
+   "priced": true,
+   "team": "CHI",
+   "value": 29.0
+  },
+  {
+   "bye": 10,
+   "eligible": [
+    "WR"
+   ],
+   "id": "4037",
+   "name": "Chris Godwin",
+   "position": "WR",
+   "priced": true,
+   "team": "TB",
+   "value": 15.0
+  },
+  {
+   "bye": 7,
+   "eligible": [
+    "WR"
+   ],
+   "id": "9754",
+   "name": "Quentin Johnston",
+   "position": "WR",
+   "priced": true,
+   "team": "LAC",
+   "value": 14.0
+  },
+  {
+   "bye": 11,
+   "eligible": [
+    "WR"
+   ],
+   "id": "8121",
+   "name": "Romeo Doubs",
+   "position": "WR",
+   "priced": true,
+   "team": "NE",
+   "value": 16.0
+  },
+  {
+   "bye": 9,
+   "eligible": [
+    "WR"
+   ],
+   "id": "8126",
+   "name": "Wan'Dale Robinson",
+   "position": "WR",
+   "priced": true,
+   "team": "TEN",
+   "value": 20.0
+  },
+  {
+   "bye": 7,
+   "eligible": [
+    "K"
+   ],
+   "id": "7042",
+   "name": "Tyler Bass",
+   "position": "K",
+   "priced": false,
+   "team": "BUF",
+   "value": 0.0
+  },
+  {
+   "bye": 11,
+   "eligible": [
+    "K"
+   ],
+   "id": "12713",
+   "name": "Andy Borregales",
+   "position": "K",
+   "priced": false,
+   "team": "NE",
+   "value": 0.0
+  },
+  {
+   "bye": 11,
+   "eligible": [
+    "QB"
+   ],
+   "id": "4943",
+   "name": "Sam Darnold",
+   "position": "QB",
+   "priced": true,
+   "team": "SEA",
+   "value": 15.0
+  },
+  {
+   "bye": 8,
+   "eligible": [
+    "WR"
+   ],
+   "id": "12484",
+   "name": "Jayden Higgins",
+   "position": "WR",
+   "priced": true,
+   "team": "HOU",
+   "value": 21.0
+  },
+  {
+   "bye": 7,
+   "eligible": [
+    "TE"
+   ],
+   "id": "5906",
+   "name": "Dawson Knox",
+   "position": "TE",
+   "priced": false,
+   "team": "BUF",
+   "value": 0.0
+  }
+ ],
+ "standings": [
+  {
+   "losses": 3,
+   "mine": false,
+   "points_against": 1210.95,
+   "points_for": 1420.9,
+   "rank_by_points": 3,
+   "rank_by_wins": 1,
+   "roster_id": 12,
+   "team": "Team 12",
+   "ties": 0,
+   "wins": 10
+  },
+  {
+   "losses": 4,
+   "mine": false,
+   "points_against": 1288.75,
+   "points_for": 1455.2,
+   "rank_by_points": 2,
+   "rank_by_wins": 2,
+   "roster_id": 4,
+   "team": "Team 4",
+   "ties": 0,
+   "wins": 9
+  },
+  {
+   "losses": 4,
+   "mine": false,
+   "points_against": 1301.55,
+   "points_for": 1402.1,
+   "rank_by_points": 4,
+   "rank_by_wins": 2,
+   "roster_id": 2,
+   "team": "Team 2",
+   "ties": 0,
+   "wins": 9
+  },
+  {
+   "losses": 5,
+   "mine": false,
+   "points_against": 1266.4,
+   "points_for": 1310.0,
+   "rank_by_points": 7,
+   "rank_by_wins": 4,
+   "roster_id": 8,
+   "team": "Team 8",
+   "ties": 0,
+   "wins": 8
+  },
+  {
+   "losses": 6,
+   "mine": false,
+   "points_against": 1340.3,
+   "points_for": 1388.0,
+   "rank_by_points": 5,
+   "rank_by_wins": 5,
+   "roster_id": 5,
+   "team": "Team 5",
+   "ties": 0,
+   "wins": 7
+  },
+  {
+   "losses": 6,
+   "mine": false,
+   "points_against": 1333.15,
+   "points_for": 1366.8,
+   "rank_by_points": 6,
+   "rank_by_wins": 5,
+   "roster_id": 10,
+   "team": "Team 10",
+   "ties": 0,
+   "wins": 7
+  },
+  {
+   "losses": 7,
+   "mine": false,
+   "points_against": 1355.85,
+   "points_for": 1290.75,
+   "rank_by_points": 8,
+   "rank_by_wins": 7,
+   "roster_id": 6,
+   "team": "Team 6",
+   "ties": 0,
+   "wins": 6
+  },
+  {
+   "losses": 8,
+   "mine": true,
+   "points_against": 1455.1,
+   "points_for": 1538.4,
+   "rank_by_points": 1,
+   "rank_by_wins": 8,
+   "roster_id": 1,
+   "team": "Team 1",
+   "ties": 0,
+   "wins": 5
+  },
+  {
+   "losses": 9,
+   "mine": false,
+   "points_against": 1402.65,
+   "points_for": 1205.4,
+   "rank_by_points": 9,
+   "rank_by_wins": 9,
+   "roster_id": 9,
+   "team": "Team 9",
+   "ties": 0,
+   "wins": 4
+  },
+  {
+   "losses": 10,
+   "mine": false,
+   "points_against": 1388.2,
+   "points_for": 1120.55,
+   "rank_by_points": 10,
+   "rank_by_wins": 10,
+   "roster_id": 3,
+   "team": "Team 3",
+   "ties": 0,
+   "wins": 3
+  },
+  {
+   "losses": 11,
+   "mine": false,
+   "points_against": 1420.5,
+   "points_for": 1098.25,
+   "rank_by_points": 11,
+   "rank_by_wins": 11,
+   "roster_id": 11,
+   "team": "Team 11",
+   "ties": 0,
+   "wins": 2
+  },
+  {
+   "losses": null,
+   "mine": false,
+   "points_against": null,
+   "points_for": null,
+   "rank_by_points": null,
+   "rank_by_wins": null,
+   "roster_id": 7,
+   "team": "Team 7",
+   "ties": null,
+   "wins": null
+  }
+ ],
+ "standings_why": "",
+ "starters": [
+  "9221",
+  "4866",
+  "8144",
+  "5927",
+  "7553",
+  "HOU",
+  "11560",
+  "8126",
+  "7042",
+  "12484"
+ ],
+ "structural_holes": [],
+ "team": "Team 1",
+ "thin_positions": [
+  {
+   "count": 1,
+   "label": "Weak",
+   "position": "DEF",
+   "value_label": " (9)",
+   "valued_count": 1
+  },
+  {
+   "count": 2,
+   "label": "Weak",
+   "position": "TE",
+   "value_label": " (>=23, 1 of 2 priced)",
+   "valued_count": 1
+  }
+ ]
+}

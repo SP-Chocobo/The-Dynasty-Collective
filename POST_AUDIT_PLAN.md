@@ -23314,3 +23314,131 @@ interesting item in this session -- no measurement, no instrument, no mutation w
 and it is plausibly the one with the largest effect on the owner, who loses a month to it rather
 than a render pass. **`#373` found it, recorded it, and then fixed the two documents a developer
 reads instead of the one the owner reads.** That ordering was never argued for.
+
+---
+
+## `#389` THE LEAGUE ROOM, AND THE REASON IT IS NOT A STANDINGS TABLE
+
+The third of five rooms. `#383` chose Matchup over League and said why: **"a standings table
+serves none of the owner's rule."** That ruling was right about a bare table and it is the
+constraint this room was built under, not an objection it ignores. Sleeper already shows the
+owner his record; a page that reprints it costs him a click to learn nothing.
+
+**What this room adds is the one thing a standings screen never says out loud: the league's two
+orderings, side by side.** A team can be 8th by wins and 1st by points scored. Both facts are
+measured, both are already in the payload Sleeper returns, and nothing states them against each
+other.
+
+### IT INVENTS NO QUANTITY AND DRAWS NO CONCLUSION
+
+`league_standings.standings_ranks` adds `rank_by_wins` and `rank_by_points` -- positions in an
+ordering of fields `team_standings` already returns. Nothing is scaled, weighted or combined.
+That matters because the module's premise is that it states records and never rates teams:
+"strength is an entry point, never a conclusion."
+
+And the page stops there. It does not say *unlucky*, because that needs a magnitude nobody has
+argued for -- how many places apart is unlucky? **`#56`: a bound is not a threshold.** A test
+asserts the rendered page contains no verdict word, and the failure message says to restructure
+the claim rather than weaken the guard, because a page that can say it once can say it about a
+team.
+
+### THE LOAD-BEARING CHOICE, WHICH THE OBVIOUS IMPLEMENTATION GETS WRONG
+
+`_sort_key` breaks equal wins with `points_for`. That is the correct tiebreak for DISPLAYING a
+table and the wrong one for ranking, and reusing it -- the one-line implementation -- would make
+points partly DETERMINE `rank_by_wins`. The two ranks could then never diverge for the reason
+the room exists to show. **The comparison would be against itself and would read as a clean null
+result**, which is a shape this register has mistaken for a finding before (`rival_premium`
+0.00 of 269, in the measurement skill). So equal wins SHARE a rank (1, 2, 2, 4) and so do equal
+points, and the two orderings are independent by construction.
+
+The field is `rank_by_wins`, not a rank by record, for the reason the measurement skill gives
+about board ordinals: ranking a *record* means deciding what to do about ties and unequal games
+played, and this function decides neither. Label an ordinal with what it measured.
+
+### THREE DEFECTS THAT PASSED EVERY GREEN GATE AND WERE FOUND BY LOOKING
+
+That is now eleven across `#381`, `#383` and this item.
+
+| what rendered | what was wrong |
+|---|---|
+| a roster with no record showed a lone em dash | `absent()` is built for a cell under a column heading, where the dash is read against a label naming what is missing. A cell spanning four columns has no label, so the row read as damage. It now says **No record reported** with the reason on the marker. |
+| the footer explained "the two rank columns" on the page that has no table | prose describing a surface that is not rendered -- `#366`'s family with the arrow reversed. The footer now travels with the table. |
+| five columns across 62rem | the record floated a hand's width from its team name. 52rem. |
+
+### THE `#126` COLLAPSE THIS NEEDED FIRST
+
+"Resolve a manager's name off `users`, keyed by `owner_id`" had **three copies**:
+`app.roster_owner_names` built the whole map, `live_source.from_snapshot` resolved mine inline,
+`live_source.opponent_from` resolved the opponent inline. **And they disagreed.** The hull's
+copy read `display_name` *or* `metadata.team_name`; the two in `live_source` read only
+`display_name` -- so a manager who set a custom team name and no display name rendered as an
+absence on the dashboard and as his real name in the Streamlit league view. One snapshot, two
+answers.
+
+The RESOLUTION now lives in `sleeper_client.roster_owner_names`, beside the two readers that
+already own this family. **The FILL did not move**: `app.roster_owner_names` still fills every
+roster with `Roster 7`, because that is a presentation decision for a traded-picks line, and
+`team_standings` has its own documented fill. A fill in the shared helper would have made
+`team_standings`' dead code AND handed `live_source` a fabricated name where its absence
+contract needs a real absence (`#187`).
+
+`boundary_census` fired on the new hull reach and is right that it is new. It is new in the
+direction that file pushes toward: the hull now ASKS A NAMED QUESTION of the data layer instead
+of reimplementing a vendor-shape read.
+
+### THE ASYMMETRY WITH THE OPPONENT, WHICH IS THE FINDING AND NOT AN OVERSIGHT
+
+`opponent_from` refuses outright when the owner is unresolved -- an opponent is MY opponent and
+there is nobody to be matched against. `standings_from` does NOT. **Who is top of the league is
+a fact about the league**, true whether or not this server knows which roster is mine. So the
+table is produced either way and only the `mine` flag goes dark. An unresolved owner costs this
+room one highlight, not its content. Nothing is substituted, which is the `#371` rule, and
+nothing is withheld, which `#371` never asked for.
+
+Two absences, kept apart because `team_standings`' own docstring records the cost of flattening
+them -- a league whose rosters carried no settings produced the confident claim "No games played
+yet this season (0-0 across the board)" out of data that was never there:
+
+* **no rosters** is a torn file -- the league exists and its teams do not;
+* **rosters with no record anywhere** is a snapshot taken before the season scored a game OR a
+  capture that dropped the settings block, and this read cannot tell them apart. It says so and
+  asserts neither.
+
+A league where SOME rosters report a record is neither: it is measured, and the unreported rows
+travel in the table where `has_record` marks them.
+
+### THE FIXTURE IS COMPOSED; THE ROWS IN IT ARE NOT
+
+A replayed draft plays no games, so the twelve seats carry no record and `settings.wins` has
+nowhere to come from. `ui_explore/make_league_fixture.py` therefore composes records -- and
+stamps them as composed -- but builds a snapshot in Sleeper's own shape and runs it through
+`live_source.standings_from`. The rows, the ranks, the decimal-points recombination and the
+no-record row are the live path's own output. Only the inputs are invented. It also refuses to
+write a fixture that has stopped exercising the divergence, the shared rank or the absent row,
+so three page gates cannot quietly come to point at nothing (`#352`).
+
+### A SIXTH TEXT GUARD DEFEATED BY THIS REPO'S HOUSE STYLE
+
+My own guard, on my own reason text. `assertNotIn("0-0", row)` fired on the absence's own
+sentence -- *"which is not the same fact as a team that has played and stands at 0-0-0"*. After
+`#351` (twice), `#383` and `#387` (three times), the rule needed no re-deriving, only applying:
+**ask whether the claim is ASSERTED.** A `title` attribute is the explanation; the cell's
+visible text is the claim, so the guard strips titles first.
+
+### WHAT THIS LEAVES OPEN
+
+`page_contract` still reports **`record` written-never-read**, and the League room makes it
+concrete rather than closing it: `fx["record"]` and my own standings row are now the same fact
+reached by two code paths off one `settings` dict. They agree by construction, so this is not a
+drift -- it is a second computation, and whether `record` should leave `EXPECTS` is the owner's
+call that `#380` already tabled. Recorded, not acted on.
+
+**VERIFICATION.** 33 new tests (7 on the ranks, 10 on the producer and the name collapse, 16 on
+the page and the server). Mutation **15/15 fired, 0 survived**, across the shared-rank
+logic, the `has_record` guard on ranking, input mutation, the `rosters[0]` fallback one layer
+down, both absence branches, the name fill, the `metadata.team_name` fallback, the footer's
+placement, the `mine` flag, the no-record row's words, the teens in `ordinal`, a planted
+verdict, a planted points-against column, and the handler-name shadowing. Two arms ABORTED
+before running on a non-unique or stale anchor and were re-anchored -- the check that stops an
+edit which misses from looking exactly like a mutation that survived.
