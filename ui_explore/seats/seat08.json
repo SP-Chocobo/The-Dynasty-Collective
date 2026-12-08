@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 8,
   "strategy": "sharp_auto",
@@ -71,7 +86,9 @@
  "roster": [
   {
    "bye": 6,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "7564",
    "name": "Ja'Marr Chase",
    "position": "WR",
@@ -81,7 +98,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "6794",
    "name": "Justin Jefferson",
    "position": "WR",
@@ -91,7 +110,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "7588",
    "name": "Javonte Williams",
    "position": "RB",
@@ -101,7 +122,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "10859",
    "name": "Sam LaPorta",
    "position": "TE",
@@ -111,7 +134,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "11584",
    "name": "Bucky Irving",
    "position": "RB",
@@ -121,7 +146,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "6904",
    "name": "Jalen Hurts",
    "position": "QB",
@@ -131,7 +158,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11646",
    "name": "Jalen Coker",
    "position": "WR",
@@ -141,7 +170,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "9487",
    "name": "Parker Washington",
    "position": "WR",
@@ -151,7 +182,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "DET",
    "name": "Detroit Lions",
    "position": "DEF",
@@ -161,7 +194,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "2747",
    "name": "Jason Myers",
    "position": "K",
@@ -171,7 +206,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "11792",
    "name": "Will Reichard",
    "position": "K",
@@ -181,7 +218,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "ATL",
    "name": "Atlanta Falcons",
    "position": "DEF",
@@ -191,7 +230,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "7594",
    "name": "Chuba Hubbard",
    "position": "RB",
@@ -201,7 +242,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "1479",
    "name": "Keenan Allen",
    "position": "WR",
@@ -211,7 +254,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "11583",
    "name": "Jonathon Brooks",
    "position": "RB",
@@ -221,7 +266,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "8111",
    "name": "Cade Otton",
    "position": "TE",

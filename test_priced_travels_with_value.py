@@ -107,24 +107,26 @@ class PricedTravelsWithValue(unittest.TestCase):
         actually compatible, rather than merely tidier on paper.
         """
         fx = json.loads((ROOT / "ui_explore" / "front_fixture.json").read_text())
-        # `eligible` IS A STRING IN THE FIXTURE, not a set: the capture serializes with
-        # `json.dumps(..., default=str)`, which silently turns a set into its repr. The solver
-        # does `player["eligible"] & slot["eligible"]` and raises
-        # `TypeError: unsupported operand type(s) for &: 'str' and 'set'`.
+        # `#351` IS CLOSED, so this reads the fixture's own eligibility instead of rebuilding
+        # a degraded version of it.
         #
-        # So this test rebuilds the sets rather than trusting the file -- and the fact that it
-        # HAS to is a separate finding, recorded at `#351`.
+        # It used to say `eligible={r.get("position")}`, because the capture serialized with
+        # `json.dumps(..., default=str)` and `eligible` arrived as the STRING `"{'RB'}"`. The
+        # solver does `player["eligible"] & slot["eligible"]` and raises
+        # `TypeError: unsupported operand type(s) for &: 'str' and 'set'`, so the test had to
+        # reconstruct sets to run at all.
         #
-        # CORRECTION. An earlier version of this comment said the same `default=str` also
-        # stringified `_provenance.players_db`. IT DOES NOT. That field is cut by an EXPLICIT
-        # str(prov)[:200] at capture_front_fixture.py:201 -- a deliberate 200-character
-        # truncation that lands mid-value. Two mechanisms, not one, and only the first is
-        # accidental: a serializer side effect here, a chosen truncation there. The truncation is
-        # why the dashboard renders its capture date as an absence, which is correct behaviour on
-        # damaged input rather than a defect in the page. Neither is fixed here; repairing the
-        # serializer changes every fixture's bytes and belongs in its own pass with its own
-        # suite run.
-        roster = [dict(r, eligible={r.get("position")}) for r in fx["roster"]]
+        # MEASURED, because the first draft of this comment overstated it: `{position}` CAN
+        # collapse a dual-eligible player to a single bucket -- precisely what MANDATE 2.6 /
+        # `#172` put `player_eligible_positions` behind a function to prevent -- but across all
+        # 14 fixtures **0 of 224 roster rows are dual-eligible**, so the reconstruction and the
+        # real field agree today and the old test was not in fact handing the solver a worse
+        # roster. What changes is that it no longer CAN diverge: if a future capture carries a
+        # dual-eligible player, this reads the real value instead of silently flattening it.
+        #
+        # The capture now writes a sorted list (`live_source.jsonable_rows`), so the real
+        # eligibility is available and `set()` of it is the exact value production holds.
+        roster = [dict(r, eligible=set(r.get("eligible") or ())) for r in fx["roster"]]
         slots = (fx.get("league") or {}).get("roster_positions") or []
         out = lo.bye_collision(roster, slots)
         # Keyed BY WEEK, each value a record carrying `value_lost`. Asserted against what the

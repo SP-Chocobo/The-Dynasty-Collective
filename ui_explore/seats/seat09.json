@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 9,
   "strategy": "sharp_auto",
@@ -73,7 +88,9 @@
  "roster": [
   {
    "bye": 13,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "11604",
    "name": "Brock Bowers",
    "position": "TE",
@@ -83,7 +100,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "13287",
    "name": "Jeremiyah Love",
    "position": "RB",
@@ -93,7 +112,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "9997",
    "name": "Zay Flowers",
    "position": "WR",
@@ -103,7 +124,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12481",
    "name": "Cam Skattebo",
    "position": "RB",
@@ -113,7 +136,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "2216",
    "name": "Mike Evans",
    "position": "WR",
@@ -123,7 +148,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "8183",
    "name": "Brock Purdy",
    "position": "QB",
@@ -133,7 +160,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "5846",
    "name": "DK Metcalf",
    "position": "WR",
@@ -143,7 +172,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12529",
    "name": "TreVeyon Henderson",
    "position": "RB",
@@ -153,7 +184,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "8259",
    "name": "Cameron Dicker",
    "position": "K",
@@ -163,7 +196,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "KC",
    "name": "Kansas City Chiefs",
    "position": "DEF",
@@ -173,7 +208,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "11539",
    "name": "Jake Bates",
    "position": "K",
@@ -183,7 +220,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "BUF",
    "name": "Buffalo Bills",
    "position": "DEF",
@@ -193,7 +232,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "11603",
    "name": "AJ Barner",
    "position": "TE",
@@ -203,7 +244,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "7567",
    "name": "Kenny Gainwell",
    "position": "RB",
@@ -213,7 +256,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "12545",
    "name": "Tyler Shough",
    "position": "QB",
@@ -223,7 +268,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "2505",
    "name": "Darren Waller",
    "position": "TE",

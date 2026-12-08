@@ -163,6 +163,23 @@ def roster_rows(player_ids: list[str], players_db: dict, byes: dict) -> list[dic
     return rows
 
 
+def jsonable_rows(rows: list[dict]) -> list[dict]:
+    """Solver shape -> serializable shape: a `set` value becomes a SORTED list.
+
+    `roster_rows` returns `eligible` as a real set because `optimize_lineup`, `bye_collision`
+    and `slot_coverage` all do `player["eligible"] & slot["eligible"]`, which raises on a str or
+    a list. JSON has no set, so EVERY writer on the way out has to make the same choice -- and
+    `#351` is what happened when two of them made different ones. This module sorted;
+    `ui_explore/capture_front_fixture.py` reached for `json.dumps(default=str)` and wrote the
+    string `"{'RB'}"` into 14 committed fixtures, 224 values in all. One home, so there is one
+    choice (`#126`).
+
+    SORTED rather than `list()`, so the output is stable across runs and a fixture diff means a
+    DATA change rather than a set-iteration-order change.
+    """
+    return [{k: (sorted(v) if isinstance(v, set) else v) for k, v in r.items()} for r in rows]
+
+
 def holes_from(rows: list[dict], roster_positions: list[str]) -> list[str]:
     """`structural_holes` -- the engine's answer, not a count derived here.
 
@@ -373,8 +390,7 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         "team": user.get("display_name"),
         "record": report.by_name("record").value,
         "current_week": nfl.get("week"),
-        "roster": [{k: (sorted(v) if isinstance(v, set) else v) for k, v in r.items()}
-                   for r in rows],
+        "roster": jsonable_rows(rows),
         "structural_holes": holes,
         "_provenance": {
             "source": kind, "synced_at": (snap or {}).get("synced_at"),

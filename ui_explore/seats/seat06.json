@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 6,
   "strategy": "sharp_auto",
@@ -73,7 +88,9 @@
  "roster": [
   {
    "bye": 13,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "6813",
    "name": "Jonathan Taylor",
    "position": "RB",
@@ -83,7 +100,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8112",
    "name": "Drake London",
    "position": "WR",
@@ -93,7 +112,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "12518",
    "name": "Tyler Warren",
    "position": "TE",
@@ -103,7 +124,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "12526",
    "name": "Tetairoa McMillan",
    "position": "WR",
@@ -113,7 +136,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "7543",
    "name": "Travis Etienne",
    "position": "RB",
@@ -123,7 +148,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "3294",
    "name": "Dak Prescott",
    "position": "QB",
@@ -133,7 +160,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "7021",
    "name": "Rico Dowdle",
    "position": "RB",
@@ -143,7 +172,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11620",
    "name": "Rome Odunze",
    "position": "WR",
@@ -153,7 +184,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "NE",
    "name": "New England Patriots",
    "position": "DEF",
@@ -163,7 +196,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "12711",
    "name": "Tyler Loop",
    "position": "K",
@@ -173,7 +208,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "PIT",
    "name": "Pittsburgh Steelers",
    "position": "DEF",
@@ -183,7 +220,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "11786",
    "name": "Cam Little",
    "position": "K",
@@ -193,7 +232,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "421",
    "name": "Matthew Stafford",
    "position": "QB",
@@ -203,7 +244,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11834",
    "name": "Devaughn Vele",
    "position": "WR",
@@ -213,7 +256,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "8408",
    "name": "Jordan Mason",
    "position": "RB",
@@ -223,7 +268,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "8172",
    "name": "Greg Dulcich",
    "position": "TE",

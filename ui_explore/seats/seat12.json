@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 12,
   "strategy": "sharp_auto",
@@ -71,7 +86,9 @@
  "roster": [
   {
    "bye": 14,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "8130",
    "name": "Trey McBride",
    "position": "TE",
@@ -81,7 +98,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "9224",
    "name": "Chase Brown",
    "position": "RB",
@@ -91,7 +110,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "7526",
    "name": "Jaylen Waddle",
    "position": "WR",
@@ -101,7 +122,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "5892",
    "name": "David Montgomery",
    "position": "RB",
@@ -111,7 +134,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "10222",
    "name": "Jayden Reed",
    "position": "WR",
@@ -121,7 +146,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8146",
    "name": "Garrett Wilson",
    "position": "WR",
@@ -131,7 +158,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "12508",
    "name": "Jaxson Dart",
    "position": "QB",
@@ -141,7 +170,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "DEN",
    "name": "Denver Broncos",
    "position": "DEF",
@@ -151,7 +182,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11628",
    "name": "Marvin Harrison",
    "position": "WR",
@@ -161,7 +194,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "5947",
    "name": "Jakobi Meyers",
    "position": "WR",
@@ -171,7 +206,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "6797",
    "name": "Justin Herbert",
    "position": "QB",
@@ -181,7 +218,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12489",
    "name": "RJ Harvey",
    "position": "RB",
@@ -191,7 +230,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "3678",
    "name": "Wil Lutz",
    "position": "K",
@@ -201,7 +242,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "8210",
    "name": "Chig Okonkwo",
    "position": "TE",
@@ -211,7 +254,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "6806",
    "name": "J.K. Dobbins",
    "position": "RB",
@@ -221,7 +266,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12534",
    "name": "Kyle Monangai",
    "position": "RB",

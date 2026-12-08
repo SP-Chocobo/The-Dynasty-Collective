@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 11,
   "strategy": "sharp_auto",
@@ -71,7 +86,9 @@
  "roster": [
   {
    "bye": 7,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "8138",
    "name": "James Cook",
    "position": "RB",
@@ -81,7 +98,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "6786",
    "name": "CeeDee Lamb",
    "position": "WR",
@@ -91,7 +110,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "7525",
    "name": "DeVonta Smith",
    "position": "WR",
@@ -101,7 +122,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "9484",
    "name": "Tucker Kraft",
    "position": "TE",
@@ -111,7 +134,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "6790",
    "name": "D'Andre Swift",
    "position": "RB",
@@ -121,7 +146,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11632",
    "name": "Malik Nabers",
    "position": "WR",
@@ -131,7 +158,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "4046",
    "name": "Patrick Mahomes",
    "position": "QB",
@@ -141,7 +170,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "12514",
    "name": "Emeka Egbuka",
    "position": "WR",
@@ -151,7 +182,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "3451",
    "name": "Ka'imi Fairbairn",
    "position": "K",
@@ -161,7 +194,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "6804",
    "name": "Jordan Love",
    "position": "QB",
@@ -171,7 +206,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "CHI",
    "name": "Chicago Bears",
    "position": "DEF",
@@ -181,7 +218,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "7839",
    "name": "Evan McPherson",
    "position": "K",
@@ -191,7 +230,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "SF",
    "name": "San Francisco 49ers",
    "position": "DEF",
@@ -201,7 +242,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "13286",
    "name": "Jadarian Price",
    "position": "RB",
@@ -211,7 +254,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "11586",
    "name": "Blake Corum",
    "position": "RB",
@@ -221,7 +266,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "9480",
    "name": "Brenton Strange",
    "position": "TE",

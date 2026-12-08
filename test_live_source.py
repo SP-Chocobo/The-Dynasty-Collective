@@ -1574,5 +1574,136 @@ class TheLauncherStartsTheAppThatIsActuallyInUse(unittest.TestCase):
 
 
 
+class TheSetToListChoiceHasOneHome(unittest.TestCase):
+    """`#351` — JSON has no set, so every writer on the way out makes the same choice.
+
+    `roster_rows` returns `eligible` as a real set because `optimize_lineup`, `bye_collision`
+    and `slot_coverage` all intersect it. Two writers then made DIFFERENT choices about how to
+    serialize that: `from_snapshot` sorted it to a list, and `capture_front_fixture` reached for
+    `json.dumps(default=str)` and wrote the string `"{'RB'}"` into 14 committed fixtures. The
+    choice now has one home (`#126`) and both writers call it.
+    """
+
+    def test_a_set_becomes_a_sorted_list(self):
+        out = ls.jsonable_rows([{"eligible": {"WR", "RB"}, "name": "x"}])
+        self.assertEqual([{"eligible": ["RB", "WR"], "name": "x"}], out)
+
+    def test_it_is_sorted_rather_than_list_so_a_diff_means_a_data_change(self):
+        """`list(set)` is iteration-order dependent; two runs could differ with no data change."""
+        first = ls.jsonable_rows([{"eligible": {"TE", "WR", "RB", "QB"}}])[0]["eligible"]
+        self.assertEqual(sorted(first), first)
+        self.assertEqual(["QB", "RB", "TE", "WR"], first)
+
+    def test_every_other_value_is_left_exactly_as_it_was(self):
+        """`#187`: a None must not become anything, least of all a 0 or an empty string."""
+        row = {"eligible": set(), "bye": None, "value": 0.0, "priced": False, "id": "9221"}
+        out = ls.jsonable_rows([row])[0]
+        self.assertEqual([], out["eligible"], "an empty set is an empty list, not set()")
+        self.assertIsNone(out["bye"])
+        self.assertEqual(0.0, out["value"])
+        self.assertIs(False, out["priced"])
+        self.assertEqual("9221", out["id"])
+
+    def test_it_round_trips_through_json_which_is_the_whole_point(self):
+        rows = ls.jsonable_rows([{"eligible": {"RB"}, "name": "Jahmyr Gibbs", "bye": 6}])
+        self.assertEqual(rows, json.loads(json.dumps(rows)),
+                         "the normalized row is still not JSON-safe")
+
+    def test_from_snapshot_uses_it_rather_than_its_own_comprehension(self):
+        """The `#126` half: a second inline comprehension is a second choice waiting to drift."""
+        import inspect
+        src = inspect.getsource(ls.from_snapshot)
+        self.assertIn("jsonable_rows(rows)", src)
+        self.assertNotIn("isinstance(v, set)", src,
+                         "from_snapshot is normalizing sets inline again; that is the second "
+                         "home #351 was about")
+
+
+class TheCaptureRefusesToFabricateAValueItCannotSerialize(unittest.TestCase):
+    """`#351` — `default=str` is a silent-corruption switch, and this is its replacement.
+
+    Anything JSON could not serialize became a plausible-looking string. That is worse than a
+    crash and worse than an absence: an absence carries its reason (`#187`) and a repr READS AS
+    DATA, so 238 corrupted values sat in committed fixtures that no reader could distinguish
+    from real ones.
+    """
+
+    @staticmethod
+    def _capture():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "cap_351", pathlib.Path(__file__).resolve().parent / "ui_explore"
+            / "capture_front_fixture.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_an_unserializable_value_raises_and_names_itself(self):
+        cap = self._capture()
+        with self.assertRaises(TypeError) as caught:
+            json.dumps({"eligible": {"RB"}}, default=cap._refuse)
+        message = str(caught.exception)
+        self.assertIn("set", message, "the refusal does not name the type it refused")
+        self.assertIn("#351", message, "the refusal does not point at the reason")
+        self.assertIn("jsonable_rows", message,
+                      "the refusal does not say where to normalize it instead")
+
+    def test_a_serializable_payload_is_untouched_by_the_default(self):
+        """A `default=` that fires on legitimate values would be a worse cure than the disease."""
+        cap = self._capture()
+        payload = {"a": 1, "b": None, "c": [1, 2], "d": {"e": "f"}, "g": 0.0, "h": False}
+        self.assertEqual(payload, json.loads(json.dumps(payload, default=cap._refuse)))
+
+    def test_the_capture_no_longer_asks_json_to_stringify_anything(self):
+        """READS THE AST, NOT THE TEXT, and the first draft of this test got that wrong.
+
+        A text search for `"default=str"` matched `_refuse`'s own docstring, which names the
+        thing it replaced -- because this repo documents a repair by stating what it removed.
+        That is the `#374` trap exactly: a guard defeated by the house style it is written in,
+        where a comment naming a class let the deleted rule pass. `ast.unparse` is no escape
+        either, since it drops comments but KEEPS docstrings. So the assertion is about the
+        CALL: `json.dumps(..., default=...)` must not be handed the builtin `str`.
+        """
+        import ast
+        tree = ast.parse((pathlib.Path(__file__).resolve().parent / "ui_explore"
+                          / "capture_front_fixture.py").read_text())
+        dumps = [n for n in ast.walk(tree)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                 and n.func.attr == "dumps"]
+        self.assertTrue(dumps, "no json.dumps call found; this test is pointed at nothing")
+        for call in dumps:
+            for kw in call.keywords:
+                if kw.arg == "default":
+                    self.assertFalse(
+                        isinstance(kw.value, ast.Name) and kw.value.id == "str",
+                        "json.dumps(default=str) is back; it is how 224 set reprs were written")
+                    self.assertEqual(
+                        "_refuse", getattr(kw.value, "id", None),
+                        "the serializer default is neither `str` nor the refusing one")
+
+    def test_the_provenance_record_is_written_whole_and_not_coerced(self):
+        """Also AST: the `players_db` value must be a bare name, not a call or a slice.
+
+        `str(prov)[:200]` severed the record mid-token inside a list, so nothing could decode
+        it. Pinning the SHAPE of the expression catches any re-coercion -- a `str()`, a slice,
+        a `repr()`, a join -- rather than only the one spelling that was there before.
+        """
+        import ast
+        tree = ast.parse((pathlib.Path(__file__).resolve().parent / "ui_explore"
+                          / "capture_front_fixture.py").read_text())
+        found = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Dict):
+                for key, value in zip(node.keys, node.values):
+                    if isinstance(key, ast.Constant) and key.value == "players_db":
+                        found.append(value)
+        self.assertEqual(1, len(found),
+                         f"expected exactly one `players_db` key, found {len(found)}")
+        self.assertIsInstance(
+            found[0], ast.Name,
+            f"players_db is written as {type(found[0]).__name__}, not the record itself -- a "
+            f"coercion is back (#351)")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -65,7 +65,24 @@ import draft_battery as db
 import draft_strategy as ds
 import lineup_optimizer as lo
 import player_universe as pu
+import live_source as ls          # `#351`: for jsonable_rows, the ONE set->list choice
 import run_draft_battery as rdb
+
+def _refuse(obj):
+    """`#351`. This used to be `default=str`, which is a silent-corruption switch: anything
+    JSON could not serialize became a plausible-looking string. That is WORSE than an absence,
+    because an absence carries its reason (`#187`) and a repr reads as data -- `"{'RB'}"` sat in
+    14 committed fixtures, 224 values, and no reader could tell it from a real one.
+
+    Raising instead makes the next unserializable type a build failure HERE, named, rather than
+    a Python repr on a page. Normalize the value where it is produced; `live_source.jsonable_rows`
+    is where the set -> sorted-list choice lives.
+    """
+    raise TypeError(
+        f"capture_front_fixture will not serialize {type(obj).__name__} {obj!r:.120}. "
+        f"`default=str` would have written its repr as data (#351). Normalize it where it is "
+        f"produced -- see live_source.jsonable_rows.")
+
 
 OUT = pathlib.Path("ui_explore/front_fixture.json")
 VDS = pathlib.Path("evidence/batteries/VDS_2026-10-01_varied_drafting_strategy_dd4ade7.json")
@@ -198,7 +215,16 @@ def main() -> int:
     out = {
         "_provenance": {
             "format": WANT, "strategy": STRATEGY, "seat": _seat, "teams": teams, "rounds": rounds,
-            "players_db": prov if isinstance(prov, (str, int)) else str(prov)[:200],
+            # `#351`. This was `prov if isinstance(prov, (str, int)) else str(prov)[:200]`,
+            # which str()'d a dict and cut it at 200 characters -- ending mid-token inside a
+            # list, so nothing could decode it. `build_players_db_from_capture` returns a plain
+            # dict of str/int and one sorted LIST (run_draft_battery.py:269), i.e. already
+            # JSON-safe, so the coercion was defending against a value that never existed and
+            # caused exactly the harm it was meant to prevent. `build_dashboard.capture_date`
+            # had to carry an `ast.literal_eval` workaround that could never succeed on the
+            # truncation, so every fixture-backed dashboard rendered an absence where a real
+            # capture date was available.
+            "players_db": prov,
             "universe_rows": len(universe),
             "basis": {
                 "thin_positions": "measured -- positional_depth + depth_ratings.depth_label",
@@ -247,10 +273,10 @@ def main() -> int:
         "current_week": _clock,
         "team": me,
         "league_name": None,
-        "roster": mine,
+        "roster": ls.jsonable_rows(mine),   # `#351`: sets -> sorted lists, same as live
         "record": None,
     }
-    _out.write_text(json.dumps(out, indent=1, sort_keys=True, default=str) + "\n")
+    _out.write_text(json.dumps(out, indent=1, sort_keys=True, default=_refuse) + "\n")
     print(f"{WANT}/{STRATEGY} seat {_seat}: {len(mine)} players, {len(universe)} universe rows")
     print(f"  thin: {[t['position'] + ' ' + t['label'] for t in thin] or 'none'}")
     print(f"  holes: {holes or 'none'}")

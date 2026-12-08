@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 10,
   "strategy": "sharp_auto",
@@ -71,7 +86,9 @@
  "roster": [
   {
    "bye": 6,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "9226",
    "name": "De'Von Achane",
    "position": "RB",
@@ -81,7 +98,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "7569",
    "name": "Nico Collins",
    "position": "WR",
@@ -91,7 +110,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "6801",
    "name": "Tee Higgins",
    "position": "WR",
@@ -101,7 +122,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "5850",
    "name": "Josh Jacobs",
    "position": "RB",
@@ -111,7 +134,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "12506",
    "name": "Harold Fannin",
    "position": "TE",
@@ -121,7 +146,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11635",
    "name": "Ladd McConkey",
    "position": "WR",
@@ -131,7 +158,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "3163",
    "name": "Jared Goff",
    "position": "QB",
@@ -141,7 +170,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "4983",
    "name": "DJ Moore",
    "position": "WR",
@@ -151,7 +182,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "JAX",
    "name": "Jacksonville Jaguars",
    "position": "DEF",
@@ -161,7 +194,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "12015",
    "name": "Harrison Mevis",
    "position": "K",
@@ -171,7 +206,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "11563",
    "name": "Bo Nix",
    "position": "QB",
@@ -181,7 +218,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "DAL",
    "name": "Dallas Cowboys",
    "position": "DEF",
@@ -191,7 +230,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "6650",
    "name": "Chase McLaughlin",
    "position": "K",
@@ -201,7 +242,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "3214",
    "name": "Hunter Henry",
    "position": "TE",
@@ -211,7 +254,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "4199",
    "name": "Aaron Jones",
    "position": "RB",
@@ -221,7 +266,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "12502",
    "name": "Gunnar Helm",
    "position": "TE",

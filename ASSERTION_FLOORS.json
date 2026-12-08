@@ -10767,21 +10767,21 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 125,
+      "test_methods": 134,
       "asserts": {
-        "assertEqual": 73,
-        "assertFalse": 3,
-        "assertIn": 73,
-        "assertIs": 8,
-        "assertIsInstance": 4,
-        "assertIsNone": 4,
+        "assertEqual": 83,
+        "assertFalse": 4,
+        "assertIn": 77,
+        "assertIs": 9,
+        "assertIsInstance": 5,
+        "assertIsNone": 5,
         "assertIsNotNone": 4,
         "assertLess": 3,
         "assertNotEqual": 2,
-        "assertNotIn": 22,
-        "assertRaises": 2,
+        "assertNotIn": 23,
+        "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 10
+        "assertTrue": 11
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11027,6 +11027,22 @@
         "TheBrowserStopsAskingForSomethingThatIsNotThere.test_the_route_exists": {
           "assertIn": 1
         },
+        "TheCaptureRefusesToFabricateAValueItCannotSerialize.test_a_serializable_payload_is_untouched_by_the_default": {
+          "assertEqual": 1
+        },
+        "TheCaptureRefusesToFabricateAValueItCannotSerialize.test_an_unserializable_value_raises_and_names_itself": {
+          "assertIn": 3,
+          "assertRaises": 1
+        },
+        "TheCaptureRefusesToFabricateAValueItCannotSerialize.test_the_capture_no_longer_asks_json_to_stringify_anything": {
+          "assertEqual": 1,
+          "assertFalse": 1,
+          "assertTrue": 1
+        },
+        "TheCaptureRefusesToFabricateAValueItCannotSerialize.test_the_provenance_record_is_written_whole_and_not_coerced": {
+          "assertEqual": 1,
+          "assertIsInstance": 1
+        },
         "TheFirstScreenReadsItsOwnDisk.test_a_merger_that_raises_yields_absences_never_a_fabricated_date": {
           "assertEqual": 1
         },
@@ -11179,6 +11195,24 @@
         },
         "TheServersWritePathsAreAllNamed.test_the_server_implements_no_second_sync": {
           "assertNotIn": 1
+        },
+        "TheSetToListChoiceHasOneHome.test_a_set_becomes_a_sorted_list": {
+          "assertEqual": 1
+        },
+        "TheSetToListChoiceHasOneHome.test_every_other_value_is_left_exactly_as_it_was": {
+          "assertEqual": 3,
+          "assertIs": 1,
+          "assertIsNone": 1
+        },
+        "TheSetToListChoiceHasOneHome.test_from_snapshot_uses_it_rather_than_its_own_comprehension": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheSetToListChoiceHasOneHome.test_it_is_sorted_rather_than_list_so_a_diff_means_a_data_change": {
+          "assertEqual": 2
+        },
+        "TheSetToListChoiceHasOneHome.test_it_round_trips_through_json_which_is_the_whole_point": {
+          "assertEqual": 1
         },
         "TheSyncRoutesRefuseBeforeTheyAct.test_a_post_with_the_WRONG_token_is_refused": {
           "assertEqual": 1
@@ -16512,17 +16546,20 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 32,
+      "test_methods": 36,
       "asserts": {
-        "assertEqual": 9,
-        "assertGreaterEqual": 3,
-        "assertIn": 24,
+        "assertEqual": 10,
+        "assertGreater": 1,
+        "assertGreaterEqual": 4,
+        "assertIn": 25,
+        "assertIsInstance": 3,
         "assertIsNone": 3,
-        "assertIsNotNone": 1,
+        "assertIsNotNone": 2,
         "assertNotEqual": 1,
         "assertNotIn": 6,
         "assertRaises": 3,
-        "assertTrue": 2
+        "assertRegex": 1,
+        "assertTrue": 3
       },
       "by_method": {
         "AClaimNamesItsPositionOnceNotTwice.test_a_thin_claim_names_its_position_exactly_once": {
@@ -16568,6 +16605,20 @@
         "NoPythonValueEscapesItsFormatter.test_no_python_repr_reaches_the_page": {
           "assertNotIn": 1
         },
+        "NoPythonValueIsSTORED_AsDataEither.test_eligible_is_a_LIST_in_every_fixture_because_json_has_no_set": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1,
+          "assertIsInstance": 1
+        },
+        "NoPythonValueIsSTORED_AsDataEither.test_no_fixture_stores_a_python_repr_as_a_value": {
+          "assertGreater": 1,
+          "assertIsNone": 1
+        },
+        "NoPythonValueIsSTORED_AsDataEither.test_the_capture_provenance_is_a_RECORD_and_not_a_truncated_string": {
+          "assertIn": 1,
+          "assertIsInstance": 2,
+          "assertTrue": 1
+        },
         "PagesRebuildIdentically.test_every_committed_page_matches_its_builder": {
           "assertEqual": 1,
           "assertTrue": 1
@@ -16591,9 +16642,9 @@
         "TheChromeIsIntact.test_the_dashboard_is_in_a_room_and_the_landing_page_is_not": {
           "assertIn": 3
         },
-        "TheDashboardComputesNothing.test_a_truncated_provenance_record_renders_as_an_absence": {
+        "TheDashboardComputesNothing.test_anything_that_is_not_a_RECORD_renders_as_an_absence": {
           "assertEqual": 1,
-          "assertIsNone": 3
+          "assertIsNone": 2
         },
         "TheDashboardComputesNothing.test_the_capture_date_is_a_date_and_never_an_age": {
           "assertEqual": 1,
@@ -16601,6 +16652,10 @@
         },
         "TheDashboardComputesNothing.test_the_lead_figure_is_the_engines_own": {
           "assertIn": 1
+        },
+        "TheDashboardComputesNothing.test_the_real_fixtures_now_carry_a_date_where_they_used_to_carry_an_absence": {
+          "assertIsNotNone": 1,
+          "assertRegex": 1
         },
         "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_a_bench_option_that_WAS_taken_says_the_cost_is_what_remained": {
           "assertIn": 2,

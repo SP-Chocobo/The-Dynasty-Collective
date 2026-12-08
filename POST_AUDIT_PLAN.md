@@ -22565,3 +22565,138 @@ surface, so the arm cannot silently decay into one that would pass either way.
 
 Nothing added here asserts that the live palette clears the floor. That is still the owner's
 ruling, and a test pinning QB at 4.06 would encode today's defect as tomorrow's requirement.
+
+---
+
+## `#351` CLOSED — THE CAPTURE NO LONGER STORES PYTHON VALUES AS DATA, AND A REAL DATE APPEARS
+
+`#351` was recorded on 2026-11-08 and deliberately deferred with its reason stated:
+
+> "Repairing the serializer changes every fixture's bytes, which means re-deriving twelve seats
+>  and two fixtures and re-certifying every page that reads them. That is its own pass with its
+>  own suite run."
+
+This is that pass. The original entry's diagnosis was **correct in every particular**, including
+its blast-radius estimate -- twelve seats and two fixtures -- which this pass measured
+independently before reading it.
+
+**MEASURED BEFORE (all 17 fixture files scanned, not sampled):**
+
+    224x  roster[].eligible        "{'RB'}"                       json.dumps(default=str)
+     14x  _provenance.players_db   200-char fragment ending "['"   str(prov)[:200]
+    ----
+    238   corrupted values across 14 files
+
+    empty_fixture.json / fixture.json / round7/landing_fixture.json -- CLEAN, other generators.
+
+**MEASURED AFTER: 0.**
+
+### What the two mechanisms were, and why the second was worse
+
+The original entry's table was right that only the first is accidental. Two things this pass
+adds to it:
+
+1. `str(prov)[:200]` was **defending against a value that never existed.**
+   `build_players_db_from_capture` returns a plain dict of `str`/`int` and one `sorted(...)`
+   LIST (`run_draft_battery.py:269-277`) -- already JSON-safe. The coercion could never have
+   been needed, and it caused exactly the harm it was shaped to prevent.
+2. The truncation **destroyed data**, not just structure. It severed
+   `injury_statuses_present` mid-list. The record now arrives whole and carries all seven
+   statuses: `DNR, IR, NA, Out, PUP, Questionable, Sus`.
+
+### THE PAYOFF IS VISIBLE, AND THE OLD ABSENCE CARRIED A WRONG REASON
+
+    before   <dt>Players captured</dt><dd><span class="absent"
+             title="the capture carries no date">&mdash;</span></dd>
+    after    <dt>Players captured</dt><dd><code>2026-09-07</code></dd>
+
+The capture carried a date all along; the fixture writer destroyed it. So the dashboard was not
+merely absent, it was absent **for a reason that was false** -- and `front_page.split_reason`
+already records why that is the worse failure: *"a wrong reason reads as reassurance, which is
+worse than a clumsy one."* `#351`'s own entry called the absence "correct behaviour on damaged
+input", which it was; what it could not see is that the *explanation* shipped beside it was
+wrong.
+
+### THE REPAIR
+
+- **`live_source.jsonable_rows`** -- the set -> sorted-list choice now has ONE home (`#126`).
+  It was an inline comprehension inside `from_snapshot`; the capture made a *different* choice
+  for the same question, which is the whole of this item. SORTED rather than `list()`, so a
+  fixture diff means a data change and not a set-iteration-order change.
+- **`capture_front_fixture.py:201`** -- `"players_db": prov`. The record, whole.
+- **`capture_front_fixture.py:253`** -- `default=str` -> `default=_refuse`, which RAISES and
+  names the type and value. `default=str` is a silent-corruption switch: anything JSON cannot
+  serialize becomes a plausible-looking string, which is worse than an absence precisely because
+  an absence carries its reason (`#187`) and a repr reads as data.
+- **`build_dashboard.capture_date`** -- the `ast.literal_eval` branch is deleted with the defect
+  that required it. The render layer decodes nothing (`#338`). Anything that is not a dict still
+  returns None, so an unanticipated shape still renders an absence with its reason.
+- **14 fixtures re-captured**, reproducibly: `--seat N --week 15` for the twelve seats,
+  `--seat 1` with no week for `front_fixture.json`, `--seat 11 --week 15` for
+  `quiet_fixture.json`.
+
+### THE BASELINE WAS PROVEN FIRST, WHICH IS THE STEP THAT IS EASY TO SKIP
+
+Before changing a line, seat 1 was re-captured to a scratchpad path with **unchanged code** and
+diffed against the committed fixture: **byte-identical.** So the capture is deterministic at
+current code and every byte of the post-fix diff is the repair rather than drift. Without that
+step this would be a fix verified against a baseline produced by different code, which
+`close-register-item` forbids claiming. (A capture is 1.5s -- it replays a recorded pick
+sequence, it does not simulate a draft.)
+
+### TWO TESTS WERE CHANGED, AND THAT IS STATED RATHER THAN DONE QUIETLY
+
+`test_a_truncated_provenance_record_renders_as_an_absence` and
+`test_the_capture_date_is_a_date_and_never_an_age` both fed `capture_date` a STRING; their
+subject was the decoding branch. **Every property they defended is still asserted** -- an
+undecodable input renders an absence, `None` renders an absence, a non-record renders an
+absence, a whole record yields the date, and the result is a date and never an age. Only the
+record's shape moved, from a repr to the dict the repr was a repr of. The string cases are kept
+and are now *stronger*: they return None unconditionally instead of depending on a parse. The
+first was renamed to `test_anything_that_is_not_a_RECORD_renders_as_an_absence` so its name
+matches what it now checks, and its docstring states what it used to assert.
+
+### A DOWNSTREAM TEST STOPPED DEGRADING ITS OWN INPUT, AND MY FIRST CLAIM ABOUT IT WAS TOO STRONG
+
+`test_priced_travels_with_value` had to rebuild `eligible` as `{r["position"]}` because the
+fixture held a string the solver raises on. It now reads the real field. I first wrote that the
+old workaround "was passing a worse roster to the solver than production sees" -- then measured
+it: **0 of 224 roster rows across the 14 fixtures are dual-eligible**, so the reconstruction and
+the real field agree today and the old test was not in fact handing the solver a worse roster.
+Corrected in place. What changes is that it no longer CAN diverge.
+
+### A GUARD THAT WOULD HAVE CAUGHT THIS, AND THE TRAP IT FELL INTO FIRST
+
+`NoPythonValueIsSTORED_AsDataEither` applies the same fingerprints
+`NoPythonValueEscapesItsFormatter` uses on a rendered PAGE to the committed DATA. That pairing is
+the point: **zero of the 238 values ever reached a page**, because nothing renders `eligible`
+yet and `capture_date` correctly refused the truncated record. A page-level guard could not have
+found them. A defect invisible on every surface is still a defect; it was waiting for its first
+reader, and the Roster room would have been it.
+
+`page_contract` (`#376`) **cannot** catch this either, and the entry says so: it compares
+top-level `fx` keys READ against keys WRITTEN, so a nested value whose SHAPE diverges between
+two producers is invisible to it. This class is that hole.
+
+**The trap, recorded because it is the second time this session.** Two of the new guards were
+first written as text searches -- `assertNotIn("default=str", src)` and
+`assertNotIn("str(prov)[:200]", src)` -- and both FAILED immediately, matching `_refuse`'s own
+docstring and the new comment at line 201, **because this repo documents a repair by stating
+what it removed.** That is `#374`'s lesson exactly (a class-coverage guard defeated by the house
+style of commenting every rule with its class name), and `ast.unparse` is no escape since it
+drops comments but keeps docstrings. Both are now AST assertions about the CALL -- `json.dumps`
+must not be handed the builtin `str`, and the `players_db` value must be a bare `ast.Name` and
+not a call or a slice. The second form also catches any *re-coercion*, not only the one spelling
+that was there before.
+
+**VERIFICATION.** Mutation **7/7** across three files and one fixture, every arm asserting its
+own edit found exactly one site first: `default=str` returns; the provenance is coerced again;
+`jsonable_rows` stops sorting; `from_snapshot` inlines the choice again; a set repr is put back
+into `seat01` (two arms); the provenance is truncated again in `seat01`. 302 tests across the 9
+affected modules pass. Eleven ratchets pass.
+
+**STILL OPEN, FOUND DURING THIS PASS AND DELIBERATELY NOT MIXED IN:**
+`ui_explore/quiet_fixture.json` is **byte-identical** to `ui_explore/seats/seat11.json` -- same
+`--seat 11 --week 15`, same bytes. Two homes for one fixture (`#126`), and re-capturing one
+without the other is exactly how they would drift. Both were re-captured here so they still
+agree; collapsing `build_dashboard.QUIET` onto `seats/seat11.json` is its own item.

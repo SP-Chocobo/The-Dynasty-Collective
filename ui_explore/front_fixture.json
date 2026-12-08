@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 1,
   "strategy": "sharp_auto",
@@ -70,7 +85,9 @@
  "roster": [
   {
    "bye": 6,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "9221",
    "name": "Jahmyr Gibbs",
    "position": "RB",
@@ -80,7 +97,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "4866",
    "name": "Saquon Barkley",
    "position": "RB",
@@ -90,7 +109,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8144",
    "name": "Chris Olave",
    "position": "WR",
@@ -100,7 +121,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "5927",
    "name": "Terry McLaurin",
    "position": "WR",
@@ -110,7 +133,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "7553",
    "name": "Kyle Pitts",
    "position": "TE",
@@ -120,7 +145,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "HOU",
    "name": "Houston Texans",
    "position": "DEF",
@@ -130,7 +157,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "11560",
    "name": "Caleb Williams",
    "position": "QB",
@@ -140,7 +169,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "4037",
    "name": "Chris Godwin",
    "position": "WR",
@@ -150,7 +181,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "9754",
    "name": "Quentin Johnston",
    "position": "WR",
@@ -160,7 +193,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8121",
    "name": "Romeo Doubs",
    "position": "WR",
@@ -170,7 +205,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8126",
    "name": "Wan'Dale Robinson",
    "position": "WR",
@@ -180,7 +217,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "7042",
    "name": "Tyler Bass",
    "position": "K",
@@ -190,7 +229,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "12713",
    "name": "Andy Borregales",
    "position": "K",
@@ -200,7 +241,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "4943",
    "name": "Sam Darnold",
    "position": "QB",
@@ -210,7 +253,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "12484",
    "name": "Jayden Higgins",
    "position": "WR",
@@ -220,7 +265,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "5906",
    "name": "Dawson Knox",
    "position": "TE",

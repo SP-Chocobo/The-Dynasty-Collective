@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 7,
   "strategy": "sharp_auto",
@@ -72,7 +87,9 @@
  "roster": [
   {
    "bye": 6,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "7547",
    "name": "Amon-Ra St. Brown",
    "position": "WR",
@@ -82,7 +99,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "8151",
    "name": "Kenneth Walker",
    "position": "RB",
@@ -92,7 +111,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8137",
    "name": "George Pickens",
    "position": "WR",
@@ -102,7 +123,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "8228",
    "name": "Jaylen Warren",
    "position": "RB",
@@ -112,7 +135,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "12519",
    "name": "Luther Burden",
    "position": "WR",
@@ -122,7 +147,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "5012",
    "name": "Mark Andrews",
    "position": "TE",
@@ -132,7 +159,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "11564",
    "name": "Drake Maye",
    "position": "QB",
@@ -142,7 +171,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "10232",
    "name": "Michael Wilson",
    "position": "WR",
@@ -152,7 +183,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "BAL",
    "name": "Baltimore Ravens",
    "position": "DEF",
@@ -162,7 +195,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "11533",
    "name": "Brandon Aubrey",
    "position": "K",
@@ -172,7 +207,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "GB",
    "name": "Green Bay Packers",
    "position": "DEF",
@@ -182,7 +219,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "5022",
    "name": "Dallas Goedert",
    "position": "TE",
@@ -192,7 +231,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "2020",
    "name": "Cairo Santos",
    "position": "K",
@@ -202,7 +243,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "7523",
    "name": "Trevor Lawrence",
    "position": "QB",
@@ -212,7 +255,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12533",
    "name": "Jacory Croskey-Merritt",
    "position": "RB",
@@ -222,7 +267,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "7600",
    "name": "Pat Freiermuth",
    "position": "TE",

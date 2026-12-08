@@ -170,37 +170,24 @@ def seat_line(fx: dict, omit_league: bool = False) -> str:
 
 
 def capture_date(players_db):
-    """The capture date out of `_provenance.players_db`, which is a STRINGIFIED DICT.
+    """The capture date out of `_provenance.players_db`, as a DATE.
 
-    The fixture stores it as `"{'source': ..., 'captured_at': '2026-09-07T08:14:10.99...'}"` --
-    a dict that was `str()`'d on the way in, so the structure survives as text and the types do
-    not. That is a fixture defect worth its own item; this page is not the place to fix it.
+    `#351`, CLOSED. This used to decode a STRINGIFIED DICT, because the capture wrote
+    `str(prov)[:200]`: the record arrived as text, truncated mid-token inside a list, and
+    `ast.literal_eval` -- the right tool, and not a reconstruction (`#222`), since it DECODES a
+    repr rather than inventing a parse rule -- could never succeed on it. So every
+    fixture-backed dashboard rendered an absence carrying its reason while a real capture date
+    sat in the capture, unreachable. That was correct behaviour on damaged input, and the damage
+    was upstream.
 
-    `ast.literal_eval` is the right tool and not a reconstruction (`#222`): it DECODES a repr
-    back to the value that produced it, exactly, and refuses anything that is not a literal. A
-    regex hunting for a date would be the reconstruction -- it would invent a parse rule the
-    writer never used. Anything unparseable returns None and the caller renders an absence with
-    its reason, never a guess and never a blank.
+    The producer is fixed and both producers now emit the dict, so the decoder is gone with it:
+    the render layer decodes nothing (`#338`). Anything that is not a dict still returns None,
+    so a shape nobody anticipated renders an absence with its reason rather than a guess
+    (`#187`).
     """
-    if isinstance(players_db, dict):
-        rec = players_db
-    elif isinstance(players_db, str):
-        import ast
-        try:
-            rec = ast.literal_eval(players_db)
-        except (ValueError, SyntaxError):
-            # MEASURED: the fixture stores exactly 200 characters of this record and the rest is
-            # gone -- it ends mid-string, inside a list. So the dict was str()'d AND truncated on
-            # the way in. `captured_at` happens to survive inside those 200 characters, and
-            # regexing it out would be exactly the reconstruction `#222` forbids: inventing a
-            # parse rule the writer never used, on a record already known to be damaged. The
-            # page renders an absence carrying the reason instead.
-            return None
-        if not isinstance(rec, dict):
-            return None
-    else:
+    if not isinstance(players_db, dict):
         return None
-    stamp = rec.get("captured_at") or rec.get("as_of")
+    stamp = players_db.get("captured_at") or players_db.get("as_of")
     # A DATE, not a timestamp: the page says when, and the engine has no clock to say how long
     # ago, so it must not imply one (`standing`'s restraint in `#345d`, kept).
     return str(stamp)[:10] if stamp else None

@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 5,
   "strategy": "sharp_auto",
@@ -72,7 +87,9 @@
  "roster": [
   {
    "bye": 11,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "9493",
    "name": "Puka Nacua",
    "position": "WR",
@@ -82,7 +99,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12507",
    "name": "Omarion Hampton",
    "position": "RB",
@@ -92,7 +111,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "8150",
    "name": "Kyren Williams",
    "position": "RB",
@@ -102,7 +123,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "4217",
    "name": "George Kittle",
    "position": "TE",
@@ -112,7 +135,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "4881",
    "name": "Lamar Jackson",
    "position": "QB",
@@ -122,7 +147,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "2133",
    "name": "Davante Adams",
    "position": "WR",
@@ -132,7 +159,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "PHI",
    "name": "Philadelphia Eagles",
    "position": "DEF",
@@ -142,7 +171,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "2449",
    "name": "Stefon Diggs",
    "position": "WR",
@@ -152,7 +183,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "5045",
    "name": "Courtland Sutton",
    "position": "WR",
@@ -162,7 +195,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11624",
    "name": "Xavier Worthy",
    "position": "WR",
@@ -172,7 +207,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "10213",
    "name": "Tre Tucker",
    "position": "WR",
@@ -182,7 +219,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "8136",
    "name": "Rachaad White",
    "position": "RB",
@@ -192,7 +231,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "5967",
    "name": "Tony Pollard",
    "position": "RB",
@@ -202,7 +243,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "6083",
    "name": "Matt Gay",
    "position": "K",
@@ -212,7 +255,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "4892",
    "name": "Baker Mayfield",
    "position": "QB",
@@ -222,7 +267,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "4993",
    "name": "Mike Gesicki",
    "position": "TE",

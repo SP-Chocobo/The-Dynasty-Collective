@@ -127,26 +127,57 @@ class TheDashboardComputesNothing(unittest.TestCase):
         self.assertIn(f'<span class="big">{figure}</span>', html,
                       "the page's hero figure is not the one compose produced")
 
-    def test_a_truncated_provenance_record_renders_as_an_absence(self):
-        """The capture stores 200 characters of a str()'d dict; the page must not guess.
+    def test_anything_that_is_not_a_RECORD_renders_as_an_absence(self):
+        """`#351` CHANGED THIS TEST'S INPUT SHAPE, and says so rather than quietly editing it.
 
-        Decoding is legitimate, guessing is not: `ast.literal_eval` refuses a truncated repr,
-        and the page then says so rather than regexing a date out of damaged text (`#222`).
+        It used to read `capture_date("{'captured_at': '2026-09-07T08:14:10+00:00'}")` and
+        assert "a WHOLE record must still decode" -- i.e. its subject was the
+        `ast.literal_eval` branch that existed because the capture wrote `str(prov)[:200]`. The
+        producer is fixed, both producers now emit the dict, and that branch is gone with it
+        (`#338`: the render layer decodes nothing). A string is therefore no longer a damaged
+        record to be rescued; it is simply not a record.
+
+        EVERY PROPERTY THE OLD TEST DEFENDED IS STILL ASSERTED HERE -- an undecodable input
+        renders an absence rather than a guess, None renders an absence, a non-record renders an
+        absence, and a whole record yields the date. Only the record's SHAPE moved, from a repr
+        to the dict the repr was a repr OF. The string cases are kept, and are now stronger:
+        they return None unconditionally instead of depending on a parse.
         """
         dash = _load("r7_dashboard_c", R7 / "build_dashboard.py")
-        self.assertIsNone(dash.capture_date("{'captured_at': '2026-09-07T08:14"),
-                          "a truncated record was parsed anyway")
-        self.assertIsNone(dash.capture_date(None))
-        self.assertIsNone(dash.capture_date("not a dict at all"))
-        self.assertEqual(dash.capture_date("{'captured_at': '2026-09-07T08:14:10+00:00'}"),
-                         "2026-09-07", "a WHOLE record must still decode")
+        for not_a_record in ("{'captured_at': '2026-09-07T08:14",            # the old truncation
+                             "{'captured_at': '2026-09-07T08:14:10+00:00'}",  # a WHOLE repr
+                             "not a dict at all", "2026-09-07", "", None, 0, [], 17.0):
+            with self.subTest(given=not_a_record):
+                self.assertIsNone(dash.capture_date(not_a_record),
+                                  "a non-record was decoded instead of rendering an absence")
+        self.assertEqual("2026-09-07",
+                         dash.capture_date({"captured_at": "2026-09-07T08:14:10+00:00"}),
+                         "a whole record must yield its date")
+        self.assertIsNone(dash.capture_date({"season": "2026"}),
+                          "a record with no date must render an absence, not invent one")
 
     def test_the_capture_date_is_a_date_and_never_an_age(self):
         """A built file has no clock, so it must not imply one (`#345d`'s restraint, kept)."""
         dash = _load("r7_dashboard_d", R7 / "build_dashboard.py")
-        got = dash.capture_date("{'captured_at': '2026-09-07T08:14:10.990206+00:00'}")
+        got = dash.capture_date({"captured_at": "2026-09-07T08:14:10.990206+00:00"})
         self.assertEqual(got, "2026-09-07")
         self.assertNotIn("ago", str(got))
+
+    def test_the_real_fixtures_now_carry_a_date_where_they_used_to_carry_an_absence(self):
+        """`#351`'s payoff, asserted on the committed fixtures rather than on a synthetic dict.
+
+        Before the repair every fixture-backed dashboard rendered "Players captured --" with the
+        tooltip "the capture carries no date". The capture DID carry one; the fixture writer
+        destroyed it. So the surface was giving a WRONG REASON, which `front_page.split_reason`
+        already records as the worse failure: "a wrong reason reads as reassurance, which is
+        worse than a clumsy one."
+        """
+        dash = _load("r7_dashboard_e", R7 / "build_dashboard.py")
+        for fixture in (dash.LOUD, dash.QUIET):
+            fx = json.loads(pathlib.Path(fixture).read_text())
+            got = dash.capture_date((fx.get("_provenance") or {}).get("players_db"))
+            self.assertIsNotNone(got, f"{pathlib.Path(fixture).name} still yields no date")
+            self.assertRegex(got, r"^\d{4}-\d{2}-\d{2}$", "not a bare date")
 
 
 class TheBuildGatesCanActuallyFail(unittest.TestCase):
@@ -505,3 +536,103 @@ class AClaimNamesItsPositionOnceNotTwice(unittest.TestCase):
                           (None, "Nothing open")):
             row = {"top": top, "open": 1, "summary": "3 checks, all clean"}
             self.assertIn(want, self._text(self.landing.claim_line(row)))
+
+
+class NoPythonValueIsSTORED_AsDataEither(unittest.TestCase):
+    """`#351` — `NoPythonValueEscapesItsFormatter` above, applied to the DATA instead of the page.
+
+    That class reads a rendered page for the fingerprints of a Python value that escaped its
+    formatter. This one reads the committed FIXTURES for the same fingerprints, because that is
+    where the identical defect lived for months without a page ever showing it:
+
+        roster[].eligible        "{'RB'}"                       224 values, json.dumps(default=str)
+        _provenance.players_db   200-char fragment ending "['"   14 values, str(prov)[:200]
+
+    238 corrupted values across 14 fixtures. **Zero reached a page**, which is exactly why no
+    page-level guard could find them: nothing rendered `eligible` yet, and `capture_date`
+    correctly refused the truncated record and rendered an absence. A defect that is invisible
+    on every surface is still a defect -- it was waiting for its first reader.
+
+    A repr stored as data is worse than an absence, which is the whole of `#187`: an absence
+    carries its reason and a repr READS AS DATA. The truncated provenance made that concrete in
+    the worst way -- the dashboard's absence said "the capture carries no date" when the capture
+    carried one all along, so the surface gave a WRONG REASON, which `front_page.split_reason`
+    already records as the worse failure: "a wrong reason reads as reassurance, which is worse
+    than a clumsy one."
+
+    Note that `page_contract` (`#376`) cannot catch this. It compares top-level `fx` keys READ
+    against keys WRITTEN; a nested value whose SHAPE diverges between two producers is invisible
+    to it. This class is that hole.
+    """
+
+    #: The same needles `NoPythonValueEscapesItsFormatter` uses, anchored to the START of a
+    #: value -- a fixture's prose may legitimately contain a brace mid-sentence, but no
+    #: legitimate value BEGINS as a container repr.
+    FINGERPRINTS = ((re.compile(r"^\{'"), "a set or dict repr"),
+                    (re.compile(r"^\['"), "a list-of-strings repr"),
+                    (re.compile(r"^set\(\)$"), "an empty-set repr"),
+                    (re.compile(r"^<"), "an object repr"),
+                    (re.compile(r"^(datetime|Decimal|Timestamp)\("), "a constructor repr"))
+
+    @staticmethod
+    def _fixtures():
+        import glob
+        paths = sorted(glob.glob(str(ROOT / "ui_explore" / "seats" / "seat*.json")))
+        paths += [str(ROOT / "ui_explore" / "front_fixture.json"),
+                  str(ROOT / "ui_explore" / "quiet_fixture.json")]
+        return [(p, json.loads(pathlib.Path(p).read_text())) for p in paths]
+
+    @classmethod
+    def _strings(cls, node, path=""):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                yield from cls._strings(v, f"{path}.{k}" if path else str(k))
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                yield from cls._strings(v, f"{path}[{i}]")
+        elif isinstance(node, str):
+            yield path, node
+
+    def test_no_fixture_stores_a_python_repr_as_a_value(self):
+        checked = 0
+        for path, fx in self._fixtures():
+            for key, value in self._strings(fx):
+                checked += 1
+                for needle, what in self.FINGERPRINTS:
+                    self.assertIsNone(
+                        needle.match(value),
+                        f"{pathlib.Path(path).name}: {key} holds {what} -- {value[:70]!r}. A "
+                        f"Python value was stored as data; normalize it where it is produced "
+                        f"(live_source.jsonable_rows).")
+        self.assertGreater(checked, 1000,
+                           f"only {checked} string values scanned across 14 fixtures; the sweep "
+                           f"is not reaching the data it is meant to check")
+
+    def test_eligible_is_a_LIST_in_every_fixture_because_json_has_no_set(self):
+        """The specific key the 224 values lived in, pinned by shape rather than by count."""
+        rows = 0
+        for path, fx in self._fixtures():
+            for row in fx.get("roster") or []:
+                rows += 1
+                self.assertIsInstance(
+                    row.get("eligible"), list,
+                    f"{pathlib.Path(path).name}: {row.get('name')} has eligible="
+                    f"{row.get('eligible')!r}; a set must be serialized as a sorted list")
+                self.assertEqual(sorted(row["eligible"]), row["eligible"],
+                                 "eligible must be SORTED, so a fixture diff means a data "
+                                 "change and not a set-iteration-order change")
+        self.assertGreaterEqual(rows, 14 * 16 - 8, f"only {rows} roster rows seen")
+
+    def test_the_capture_provenance_is_a_RECORD_and_not_a_truncated_string(self):
+        for path, fx in self._fixtures():
+            prov = (fx.get("_provenance") or {}).get("players_db")
+            name = pathlib.Path(path).name
+            self.assertIsInstance(prov, dict, f"{name}: players_db is {type(prov).__name__}")
+            # The fields the 200-character cut destroyed. `injury_statuses_present` was the one
+            # it severed mid-list, so its presence is the proof the record arrives whole.
+            for field in ("source", "captured_at", "season", "players_in_capture",
+                          "players_in_pool", "injury_statuses_present"):
+                self.assertIn(field, prov, f"{name}: players_db lost {field}")
+            self.assertIsInstance(prov["injury_statuses_present"], list)
+            self.assertTrue(prov["injury_statuses_present"],
+                            f"{name}: the severed field is present but empty")

@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 2,
   "strategy": "sharp_auto",
@@ -71,7 +86,9 @@
  "roster": [
   {
    "bye": 8,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "4034",
    "name": "Christian McCaffrey",
    "position": "RB",
@@ -81,7 +98,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "5859",
    "name": "A.J. Brown",
    "position": "WR",
@@ -91,7 +110,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "3198",
    "name": "Derrick Henry",
    "position": "RB",
@@ -101,7 +122,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "4984",
    "name": "Josh Allen",
    "position": "QB",
@@ -111,7 +134,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8148",
    "name": "Jameson Williams",
    "position": "WR",
@@ -121,7 +146,9 @@
   },
   {
    "bye": 14,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "8110",
    "name": "Jake Ferguson",
    "position": "TE",
@@ -131,7 +158,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "9500",
    "name": "Josh Downs",
    "position": "WR",
@@ -141,7 +170,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "13279",
    "name": "Carnell Tate",
    "position": "WR",
@@ -151,7 +182,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "MIN",
    "name": "Minnesota Vikings",
    "position": "DEF",
@@ -161,7 +194,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "7002",
    "name": "Juwan Johnson",
    "position": "TE",
@@ -171,7 +206,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "8131",
    "name": "Isaiah Likely",
    "position": "TE",
@@ -181,7 +218,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "5001",
    "name": "Dalton Schultz",
    "position": "TE",
@@ -191,7 +230,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "10236",
    "name": "Dalton Kincaid",
    "position": "TE",
@@ -201,7 +242,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "13545",
    "name": "Trey Smack",
    "position": "K",
@@ -211,7 +254,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "5844",
    "name": "T.J. Hockenson",
    "position": "TE",
@@ -221,7 +266,9 @@
   },
   {
    "bye": 9,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "8225",
    "name": "Daniel Bellinger",
    "position": "TE",

@@ -11,7 +11,22 @@
    "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
   },
   "format": "12T_ppr_K_DEF",
-  "players_db": "{'source': 'data/fixtures/sleeper_capture.json', 'captured_at': '2026-09-07T08:14:10.990206+00:00', 'season': '2026', 'players_in_capture': 6595, 'players_in_pool': 6594, 'injury_statuses_present': ['",
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
   "rounds": 16,
   "seat": 3,
   "strategy": "sharp_auto",
@@ -71,7 +86,9 @@
  "roster": [
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "9509",
    "name": "Bijan Robinson",
    "position": "RB",
@@ -81,7 +98,9 @@
   },
   {
    "bye": 10,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "12517",
    "name": "Colston Loveland",
    "position": "TE",
@@ -91,7 +110,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "10229",
    "name": "Rashee Rice",
    "position": "WR",
@@ -101,7 +122,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12512",
    "name": "Quinshon Judkins",
    "position": "RB",
@@ -111,7 +134,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "6770",
    "name": "Joe Burrow",
    "position": "QB",
@@ -121,7 +146,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "SEA",
    "name": "Seattle Seahawks",
    "position": "DEF",
@@ -131,7 +158,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "8142",
    "name": "Alec Pierce",
    "position": "WR",
@@ -141,7 +170,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "9756",
    "name": "Jordan Addison",
    "position": "WR",
@@ -151,7 +182,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'WR'}",
+   "eligible": [
+    "WR"
+   ],
    "id": "11631",
    "name": "Brian Thomas",
    "position": "WR",
@@ -161,7 +194,9 @@
   },
   {
    "bye": 11,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "7611",
    "name": "Rhamondre Stevenson",
    "position": "RB",
@@ -171,7 +206,9 @@
   },
   {
    "bye": 7,
-   "eligible": "{'RB'}",
+   "eligible": [
+    "RB"
+   ],
    "id": "12490",
    "name": "Bhayshul Tuten",
    "position": "RB",
@@ -181,7 +218,9 @@
   },
   {
    "bye": 8,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "5189",
    "name": "Eddy Pineiro",
    "position": "K",
@@ -191,7 +230,9 @@
   },
   {
    "bye": 5,
-   "eligible": "{'K'}",
+   "eligible": [
+    "K"
+   ],
    "id": "4227",
    "name": "Harrison Butker",
    "position": "K",
@@ -201,7 +242,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'DEF'}",
+   "eligible": [
+    "DEF"
+   ],
    "id": "IND",
    "name": "Indianapolis Colts",
    "position": "DEF",
@@ -211,7 +254,9 @@
   },
   {
    "bye": 6,
-   "eligible": "{'QB'}",
+   "eligible": [
+    "QB"
+   ],
    "id": "5849",
    "name": "Kyler Murray",
    "position": "QB",
@@ -221,7 +266,9 @@
   },
   {
    "bye": 13,
-   "eligible": "{'TE'}",
+   "eligible": [
+    "TE"
+   ],
    "id": "12498",
    "name": "Mason Taylor",
    "position": "TE",
