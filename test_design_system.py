@@ -56,6 +56,28 @@ def _delta_e(a, b):
     return sum((x - y) ** 2 for x, y in zip(la, lb)) ** 0.5
 
 
+def _ground(name):
+    """The tone `name`'s text sits on, computed HERE rather than read from design_system.
+
+    `#380`: the wrong answer to this question had three homes -- the policy prose, the
+    instrument, and THIS TEST, whose docstring says it uses its own contrast implementation "so
+    the report cannot agree with itself by construction". It did use its own arithmetic, and it
+    still agreed with the wrong answer, because an independent implementation fed the wrong
+    POPULATION reproduces the error exactly. So the fix keeps the independence and corrects the
+    population: a pill's text sits on the pill's own 0.18 tint over `surface`, composited here,
+    not on bare `surface`.
+    """
+    if not name.startswith("pill:"):
+        return ds.TOKENS["surface"]
+    rgba, _fg = ds.position_pill_color(name[5:])
+    parts = [x.strip() for x in rgba[rgba.index("(") + 1:rgba.rindex(")")].split(",")]
+    r, g, b = (float(x) for x in parts[:3])
+    alpha = float(parts[3])
+    br, bg, bb = _rgb(ds.TOKENS["surface"])
+    return "#%02x%02x%02x" % tuple(round(alpha * f + (1 - alpha) * k)
+                                   for f, k in ((r, br), (g, bg), (b, bb)))
+
+
 def _contrast(a, b):
     def ch(c):
         c /= 255.0
@@ -219,7 +241,10 @@ class PaletteLegibilityTests(unittest.TestCase):
                 self.assertEqual(row["meets"], row["ratio"] >= row["floor"])
                 self.assertGreaterEqual(row["ratio"], 1.0)
                 self.assertLessEqual(row["ratio"], 21.0)
-                self.assertAlmostEqual(row["ratio"], _contrast(row["hex"], ds.TOKENS["surface"]), places=9)
+                # `#380`: each name's OWN ground. `surface` for a token, the composited
+                # 0.18 tint for a pill -- the tone the policy's own words point at.
+                self.assertAlmostEqual(row["ratio"], _contrast(row["hex"], _ground(row["name"])),
+                                       places=9)
 
     def test_a_token_below_its_floor_is_reported_not_raised(self):
         # A "-b" token painted the surface colour itself: 1.0:1, the worst case there is.
@@ -545,3 +570,86 @@ class SharedTreatmentsAreActuallyInjectedTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class APillIsMeasuredOnTheGroundItsTextActuallySitsOn(unittest.TestCase):
+    """`#380` — the legibility instrument measured the position pills on bare `surface`.
+
+    A pill is the ONE foreground colour in this system that paints its own ground underneath
+    its own text: `position_pill_color` returns `rgba(base, 0.18)` as the pill's background and
+    the base colour as its text. So `surface` is not the tone a pill's text sits on, and the
+    policy's own words -- ">= 4.5:1 against `surface`, the tone text actually sits on" -- point
+    at the composited tint rather than at `surface`.
+
+    THE WRONG ANSWER HAD THREE HOMES, which is why nothing caught it:
+
+      1. the policy prose, which also listed six measurements that had all gone stale
+      2. `legibility_report`, which passed `TOKENS["surface"]` for every name
+      3. the test above, whose docstring says it uses its own contrast implementation "so the
+         report cannot agree with itself by construction" -- and which did, and still agreed
+         with the wrong answer, because an independent implementation fed the wrong POPULATION
+         reproduces the error exactly.
+
+    Measured consequence: on bare `surface` every pill cleared the floor and the instrument
+    printed "0 of 23 below the written floor"; on the ground a reader sees, QB is 4.06:1. The
+    mechanism the owner ruled to keep -- "seen, not stopped" -- was blind to the only shortfall
+    in the palette, so there was nothing to see.
+
+    NOTHING HERE ASSERTS THAT THE LIVE PALETTE CLEARS THE FLOOR. That is the 2026-09-06 ruling
+    and it still stands; a test pinning QB at 4.06 would encode today's defect as tomorrow's
+    requirement and fail the moment the owner repaints. What is asserted is the INSTRUMENT: that
+    it uses each name's own ground, and that a shortfall which is invisible on bare `surface`
+    is reported.
+    """
+
+    def test_a_pill_is_measured_on_its_tint_and_a_token_on_bare_surface(self):
+        rows = {row["name"]: row for row in ds.legibility_report()}
+        self.assertTrue(any(n.startswith("pill:") for n in rows), "no pills in scope")
+        for name, row in rows.items():
+            with self.subTest(name=name):
+                self.assertAlmostEqual(row["ratio"], _contrast(row["hex"], _ground(name)),
+                                       places=9)
+                if name.startswith("pill:"):
+                    bare = _contrast(row["hex"], ds.TOKENS["surface"])
+                    self.assertNotAlmostEqual(
+                        row["ratio"], bare, places=6,
+                        msg=f"{name} is being measured on bare surface again; the 0.18 tint "
+                            f"behind its text is not being composited")
+                    self.assertLess(row["ratio"], bare,
+                                    f"{name}: its own tint is lighter than `surface`, so the "
+                                    f"tint must give the LOWER ratio of the two")
+                else:
+                    self.assertEqual(_ground(name), ds.TOKENS["surface"])
+
+    def test_a_shortfall_only_visible_on_the_tint_is_reported(self):
+        """The arm the old basis could not have passed.
+
+        `#6e8c78` clears the floor by +0.51 on bare `surface` (5.01:1) and misses it by -0.51
+        on its own tint (3.99:1). Measured on the old ground it is invisible; measured on the
+        right one it is a shortfall. Symmetric margins so neither half turns on a rounding.
+        """
+        with mock.patch.dict(ds.POSITION_PILL_TOKENS, {"ZZ": "#6e8c78"}):
+            self.assertGreaterEqual(_contrast("#6e8c78", ds.TOKENS["surface"]), 4.5,
+                                    "the subject no longer clears the floor on bare surface, "
+                                    "so this arm would pass under the OLD basis too")
+            short = {row["name"]: row for row in ds.legibility_shortfalls()}
+            self.assertIn("pill:ZZ", short,
+                          "a pill that fails only on its own tint went unreported")
+            self.assertLess(short["pill:ZZ"]["ratio"], short["pill:ZZ"]["floor"])
+
+    def test_the_policy_sends_the_reader_to_the_instrument_rather_than_restating_numbers(self):
+        """`#126` for measurements: six figures in this docstring went stale unnoticed.
+
+        A number copied into prose has no way to notice that the palette moved. The paragraph
+        now states the POLICY and names the instrument; this fails if that pointer is deleted.
+        """
+        doc = ds.__doc__
+        self.assertIn("legibility_report", doc)
+        self.assertIn("design_system.py", doc)
+        self.assertIn("CARRIES NO MEASUREMENTS", doc)
+
+    def test_the_composite_is_source_over_and_the_endpoints_are_exact(self):
+        """`_composite_hex` is new arithmetic, so its two fixed points are pinned."""
+        self.assertEqual(ds._composite_hex("rgba(255,255,255,1.0)", "#000000"), "#ffffff")
+        self.assertEqual(ds._composite_hex("rgba(255,255,255,0.0)", "#123456"), "#123456")
+        self.assertEqual(ds._composite_hex("rgba(0,0,0,0.5)", "#ffffff"), "#808080")

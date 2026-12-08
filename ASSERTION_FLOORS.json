@@ -6531,24 +6531,43 @@
       }
     },
     "test_design_system.py": {
-      "test_methods": 38,
+      "test_methods": 42,
       "asserts": {
-        "assertAlmostEqual": 4,
-        "assertEqual": 31,
+        "assertAlmostEqual": 5,
+        "assertEqual": 35,
         "assertFalse": 1,
         "assertGreater": 1,
-        "assertGreaterEqual": 9,
-        "assertIn": 15,
+        "assertGreaterEqual": 10,
+        "assertIn": 19,
         "assertIsNotNone": 3,
-        "assertLess": 2,
+        "assertLess": 4,
         "assertLessEqual": 2,
+        "assertNotAlmostEqual": 1,
         "assertNotEqual": 4,
         "assertNotIn": 5,
         "assertRaises": 2,
-        "assertTrue": 5,
+        "assertTrue": 6,
         "assertWarns": 1
       },
       "by_method": {
+        "APillIsMeasuredOnTheGroundItsTextActuallySitsOn.test_a_pill_is_measured_on_its_tint_and_a_token_on_bare_surface": {
+          "assertAlmostEqual": 1,
+          "assertEqual": 1,
+          "assertLess": 1,
+          "assertNotAlmostEqual": 1,
+          "assertTrue": 1
+        },
+        "APillIsMeasuredOnTheGroundItsTextActuallySitsOn.test_a_shortfall_only_visible_on_the_tint_is_reported": {
+          "assertGreaterEqual": 1,
+          "assertIn": 1,
+          "assertLess": 1
+        },
+        "APillIsMeasuredOnTheGroundItsTextActuallySitsOn.test_the_composite_is_source_over_and_the_endpoints_are_exact": {
+          "assertEqual": 3
+        },
+        "APillIsMeasuredOnTheGroundItsTextActuallySitsOn.test_the_policy_sends_the_reader_to_the_instrument_rather_than_restating_numbers": {
+          "assertIn": 3
+        },
         "BadgeDerivationTests.test_every_badge_follows_the_same_tint_text_border_rule": {
           "assertEqual": 3,
           "assertIsNotNone": 3

@@ -22469,3 +22469,99 @@ one site first. A unit arm on a synthetic row (so it fails even if no fixture ha
 thin), a page sweep over the real fixtures that asserts it reached at least 8 pill-bearing rows
 (a sweep that silently matches nothing is `#352`'s vacuous test), and an arm proving the
 bye/hole/nothing-open branches still say what is open.
+
+---
+
+## `#380` THE LEGIBILITY INSTRUMENT MEASURED THE POSITION PILLS ON A GROUND THEY DO NOT SIT ON
+
+**The policy's claim was TRUE and its arithmetic was right.** It applied a correct rule to the
+wrong population for 10 of its 23 names -- the engine-measurement skill's central warning ("the
+failure mode to fear is not a crash, it is a plausible number about something else") landing in
+the design system rather than in a probe.
+
+A position pill is the ONE foreground colour in this system that **paints its own ground
+underneath its own text**: `position_pill_color` returns `rgba(base, 0.18)` as the pill's
+background and the base colour as its text. So `surface` is not the tone a pill's text sits on
+-- and the policy's own words point at the right thing:
+
+> ">= 4.5:1 against `surface`, **the tone text actually sits on**"
+
+For the nine `-b` brightenings and for ink/muted/pure/dim that tone IS `surface`. For a pill it
+is the tint composited over `surface`.
+
+    name       on bare `surface`   on its own 0.18 tint
+    pill:QB         4.97                 4.06   <-- the only shortfall in the palette
+    pill:RB         6.25                 4.89
+    pill:TE         6.17                 4.81
+    pill:LB         6.45                 5.08
+    pill:IDP        7.11                 5.31
+    pill:WR         7.17                 5.41
+    pill:DEF        7.46                 5.57
+    pill:K         10.76                 7.28
+    pill:DB        11.18                 7.63
+    pill:DL        11.81                 7.97
+
+    before:  "0 of 23 below the written floor on `surface`"
+    after:   "1 of 23 ... -- pill:QB 4.06:1 < 4.5:1"
+
+Pill text is `.75rem` (12px), so normal-text AA applies and the AA-large 3.0:1 exemption does
+not. 12px is also this repo's own type floor (`#374`), so "set it larger" is not available.
+
+**THE WRONG ANSWER HAD THREE HOMES, AND THE THIRD IS THE INTERESTING ONE.**
+
+1. the policy prose in `design_system.__doc__`
+2. `legibility_report`, which passed `TOKENS["surface"]` for every name
+3. `test_meets_is_the_measured_ratio_against_the_floor_and_nothing_else`, whose comment says it
+   checks the report "against this file's own independent contrast implementation, so the report
+   cannot agree with itself by construction"
+
+Number 3 did exactly what it claimed -- its own arithmetic, no shared code -- and it agreed with
+the wrong answer anyway, because **an independent implementation fed the wrong POPULATION
+reproduces the error exactly.** Independence of implementation is not independence of basis.
+That is the sharpest thing in this item and it generalises past colour: `#222` withdrew two
+findings for instrumenting the wrong call, `#201` for the wrong universe, and this is the same
+family wearing a test's clothing.
+
+**WHAT THE OWNER'S 2026-09-06 RULING MEANT, AND WHY THIS MATTERED.** The floor was deliberately
+de-ratcheted: "Keep the contrast floor as written policy, not a hard code ratchet." What
+survived was visibility -- `warn_if_out_of_policy()` runs once in the suite, uncaught, so a
+shortfall appears as a `LegibilityWarning` without failing the build: **seen, not stopped.**
+With the wrong ground there was nothing to see, so the mechanism was not weakened, it was
+blind. It now reports:
+
+    LegibilityWarning: design_system LEGIBILITY POLICY: below the written floor on the tone
+    each name's text sits on (`surface`, or its own tint for a pill) -- pill:QB 4.06:1 < 4.5:1
+
+**SIX STALE MEASUREMENTS IN THE SAME PARAGRAPH, found while fixing the basis.** The prose read
+"every "-b" token >= 6.34:1 (crimson-b is the lowest), ink 13.58, muted 6.25, pure 12.23, dim
+3.39, every pill >= 4.5". Measured now: crimson-b **5.52** (so the stated floor was wrong, and
+tie-b at 6.20 made "crimson-b is the lowest" wrong too), ink **15.45**, muted **7.38**, pure
+**14.76**, dim **4.51**. A repaint moved the colours and nothing moved the prose, because a
+number copied into a comment has no way to notice. **Fixed structurally rather than by
+restating them**: the paragraph now carries the POLICY and no measurements, and names
+`legibility_report()` / `python3 design_system.py` as their one home (`#126`). A test fails if
+that pointer is deleted.
+
+**QB 4.06:1 IS NOT FIXED, AND NOT BY OVERSIGHT.** Three repairs exist and every one changes
+something somebody argued for, so per `#56` ("a bound is not a threshold ... if a repair needs a
+magnitude nobody has argued for, that is the finding -- say so and stop") this is surfaced, not
+chosen:
+
+| repair | clears? | what it costs |
+|---|---|---|
+| lighten QB's accent | `#3f8efc` -> 4.54:1 | QB and WR are both blue; QB<->WR falls from dE 11.4 to **7.8**, under the dE>=8 adjacent-pair floor. Fixes legibility by destroying categorical separation. **Rejected on measurement.** |
+| lower the badge tint 0.18 -> 0.10 | QB 4.50:1, and **all ten improve** (+0.44 to +1.78), zero hue change | 0.18 is a deliberate ONE-RULE convention (`design_system.py:503`, "Every badge now follows ONE rule, no exceptions") that replaced hand-rolled 0.28/0.24 alphas. A system-wide change to every badge family, not a pill fix. |
+| give the pills `-b` foregrounds | yes | What the system already does for its other nine foreground tokens: "the identical hue brightened for foreground text/icon use". `POSITION_PILL_TOKENS` has **no `-b` variants at all** -- it is the one colour map left outside the convention `position_pill_color`'s own docstring says it "mirrors". Structurally the right answer, and the largest: ten new colours and a visible repaint. |
+
+**OWNER'S CALL.** Option 3 is where the design system's own rules point. I did the half that is
+unambiguously mine -- the instrument, the basis and the prose -- and left the palette alone.
+
+**VERIFICATION.** Four tests, mutation **5/5**, each arm asserting its own edit found exactly one
+site first. The load-bearing arm is `test_a_shortfall_only_visible_on_the_tint_is_reported`: a
+synthetic pill `#6e8c78` that clears the floor by +0.51 on bare `surface` (5.01:1) and misses it
+by -0.51 on its own tint (3.99:1) -- symmetric margins so neither half turns on a rounding, and
+an arm **the old basis could not have passed.** It also asserts its subject still clears on bare
+surface, so the arm cannot silently decay into one that would pass either way.
+
+Nothing added here asserts that the live palette clears the floor. That is still the owner's
+ruling, and a test pinning QB at 4.06 would encode today's defect as tomorrow's requirement.

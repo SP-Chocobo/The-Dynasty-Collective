@@ -13,11 +13,23 @@ design-language reference, not here.
 LEGIBILITY POLICY -- a written design requirement, deliberately not a build gate.
 
   Every foreground token (each "-b" brightening, plus ink, muted and pure) and every position
-  pill colour is held to WCAG 2.x AA for normal text: >= 4.5:1 against `surface`, the tone
-  text actually sits on. `dim` is the one recede-into-the-page role and is held to AA-large
-  instead (>= 3.0:1); it is meant to stay BELOW 4.5:1, because raising it would make it
-  indistinguishable from `muted`. Measured today: every "-b" token >= 6.34:1 (crimson-b is the
-  lowest), ink 13.58, muted 6.25, pure 12.23, dim 3.39, every pill >= 4.5.
+  pill colour is held to WCAG 2.x AA for normal text: >= 4.5:1 against THE TONE ITS TEXT
+  ACTUALLY SITS ON. For a token that is `surface`. For a position pill it is NOT: the pill
+  paints its own `rgba(base, 0.18)` behind its full-strength self, so the tone behind a pill's
+  text is that tint composited over `surface` (`legibility_ground`, and `#380` for what
+  measuring it on bare `surface` hid). `dim` is the one recede-into-the-page role and is held
+  to AA-large instead (>= 3.0:1); it is meant to stay BELOW 4.5:1, because raising it would
+  make it indistinguishable from `muted`.
+
+  THIS PARAGRAPH STATES THE POLICY AND DELIBERATELY CARRIES NO MEASUREMENTS. It used to list
+  them -- "every -b token >= 6.34:1 (crimson-b is the lowest), ink 13.58, muted 6.25, pure
+  12.23, dim 3.39, every pill >= 4.5" -- and by `#380` every one of those six figures was
+  stale: crimson-b had become 5.52 (so the floor was wrong AND tie-b at 6.20 made "crimson-b
+  is the lowest" wrong too), ink 15.45, muted 7.38, pure 14.76, dim 4.51, and QB 4.06 on the
+  ground a reader sees. A palette repaint moved the colours and nothing moved the prose,
+  because a number copied into a comment has no way to notice. `legibility_report()` computes
+  all of them and `python3 design_system.py` prints every name against its floor, so the
+  measurements have ONE home (`#126`) and it is the one that cannot go stale. Ask it.
 
   Until 2026-09-06 that floor was asserted by test_design_system, so a token dipping under it
   failed the build. RULED by the owner: "Keep the contrast floor as written policy, not a hard
@@ -588,6 +600,44 @@ def _contrast_hex(hex_a: str, hex_b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
+def _composite_hex(rgba: str, hex_bg: str) -> str:
+    """An `rgba(r,g,b,a)` string painted over an opaque hex, as the hex a screen shows.
+
+    Source-over compositing, the same arithmetic a browser does. Here because a contrast ratio
+    needs the tone that is ACTUALLY behind the text, and a translucent fill is not that tone
+    until it has been painted onto something.
+    """
+    inner = rgba[rgba.index("(") + 1:rgba.rindex(")")]
+    parts = [piece.strip() for piece in inner.split(",")]
+    r, g, b = (float(piece) for piece in parts[:3])
+    alpha = float(parts[3]) if len(parts) > 3 else 1.0
+    h = hex_bg.lstrip("#")
+    br, bg, bb = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return "#%02x%02x%02x" % tuple(
+        round(alpha * fg + (1 - alpha) * back)
+        for fg, back in ((r, br), (g, bg), (b, bb)))
+
+
+def legibility_ground(name: str) -> str:
+    """The hex tone a legibility-scope name's text ACTUALLY sits on. One home for that question.
+
+    For every `-b` brightening, and for ink / muted / pure / dim, it is `surface` directly --
+    those are text colours painted straight onto the page tone, so `surface` is right.
+
+    A POSITION PILL IS NOT, and `#380` is what that cost. `position_pill_color` returns
+    `rgba(base, 0.18)` as the pill's own background behind its full-strength self, which makes a
+    pill the one foreground colour in this system that PAINTS ITS OWN GROUND UNDERNEATH ITS
+    TEXT. Measuring it on bare `surface` is the correct rule applied to the wrong population:
+    the policy's own words are ">= 4.5:1 against `surface`, the tone text actually sits on", and
+    for a pill that tone is the composited tint. Measured on bare `surface` every pill cleared
+    the floor and the report said "0 of 23"; measured on the tint a reader sees, QB is 4.06:1 --
+    so the instrument built to make a shortfall VISIBLE was blind to the only one there was.
+    """
+    if name.startswith("pill:"):
+        return _composite_hex(position_pill_color(name[5:])[0], TOKENS["surface"])
+    return TOKENS["surface"]
+
+
 def contrast_ratio(token_a: str, token_b: str) -> float:
     """WCAG 2.x relative-luminance contrast ratio between two TOKENS entries, 1.0 to 21.0.
 
@@ -622,7 +672,8 @@ def legibility_report() -> list[dict]:
     rows = []
     for name, floor in legibility_scope().items():
         hex_value = POSITION_PILL_TOKENS[name[5:]] if name.startswith("pill:") else TOKENS[name]
-        ratio = _contrast_hex(hex_value, TOKENS["surface"])
+        # `#380`: each name's OWN ground, not `surface` for all of them. A pill sits on its tint.
+        ratio = _contrast_hex(hex_value, legibility_ground(name))
         rows.append({"name": name, "hex": hex_value, "ratio": ratio, "floor": floor,
                      "meets": ratio >= floor})
     return rows
@@ -640,7 +691,8 @@ def warn_if_out_of_policy() -> list[dict]:
     if short:
         detail = ", ".join(f"{row['name']} {row['ratio']:.2f}:1 < {row['floor']}:1" for row in short)
         warnings.warn(
-            f"design_system LEGIBILITY POLICY: below the written floor on surface -- {detail}",
+            f"design_system LEGIBILITY POLICY: below the written floor on the tone each "
+            f"name's text sits on (`surface`, or its own tint for a pill) -- {detail}",
             LegibilityWarning, stacklevel=2,
         )
     return short
@@ -782,7 +834,8 @@ def main() -> int:
         flag = "" if row["meets"] else "   <-- BELOW THE WRITTEN FLOOR"
         print(f"{row['name']:12s} {row['hex']}  {row['ratio']:6.2f}:1  floor {row['floor']}:1{flag}")
     short = legibility_shortfalls()
-    print(f"\n{len(short)} of {len(legibility_scope())} below the written floor on `surface` "
+    print(f"\n{len(short)} of {len(legibility_scope())} below the written floor on the tone "
+          f"each name's text sits on -- `surface`, or its own 0.18 tint for a pill (#380) "
           f"-- advisory by ruling (see LEGIBILITY POLICY), exit 0 either way")
     return 0
 
