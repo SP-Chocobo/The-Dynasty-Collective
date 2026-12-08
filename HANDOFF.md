@@ -152,6 +152,13 @@ not rediscovered.
   this; `server.py` has another; `#381` hit it anyway and added a third. **Load round-5 and
   round-7 modules by explicit path** (`importlib.util.spec_from_file_location`) — an import
   that resolves by path order cannot be reordered into a different meaning.
+- **A WHOLE-CODEBASE SCANNER HAS NO SUBJECT, so no "which modules does this touch?" heuristic
+  will ever select it.** `#386`: `#385` was validated on 40 targeted modules, all green, and the
+  full suite failed on a 41st -- `test_quantity_readers`, which walks every production file.
+  Nothing about the diff said it was in scope, because everything is. Same for
+  `test_suite_reach`, `test_baseline_manifest`, `test_corpus_state`, `test_source_policy`,
+  `test_three_derivations_of_one_number` and the eleven ratchets. **Targeted runs are for
+  iterating; the full suite is what licenses a push, and this is why.**
 - **A GATE MUST READ THE PAGE IT GUARDS.** `#381` wrote a full stylesheet, type-floor-checked
   it, variable-checked it — and `head()` never put it in the document. Every gate passed on
   text the page did not contain. Check that the sheet SHIPS, not only that it is well-formed.

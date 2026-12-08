@@ -174,9 +174,20 @@ def options_block(fx) -> str:
     for b in bench:
         who = esc(name.get(b["player_id"]) or b["player_id"])
         cost = esc("{:.0f}".format(b["cost"]))
+        # THE RESULTING TOTAL IS REACHABLE, which `lineup_optimizer` requires of anything that
+        # shows one of its deltas: "RETURNS BOTH TOTALS, NEVER THE DELTA ALONE ... so a caller
+        # (or a human auditing a recommendation) can see both lineups' actual totals, not just
+        # trust a single subtracted number."
+        #
+        # IN A TITLE RATHER THAN A SECOND COLUMN. The owner's rule rejects "every variable", and
+        # a second number on every row is exactly that -- but a cost with no way to check it is
+        # the figure most likely to be trusted unseen, which is the risk that rule was written
+        # against. Hovering is the same affordance `absent()` uses for its reasons.
+        whole = esc("{:.0f}".format(b["lineup_value"]))
         rows += ('<li><span class="onm">' + who + '</span>'
                  '<span class="oslot">at ' + esc(b["label"]) + '</span>'
-                 '<span class="ocost">&minus;' + cost + '</span></li>')
+                 '<span class="ocost" title="best legal lineup with him starting: ' + whole +
+                 '">&minus;' + cost + '</span></li>')
     body = ('<ul class="olist">' + rows + '</ul>' if bench else
             '<p class="onone">Every priced player on this roster is already starting, so there '
             'is no bench decision to make.</p>')

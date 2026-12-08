@@ -88,7 +88,22 @@ KNOWN_WRITE_ONLY = {
     # reconstruction of it, and overruling a correct instrument on a recomputed number is an
     # error already made once in this session. Why it differs from the two above is unmeasured.
     "bench_used", "bench_value_used", "players_out",
-    "lineup_value", "total_loss", "worst_week_loss",
+    # `lineup_value` LEFT THIS SET AT `#386`, and the removal is recorded rather than quiet.
+    #
+    # `#384` gave it a producer that matters -- `slot_alternatives` returns the best legal
+    # lineup in which a given candidate starts -- and `#385` carried it into `bench_options`.
+    # That carry alone was a RELAY, which this file's own docstring is explicit about not
+    # counting as consumption ("pick_synthesis is a scoring module and does read it -- to relay
+    # it onward, never to consume it"), so the honest resolution was to make it genuinely read:
+    # the Matchup room now shows "best legal lineup with him starting: 311" on every costed
+    # option.
+    #
+    # That was not bookkeeping. `lineup_optimizer`'s own rule requires it -- "RETURNS BOTH
+    # TOTALS, NEVER THE DELTA ALONE ... so a caller (or a human auditing a recommendation) can
+    # see both lineups' actual totals, not just trust a single subtracted number" -- and the
+    # page was showing the delta while hiding the total. The ratchet fired on a carry and the
+    # repair it prompted was a real one.
+    "total_loss", "worst_week_loss",
     # depth_exposure returns BOTH aggregates on purpose -- "total risk carried" and "what one
     # backup buys" are different questions -- and only worst_loss is consumed (#139).
     "exposure",

@@ -23108,3 +23108,65 @@ ABSENT and every costed option is present with its number. `page_contract` holds
 WHY is served (priced values with their basis), OTHER VALID OPTIONS and AT WHAT COST are served
 here. The gap `CLAUDE.md` has named since `#373` is closed; what remains is breadth -- three
 rooms unbuilt -- not a missing kind of answer.
+
+---
+
+## `#386` A RATCHET FIRED ON A CARRY, AND THE REPAIR IT PROMPTED WAS A REAL ONE
+
+**THE SUBSET LIED AND THE FULL SUITE DID NOT.** `#385` was validated against 40 targeted
+modules, all green, and the full suite then failed on a 41st:
+`test_quantity_readers.TheWriteOnlySetMustNotGrowTests`. That is the exact failure mode
+`close-register-item` records as its one real process failure -- `#144` was pushed on 183 green
+targeted tests and the full suite caught a file nobody thought to run. The commit was held.
+
+The blind spot has a shape worth naming: **a whole-codebase SCANNER has no subject, so no
+"modules this change touches" heuristic will ever select it.** `test_quantity_readers` walks
+every production file; a change to `lineup_optimizer` is inside its scope and nothing about the
+diff says so.
+
+### WHAT IT CAUGHT
+
+`lineup_value` was in `KNOWN_WRITE_ONLY` -- computed and read by nothing. `#384` gave it a real
+producer (`slot_alternatives` returns the best legal lineup in which a given candidate starts)
+and `#385` carried it into `bench_options`. The scanner then graded it read, and the test fired
+in its POSITIVE direction: *"these are no longer write-only. Good -- remove them from
+KNOWN_WRITE_ONLY and note which commit gave them a reader."*
+
+**THE CARRY ALONE WOULD NOT HAVE EARNED THAT.** This file's own docstring is explicit about the
+distinction, and records getting it wrong twice: *"pick_synthesis is a scoring module and does
+read it -- to relay it onward, never to consume it."* `bench_options` copying
+`alt["lineup_value"]` forward is a relay. Accepting the scanner's verdict on it would have been
+bookkeeping dressed as progress.
+
+### THE HONEST RESOLUTION WAS TO MAKE IT TRUE, AND THE MODULE ALREADY DEMANDED IT
+
+`lineup_optimizer`'s own stated rule, which `#384` quoted approvingly in its docstring and then
+failed to honour one layer up:
+
+> "RETURNS BOTH TOTALS, NEVER THE DELTA ALONE ... so a caller (or a human auditing a
+>  recommendation) can see both lineups' actual totals, not just trust a single subtracted
+>  number."
+
+The page was showing `-4` and hiding `311`. A cost with no way to check it is precisely the
+figure most likely to be trusted unseen -- which is the risk that sentence exists against. Every
+costed option now carries `best legal lineup with him starting: 311`.
+
+**IN A TITLE, NOT A SECOND COLUMN.** The owner's rule rejects "every variable", and a second
+number on every row is exactly that. Hovering is the affordance `absent()` already uses for its
+reasons, so the audit is reachable without being shouted.
+
+So the sequence is: a ratchet fired on a technically-satisfied condition, the file's own prior
+corrections said not to accept that, and the repair that made it genuinely true was a repair the
+module had been asking for since `#84`.
+
+### THE SET ENTRY IS REMOVED WITH ITS REASON
+
+`lineup_value` leaves `KNOWN_WRITE_ONLY` with a comment naming the item, what produced the
+reader, why the relay alone did not count, and what was changed to make it count. The test asks
+for "note which commit gave them a reader"; a bare deletion would satisfy the test and lose the
+only part worth keeping.
+
+`total_loss` and `worst_week_loss` stay. `#375`'s worst-week block prints them, and the scanner
+still grades them write-only -- which `#375` already recorded as reported-not-overridden under
+`#222`'s rule that you never overrule the instrument with a reconstruction of it. That
+disagreement is unexplained and stays unexplained rather than being resolved by assertion.
