@@ -26,6 +26,22 @@ data/league_prefs.json
 # archived_leagues.json and `git add -A` duly committed it.
 data/sleeper_identity.json
 data/archived_leagues.json
+# `#394`: THE SAME HOLE IN FIVE MORE STORES. `#393`'s guard derived its list from ONE module,
+# which is the mistake `#393` was about, one level up. A repo-wide scan found these written at
+# runtime and neither ignored nor tracked. Each decision below is the module's OWN, quoted from
+# its docstring, not a judgement made here:
+#   todos            "per-league ... gitignored JSON"   -- bot_research.py said so, and it was
+#                                                          NOT ignored, so a document asserted
+#                                                          a property the repository denied
+#   pins             "personal curation"
+#   draft_history    "Per-league, append-only ... record of what the Draft Room actually showed"
+#   benchmark_results  per-install model audition, not a shared result
+#   bot_config       role -> provider/model preference. No keys: those are environment-only.
+data/todos/*.json
+data/pins/*.json
+data/draft_history/**
+data/benchmark_results.json
+data/bot_config.json
 data/player_aliases.json
 data/league_formats.json
 data/attachments/*

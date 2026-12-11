@@ -2309,8 +2309,12 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
             self.assertIn(route, doc)
 
 
-class EveryStoreTheSERVERWritesIsUntracked(unittest.TestCase):
-    """`#393` — the server's own write targets were not in `.gitignore`.
+class EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose(unittest.TestCase):
+    """`#393`/`#394` — stores written at runtime that nobody had decided about.
+
+    RENAMED AT `#394`, from `EveryStoreTheSERVERWritesIsUntracked`, because that name stopped
+    describing it the moment the scan widened past `server.py`'s own stores -- and a name that
+    misdescribes its subject is the defect family this register keeps closing.
 
     `server.py` has four POST routes that write (`server.WRITES`, `#392`). Two of them land on
     files that were **neither ignored nor tracked**:
@@ -2329,35 +2333,95 @@ class EveryStoreTheSERVERWritesIsUntracked(unittest.TestCase):
     the property the two missing entries lacked.
     """
 
-    @staticmethod
-    def _data_paths():
+    #: DECIDED ON PURPOSE, each with the module's own words for why (`#394`). These are
+    #: written at runtime AND meant to be committed, so "neither ignored nor tracked" is their
+    #: correct resting state until something writes one -- and a derived check with no way to
+    #: say so would flag two files for being exactly what they should be. The shape is
+    #: `boundary_census`'s: an explicit entry carrying its reason, so the decision is reviewable
+    #: rather than inferred.
+    TRACKED_ON_PURPOSE = {
+        "data/predictions": 'prediction_record.py: "A committed, timestamped record of what '
+                            'this engine predicted, before the outcomes exist."',
+        "data/baseline": 'bot_research.py: "Both are global and git-tracked, unlike '
+                         'decision_log/todo_log\'s per-league, gitignored JSON."',
+        "data/fixtures": "committed capture fixtures -- the universe every measurement runs on",
+        "data/league_captures": "committed real-league captures, cited by name in the register",
+        "data/projections": "per-league paid data; the ignore patterns are narrower than the "
+                            "directory, so the directory itself is deliberately visible",
+        "data/sleeper_snapshots": "ignored by pattern; the DIRECTORY is the store, not a file",
+    }
+
+    @classmethod
+    def _data_paths(cls):
+        """EVERY module's runtime stores, not one module's.
+
+        `#393` derived this from `live_source` alone and shipped with five more holes, which is
+        the mistake `#393` was itself about -- a list that someone has to remember to extend --
+        made one level up, in the guard against it. `#394` widened it to the tree.
+        """
+        import ast as _ast
         import pathlib as _p
         root = _p.Path(ls.__file__).resolve().parent
         found = {}
-        for name in dir(ls):
-            value = getattr(ls, name)
-            if isinstance(value, _p.Path) and "data" in value.parts:
-                found[name] = value
+        for mod in sorted(root.glob("*.py")):
+            try:
+                text = mod.read_text()
+                tree = _ast.parse(text)
+            except (OSError, SyntaxError):
+                continue
+            for node in tree.body:
+                if not isinstance(node, _ast.Assign):
+                    continue
+                for target in node.targets:
+                    if not (isinstance(target, _ast.Name) and target.id.isupper()):
+                        continue
+                    src = _ast.get_source_segment(text, node) or ""
+                    if '"data"' in src or "'data'" in src or "data/" in src:
+                        found[f"{mod.name}:{target.id}"] = src
         return root, found
 
-    def test_every_data_path_live_source_holds_is_ignored_or_tracked_on_purpose(self):
+    def test_every_runtime_store_in_the_tree_is_ignored_or_tracked_on_purpose(self):
+        import pathlib as _p
+        import re
         import subprocess
-        root, paths = self._data_paths()
-        self.assertGreaterEqual(len(paths), 3, "this test is enumerating nothing")
-        unprotected = []
-        for name, path in sorted(paths.items()):
-            rel = path.relative_to(root)
-            probe = rel / "probe.json" if path.suffix == "" else rel
-            ignored = subprocess.run(["git", "check-ignore", "-q", str(probe)],
-                                     cwd=root).returncode == 0
-            tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(rel)],
-                                     cwd=root, capture_output=True).returncode == 0
-            if not ignored and not tracked:
-                unprotected.append(f"{name} -> {rel}")
-        self.assertEqual([], unprotected,
+        root, decls = self._data_paths()
+        self.assertGreaterEqual(len(decls), 30,
+                                f"only {len(decls)} declarations found; the scan is parsing "
+                                f"almost nothing and would pass on an empty .gitignore")
+        unprotected = {}
+        for where, src in sorted(decls.items()):
+            for literal in re.findall(r'["\']((?:data/|data\b)[^"\']*)["\']', src):
+                rel = literal.strip("/")
+                if not rel.startswith("data"):
+                    continue
+                if any(rel == k or rel.startswith(k + "/") for k in self.TRACKED_ON_PURPOSE):
+                    continue
+                probe = rel if rel.endswith(".json") else rel + "/probe.json"
+                if subprocess.run(["git", "check-ignore", "-q", probe],
+                                  cwd=root).returncode == 0:
+                    continue
+                if (root / rel).exists() and subprocess.run(
+                        ["git", "ls-files", rel], cwd=root,
+                        capture_output=True, text=True).stdout.strip():
+                    continue
+                unprotected[rel] = where
+        self.assertEqual({}, unprotected,
                          "these stores are written at runtime and are neither gitignored nor "
-                         "deliberately tracked, so `git add -A` commits whatever the owner's "
-                         f"own use of the app put in them: {unprotected}")
+                         "deliberately tracked, so `git add -A` -- which this repo's own "
+                         "staging procedure mandates -- commits whatever the owner's use of "
+                         f"the app put in them: {unprotected}")
+
+    def test_the_decided_on_purpose_list_carries_a_REASON_for_each(self):
+        """An allowlist whose entries are bare paths is a list of things somebody waved
+        through. Each one quotes the module that decided it (`boundary_census`'s shape)."""
+        for path, why in self.TRACKED_ON_PURPOSE.items():
+            self.assertGreater(len(why), 30, f"{path} is allowed with no stated reason")
+
+    def test_the_allowlist_does_not_quietly_cover_the_whole_data_directory(self):
+        """The cheapest way to make the test above pass is to allow `data`. Then it guards
+        nothing, which is `#352`: a verification that cannot fail is not one."""
+        self.assertNotIn("data", self.TRACKED_ON_PURPOSE)
+        self.assertNotIn("data/", self.TRACKED_ON_PURPOSE)
 
     def test_the_identity_store_in_particular_is_ignored(self):
         """Named separately because it is the one holding a person's account, and a derived

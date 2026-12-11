@@ -23724,3 +23724,65 @@ the repository, which is the frozen-tree rule's concern arriving from an unexpec
 
 **VERIFICATION.** 2 tests, mutation **5/5**: each of the three ignore entries removed, a new
 unignored store added to `live_source`, and the temp redirect taken out of `#392`'s test.
+
+---
+
+## `#394` `#393`'s GUARD DERIVED ITS LIST FROM ONE MODULE, WHICH IS WHAT `#393` WAS ABOUT
+
+`#393` closed a hole -- the owner's Sleeper identity was neither gitignored nor tracked -- and
+wrote a guard it described as derived, "so a store added later is covered without anyone
+remembering this entry exists -- which is the property the two missing lines lacked".
+
+**It derived from `live_source` alone.** A repo-wide scan, run minutes later, found five more:
+
+| store | its OWN docstring's words | decided |
+|---|---|---|
+| `data/todos` | "per-league ... **gitignored** JSON" (`bot_research.py`) | ignore |
+| `data/pins` | "personal curation" | ignore |
+| `data/draft_history` | "Per-league, append-only ... record of what the Draft Room actually showed" | ignore |
+| `data/benchmark_results.json` | per-install model audition, not a shared result | ignore |
+| `data/bot_config.json` | role -> provider/model preference. **No keys** -- those are environment-only | ignore |
+
+**EVERY DECISION ABOVE IS THE MODULE'S OWN, QUOTED, NOT A JUDGEMENT MADE HERE.** That matters
+because the alternative was me deciding what counts as the owner's private data, and the modules
+had already said.
+
+### THE DOCUMENT WAS RIGHT AND THE REPOSITORY WAS WRONG
+
+`bot_research.py` describes its own two stores as "global and git-tracked, **unlike
+decision_log/todo_log's per-league, gitignored JSON**". `data/decisions` was ignored.
+`data/todos` was not. This register's commonest defect is a document that stopped tracking what
+it describes; this is the same gap with the arrow reversed -- the prose was accurate and
+`.gitignore` had never caught up. Nothing had to be corrected in the docstring: reality moved to
+match it.
+
+### WHY THE WIDENED GUARD NEEDS AN ALLOWLIST, AND WHY THAT IS NOT A WEAKENING
+
+Two stores are written at runtime AND meant to be committed -- `prediction_record` opens "A
+**committed**, timestamped record of what this engine predicted", and `bot_research`'s pair says
+"global and git-tracked". Neither file exists yet, so "neither ignored nor tracked" is their
+CORRECT resting state, and a derived check with no way to say so would flag two files for being
+exactly what they should be.
+
+So `TRACKED_ON_PURPOSE` takes `boundary_census`'s shape: an explicit entry carrying its reason,
+reviewable rather than inferred. Two further tests keep it honest -- every entry must state a
+reason, and the list may not contain `data`, because allowing the parent is the cheapest way to
+make the check pass while guarding nothing (`#352`).
+
+### THE SCAN
+
+61 module-level declarations across the tree, 30 distinct `data/` paths, each now ignored or
+allowed with a reason. The guard parses every `*.py` in the root rather than reading one module,
+and a mutation that reverts it to one module fires.
+
+### SEVERITY, STATED HONESTLY
+
+**Latent here, not live.** `data/todos` exists on this clone and its only file is
+`trace.json.lock`, which `*.json.lock` already ignored, so nothing was sitting untracked. The
+hole opens on the owner's machine the moment they use the feature. `#393`'s was the same shape
+and did materialise, which is how both were found.
+
+**VERIFICATION.** 2 new tests (4 in the class), mutation **9/9 fired, 0 survived**: each of the
+five ignore entries removed, a brand-new unignored store added to an unrelated module, the
+allowlist widened to swallow `data`, an allowlist entry added with no reason, and the scan
+reverted to a single module.

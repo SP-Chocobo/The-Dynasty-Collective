@@ -10894,10 +10894,11 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 165,
+      "test_methods": 167,
       "asserts": {
         "assertEqual": 106,
         "assertFalse": 7,
+        "assertGreater": 1,
         "assertGreaterEqual": 4,
         "assertIn": 94,
         "assertIs": 9,
@@ -10906,7 +10907,7 @@
         "assertIsNotNone": 5,
         "assertLess": 3,
         "assertNotEqual": 3,
-        "assertNotIn": 29,
+        "assertNotIn": 31,
         "assertRaises": 3,
         "assertRegex": 1,
         "assertTrue": 18
@@ -11083,11 +11084,17 @@
         "DiscoverOffersOnlyWhatIsNotAlreadyAdded.test_the_route_filters_against_what_is_on_disk": {
           "assertIn": 2
         },
-        "EveryStoreTheSERVERWritesIsUntracked.test_every_data_path_live_source_holds_is_ignored_or_tracked_on_purpose": {
+        "EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose.test_every_runtime_store_in_the_tree_is_ignored_or_tracked_on_purpose": {
           "assertEqual": 1,
           "assertGreaterEqual": 1
         },
-        "EveryStoreTheSERVERWritesIsUntracked.test_the_identity_store_in_particular_is_ignored": {
+        "EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose.test_the_allowlist_does_not_quietly_cover_the_whole_data_directory": {
+          "assertNotIn": 2
+        },
+        "EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose.test_the_decided_on_purpose_list_carries_a_REASON_for_each": {
+          "assertGreater": 1
+        },
+        "EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose.test_the_identity_store_in_particular_is_ignored": {
           "assertEqual": 1
         },
         "LeagueManagementIsAControlNotASetupStep.test_a_league_can_be_archived_and_brought_back": {
