@@ -836,9 +836,13 @@ def load_identity() -> dict:
 def save_identity(user_id: str, username: str) -> bool:
     """Through `store_io`, like every other store here (`#361`). Returns whether it landed.
 
-    This is the SECOND of the server's two write paths, and it is named rather than incidental:
-    the first is `sleeper_client.sync_league`. Both replace atomically; neither writes outside
-    `data/`.
+    One of the server's named write paths, beside `sleeper_client.sync_league` and
+    `save_archived`. It replaces atomically and writes nothing outside `data/`.
+
+    `#392`: THIS SENTENCE USED TO COUNT THEM -- "the SECOND of the server's two write paths" --
+    and `save_archived` below calls itself "the THIRD", so the count was already wrong the day
+    the third arrived. A running total in prose is a second home for a fact that `server.WRITES`
+    now owns, and this is the eighth place that one claim had drifted.
     """
     import store_io
     return store_io.write(IDENTITY, {
@@ -870,8 +874,9 @@ def load_archived() -> set:
 def save_archived(ids) -> bool:
     """Through `store_io`, like every other store here. Returns whether it landed.
 
-    The THIRD of the server's named write paths, after `sleeper_client.sync_league` and
-    `save_identity`. It writes a list of ids and nothing else: no league data is copied here, so
+    One of the server's named write paths, beside `sleeper_client.sync_league` and
+    `save_identity` (`server.WRITES` is the one home for which routes reach them, `#392`). It
+    writes a list of ids and nothing else: no league data is copied here, so
     an archived league's snapshot stays exactly as it was and unarchiving restores the row with
     no refetch.
     """

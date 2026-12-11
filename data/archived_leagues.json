@@ -1,0 +1,4 @@
+{
+  "_comment": "League ids hidden from the landing list. LOCAL ONLY -- Sleeper has no concept of archiving, nothing is deleted, and removing an id here brings the league back exactly as it was.",
+  "league_ids": []
+}

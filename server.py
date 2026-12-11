@@ -1,4 +1,7 @@
-"""`#357`: milestone 1 -- the read-only server, on 127.0.0.1 only.
+"""`#357`: milestone 1 -- the local server, on 127.0.0.1 only.
+
+IT WRITES. The line above said "the read-only server" until `#392`, three paragraphs over a
+body that `#387` had already corrected to say the opposite. See `WRITES` for the four routes.
 
 OWNER'S RULINGS THIS IMPLEMENTS (2026-11-08/09), recorded at `#354`:
 
@@ -141,14 +144,62 @@ MUP = _load("r7_matchup_server", R7 / "build_matchup.py")
 LGU = _load("r7_league_server", R7 / "build_league.py")
 
 
+#: WHAT THIS SERVER WRITES -- the ONE HOME (`#126`), and `#392` is why it exists.
+#:
+#: The claim "this server is read-only" had SEVEN homes: this module's docstring title and its
+#: body, the Engine docstring below, the `/debug` heading and its paragraph, the no-snapshot
+#: 404, the `/status` row, and the startup banner. `#387` corrected ONE of them -- the
+#: docstring body, which is the one a developer reads -- and every surface the OWNER reads went
+#: on saying the opposite for four more days. That is `#388`'s bias exactly, one item earlier
+#: than `#388` named it.
+#:
+#: Each value is `(what the write goes through, what it changes)`. The surfaces render FROM
+#: this; none of them states a count or a verdict of its own, and a test pins that the keys are
+#: exactly this module's POST routes, so a route added without an entry fails the build rather
+#: than leaving six sentences stale.
+WRITES = {
+    "/discover": ("live_source.save_identity", "who you are"),
+    "/archive": ("live_source.save_archived", "which leagues are hidden from the list"),
+    "/add": ("sleeper_client.sync_league", "data/sleeper_snapshots/<id>_latest.json"),
+    "/resync": ("sleeper_client.sync_league", "the same file app.py writes"),
+}
+
+
+def how_to_add_html(what: str = "a league") -> str:
+    """HOW THE OWNER GETS A SNAPSHOT -- the one home for that sentence (`#126`).
+
+    `#392` found this claim stated independently on the no-snapshot 404, the `/debug`
+    empty-state and the `/status` snapshot row, and TWO of the three sent the owner to
+    `app.py` for something `/add` on this very server does. A sentence repeated in three
+    places is a sentence that will be right in two of them.
+
+    Both programs really do write that file, so naming `app.py` is honest; naming it ALONE,
+    from a page that carries the form, is the defect.
+    """
+    return (f'Add {html.escape(what)} from <a href="/">the home page</a> here, or sync in '
+            f"<code>app.py</code> &mdash; both write the same file.")
+
+
+def writes_html() -> str:
+    """The sentence every surface uses, built from `WRITES`. Renders no count of its own."""
+    routes = ", ".join(f"<code>{html.escape(r)}</code>" for r in sorted(WRITES))
+    return (f"<b>This server writes.</b> {len(WRITES)} POST routes change files on disk "
+            f"({routes}), so it is a SECOND WRITER whenever <code>app.py</code> is running "
+            f"too. Every write is atomic, so there is no torn file; the risk is a lost sync.")
+
+
 class Engine:
     """The warm, shared, READ-ONLY engine state.
 
     The lock is held for the WARM-UP only, so two concurrent first requests cannot each pay the
-    0.9s and race to install a half-built universe. Nothing here mutates after warm-up, so
-    readers never contend -- and when milestone 3 adds a sync, `busy` is the single-flight guard
-    that stops a second one starting, which is also what the status surface's "active operation"
-    reports. The field exists now so the discipline is in place before the first writer is.
+    0.9s and race to install a half-built universe. The ENGINE's own data -- the universe, the
+    byes, the capture provenance -- does not mutate after warm-up, so readers never contend.
+
+    `busy` is the single-flight guard that stops a second sync starting, and it is what the
+    status surface's "active operation" reports. **THAT SYNC ARRIVED.** This docstring used to
+    end "The field exists now so the discipline is in place before the first writer is", which
+    was true when written and became false the day `/add` landed -- the seventh home of the
+    claim `#392` collapsed. `WRITES` above names the four routes that write.
     """
 
     def __init__(self) -> None:
@@ -171,6 +222,21 @@ class Engine:
         self.warm_error: str | None = None
         self.busy: str | None = None
         self.last_result: str | None = None
+        #: `#392`. COUNTED, NOT ASSERTED. `/status` carried the row
+        #: `("writes performed", '<span class="ok">0 -- this server is read-only</span>')` --
+        #: a hard-coded 0, in the GREEN "ok" class, under a label that promises a measurement,
+        #: on the page whose whole job is to report what this process is doing. `#187` forbids
+        #: exactly that shape. A row labelled "writes performed" either measures writes or does
+        #: not exist, so it measures them now. A real 0 on a fresh boot is an honest 0.
+        self._write_lock = threading.Lock()
+        self.writes = 0
+        self.last_write: str | None = None
+
+    def record_write(self, what: str) -> None:
+        """One completed write. Called where the write LANDS, never where it is attempted."""
+        with self._write_lock:
+            self.writes += 1
+            self.last_write = what
 
     @property
     def warm(self) -> bool:
@@ -343,18 +409,22 @@ async def index(request):
             f'<tr><th><a href="/league/{html.escape(s)}">{html.escape(s)}</a></th>'
             f'<td class="dim">snapshot</td></tr>' for s in snaps)
     else:
-        # NOT an empty table. An empty list here means app.py has never synced, and saying so is
+        # NOT an empty table. An empty list here means nothing has synced yet, and saying so is
         # the difference between a diagnostic and a blank page.
+        #
+        # `#392`, FOUND BY LOOKING AT THIS PAGE while fixing the others: it said "no league has
+        # been synced by `app.py` yet. Sync one there, then reload" -- sending the owner to the
+        # other program from a server whose own home page has the form. Ninth instance of one
+        # claim, and the second of them that cost a wrong instruction rather than a wrong fact.
         snap_html = ('<tr><td colspan="2" class="warn">No snapshot on disk. '
-                     '<code>data/sleeper_snapshots/</code> is empty, so no league has been '
-                     'synced by <code>app.py</code> yet. Sync one there, then reload.</td></tr>')
+                     '<code>data/sleeper_snapshots/</code> is empty. '
+                     + how_to_add_html() + "</td></tr>")
     fx_html = "".join(
         f'<tr><th><a href="/fixture/{html.escape(f)}">{html.escape(f)}</a></th>'
         f'<td class="dim">committed fixture &mdash; NOT your league</td></tr>' for f in fixtures)
     return HTMLResponse(_shell("Gold Wyrm — local", (
-        "<h1>Gold Wyrm, read-only, localhost</h1>"
-        '<p class="dim">This server writes nothing. <code>app.py</code> remains the only '
-        "writer.</p>"
+        "<h1>Gold Wyrm, localhost</h1>"
+        '<p class="warn">' + writes_html() + "</p>"
         "<h2>Your leagues</h2><table>" + snap_html + "</table>"
         "<h2>Fixtures</h2><table>" + fx_html + "</table>"
         '<h2>Diagnostics</h2><table><tr><th><a href="/status">/status</a></th>'
@@ -420,8 +490,12 @@ def _fx_for_league(request):
     if not path.exists():
         return None, None, HTMLResponse(_shell("No snapshot", (
             f"<h1>No snapshot for {html.escape(league_id)}</h1>"
-            f'<p class="warn">Expected <code>{html.escape(str(path))}</code>. '
-            f"<code>app.py</code> writes it on sync; this server never does.</p>"
+            f'<p class="warn">Expected <code>{html.escape(str(path))}</code>.</p>'
+            # `#392`: THIS PAGE USED TO SEND THE OWNER TO THE OTHER PROGRAM. It said
+            # "`app.py` writes it on sync; this server never does" -- on the one page whose
+            # remedy is this server's OWN form. `/add` has written that exact file since it
+            # landed, so the sentence was both false and the most expensive place to be false.
+            f'<p class="dim">{how_to_add_html("this league")}</p>'
             '<p><a href="/">back</a></p>')), status_code=404)
     if not ENGINE.warm:
         return None, None, HTMLResponse(_shell("Engine cold", (
@@ -571,9 +645,19 @@ async def status(request):
         ("active operation", html.escape(ENGINE.busy) if ENGINE.busy
          else '<span class="dim">none</span>'),
         ("last operation result", html.escape(ENGINE.last_result or "—")),
-        ("writes performed", '<span class="ok">0 &mdash; this server is read-only</span>'),
+        # `#392`: MEASURED. This row read `0 -- this server is read-only`, hard-coded, in the
+        # green "ok" class, under a label promising a count, while four POST routes wrote.
+        ("writes performed",
+         (f'<span class="warn">{ENGINE.writes}</span> &mdash; last: '
+          f'{html.escape(ENGINE.last_write)}' if ENGINE.writes else
+          '<span class="dim">0</span> &mdash; none yet in this process. '
+          f'{len(WRITES)} routes can write')),
+        # `#392`, TENTH INSTANCE, and it was my own new test that found it rather than my
+        # list: "0 -- app.py has not synced" names the other program as the thing that syncs,
+        # on a server with four routes that do. The count is measured and stays; the attribution
+        # was the claim. Guarding the CLASS caught what enumerating nine instances did not.
         ("leagues with a snapshot", str(len(snaps)) if snaps
-         else '<span class="warn">0 &mdash; app.py has not synced</span>'),
+         else '<span class="warn">0</span> &mdash; ' + how_to_add_html()),
     ]
     body = ["<h1>Status</h1><h2>Server</h2><table>" + _rows(engine_rows) + "</table>"]
 
@@ -665,7 +749,8 @@ async def discover(request):
     # REMEMBER WHO ASKED. Without it, every league page renders as a read failure -- which is
     # honest but useless, and the alternative the first version chose was to silently describe
     # whichever roster Sleeper listed first.
-    ls.save_identity(user["user_id"], username)
+    if ls.save_identity(user["user_id"], username):
+        ENGINE.record_write("/discover -- who you are")
 
     have = set(ls.available_snapshots())
     listed = {str(l.get("league_id")): l for l in leagues}
@@ -773,6 +858,10 @@ def _sync_ids(ids, verb: str):
             for lid in ids:
                 try:
                     client.sync_league(lid)
+                    # COUNTED PER LEAGUE, not per request: `/resync` with no id writes every
+                    # snapshot on disk, and one row saying "1 write" for twelve files would be
+                    # the fabricated figure `#392` was about, in the other direction.
+                    ENGINE.record_write(f"{verb.lower()} {lid}")
                     done.append(lid)
                 except Exception as exc:
                     failed.append((lid, f"{type(exc).__name__}: {exc}"))
@@ -834,7 +923,10 @@ async def archive(request):
     want_on = str(form.get("action") or "").strip() != "unarchive"
     have = ls.load_archived()
     now = (have | {lid}) if want_on else (have - {lid})
-    if now != have and not ls.save_archived(now):
+    saved = ls.save_archived(now) if now != have else None
+    if saved:
+        ENGINE.record_write(f"/archive -- {len(now)} league(s) hidden")
+    if now != have and not saved:
         # A WRITE THAT DID NOT LAND IS REPORTED. Redirecting to a page that still shows the old
         # state would read as "it did not work" at best and be silently wrong at worst.
         return _notice("Could not save", '<h1>The archive list did not save</h1>'
@@ -881,7 +973,10 @@ def main() -> int:
     import uvicorn
     where = "loopback only" if HOST in ("127.0.0.1", "localhost") else (
         f"*** BOUND TO {HOST} -- reachable by anything that can route to this host ***")
-    print(f"Gold Wyrm, read-only, on http://{HOST}:{PORT}  ({where})")
+    print(f"Gold Wyrm on http://{HOST}:{PORT}  ({where})")
+    # `#392`: the banner said "read-only" while four POST routes wrote. The owner reads this
+    # line every time they start the program, and `app.py` may be running beside it.
+    print(f"  WRITES on {', '.join(sorted(WRITES))} -- do not sync here and in app.py at once")
     print(f"  probe:  curl -s http://{HOST}:{PORT}/health     (does not warm the engine)")
     started = time.monotonic()
     # The IMPORT STRING, not the `app` object: this is the spelling the owner's working

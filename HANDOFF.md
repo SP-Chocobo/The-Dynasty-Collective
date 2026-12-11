@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#391`, 2026-12-08
+## WHERE THINGS STAND — as of `#392`, 2026-12-11
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and THREE of the five in-league ROOMS are
@@ -14,7 +14,7 @@ now served**, so the nav is no longer five dead tabs.
 
 | item | state |
 |---|---|
-| `#357` milestone 1 — the read-only server | **BUILT AND IN USE.** `server.py`, 13 routes |
+| `#357` milestone 1 — the local server (it WRITES, `#392`) | **BUILT AND IN USE.** `server.py`; ask `app.routes`, not this line |
 | `#358` asset repair (content-addressed images) | **SHIPPED** |
 | `#362`–`#371` owner resolution, chrome, routing, absence reasons | **CERTIFIED** |
 | `#372` the launcher started the wrong program | **CERTIFIED** 4703 (suite 18) |
@@ -38,6 +38,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#389` **THE LEAGUE ROOM**, plus the `#126` name collapse it needed | **BUILT AND SERVED** |
 | `#390` a hand-picked test list missed a scanner, 2nd time this session | **FIXED** — run `--tier fast` |
 | `#391` the League room erased a league over a field it never shows | **FIXED** — and `#389`'s claim corrected |
+| `#392` "read-only" had **ten** homes; `#387` corrected one | **COLLAPSED** — `server.WRITES` is the home |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup and League SERVED.** Draft Room, Import Audit unbuilt |

@@ -10894,22 +10894,22 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 156,
+      "test_methods": 163,
       "asserts": {
-        "assertEqual": 102,
+        "assertEqual": 104,
         "assertFalse": 6,
-        "assertGreaterEqual": 2,
-        "assertIn": 87,
+        "assertGreaterEqual": 3,
+        "assertIn": 94,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 9,
         "assertIsNotNone": 5,
         "assertLess": 3,
-        "assertNotEqual": 2,
-        "assertNotIn": 27,
+        "assertNotEqual": 3,
+        "assertNotIn": 29,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 16
+        "assertTrue": 17
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11135,6 +11135,32 @@
         },
         "NoPathAnywhereSubstitutesARoster.test_the_reason_is_the_same_one_the_banner_carries": {
           "assertIn": 1
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_WRITES_names_exactly_this_modules_POST_routes": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_a_REAL_write_through_a_real_route_moves_the_counter": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_no_page_sends_the_owner_to_app_py_for_something_THIS_server_does": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_no_rendered_page_says_this_server_does_not_write": {
+          "assertNotIn": 1
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_the_docstring_and_the_map_name_the_same_routes": {
+          "assertIn": 1
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_the_status_row_COUNTS_writes_instead_of_asserting_none": {
+          "assertIn": 1,
+          "assertNotEqual": 1,
+          "assertNotIn": 1
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_the_surfaces_render_FROM_that_one_home": {
+          "assertIn": 2
         },
         "OneHomeForWhichManagerOwnsWhichRoster.test_an_unnamed_roster_is_OMITTED_and_never_fabricated": {
           "assertNotIn": 1

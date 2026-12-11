@@ -21,11 +21,17 @@ Or `start.bat` (Windows, double-click) / `./update_and_run.sh`, which pull, inst
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
 and Project-layout sections.
 
-It serves the league list, each league's dashboard, and -- since `#381` -- that league's **Roster
-rooms**: Roster (`#381`), Matchup (`#383`) and League (`#389`), at `/league/{id}/roster`,
-`/matchup` and `/league`. The other two (Draft Room, Import Audit) are still Streamlit-only, and
-the nav says so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition
-`build_landing.ROOMS`, so an unserved room renders as TEXT rather than as a link (`#365`).
+It serves the league list, each league's dashboard, and **three of the five in-league rooms**:
+Roster (`#381`), Matchup (`#383`) and League (`#389`), at `/league/{id}/roster`, `/matchup` and
+`/league`. The other two (Draft Room, Import Audit) are still Streamlit-only, and the nav says
+so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition `build_landing.ROOMS`, so an unserved room
+renders as TEXT rather than as a link (`#365`).
+
+**AND IT WRITES.** Four POST routes change files on disk -- `server.WRITES` is the one home for
+which and what -- so it is a SECOND WRITER whenever `app.py` is running too. Every write is
+atomic, so there is no torn file; the risk is a lost sync. The claim that it was read-only had
+TEN homes and `#387` corrected one; `#392` collapsed the rest.
+
 **Adding a room: read `#381` first.** It built the gates that make one safe to add, and four of
 its defects passed every green gate and were found only by rendering the page. Across `#381`,
 `#383` and `#389` that count is now ELEVEN.

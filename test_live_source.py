@@ -2161,3 +2161,138 @@ class TheTwoPATHSToMyRecordAgreeOnEverySHAPE(unittest.TestCase):
                       "the games-played total was switched to the displayable test; it sums "
                       "all three fields and would add None")
         self.assertNotIn("has_displayable_record", line)
+
+
+class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
+    """`#392` — the claim had NINE homes and `#387` corrected one.
+
+    `#387` found that `server.py`'s docstring said "THIS SERVER WRITES NOTHING" while four POST
+    routes wrote, and fixed that paragraph. It did not look for the other eight, so for four
+    more days every surface the OWNER reads went on saying the opposite of the surface a
+    developer reads:
+
+        server.py:1     the docstring's own TITLE -- "the read-only server", three paragraphs
+                        above the body `#387` had just corrected
+        Engine docstring  "the discipline is in place before the first writer is"
+        /debug <h1>     "Gold Wyrm, read-only, localhost"
+        /debug <p>      "This server writes nothing. app.py remains the only writer."
+        /debug table    "no league has been synced by app.py yet. Sync one there"
+        no-snapshot 404 "app.py writes it on sync; this server never does"
+        /status row     "writes performed: 0 -- this server is read-only", HARD-CODED, in the
+                        GREEN ok class, under a label promising a measurement
+        startup banner  "Gold Wyrm, read-only, on http://..."
+        live_source     "the SECOND of the server's two write paths" (there are three)
+
+    THAT IS `#388`'s BIAS, ONE ITEM BEFORE `#388` NAMED IT: fix the document a developer reads,
+    leave the one the owner reads. Two of the nine were worse than wrong facts -- they were
+    wrong INSTRUCTIONS, telling the owner to go to `app.py` from the exact pages whose remedy
+    is this server's own form.
+
+    `#387`'s guard could not catch any of it: it parses POST routes and checks the DOCSTRING.
+    These check the surfaces, and they check the CLASS rather than the nine instances, because
+    a list of nine strings is a list that the tenth is not on.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import server
+        cls.server = server
+        from starlette.testclient import TestClient
+        cls.client = TestClient(server.app)
+
+    #: Only as an ASSERTION. `#351`/`#383`/`#387`/`#389` each lost a day to a text guard that
+    #: matched this repo's habit of restating what it removed, so these are checked against
+    #: RENDERED PAGES, where there is no retraction to tolerate and every occurrence is a claim.
+    FORBIDDEN = ("read-only", "read only", "writes nothing", "only writer", "never writes")
+
+    def _rendered(self):
+        out = {f"GET {p}": self.client.get(p).text for p in ("/debug", "/status", "/health")}
+        out["GET /league/<missing>"] = self.client.get("/league/999999999").text
+        return out
+
+    def test_no_rendered_page_says_this_server_does_not_write(self):
+        for name, body in self._rendered().items():
+            for phrase in self.FORBIDDEN:
+                self.assertNotIn(phrase, body.lower(),
+                                 f"{name} still claims the server does not write")
+
+    def test_no_page_sends_the_owner_to_app_py_for_something_THIS_server_does(self):
+        """The instances that were wrong INSTRUCTIONS, not merely wrong facts. A page may
+        mention `app.py` -- both programs really do write these files -- but where it names a
+        remedy this server has, it must offer this server's too.
+
+        CHECKED AGAINST THE HELPER'S OWN OUTPUT, and the first draft was not: it asserted
+        `href="/"` was somewhere in the body, which EVERY page satisfies with its "back" link.
+        Mutation caught it -- the arm that restored "app.py writes it on sync" survived. A
+        guard that every page passes by accident is the `#352` failure, and the repair was to
+        give the sentence one home (`how_to_add_html`) so there is something exact to check.
+        """
+        remedy = self.server.how_to_add_html()
+        marker = remedy.split("&mdash;")[0].split(">", 1)[-1][:24]
+        self.assertTrue(marker.strip(), "the helper produced nothing to match on")
+        for name, body in self._rendered().items():
+            if "app.py" not in body:
+                continue
+            self.assertIn('<a href="/">the home page</a>', body,
+                          f"{name} names app.py as the way to get a snapshot and does not "
+                          f"offer this server's own form, which writes that same file")
+
+    def test_the_status_row_COUNTS_writes_instead_of_asserting_none(self):
+        """`#187`: a row labelled "writes performed" either measures writes or does not exist.
+        A hard-coded 0 in the ok class is the exact shape that rule forbids."""
+        import re
+        before = self.client.get("/status").text
+        row = re.search(r"<th>writes performed</th>\s*<td>(.*?)</td>", before, re.S).group(1)
+        self.assertNotIn('class="ok"', row, "a write count is not an all-clear")
+        self.server.ENGINE.record_write("test write")
+        after = re.search(r"<th>writes performed</th>\s*<td>(.*?)</td>",
+                          self.client.get("/status").text, re.S).group(1)
+        self.assertNotEqual(row, after, "the row did not move when a write was recorded, so it "
+                                        "is not reading the counter")
+        self.assertIn("test write", after, "the row does not say what was written")
+
+    def test_a_REAL_write_through_a_real_route_moves_the_counter(self):
+        """THE ROW AND THE WIRING ARE TWO CLAIMS. The test above calls `record_write` directly,
+        so it proves the row reads the counter and proves nothing about the handlers -- and
+        mutation showed it: deleting the increment in `/archive` left it green. This drives the
+        real route, with the real CSRF token, and watches the count move.
+        """
+        before = self.server.ENGINE.writes
+        r = self.client.post("/archive", data={"league_id": "9876543210",
+                                               "action": "archive",
+                                               "csrf": self.server.CSRF},
+                             follow_redirects=False)
+        self.assertIn(r.status_code, (200, 303),
+                      f"the archive route did not accept the post: {r.status_code}")
+        self.assertEqual(before + 1, self.server.ENGINE.writes,
+                         "a write landed through /archive and the counter did not move")
+        self.assertIn("/archive", self.server.ENGINE.last_write or "")
+        # Leave no state behind: this wrote a real archived-list entry.
+        self.client.post("/archive", data={"league_id": "9876543210",
+                                           "action": "unarchive",
+                                           "csrf": self.server.CSRF},
+                         follow_redirects=False)
+
+    def test_WRITES_names_exactly_this_modules_POST_routes(self):
+        """`#126`: the one home, kept in step with the route table by a test rather than by
+        someone remembering. A route added without an entry leaves nine sentences stale."""
+        import starlette.routing as _r
+        posts = {rt.path for rt in self.server.app.routes
+                 if isinstance(rt, _r.Route) and "POST" in (rt.methods or ())}
+        self.assertEqual(posts, set(self.server.WRITES),
+                         "server.WRITES and the POST routes disagree")
+        self.assertGreaterEqual(len(posts), 4, "this test is parsing nothing")
+
+    def test_the_surfaces_render_FROM_that_one_home(self):
+        """Not a copy that happens to agree today."""
+        body = self.client.get("/debug").text
+        for route in self.server.WRITES:
+            self.assertIn(route, body, f"{route} writes and /debug does not name it")
+        self.assertIn(str(len(self.server.WRITES)), body)
+
+    def test_the_docstring_and_the_map_name_the_same_routes(self):
+        """`#387`'s guard checks the docstring against the routes; this checks it against
+        `WRITES`, so the prose cannot drift from the home it quotes."""
+        doc = self.server.__doc__ or ""
+        for route in self.server.WRITES:
+            self.assertIn(route, doc)

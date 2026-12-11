@@ -23600,3 +23600,78 @@ harness now counts it as the arm firing instead of reporting a false survivor.
 mutation **9/9**. The centrepiece is the 48-shape sweep that found
 this, kept as a permanent test, so the claim `#389` asserted without measuring is now the thing
 a failure would report.
+
+---
+
+## `#392` THE CLAIM THAT THIS SERVER IS READ-ONLY HAD TEN HOMES, AND `#387` CORRECTED ONE
+
+`#387` found that `server.py`'s docstring said **"THIS SERVER WRITES NOTHING"** while the module
+held four POST routes, and corrected that paragraph in full. It did not go looking for the same
+sentence anywhere else. There were nine more, and for four days every surface the OWNER reads
+went on saying the opposite of the paragraph a developer reads:
+
+| where | what it said |
+|---|---|
+| `server.py:1` | the docstring's own TITLE -- "the read-only server" -- three paragraphs above the body `#387` had just rewritten |
+| `Engine` docstring | "the discipline is in place before the first writer is" |
+| `/debug` `<h1>` | "Gold Wyrm, read-only, localhost" |
+| `/debug` `<p>` | "This server writes nothing. `app.py` remains the only writer." |
+| `/debug` empty state | "no league has been synced by `app.py` yet. Sync one there" |
+| no-snapshot 404 | "`app.py` writes it on sync; **this server never does**" |
+| `/status` row | **"writes performed: 0 -- this server is read-only"** |
+| `/status` row | "leagues with a snapshot: 0 -- `app.py` has not synced" |
+| startup banner | "Gold Wyrm, read-only, on http://..." |
+| `live_source.save_identity` | "the SECOND of the server's **two** write paths" (there are three) |
+
+**THAT IS `#388`'s BIAS, ONE ITEM BEFORE `#388` NAMED IT.** `#388` recorded it about `#373`:
+"found it, recorded it, and then fixed the two documents a developer reads instead of the one
+the owner reads". `#387` did the same thing to itself, and nothing caught it because its own
+guard parses POST routes and checks **the docstring**.
+
+### THE WORST ONE WAS A FABRICATED MEASUREMENT
+
+    ("writes performed", '<span class="ok">0 &mdash; this server is read-only</span>')
+
+A hard-coded `0`, in the **green "ok" class**, under a label that promises a count, on the page
+whose entire job is to report what this process is doing. `#187` forbids exactly that shape --
+never a 0, never a blank, an absence carries its reason. **A row labelled "writes performed"
+either measures writes or does not exist**, so it measures them now: `Engine.record_write` is
+called where each write LANDS (per league on a multi-league resync, because one row reading "1
+write" for twelve files would be the same fabrication in the other direction), and a real 0 on a
+fresh boot is an honest 0.
+
+### AND TWO OF THEM WERE WRONG INSTRUCTIONS, NOT WRONG FACTS
+
+The no-snapshot 404 and the `/debug` empty state both told the owner to go to `app.py` -- **from
+the two pages whose remedy is this server's own form.** `/add` has written that exact file since
+it landed. A wrong fact costs a reader a moment; a wrong instruction costs them the trip, which
+is `#372`'s whole shape at smaller scale.
+
+### THE REPAIR IS `#126`, NOT TEN EDITS
+
+`server.WRITES` is the one home for which routes write and what each changes; `writes_html()`
+and `how_to_add_html()` render from it, and every surface renders from them. A test pins
+`WRITES` against the module's own POST routes, so **a route added without an entry fails the
+build** rather than leaving ten sentences stale.
+
+### THE GUARD CHECKS THE CLASS, AND THAT IS HOW THE TENTH WAS FOUND
+
+A guard listing nine forbidden strings is a guard the tenth is not on. These assert over
+**rendered pages** -- where, unlike source, there is no retraction to tolerate and every
+occurrence is a claim -- that no served surface says the server does not write, and that no page
+naming `app.py` as the remedy fails to offer this server's own. **The second of those failed on
+first run**, against `/status`'s "leagues with a snapshot: 0 -- app.py has not synced", which was
+not on my list of nine. Enumerating instances would have left it.
+
+### TWO ARMS SURVIVED THE FIRST MUTATION RUN, AND BOTH WERE REAL
+
+* `assertIn('href="/"', body)` was satisfied by **every page's "back" link**, so the arm
+  restoring "app.py writes it on sync" survived. A guard every page passes by accident is the
+  `#352` failure. The repair was to give the sentence one home and check the helper's own output.
+* The counter test called `record_write` directly, so it proved the ROW reads the counter and
+  nothing about the handlers -- deleting the increment in `/archive` left it green. **The row and
+  the wiring are two claims.** A second test now drives the real route with the real CSRF token
+  and watches the count move.
+
+**VERIFICATION.** 7 tests, mutation **9/9 fired, 0 survived**, the two previously-surviving arms
+among them.
