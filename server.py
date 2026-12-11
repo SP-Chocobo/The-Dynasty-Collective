@@ -633,6 +633,33 @@ async def asset(request):
                     headers={"Cache-Control": pa.CACHE_CONTROL})
 
 
+def _draft_row(report) -> str:
+    """The draft capture, with WHEN ITS PICKS WERE PULLED (`#395`).
+
+    The generic field row renders `name | state | why`, and `why` is empty for a measured
+    field -- so a captured draft showed as "draft | measured |" and said nothing about which
+    draft, how far in, or how old the picks are. The age is the point: `app.py:5500` records a
+    board that showed round 1 while the draft was in round 4, with every drafted player still
+    offered, because nothing said the picks had not been pulled.
+
+    PLACES, DERIVES NOTHING (`#338`): the fields are `live_source.draft_from`'s and the age is
+    `ls.age_seconds`', the same call the sync row above uses.
+    """
+    field = report.by_name("draft")
+    if field is None or field.value is None:
+        return ""
+    d = field.value
+    age = ls.age_seconds(d.get("pulled_at"))
+    when = ('<span class="warn">unknown when</span>' if age is None
+            else f"pulled {age / 60:.0f}m ago" if age >= 60 else f"pulled {age:.0f}s ago")
+    extra = f" (+{d['other_drafts']} other)" if d.get("other_drafts") else ""
+    n = d["pick_count"]
+    return (f'<tr><th>draft picks</th><td>{n} pick{"" if n == 1 else "s"} &mdash; {when}</td>'
+            f'<td class="dim">{html.escape(str(d.get("season") or "?"))} '
+            f'{html.escape(str(d.get("type") or "?"))}, '
+            f'{html.escape(str(d.get("status") or "?"))}{html.escape(extra)}</td></tr>')
+
+
 async def status(request):
     ENGINE.ensure_warm()
     snaps = ls.available_snapshots()
@@ -687,7 +714,8 @@ async def status(request):
             f'{"%.0fs ago" % age if age is not None else "<span class=\'warn\'>unknown</span>"}'
             f'</td><td class="dim">data version: synced_at='
             f'{html.escape(str(report.synced_at))}</td></tr>'
-            f'<tr><th>claims composed</th><td>{len(fc.compose(fx)["shown"])} shown</td>'
+            + _draft_row(report)
+            + f'<tr><th>claims composed</th><td>{len(fc.compose(fx)["shown"])} shown</td>'
             f'<td class="dim">checks: '
             f'{html.escape(json.dumps(fc.checks_summary(fc.compose(fx).get("checks"))["absent"]))}'
             f' absent</td></tr>' + rows + "</table>")

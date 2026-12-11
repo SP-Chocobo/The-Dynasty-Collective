@@ -274,6 +274,27 @@ def _looks_like_a_player_map(body) -> bool:
     return True
 
 
+def _active_draft(drafts: list[dict]) -> Optional[dict]:
+    """The one draft worth pulling picks for, or None.
+
+    `#395`. IN PROGRESS WINS, because that is the draft a recommendation is about: Sleeper
+    marks it `drafting` or `paused`. With none in progress the most recent by `start_time` is
+    chosen, which is the same ordering `app.py`'s own draft picker defaults to -- so the served
+    room and the Streamlit room open on the same draft rather than disagreeing about which
+    draft the league is having.
+
+    ONE DRAFT, NOT ALL OF THEM, and the cost is the reason: a dynasty league gains a draft every
+    year, so pulling every draft's picks would make each sync a little slower forever. The
+    picks of a finished draft are history, and `draft_history.py` already stores what the Draft
+    Room showed for those.
+    """
+    live = [d for d in drafts or [] if (d or {}).get("status") in ("drafting", "paused")]
+    pool = live or [d for d in drafts or [] if d]
+    if not pool:
+        return None
+    return max(pool, key=lambda d: d.get("start_time") or 0)
+
+
 class SleeperClient:
     def __init__(self, cache_dir: str = DEFAULT_CACHE_DIR):
         self.cache_dir = Path(cache_dir)
@@ -872,6 +893,34 @@ class SleeperClient:
         matchup_week = projection_request.get("week")
         matchups = self.get_matchups(league_id, int(matchup_week)) if matchup_week is not None else []
 
+        # `#395`: THE DRAFT, WHICH THIS SNAPSHOT HAS NEVER CARRIED. `traded_picks` is future
+        # pick OWNERSHIP; the picks actually MADE in a draft were only ever fetched live by
+        # `app.py`'s Draft Room. That is why the served Draft Room could not be built: every
+        # GET room reads this file off disk, and `compute_draft_board`'s `picks` argument had
+        # nowhere on disk to come from.
+        #
+        # THE PICKS CARRY THEIR OWN TIMESTAMP, and that is not decoration. `app.py:5500`
+        # records what a draft board does when its picks are stale: "Opening a draft already in
+        # round 4 showed round 1, with every drafted player still on the board as a candidate
+        # ... Nothing said the picks had not been pulled; the board said the opposite." A stale
+        # draft board is WORSE than no draft board, because it offers players who are gone. So
+        # the capture records WHICH draft it pulled and WHEN, and a surface that cannot show
+        # both has no business showing the board.
+        #
+        # DEGRADES, NEVER ABORTS, like the projection fetch above: a league with no draft, or a
+        # Sleeper that will not answer, must still produce a snapshot with rosters in it.
+        drafts, draft_picks, draft_error = [], None, None
+        picks_for, picks_at = None, None
+        try:
+            drafts = self.get_drafts(league_id)
+            chosen = _active_draft(drafts)
+            if chosen is not None:
+                picks_for = chosen.get("draft_id")
+                draft_picks = self.get_draft_picks(str(picks_for))
+                picks_at = time.time()
+        except Exception as exc:                        # noqa: BLE001 -- degrade, never abort
+            draft_error = f"{type(exc).__name__}: {exc}"
+
         snapshot = {
             "synced_at": time.time(),
             "league": league,
@@ -896,6 +945,18 @@ class SleeperClient:
             "weekly_projections": weekly_projections,
             "projections": projections,
             "matchups": matchups,
+            # `#395`. `drafts` is every draft this league has; `draft_picks` is the picks of
+            # the ONE this capture chose, named by `draft_picks_for` so no surface can
+            # misattribute them, and dated by `draft_picks_at` so none can show them undated.
+            #
+            # `None`, NOT `[]`, when nothing was pulled. An empty list is a measured claim that
+            # the draft has made no picks -- which is exactly what an un-started draft looks
+            # like and exactly what a failed fetch must not be mistaken for (`#187`).
+            "drafts": drafts,
+            "draft_picks": draft_picks,
+            "draft_picks_for": picks_for,
+            "draft_picks_at": picks_at,
+            "draft_error": draft_error,
         }
 
         # MANDATE 2.1(b): DID THIS SYNC COME BACK WITH LESS THAN THE ONE IT REPLACES?

@@ -23786,3 +23786,92 @@ and did materialise, which is how both were found.
 five ignore entries removed, a brand-new unignored store added to an unrelated module, the
 allowlist widened to swallow `data`, an allowlist entry added with no reason, and the scan
 reverted to a single module.
+
+---
+
+## `#395` THE SNAPSHOT HAD NEVER CARRIED A DRAFT, AND I SCOPED THE ROOM WRONG TWICE
+
+### FIRST, THE CORRECTION
+
+`#391` wrote this into `HANDOFF.md`, and it is committed:
+
+> **Draft Room is heavy but aligned.** `compute_draft_board` takes no client, and `server.py`
+> already warms `ENGINE` with a merger and prices under `_price_lock` -- most of the wiring is
+> there.
+
+**True of the FUNCTION. False of the ROOM.** `compute_draft_board(merger, players_db, picks,
+my_roster_id, league)` takes no client, and its `picks` argument had **nowhere on disk to come
+from**: `sync_league` captured league, rosters, users, traded picks, NFL state, projections and
+matchups, and no draft. `traded_picks` is future pick OWNERSHIP, not picks made. The picks were
+only ever fetched live, by `app.py`.
+
+The same paragraph had just finished saying how to avoid this:
+
+> Scope the next one from what a surface would have to be handed, not from what already exists
+> nearby. **A room's cost is the PRODUCER's cost.**
+
+I then scoped by reading a function's parameter list. **Scoping from the producer means the
+producer's INPUTS, not its signature.** That is the second time in two items this paragraph was
+wrong about the same room -- it previously said Import Audit was the cheaper of the two, which
+`#391` corrected -- and both errors came from looking at what existed nearby.
+
+### WHAT WAS BUILT: THE CAPTURE, NOT THE ROOM
+
+`sync_league` now captures the league's drafts and the chosen draft's picks, degrading exactly
+as the projection fetch above it does -- a league with no draft, or a Sleeper that will not
+answer, still produces a snapshot with rosters in it.
+
+`_active_draft` chooses: **in progress wins** (`drafting`/`paused`), else the most recent by
+`start_time`, which is the ordering `app.py`'s own draft picker defaults to, so the two rooms
+open on the same draft instead of disagreeing about which draft the league is having. ONE
+draft, not all of them: a dynasty league gains one every year, and a finished draft's picks are
+history that `draft_history.py` already keeps.
+
+### THE TIMESTAMP IS PART OF THE ANSWER, AND THE COST OF OMITTING IT IS RECORDED
+
+`app.py:5500`, about the Streamlit room before it fetched on load:
+
+> Opening a draft already in round 4 showed round 1, **with every drafted player still on the
+> board as a candidate** ... Nothing said the picks had not been pulled; the board said the
+> opposite.
+
+**A stale draft board is worse than no draft board**, because it offers players who are gone. So
+the capture records WHICH draft it pulled (`draft_picks_for`) and WHEN (`draft_picks_at`), and
+`draft_from` returns `pulled_at` beside the picks rather than leaving it separately derivable.
+`None`, never `[]`, when nothing was pulled: an empty list is a measured claim that the draft
+has made no picks, which is what an un-started draft looks like and exactly what a failed fetch
+must not be mistaken for (`#187`).
+
+### A FAILED DRAFT FETCH IS NOT `READ_FAILED`, AND THAT IS THE LOAD-BEARING CHOICE
+
+`Report.failures` counts every `READ_FAILED` field **regardless of `EXPECTS`**, and a non-empty
+failure set paints the red WIRED WRONG banner on every page. Most leagues are not drafting most
+of the year; a league that never drafts on Sleeper would wear that banner permanently. That is
+`#383`'s ruling word for word -- it "would paint the banner on every bye and teach the owner to
+ignore the one thing that must never be ignored". So the error travels as the reason of a
+NOT_COMPUTED field: visible on `/status`, silent on the pages. A test asserts the field is never
+`READ_FAILED` for any input.
+
+### REPORTED, NOT YET IN THE PAYLOAD
+
+Deliberately `#381`'s shape repeated: `starters` was measured and reported as a field long
+before it entered `fx`, because nothing read it and `page_contract` would rightly call an unread
+payload key dead weight. The board is not built here either -- `compute_draft_board` costs a
+board build per call and every room shares `from_snapshot`, so pricing a draft in it would tax
+the Roster, Matchup and League rooms for a claim none of them makes. **The payload keys and the
+board arrive with the room.**
+
+### TWO DEFECTS OF MINE, BOTH CAUGHT
+
+**A module-level `def` inserted before a method silently ended the class.** `_active_draft` went
+in directly above `sync_league`, so `sync_league` and every method after it became nested
+functions inside it. `import sleeper_client` still succeeded -- it is valid Python -- and
+`SleeperClient.sync_league` simply stopped existing, which would have broken `/add` and
+`/resync`. Caught by a test calling the method. A mutation arm now replants it.
+
+**And the same weakness `#392` found, two items later.** Six tests called `_draft_row` directly,
+so deleting `+ _draft_row(report)` from `/status` left them all green: **the row and the wiring
+are two claims**, which is the exact sentence `#392` wrote about its own counter test. A seventh
+test now drives the real route, with the snapshot pointed somewhere disposable (`#393`).
+
+**VERIFICATION.** 15 tests, mutation **8/8** on the capture and **7/7** on the status row.

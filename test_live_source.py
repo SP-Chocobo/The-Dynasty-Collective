@@ -26,6 +26,7 @@ import json
 import pathlib
 import re
 import tempfile
+import time
 import sys
 import unittest
 
@@ -2432,3 +2433,239 @@ class EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose(unittest.TestCase):
             ["git", "check-ignore", "-q", "data/sleeper_identity.json"], cwd=root).returncode,
             "data/sleeper_identity.json holds the owner's Sleeper user_id and username and is "
             "not ignored")
+
+
+class TheDraftIsCapturedOrItsAbsenceIsExplained(unittest.TestCase):
+    """`#395` — the snapshot had never carried a draft, which is why no Draft Room could be
+    served.
+
+    `sync_league` captured league, rosters, users, traded picks, NFL state, projections and
+    matchups. `traded_picks` is future pick OWNERSHIP; the picks actually MADE were only ever
+    fetched live by `app.py`. So `compute_draft_board`'s `picks` argument had nowhere on disk to
+    come from, and every served GET room reads this file off disk.
+
+    I SCOPED THIS ROOM WRONG TWICE, and the second time was in the paragraph warning against it:
+    `#391` wrote into `HANDOFF` that "Draft Room is heavy but aligned -- `compute_draft_board`
+    takes no client". True of the FUNCTION, false of the ROOM. Scoping from the producer means
+    the producer's INPUTS, not its parameters.
+    """
+
+    @staticmethod
+    def _draft(**over):
+        d = {"draft_id": "d1", "status": "complete", "type": "snake", "season": "2026",
+             "start_time": 1000, "settings": {}}
+        d.update(over)
+        return d
+
+    def _snap(self, **over):
+        base = snapshot()
+        base.update({"drafts": [], "draft_picks": None, "draft_picks_for": None,
+                     "draft_picks_at": None, "draft_error": None})
+        base.update(over)
+        return base
+
+    # ---- which draft the capture chooses ---------------------------------------------------
+    def test_a_draft_in_progress_wins_over_a_more_recent_finished_one(self):
+        """The room is about the draft being HELD. Sleeper marks that `drafting` or `paused`."""
+        import sleeper_client
+        got = sleeper_client._active_draft([
+            self._draft(draft_id="live", status="drafting", start_time=1),
+            self._draft(draft_id="newer", status="complete", start_time=99)])
+        self.assertEqual("live", got["draft_id"])
+
+    def test_with_none_in_progress_the_most_recent_is_chosen(self):
+        """The same ordering `app.py`'s own draft picker defaults to, so the two rooms open on
+        the same draft rather than disagreeing about which draft the league is having."""
+        import sleeper_client
+        got = sleeper_client._active_draft([
+            self._draft(draft_id="a", start_time=5), self._draft(draft_id="b", start_time=9)])
+        self.assertEqual("b", got["draft_id"])
+
+    def test_no_drafts_and_junk_entries_do_not_raise(self):
+        import sleeper_client
+        self.assertIsNone(sleeper_client._active_draft([]))
+        self.assertIsNone(sleeper_client._active_draft(None))
+        self.assertEqual("z", sleeper_client._active_draft(
+            [None, self._draft(draft_id="z", start_time=None)])["draft_id"])
+
+    # ---- what the reader makes of the capture ----------------------------------------------
+    def test_a_measured_draft_carries_its_picks_AND_when_they_were_pulled(self):
+        """`pulled_at` travels WITH the picks and is not separately derivable. `app.py:5500`
+        records the cost of showing a board whose picks are stale: a draft in round 4 rendered
+        as round 1, with every drafted player still offered as a candidate."""
+        info, why = ls.draft_from(self._snap(
+            drafts=[self._draft(status="drafting")],
+            draft_picks=[{"player_id": "1", "roster_id": 1, "round": 1}],
+            draft_picks_for="d1", draft_picks_at=1765000000.0))
+        self.assertEqual("", why)
+        self.assertEqual(1765000000.0, info["pulled_at"])
+        self.assertEqual(1, info["pick_count"])
+        self.assertEqual("drafting", info["status"])
+
+    def test_the_four_absences_are_four_DIFFERENT_reasons(self):
+        """A snapshot taken before the capture existed, a Sleeper that would not answer, a
+        league with no draft, and a torn capture are four facts. A page that flattened them
+        would tell the owner the wrong thing to do about each."""
+        cases = {
+            "pre-capture": ({}, "before the sync captured drafts"),
+            "fetch failed": ({"draft_error": "SleeperAPIError: 503"}, "did not answer"),
+            "no draft": ({"drafts": []}, "lists no draft for this league"),
+            "torn": ({"drafts": [self._draft()], "draft_picks": None}, "two halves disagree"),
+        }
+        seen = set()
+        for name, (over, needle) in cases.items():
+            snap = self._snap(**over)
+            if name == "pre-capture":
+                snap.pop("drafts")
+            info, why = ls.draft_from(snap)
+            with self.subTest(case=name):
+                self.assertIsNone(info)
+                self.assertIn(needle, why)
+            seen.add(why)
+        self.assertEqual(4, len(seen), "two absences share a reason")
+
+    def test_the_draft_field_is_NEVER_read_failed_whatever_the_input(self):
+        """THE INVARIANT THIS ITEM TURNS ON. `Report.failures` counts every READ_FAILED field
+        regardless of `EXPECTS`, and a non-empty failure set paints the red WIRED WRONG banner
+        on every page. Most leagues are not drafting most of the year, so a draft that cannot
+        be read must never reach that set -- `#383`'s ruling word for word: it "would paint the
+        banner on every bye and teach the owner to ignore the one thing that must never be
+        ignored"."""
+        variants = [{}, {"draft_error": "boom"}, {"drafts": []},
+                    {"drafts": [self._draft()], "draft_picks": None},
+                    {"drafts": [self._draft()], "draft_picks": [], "draft_picks_for": "d1"}]
+        for over in variants:
+            snap = self._snap(**over)
+            if not over:
+                snap.pop("drafts")
+            _fx, report = ls.from_snapshot(snap, PLAYERS, BYES, owner_id="u1")
+            field = report.by_name("draft")
+            with self.subTest(over=sorted(over)):
+                self.assertIsNotNone(field, "the draft is not reported at all")
+                self.assertNotEqual(ls.READ_FAILED, field.state)
+                self.assertNotIn("draft", [f.name for f in report.failures])
+
+    def test_no_picks_pulled_reads_as_None_and_never_as_an_empty_draft(self):
+        """`#187`. `[]` is a measured claim that this draft has made no picks -- which is what
+        an un-started draft looks like, and exactly what a failed fetch must not be taken for."""
+        import inspect
+        import sleeper_client
+        src = inspect.getsource(sleeper_client.SleeperClient.sync_league)
+        self.assertIn("drafts, draft_picks, draft_error = [], None, None", src,
+                      "the unpulled state is no longer None; an empty list would make a failed "
+                      "fetch indistinguishable from a draft that has not started")
+
+    def test_the_capture_degrades_and_never_aborts_the_sync(self):
+        """A league with no draft, or a Sleeper that will not answer, must still produce a
+        snapshot with rosters in it -- the same posture the projection fetch above it takes."""
+        import ast
+        import inspect
+        import textwrap
+        import sleeper_client
+        # DEDENT AND PARSE, rather than rebuilding a wrapper function around the body. The
+        # first draft spliced the source into a fake `def _f():` and got the indentation
+        # wrong -- a reconstruction of the thing under test, which is the instrument error
+        # `#222` is about, in a test instead of a probe.
+        tree = ast.parse(textwrap.dedent(
+            inspect.getsource(sleeper_client.SleeperClient.sync_league)))
+        guarded = [n for n in ast.walk(tree) if isinstance(n, ast.Try)
+                   and any("get_drafts" in (ast.unparse(x) or "") for x in n.body)]
+        self.assertTrue(guarded, "the draft fetch is not inside a try/except, so an unreachable "
+                                 "Sleeper would abort a sync that could still have written "
+                                 "rosters")
+        handlers = [h for t in guarded for h in t.handlers]
+        self.assertTrue(any(h.type is None or "Exception" in (ast.unparse(h.type) or "")
+                            for h in handlers),
+                        "the handler is narrower than Exception, so an unexpected error still "
+                        "aborts the sync")
+
+
+class TheStatusSurfaceSaysWHENTheDraftPicksWerePulled(unittest.TestCase):
+    """`#395` — the generic field row renders `name | state | why`, and `why` is empty for a
+    measured field, so a captured draft showed as "draft | measured |" and said nothing.
+
+    The age is the whole point. `app.py:5500` records what the Streamlit room did before it
+    fetched on load: "Opening a draft already in round 4 showed round 1, with every drafted
+    player still on the board as a candidate ... Nothing said the picks had not been pulled;
+    the board said the opposite." A diagnostic that cannot say how old the picks are cannot
+    tell the owner whether to trust a board built on them.
+    """
+
+    @staticmethod
+    def _report(**draft):
+        import server
+        info = {"draft_id": "dX", "status": "drafting", "type": "snake", "season": "2026",
+                "settings": {}, "picks": [], "pick_count": 12,
+                "pulled_at": time.time() - 45, "other_drafts": 0}
+        info.update(draft)
+        return server, ls.Report("snapshot", "L", (ls.Field("draft", info, ls.MEASURED),))
+
+    def test_the_row_states_the_pick_count_and_the_age_together(self):
+        server, report = self._report()
+        row = server._draft_row(report)
+        self.assertIn("12 picks", row)
+        self.assertIn("pulled 45s ago", row)
+        self.assertIn("drafting", row)
+
+    def test_old_picks_read_in_minutes_rather_than_a_four_figure_second_count(self):
+        server, report = self._report(pulled_at=time.time() - 5400)
+        self.assertIn("pulled 90m ago", server._draft_row(report))
+
+    def test_picks_with_no_timestamp_say_so_LOUDLY_rather_than_omitting_it(self):
+        """`#187`: the absence of the one fact that makes a board trustworthy is not a blank."""
+        server, report = self._report(pulled_at=None)
+        row = server._draft_row(report)
+        self.assertIn("unknown when", row)
+        self.assertIn('class="warn"', row)
+
+    def test_one_pick_is_not_one_picks(self):
+        server, report = self._report(pick_count=1)
+        row = server._draft_row(report)
+        self.assertIn("1 pick ", row.replace("&mdash;", " "))
+        self.assertNotIn("1 picks", row)
+
+    def test_other_drafts_are_counted_so_the_row_cannot_imply_it_is_the_only_one(self):
+        server, report = self._report(other_drafts=3)
+        self.assertIn("+3 other", server._draft_row(report))
+
+    def test_an_uncaptured_draft_renders_NO_row_rather_than_an_empty_one(self):
+        """The field row beside it already carries the reason; a second, blank row would be the
+        unlabelled absence `#187` forbids."""
+        import server
+        report = ls.Report("snapshot", "L",
+                           (ls.Field("draft", None, ls.NOT_COMPUTED, "no draft"),))
+        self.assertEqual("", server._draft_row(report))
+        self.assertEqual("", server._draft_row(ls.Report("snapshot", "L", ())))
+
+    def test_the_row_IS_ACTUALLY_ON_THE_RENDERED_STATUS_PAGE(self):
+        """THE ROW AND THE WIRING ARE TWO CLAIMS, and every test above proves only the first.
+
+        Mutation showed it: deleting `+ _draft_row(report)` from `/status` left all six green,
+        because they call the helper directly. `#392` caught this exact shape in its own
+        counter test -- "the row and the wiring are two claims" -- and I repeated it two items
+        later, which is why this one drives the real route.
+
+        THE SNAPSHOT GOES SOMEWHERE DISPOSABLE (`#393`): `/status` reads whatever is in
+        `SNAPSHOT_DIR`, so writing a probe into the real one would leave state in the tree.
+        """
+        import server
+        from starlette.testclient import TestClient
+        real = ls.SNAPSHOT_DIR
+        with tempfile.TemporaryDirectory() as tmp:
+            ls.SNAPSHOT_DIR = pathlib.Path(tmp)
+            try:
+                (ls.SNAPSHOT_DIR / "424242_latest.json").write_text(json.dumps(snapshot(
+                    drafts=[{"draft_id": "dX", "status": "drafting", "type": "snake",
+                             "season": "2026", "start_time": 1, "settings": {}}],
+                    draft_picks=[{"player_id": "1", "roster_id": 1, "round": 1}],
+                    draft_picks_for="dX", draft_picks_at=time.time() - 30,
+                    draft_error=None)))
+                body = TestClient(server.app).get("/status").text
+            finally:
+                ls.SNAPSHOT_DIR = real
+        self.assertIn("<th>draft picks</th>", body,
+                      "the draft row is not wired into /status, so nothing on any surface "
+                      "says how old the picks are")
+        self.assertIn("pulled 30s ago", body)
+        self.assertFalse(list(real.glob("424242_latest.json")),
+                         "this test left a probe snapshot in the real store (`#393`)")

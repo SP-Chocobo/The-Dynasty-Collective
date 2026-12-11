@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#394`, 2026-12-11
+## WHERE THINGS STAND — as of `#395`, 2026-12-11
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and THREE of the five in-league ROOMS are
@@ -41,6 +41,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#392` "read-only" had **ten** homes; `#387` corrected one | **COLLAPSED** — `server.WRITES` is the home |
 | `#393` the owner's Sleeper identity was not gitignored | **FIXED** — and the guard is derived |
 | `#394` `#393`'s guard derived from ONE module; five more stores open | **CLOSED** — scan walks the tree |
+| `#395` the snapshot never carried a draft, so no Draft Room was buildable | **CAPTURED** — room is next |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup and League SERVED.** Draft Room, Import Audit unbuilt |
@@ -88,12 +89,21 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    auditing what the snapshot on disk CONTAINS rather than probing Sleeper live. The second is
    probably the better room and it is a design question, not a port.
 
-   **Draft Room is heavy but aligned.** `compute_draft_board` takes no client, and `server.py`
-   already warms `ENGINE` with a merger and prices under `_price_lock` -- most of the wiring is
-   there. The full engine-measurement fixture discipline applies (capture-backed universe,
-   season projections, `set_league_format` before every format): read
-   `.claude/skills/engine-measurement` before writing a line of it. It is also the room the
-   owner's rule was originally written about, so it is the one worth doing slowly.
+   ~~**Draft Room is heavy but aligned.** `compute_draft_board` takes no client...~~
+   **WRONG, AND CORRECTED AT `#395` -- true of the FUNCTION, false of the ROOM.** Its `picks`
+   argument had nowhere on disk to come from: the snapshot carried no draft at all. `#395`
+   captured it. The full engine-measurement fixture discipline still applies to the board
+   itself (capture-backed universe, season projections, `set_league_format` before every
+   format): read `.claude/skills/engine-measurement` before writing a line of it. It is also
+   the room the owner's rule was originally written about, so it is worth doing slowly.
+
+   **WHAT IS LEFT FOR THE ROOM, now that the data is on disk:** a board producer (NOT in
+   `from_snapshot` -- every room shares that call and a board build would tax the three that
+   make no draft claim), the `fx` keys that producer writes, `page_contract` run BEFORE any
+   markup, and the page. The one non-negotiable on the page: it states when the picks were
+   pulled, as a first-class claim. `app.py:5500` records a board that showed round 1 while the
+   draft was in round 4, offering every drafted player as a candidate, because nothing said
+   the picks were stale.
 
    **SCOPE A ROOM FROM ITS PRODUCER, AND THIS FILE GOT IT WRONG TWICE IN AN HOUR.** League was
    scoped here as "a pure render job with no producer work at all"; it needed a new producer, a

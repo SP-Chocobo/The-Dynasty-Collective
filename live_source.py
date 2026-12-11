@@ -224,6 +224,64 @@ def opponent_from(snap: dict, mine: dict, rosters: list[dict],
             "players": opp.get("players") or []}, ""
 
 
+def draft_from(snap: dict) -> tuple[dict | None, str]:
+    """What this snapshot knows about the league's draft, or `None` and the REASON.
+
+    `#395`. `sleeper_client.sync_league` captures the chosen draft and its picks; this reads
+    that capture and says, in one place, whether a draft board could be built from it. It does
+    NOT build one: `compute_draft_board` costs a board build per call and every room shares
+    `from_snapshot`, so pricing a draft here would tax the Roster, Matchup and League rooms for
+    a claim none of them makes. The board belongs to the room that shows it.
+
+    **A FAILED DRAFT FETCH IS NOT `READ_FAILED`, AND THAT IS DELIBERATE.** `Report.failures`
+    counts every `READ_FAILED` field regardless of `EXPECTS`, and a non-empty failure set paints
+    the red WIRED WRONG banner on every page. Most leagues are not drafting most of the year,
+    and a league that never drafts on Sleeper at all would wear that banner permanently --
+    which is `#383`'s ruling word for word: listing it "would paint the banner on every bye and
+    teach the owner to ignore the one thing that must never be ignored". So the error travels
+    as the reason of a NOT_COMPUTED field, visible on `/status`, silent on the pages.
+
+    THE TIMESTAMP IS PART OF THE ANSWER, not a footnote. `app.py:5500` records what a draft
+    board does when its picks are stale -- "Opening a draft already in round 4 showed round 1,
+    with every drafted player still on the board as a candidate ... Nothing said the picks had
+    not been pulled; the board said the opposite." A surface that cannot say when the picks
+    were pulled must not show a board, so `pulled_at` is returned beside them and never
+    separately derivable.
+    """
+    if snap is None or "drafts" not in snap:
+        return None, ("this snapshot was taken before the sync captured drafts \u2014 it has no "
+                      "`drafts` key at all. Re-sync this league and the draft arrives with it")
+    error = snap.get("draft_error")
+    if error:
+        return None, (f"Sleeper did not answer for this league's drafts: {error}. The rest of "
+                      f"the snapshot is unaffected \u2014 only the draft is missing")
+    drafts = snap.get("drafts") or []
+    if not drafts:
+        return None, ("Sleeper lists no draft for this league. A league can exist without one, "
+                      "so this is an absence in the data and not a failure of the read")
+    picks = snap.get("draft_picks")
+    chosen_id = snap.get("draft_picks_for")
+    chosen = next((d for d in drafts if (d or {}).get("draft_id") == chosen_id), None)
+    if chosen is None or picks is None:
+        return None, (f"this snapshot lists {len(drafts)} draft(s) and carries no picks for any "
+                      f"of them \u2014 the two halves disagree, which is a torn capture rather "
+                      f"than a league without a draft")
+    return {
+        "draft_id": chosen_id,
+        "status": chosen.get("status"),
+        "type": chosen.get("type"),
+        "season": chosen.get("season"),
+        # `#126`: 3RR is marked on the draft's own settings, not on `type`, and
+        # `draft_strategy.generate_pick_order` is the home for what that means. Carried raw
+        # here so the room reads the engine's answer rather than re-deriving it.
+        "settings": chosen.get("settings") or {},
+        "picks": picks,
+        "pick_count": len(picks),
+        "pulled_at": snap.get("draft_picks_at"),
+        "other_drafts": len(drafts) - 1,
+    }, ""
+
+
 def standings_from(snap: dict, mine: dict) -> tuple[list[dict] | None, str]:
     """Every roster's real record and points, ranked two ways, with MY row flagged -- or `None`
     and the REASON.
@@ -430,6 +488,7 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # league. `standings_from` flags my row when it can and flags nothing when it cannot, so an
     # unresolved owner costs this surface one highlight instead of the whole table.
     standings, standings_why = standings_from(snap, mine)
+    draft_info, draft_why = draft_from(snap)
     #: `#385`. None until a merger prices the roster: an unpriced roster would make every
     #: option cost 0.0 against an optimum of 0.0, which is not a cheap decision, it is no
     #: measurement at all (`#187`).
@@ -512,6 +571,13 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
                     owner_unresolved or refusal)),
         (Field("thin_positions", thin, MEASURED) if thin_state == MEASURED
          else Field("thin_positions", None, thin_state, thin_why)),
+        # `#395`. REPORTED, NOT YET IN THE PAYLOAD, and that is `#381`'s shape deliberately
+        # repeated: `starters` was measured and reported as a field long before it entered
+        # `fx`, because nothing read it, and `page_contract` would call an unread payload key
+        # dead weight. `/status` renders every field in this list, so the capture has a real
+        # consumer from its first commit; the payload keys arrive with the room.
+        (Field("draft", draft_info, MEASURED) if draft_info is not None
+         else Field("draft", None, NOT_COMPUTED, draft_why)),
     ]
     report = Report(kind, str(league.get("league_id") or "?"), tuple(fields),
                     (snap or {}).get("synced_at"))
