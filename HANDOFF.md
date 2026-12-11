@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#395`, 2026-12-11
+## WHERE THINGS STAND — as of `#396`, 2026-12-11
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and THREE of the five in-league ROOMS are
@@ -42,6 +42,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#393` the owner's Sleeper identity was not gitignored | **FIXED** — and the guard is derived |
 | `#394` `#393`'s guard derived from ONE module; five more stores open | **CLOSED** — scan walks the tree |
 | `#395` the snapshot never carried a draft, so no Draft Room was buildable | **CAPTURED** — room is next |
+| `#396` the pick order had two homes; 3RR read off `type` is the survival model's worst error | **ONE HOME** |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup and League SERVED.** Draft Room, Import Audit unbuilt |

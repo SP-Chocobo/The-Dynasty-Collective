@@ -906,3 +906,133 @@ class TakeProbabilityTableStructureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OnePlaceDecidesWhoseTurnItIs(unittest.TestCase):
+    """`#396` — the pick-order derivation sat inline in `app.py`, and the served Draft Room
+    needs the identical sequence.
+
+    A second copy is how two surfaces come to disagree about whose turn it is, and the cost is
+    not cosmetic. `generate_pick_order`'s own docstring: treating a 3RR draft as plain snake
+    means "a turn-slot team's wait there is 0 intervening picks under snake but a full 11
+    (12-team) under 3RR, **the single largest possible error in the whole survival model**".
+    """
+
+    ROSTERS = [{"owner_id": "u1", "roster_id": 1}, {"owner_id": "u2", "roster_id": 2},
+               {"owner_id": "u3", "roster_id": 3}]
+
+    @staticmethod
+    def _draft(**over):
+        d = {"type": "snake", "settings": {"rounds": 2},
+             "draft_order": {"u1": 1, "u2": 2, "u3": 3}}
+        d.update(over)
+        return d
+
+    def test_3rr_is_read_off_the_SETTINGS_not_the_type_string(self):
+        """Sleeper reports 3rd Round Reversal as `settings.reversal_round == 3` on a draft
+        whose `type` is still "snake". Any caller reading `type` raw gets 3RR wrong."""
+        self.assertEqual("3rr", ds.draft_type_of(
+            {"type": "snake", "settings": {"reversal_round": 3}}))
+        self.assertEqual("snake", ds.draft_type_of(
+            {"type": "snake", "settings": {"reversal_round": 4}}))
+        self.assertEqual("snake", ds.draft_type_of({"type": "snake"}))
+        self.assertEqual("auction", ds.draft_type_of({"type": "auction"}))
+
+    def test_a_3rr_draft_produces_a_DIFFERENT_order_than_the_same_draft_read_as_snake(self):
+        """Non-vacuity for the test above: if the two spellings produced the same sequence,
+        reading the settings would be bookkeeping rather than a correctness fix."""
+        draft = self._draft(settings={"rounds": 4, "reversal_round": 3})
+        as_3rr, _ = ds.pick_order_for_draft(draft, self.ROSTERS)
+        as_snake = ds.generate_pick_order(
+            ["1", "2", "3"], total_rounds=4, draft_type="snake")
+        self.assertNotEqual(as_snake, as_3rr,
+                            "3RR and snake gave the same order, so this fixture does not "
+                            "exercise the reversal")
+
+    def test_the_order_speaks_ROSTER_ids_not_the_user_ids_sleeper_gives(self):
+        """`draft_order` is user_id -> slot; the engine speaks roster_id; the rosters join."""
+        order, why = ds.pick_order_for_draft(self._draft(), self.ROSTERS)
+        self.assertEqual("", why)
+        self.assertEqual(["1", "2", "3", "3", "2", "1"], order)
+
+    def test_the_slot_NUMBERS_order_the_seats_not_the_dict_order(self):
+        """A dict preserves insertion order, so a draft whose `draft_order` happens to arrive
+        out of slot sequence would seat everyone wrong without the sort."""
+        order, _why = ds.pick_order_for_draft(
+            self._draft(draft_order={"u3": 3, "u1": 1, "u2": 2}), self.ROSTERS)
+        self.assertEqual(["1", "2", "3", "3", "2", "1"], order)
+
+    def test_an_auction_draft_is_REFUSED_by_name_rather_than_seated_arbitrarily(self):
+        order, why = ds.pick_order_for_draft(
+            self._draft(type="auction"), self.ROSTERS)
+        self.assertIsNone(order)
+        self.assertIn("auction", why)
+        self.assertIn("fixed pick order does not apply", why)
+
+    def test_an_unset_draft_says_so_rather_than_seating_nobody(self):
+        for over in ({"settings": {}}, {"draft_order": {}}):
+            order, why = ds.pick_order_for_draft(self._draft(**over), self.ROSTERS)
+            with self.subTest(over=over):
+                self.assertIsNone(order)
+                self.assertIn("not set on Sleeper's side yet", why)
+
+    def test_a_PARTIAL_order_is_a_third_state_and_says_how_short_it_is(self):
+        """`#187`. Some drafter maps to no roster in this league: the order is short and every
+        pick-order-derived signal built on it measures a smaller draft than the one being held.
+        Collapsing that into "fine" or "refused" either presents a short order as whole or
+        throws away a usable board."""
+        order, why = ds.pick_order_for_draft(
+            self._draft(), [{"owner_id": "u1", "roster_id": 1}])
+        self.assertIsNotNone(order, "a usable partial order was thrown away")
+        self.assertIn("1 seat wide instead of 3", why)
+        self.assertIn("shorter than the real one", why)
+
+    def test_one_seat_is_not_one_seats(self):
+        _order, why = ds.pick_order_for_draft(
+            self._draft(), [{"owner_id": "u1", "roster_id": 1}])
+        self.assertNotIn("1 seats", why)
+
+    def test_a_draft_whose_drafters_match_NO_roster_is_refused_not_emptied(self):
+        order, why = ds.pick_order_for_draft(self._draft(), [])
+        self.assertIsNone(order)
+        self.assertIn("disagree about who is in it", why)
+
+    def test_the_seat_count_is_the_same_read_off_either_order(self):
+        """`app.py` used to size the league from `round_1_order` and now sizes it from the full
+        `pick_order`. MEASURED rather than assumed, over 210 combinations: `generate_pick_order`
+        repeats round one's seats every round, so the distinct-seat count cannot differ."""
+        import league_config
+        disagreed = []
+        for seats in range(1, 15):
+            for rounds in (1, 2, 3, 5, 12):
+                for kind in ("snake", "linear", "3rr"):
+                    r1 = [str(i) for i in range(1, seats + 1)]
+                    full = ds.generate_pick_order(
+                        r1, total_rounds=rounds, draft_type=kind)
+                    if league_config.team_count(pick_order=r1) != league_config.team_count(
+                            pick_order=full):
+                        disagreed.append((seats, rounds, kind))
+        self.assertEqual([], disagreed)
+
+    def test_the_streamlit_room_ACTUALLY_CALLS_this_helper(self):
+        """THE HELPER AND ITS ADOPTION ARE TWO CLAIMS -- the third time this session that
+        distinction has had to be made (`#392`'s counter row, `#395`'s status row, this).
+        Every test above exercises the function; none would notice `app.py` quietly keeping
+        its own inline derivation, which is the whole point of extracting it.
+
+        AST, NOT A TEXT SCAN, and read through `ui_source` rather than off disk (`#390`): the
+        question is whether a CALL is made, and a comment naming the function is not one.
+        """
+        import ast
+        import ui_source
+        tree = ast.parse(ui_source.unit_containing("pick_order_for_draft"))
+        called = {
+            node.func.attr for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        }
+        self.assertIn("pick_order_for_draft", called,
+                      "the UI surface no longer calls the shared helper, so the derivation has "
+                      "two homes again")
+        self.assertIn("draft_type_of", called,
+                      "the UI surface resolves the draft type itself again; 3RR read off the "
+                      "raw `type` string is the single largest error in the survival model")

@@ -8122,19 +8122,20 @@
       }
     },
     "test_draft_strategy.py": {
-      "test_methods": 55,
+      "test_methods": 66,
       "asserts": {
         "assertAlmostEqual": 10,
-        "assertEqual": 49,
+        "assertEqual": 57,
         "assertFalse": 1,
         "assertGreater": 12,
         "assertGreaterEqual": 3,
-        "assertIn": 1,
-        "assertIsNone": 9,
-        "assertIsNotNone": 1,
+        "assertIn": 9,
+        "assertIsNone": 12,
+        "assertIsNotNone": 2,
         "assertLess": 8,
         "assertLessEqual": 5,
-        "assertNotIn": 1,
+        "assertNotEqual": 1,
+        "assertNotIn": 2,
         "assertTrue": 1
       },
       "by_method": {
@@ -8210,6 +8211,43 @@
         },
         "GeneratePickOrderTests.test_snake_turn_puts_the_same_roster_back_to_back": {
           "assertEqual": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_3rr_is_read_off_the_SETTINGS_not_the_type_string": {
+          "assertEqual": 4
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_a_3rr_draft_produces_a_DIFFERENT_order_than_the_same_draft_read_as_snake": {
+          "assertNotEqual": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_a_PARTIAL_order_is_a_third_state_and_says_how_short_it_is": {
+          "assertIn": 2,
+          "assertIsNotNone": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_a_draft_whose_drafters_match_NO_roster_is_refused_not_emptied": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_an_auction_draft_is_REFUSED_by_name_rather_than_seated_arbitrarily": {
+          "assertIn": 2,
+          "assertIsNone": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_an_unset_draft_says_so_rather_than_seating_nobody": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_one_seat_is_not_one_seats": {
+          "assertNotIn": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_the_order_speaks_ROSTER_ids_not_the_user_ids_sleeper_gives": {
+          "assertEqual": 2
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_the_seat_count_is_the_same_read_off_either_order": {
+          "assertEqual": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_the_slot_NUMBERS_order_the_seats_not_the_dict_order": {
+          "assertEqual": 1
+        },
+        "OnePlaceDecidesWhoseTurnItIs.test_the_streamlit_room_ACTUALLY_CALLS_this_helper": {
+          "assertIn": 2
         },
         "PaceBasedTakeProbabilityTests.test_a_lower_ranked_qb_shares_the_probability_with_his_peers": {
           "assertAlmostEqual": 1,

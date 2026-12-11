@@ -23875,3 +23875,73 @@ are two claims**, which is the exact sentence `#392` wrote about its own counter
 test now drives the real route, with the snapshot pointed somewhere disposable (`#393`).
 
 **VERIFICATION.** 15 tests, mutation **8/8** on the capture and **7/7** on the status row.
+
+---
+
+## `#396` ONE PLACE DECIDES WHOSE TURN IT IS
+
+`#395` put the draft on disk. The first thing the served Draft Room needs from it is the PICK
+ORDER, and that derivation sat **inline in `app.py`** -- twenty lines turning Sleeper's
+`draft_order` (user_id -> slot) into the roster_id sequence the engine speaks.
+
+Copying it into the server would have been the `#126` failure in the place it costs most.
+`generate_pick_order`'s own docstring says why:
+
+> treating a 3RR draft as plain snake mis-sizes the round-2-to-3 waits worst of all -- a
+> turn-slot team's wait there is 0 intervening picks under snake but **a full 11 (12-team)
+> under 3RR, the single largest possible error in the whole survival model**.
+
+Two surfaces deriving that separately is two answers to "whose turn is it, and how long until
+mine", and every survival, opportunity-cost, denial and necessity signal is built on it.
+
+### `draft_type_of` IS ITS OWN FUNCTION BECAUSE THE TYPE STRING LIES
+
+Sleeper reports 3rd Round Reversal as `settings.reversal_round == 3` on a draft whose `type` is
+still `"snake"`. **Any caller reading `type` raw gets 3RR wrong**, and both callers did it
+inline. A test pins that the two spellings produce DIFFERENT orders, so reading the settings is
+a correctness fix and not bookkeeping.
+
+### THREE OUTCOMES, NOT TWO
+
+`(None, reason)` refuses -- an auction has no fixed pick order, and a draft Sleeper has not
+finished setting up has no sequence to read. `(order, "")` is clean. **`(order, caveat)` is an
+INCOMPLETE order**: some drafter maps to no roster in this league, so the sequence is short and
+every wait measured on it is shorter than the real one. That is a real state, `app.py` already
+rendered a caption for it, and collapsing it into either neighbour would throw away a usable
+board or present a short one as whole (`#187`).
+
+### A CLAIM I WROTE AND THEN MEASURED
+
+Collapsing `app.py` left it sizing the league from the full `pick_order` where it had used
+`round_1_order`, and I wrote "checked, not assumed" in the comment. So it was checked: **210
+combinations** of seats x rounds x draft type, zero disagreements, because
+`generate_pick_order` repeats round one's seats every round. The check is now a test rather
+than a sentence.
+
+`render_trace` reports **862 calls, unchanged**, so the collapse moved nothing the Streamlit UI
+draws.
+
+### THE HELPER AND ITS ADOPTION ARE TWO CLAIMS -- THE THIRD TIME THIS SESSION
+
+Every test above exercises the function. None would have noticed `app.py` quietly keeping its
+own inline copy, which is the entire point of extracting it. Mutation said so: the arm that
+restored an inline derivation survived. That is `#392`'s counter row and `#395`'s status row a
+third time, and the shape is now unmistakable -- **a test of a helper is never a test that
+anything uses it.** An AST check reads the UI surface through `ui_source` (`#390`) and asserts
+the call is made; a comment naming the function is not a call.
+
+**My first arm 8 was also a no-op** -- `(None, "x") if False else <the real call>` -- so it
+proved nothing in either direction and would have read as a surviving mutation either way.
+Replaced with one that genuinely restores an inline derivation.
+
+**VERIFICATION.** 11 tests, mutation **9/9**, including both app.py-reverting arms.
+
+### WHAT IS LEFT FOR THE ROOM
+
+The board producer and the page, as `#397`. Scoped in `HANDOFF`, and the trap found while
+scoping is worth repeating here: `pick_synthesis.build_snapshot` defaults to `mode="balanced"`
+and `draft_room.compute_draft_board` defaults to `mode="auto"`, which switches to UPSIDE
+scoring once the round reaches `upside_round`. A served room calling the base layer directly
+would price later rounds differently from the Streamlit room on the same league. **Go through
+`build_snapshot`** -- the contextual layer, which is what `CLAUDE.md` says the architecture is
+and what `app.py` uses -- and pass `mode` explicitly either way.

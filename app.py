@@ -5441,8 +5441,10 @@ elif main_view == DRAFT_VIEW:
             # treating it as plain snake poisons every pick-order-derived signal (survival,
             # opportunity cost, denial, necessity) worst in rounds 2-4. See
             # draft_strategy.generate_pick_order's own docstring.
-            if draft_type == "snake" and (active_draft.get("settings") or {}).get("reversal_round") == 3:
-                draft_type = "3rr"
+            # `#396`: ONE HOME (`#126`). Sleeper reports 3RR as `settings.reversal_round == 3`
+            # on a draft whose `type` is still "snake", and the served Draft Room has to read
+            # it identically or the two surfaces disagree about whose turn it is.
+            draft_type = draft_strategy.draft_type_of(active_draft)
 
             if draft_type not in ("snake", "linear", "3rr"):
                 st.warning(
@@ -5451,18 +5453,17 @@ elif main_view == DRAFT_VIEW:
                 )
             else:
                 total_rounds = (active_draft.get("settings") or {}).get("rounds")
-                draft_order_map = active_draft.get("draft_order") or {}
-                if not total_rounds or not draft_order_map:
-                    st.info("This draft's pick order/round count isn't set on Sleeper's side yet.")
+                # `#396`: the derivation moved to `draft_strategy.pick_order_for_draft`, which
+                # the served Draft Room reads too. What stays here is this surface's own way of
+                # SHOWING the incomplete case -- a caption rather than a banner -- because the
+                # fact is the helper's and the presentation is the screen's.
+                _order, _order_why = draft_strategy.pick_order_for_draft(
+                    active_draft, snapshot.get("rosters") or [])
+                if _order is None:
+                    st.info(_order_why)
                 else:
-                    uid_to_roster_id = {
-                        str(r.get("owner_id")): str(r.get("roster_id")) for r in (snapshot.get("rosters") or [])
-                    }
-                    slot_order = sorted(draft_order_map.items(), key=lambda kv: kv[1])
-                    round_1_order = [uid_to_roster_id.get(str(uid)) for uid, _slot in slot_order]
-                    if any(rid is None for rid in round_1_order):
-                        st.caption("⚠️ Couldn't map every drafter to a roster in this league -- pick-order analysis may be incomplete.")
-                        round_1_order = [rid for rid in round_1_order if rid is not None]
+                    if _order_why:
+                        st.caption(f"\u26a0\ufe0f {_order_why}")
 
                     # Grouped tightly (Refresh, then Player Pool right after it), trailing empty
                     # space absorbing the rest of the row -- same "group tight, let whitespace
@@ -5520,7 +5521,11 @@ elif main_view == DRAFT_VIEW:
 
                     draft_picks = st.session_state.draft_room_picks_by_draft.get(draft_id, [])
                     picks_pulled_at = st.session_state.draft_room_picks_fetched_at.get(draft_id)
-                    pick_order = draft_strategy.generate_pick_order(round_1_order, total_rounds=total_rounds, draft_type=draft_type)
+                    # `#396`: BUILT ONCE, ABOVE, by `pick_order_for_draft`. This line rebuilt
+                    # it from `round_1_order`, which that helper now owns and no longer leaves
+                    # in scope -- a second construction here would be the second home the
+                    # extraction exists to remove.
+                    pick_order = _order
                     # MANDATE 4 / `#126`: the draft's own seats still win -- that is the first
                     # rule in team_count's stated order -- but the derivation is no longer this
                     # screen's own. The engine reads the same function, so a draft with fewer seats
@@ -5533,7 +5538,11 @@ elif main_view == DRAFT_VIEW:
                     # One behaviour difference, in the safe direction: `len(round_1_order)` returned
                     # 0 for an empty order, and the round label two screens down divides by it.
                     # team_count's last resort is 1, so that ZeroDivisionError is gone.
-                    num_teams = league_config.team_count(pick_order=round_1_order)
+                    # `#396`: `pick_order` rather than `round_1_order`, which is no longer in
+                    # scope. `team_count` reads the SEAT COUNT off a pick order, and
+                    # `generate_pick_order` repeats round one's seats every round, so the
+                    # distinct-seat count is identical either way -- checked, not assumed.
+                    num_teams = league_config.team_count(pick_order=pick_order)
                     current_index = len(draft_picks)
 
                     # This used to run on as a permanent inline caption between the toolbar and
@@ -5577,7 +5586,7 @@ elif main_view == DRAFT_VIEW:
                             # the league has rosters priced the caption and every replacement
                             # level against different numbers.
                             league_for_engine = {
-                                league_config.PICK_ORDER_KEY: round_1_order,
+                                league_config.PICK_ORDER_KEY: pick_order,
                                 "roster_positions": league.get("roster_positions"),
                                 "scoring_settings": league.get("scoring_settings"),
                                 "total_rosters": league.get("total_rosters"),

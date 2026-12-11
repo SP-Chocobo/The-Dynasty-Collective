@@ -99,6 +99,65 @@ SUPERFLEX_QB_PACE_ANCHORS = [(0, 0.0), (12, 6.0), (24, 9.5), (48, 13.5)]
 PACE_CATCH_UP_WINDOW = 6.0
 
 
+def draft_type_of(draft: dict) -> str:
+    """What KIND of pick order this draft has, for `generate_pick_order`.
+
+    `#396`. ONE HOME (`#126`). Sleeper reports 3rd Round Reversal as `settings.reversal_round
+    == 3` on a draft whose `type` is still "snake", so the type string alone is not the answer
+    and every caller that reads `draft["type"]` raw gets 3RR wrong. `generate_pick_order`'s own
+    docstring says why that is structural rather than cosmetic: "a turn-slot team's wait there
+    is 0 intervening picks under snake but a full 11 (12-team) under 3RR, the single largest
+    possible error in the whole survival model."
+    """
+    kind = (draft or {}).get("type")
+    if kind == "snake" and ((draft or {}).get("settings") or {}).get("reversal_round") == 3:
+        return "3rr"
+    return kind
+
+
+def pick_order_for_draft(draft: dict, rosters: list[dict]) -> tuple[list | None, str]:
+    """The full roster_id sequence for a REAL Sleeper draft, or `None` and the reason.
+
+    `#396`. Extracted from `app.py`, where it sat inline, because the served Draft Room needs
+    the identical sequence and a second copy is how two surfaces come to disagree about whose
+    turn it is (`#126`). Sleeper gives `draft_order` as user_id -> slot; the engine speaks
+    roster_id; the rosters are the join.
+
+    THREE OUTCOMES, NOT TWO. `(None, reason)` is a refusal. `(order, "")` is clean. **`(order,
+    caveat)` is an INCOMPLETE order** -- some drafter in this draft maps to no roster in this
+    league, so the order is short and every pick-order-derived signal built on it is measuring
+    a smaller draft than the one being held. That is a real state, it is what `app.py` already
+    renders a warning for, and collapsing it into either of the other two would either throw
+    away a usable board or present a short one as whole (`#187`).
+    """
+    draft = draft or {}
+    kind = draft_type_of(draft)
+    if kind not in ("snake", "linear", "3rr"):
+        return None, (f"this draft is type {kind!r}; a fixed pick order does not apply to it, "
+                      f"so none of the survival, opportunity-cost or denial signals that read "
+                      f"one can be computed")
+    rounds = (draft.get("settings") or {}).get("rounds")
+    order_map = draft.get("draft_order") or {}
+    if not rounds or not order_map:
+        return None, ("this draft's pick order and round count are not set on Sleeper's side "
+                      "yet, so there is no sequence to read")
+    uid_to_roster = {str(r.get("owner_id")): str(r.get("roster_id"))
+                     for r in (rosters or []) if r}
+    slots = sorted(order_map.items(), key=lambda kv: kv[1])
+    mapped = [uid_to_roster.get(str(uid)) for uid, _slot in slots]
+    missing = sum(1 for rid in mapped if rid is None)
+    round_1 = [rid for rid in mapped if rid is not None]
+    if not round_1:
+        return None, (f"none of this draft's {len(slots)} drafter(s) maps to a roster in this "
+                      f"league -- the draft and the league disagree about who is in it")
+    caveat = "" if not missing else (
+        f"{missing} of this draft's {len(slots)} drafters map to no roster in this league, so "
+        f"the pick order is {len(round_1)} seat{'' if len(round_1) == 1 else 's'} wide instead of "
+        f"{len(slots)}. Every wait this "
+        f"board measures is therefore shorter than the real one")
+    return generate_pick_order(round_1, total_rounds=int(rounds), draft_type=kind), caveat
+
+
 def generate_pick_order(round_1_order: list, total_rounds: int, draft_type: str = "snake") -> list:
     """The full roster_id sequence for every pick in the draft. Snake reverses the order on
     even rounds (standard fantasy draft convention); "linear" (auction-style leagues sometimes
