@@ -14,6 +14,18 @@ data/chats/*.json
 data/decisions/*.json
 data/last_session.json
 data/league_prefs.json
+# `#393`: THE SERVER'S OWN WRITE TARGETS, and they were not here. `server.py` has four POST
+# routes that write (`server.WRITES`), and two of them land outside every pattern above:
+#   * sleeper_identity.json holds the owner's Sleeper `user_id` AND `username` -- their
+#     identity, written the moment `/discover` succeeds;
+#   * archived_leagues.json holds their league ids.
+# Neither was ignored and neither was tracked, and this repo's own staging procedure is
+# `git add -A` (close-register-item forbids naming files, because naming them has produced a
+# broken commit three times). So the documented, correct way to commit here was also the way
+# to push the owner's Sleeper identity to GitHub. Found when a test of mine wrote
+# archived_leagues.json and `git add -A` duly committed it.
+data/sleeper_identity.json
+data/archived_leagues.json
 data/player_aliases.json
 data/league_formats.json
 data/attachments/*

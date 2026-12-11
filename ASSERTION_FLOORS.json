@@ -10894,11 +10894,11 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 163,
+      "test_methods": 165,
       "asserts": {
-        "assertEqual": 104,
-        "assertFalse": 6,
-        "assertGreaterEqual": 3,
+        "assertEqual": 106,
+        "assertFalse": 7,
+        "assertGreaterEqual": 4,
         "assertIn": 94,
         "assertIs": 9,
         "assertIsInstance": 5,
@@ -10909,7 +10909,7 @@
         "assertNotIn": 29,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 17
+        "assertTrue": 18
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11083,6 +11083,13 @@
         "DiscoverOffersOnlyWhatIsNotAlreadyAdded.test_the_route_filters_against_what_is_on_disk": {
           "assertIn": 2
         },
+        "EveryStoreTheSERVERWritesIsUntracked.test_every_data_path_live_source_holds_is_ignored_or_tracked_on_purpose": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
+        },
+        "EveryStoreTheSERVERWritesIsUntracked.test_the_identity_store_in_particular_is_ignored": {
+          "assertEqual": 1
+        },
         "LeagueManagementIsAControlNotASetupStep.test_a_league_can_be_archived_and_brought_back": {
           "assertEqual": 4
         },
@@ -11142,7 +11149,9 @@
         },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_a_REAL_write_through_a_real_route_moves_the_counter": {
           "assertEqual": 1,
-          "assertIn": 2
+          "assertFalse": 1,
+          "assertIn": 2,
+          "assertTrue": 1
         },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_no_page_sends_the_owner_to_app_py_for_something_THIS_server_does": {
           "assertIn": 1,

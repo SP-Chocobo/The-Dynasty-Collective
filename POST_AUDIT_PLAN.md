@@ -23675,3 +23675,52 @@ not on my list of nine. Enumerating instances would have left it.
 
 **VERIFICATION.** 7 tests, mutation **9/9 fired, 0 survived**, the two previously-surviving arms
 among them.
+
+---
+
+## `#393` THE DOCUMENTED WAY TO COMMIT HERE WAS ALSO THE WAY TO PUSH THE OWNER'S IDENTITY
+
+Found while closing `#392`, by doing it: a test I had just written drove `/archive`, which wrote
+`data/archived_leagues.json`, and `git add -A` committed it. The file was harmless -- an empty
+league list -- but the mechanism is not.
+
+    data/sleeper_identity.json    the owner's Sleeper `user_id` AND `username`
+    data/archived_leagues.json    their league ids
+
+**Neither was in `.gitignore`, and neither was tracked.** `server.py` writes both: `/discover`
+calls `save_identity` the moment an account lookup succeeds, `/archive` calls `save_archived`.
+So any owner who used the app and then committed would publish their Sleeper identity to a
+GitHub repository.
+
+### AND THE PROCEDURE THAT DOES IT IS THE ONE THIS REPO MANDATES
+
+`close-register-item` is explicit, and right, about staging:
+
+> **Staging: never name files, and never silence `git add`.** This has now produced a broken
+> commit **three times** ... `git add -A`
+
+That rule exists because naming files produced three broken commits. It is correct and it
+stays. But it means **the documented, careful, correct way to commit here was the way to leak**,
+and the only thing standing between the two was a `.gitignore` that listed nine other stores and
+not these. `#392` had just finished establishing that the server writes; this is the half of
+that fact nobody had followed through to the repository.
+
+### THE GUARD IS DERIVED, BECAUSE A LIST IS WHAT FAILED
+
+A hand-kept ignore list is exactly what was missing, so the test does not add a second one. It
+walks `live_source`'s own module-level paths under `data/` and requires each to be either
+gitignored or deliberately tracked. A store added later is covered without anyone remembering
+this entry exists -- which is the property the two missing lines lacked. The identity store is
+additionally named in its own test, because it holds a person's account and a derived check that
+quietly stopped covering it would be the worst version of this.
+
+### AND THE TEST THAT FOUND IT NOW POINTS ITS WRITE SOMEWHERE DISPOSABLE
+
+`#392`'s `test_a_REAL_write_through_a_real_route_moves_the_counter` exists to drive a route whose
+whole purpose is to write, so by construction it writes. It now redirects `live_source.ARCHIVED`
+at a temp path, asserts the write landed THERE, and asserts the working tree is clean afterwards.
+A test that exercises a write path and does not aim it somewhere disposable is a test that edits
+the repository, which is the frozen-tree rule's concern arriving from an unexpected direction.
+
+**VERIFICATION.** 2 tests, mutation **5/5**: each of the three ignore entries removed, a new
+unignored store added to `live_source`, and the temp redirect taken out of `#392`'s test.

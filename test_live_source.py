@@ -2257,21 +2257,32 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
         mutation showed it: deleting the increment in `/archive` left it green. This drives the
         real route, with the real CSRF token, and watches the count move.
         """
-        before = self.server.ENGINE.writes
-        r = self.client.post("/archive", data={"league_id": "9876543210",
-                                               "action": "archive",
-                                               "csrf": self.server.CSRF},
-                             follow_redirects=False)
-        self.assertIn(r.status_code, (200, 303),
-                      f"the archive route did not accept the post: {r.status_code}")
-        self.assertEqual(before + 1, self.server.ENGINE.writes,
-                         "a write landed through /archive and the counter did not move")
-        self.assertIn("/archive", self.server.ENGINE.last_write or "")
-        # Leave no state behind: this wrote a real archived-list entry.
-        self.client.post("/archive", data={"league_id": "9876543210",
-                                           "action": "unarchive",
-                                           "csrf": self.server.CSRF},
-                         follow_redirects=False)
+        # REDIRECTED FIRST. This test drives a route whose whole purpose is to write, so
+        # without this it writes into the working tree -- and `#393` is the entry about what
+        # that costs: the first draft of this test created `data/archived_leagues.json`, and
+        # `git add -A`, which this repo's own staging procedure prescribes, committed it.
+        # A test that exercises a write path points that path somewhere disposable.
+        real = ls.ARCHIVED
+        with tempfile.TemporaryDirectory() as tmp:
+            ls.ARCHIVED = pathlib.Path(tmp) / "archived_leagues.json"
+            try:
+                before = self.server.ENGINE.writes
+                r = self.client.post("/archive", data={"league_id": "9876543210",
+                                                       "action": "archive",
+                                                       "csrf": self.server.CSRF},
+                                     follow_redirects=False)
+                self.assertIn(r.status_code, (200, 303),
+                              f"the archive route did not accept the post: {r.status_code}")
+                self.assertEqual(before + 1, self.server.ENGINE.writes,
+                                 "a write landed through /archive and the counter did not move")
+                self.assertIn("/archive", self.server.ENGINE.last_write or "")
+                self.assertTrue(ls.ARCHIVED.exists(), "the write did not land where it was "
+                                                      "pointed, so this test proved nothing")
+            finally:
+                ls.ARCHIVED = real
+        self.assertFalse((pathlib.Path(__file__).resolve().parent / "data"
+                          / "archived_leagues.json").exists(),
+                         "this test left state in the working tree (`#393`)")
 
     def test_WRITES_names_exactly_this_modules_POST_routes(self):
         """`#126`: the one home, kept in step with the route table by a test rather than by
@@ -2296,3 +2307,64 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
         doc = self.server.__doc__ or ""
         for route in self.server.WRITES:
             self.assertIn(route, doc)
+
+
+class EveryStoreTheSERVERWritesIsUntracked(unittest.TestCase):
+    """`#393` — the server's own write targets were not in `.gitignore`.
+
+    `server.py` has four POST routes that write (`server.WRITES`, `#392`). Two of them land on
+    files that were **neither ignored nor tracked**:
+
+        data/sleeper_identity.json   the owner's Sleeper `user_id` AND `username`
+        data/archived_leagues.json   their league ids
+
+    And this repo's own staging procedure is `git add -A` -- `close-register-item` forbids
+    naming files, because naming them produced a broken commit three times. **So the documented,
+    correct way to commit here was also the way to push the owner's Sleeper identity to
+    GitHub.** Not a hypothetical: it was found because a test of mine drove `/archive`, which
+    wrote `archived_leagues.json`, and `git add -A` duly committed it.
+
+    DERIVED, NOT LISTED. The check walks `live_source`'s own module-level paths under `data/`,
+    so a store added later is covered without anyone remembering this test exists -- which is
+    the property the two missing entries lacked.
+    """
+
+    @staticmethod
+    def _data_paths():
+        import pathlib as _p
+        root = _p.Path(ls.__file__).resolve().parent
+        found = {}
+        for name in dir(ls):
+            value = getattr(ls, name)
+            if isinstance(value, _p.Path) and "data" in value.parts:
+                found[name] = value
+        return root, found
+
+    def test_every_data_path_live_source_holds_is_ignored_or_tracked_on_purpose(self):
+        import subprocess
+        root, paths = self._data_paths()
+        self.assertGreaterEqual(len(paths), 3, "this test is enumerating nothing")
+        unprotected = []
+        for name, path in sorted(paths.items()):
+            rel = path.relative_to(root)
+            probe = rel / "probe.json" if path.suffix == "" else rel
+            ignored = subprocess.run(["git", "check-ignore", "-q", str(probe)],
+                                     cwd=root).returncode == 0
+            tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(rel)],
+                                     cwd=root, capture_output=True).returncode == 0
+            if not ignored and not tracked:
+                unprotected.append(f"{name} -> {rel}")
+        self.assertEqual([], unprotected,
+                         "these stores are written at runtime and are neither gitignored nor "
+                         "deliberately tracked, so `git add -A` commits whatever the owner's "
+                         f"own use of the app put in them: {unprotected}")
+
+    def test_the_identity_store_in_particular_is_ignored(self):
+        """Named separately because it is the one holding a person's account, and a derived
+        check that stopped covering it would do so silently."""
+        import subprocess
+        root, _paths = self._data_paths()
+        self.assertEqual(0, subprocess.run(
+            ["git", "check-ignore", "-q", "data/sleeper_identity.json"], cwd=root).returncode,
+            "data/sleeper_identity.json holds the owner's Sleeper user_id and username and is "
+            "not ignored")
