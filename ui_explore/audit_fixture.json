@@ -40,12 +40,12 @@
       },
       {
         "name": "Player database",
-        "state": "not captured",
-        "detail": "",
-        "why": "the sync fetched the player database and did not keep it. It is handed to sync_league, which ignores it, so nothing on disk can answer questions about player fields -- age, injury status, experience. Re-syncing will not change this; recording it would (`#408`)."
+        "state": "arrived",
+        "detail": "6595 players, 6402 with an age, 311 with an injury status",
+        "why": ""
       }
     ],
-    "age_seconds": 540.0441784858704
+    "age_seconds": 540.050609588623
   },
   "import_audit_why": "",
   "_provenance": {

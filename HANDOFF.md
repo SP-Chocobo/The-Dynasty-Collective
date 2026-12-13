@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#409`, 2026-12-13
+## WHERE THINGS STAND — as of `#410`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -57,6 +57,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#348` provider tables in `app.py` — **NINE, not three** | **CLOSED at `#407`** — all nine derive from the registry |
 | `#408` the fifth room, scoped from the producer's inputs | **MEASURED** — 4 of 6 probes already on disk |
 | `#409` **THE FIFTH ROOM** | **BUILT AND SERVED** — all five rooms, `UNBUILT_ROOMS` empty |
+| `#410` the sync stopped discarding the players payload | **CLOSED** — the audit answers that row now |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
@@ -89,10 +90,10 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    what the last import brought back, off the snapshot, with every gap naming its reason.
    `#408` is the measurement that made that the obvious shape.
 
-   What it still cannot report, and the one producer change that would fix it: the two
-   player-database rows. `sync_league` IS HANDED the payload and ignores it, so recording a
-   summary costs no network call. The room says exactly this on the page rather than showing a
-   blank, which is why it was safe to ship without the change.
+   `#410` then closed the gap `#409` had to print on the page: `sync_league` records a summary
+   of the players payload it was already handed, so the room answers the player-database row
+   instead of explaining why it cannot. An OLD snapshot still cannot, and says so differently —
+   "re-sync and it will be here" rather than "the sync ignores it", which `#410` made false.
 
 2. ~~**THE SECOND ROOM.**~~ **DONE** `#383`. `#381` built the pattern and the gates that make a room safe to add:
    `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,

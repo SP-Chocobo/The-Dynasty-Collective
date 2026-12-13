@@ -467,10 +467,10 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
 #: docstring says "players_db IS IGNORED, and has been in every version of this file". So the
 #: gap is not a missing fetch and cannot be closed by syncing again, which is exactly what a
 #: reader would otherwise try. `#187`: the absence carries its reason rather than a 0.
-PLAYERS_NOT_CAPTURED = (
-    "the sync fetched the player database and did not keep it. It is handed to sync_league, "
-    "which ignores it, so nothing on disk can answer questions about player fields -- age, "
-    "injury status, experience. Re-syncing will not change this; recording it would (`#408`)."
+PLAYERS_PREDATES_CAPTURE = (
+    "this snapshot was taken before the sync started recording the player database, so nothing "
+    "on disk can answer questions about player fields -- age, injury status, experience. "
+    "Re-sync this league and it will be here (`#410`)."
 )
 
 ARRIVED, PARTIAL, MISSING, NOT_CAPTURED = "arrived", "partial", "missing", "not captured"
@@ -595,7 +595,33 @@ def import_audit_from(snap: dict) -> tuple[dict | None, str]:
         row("Draft", MISSING, "",
             "this league has no draft on Sleeper's side")
 
-    row("Player database", NOT_CAPTURED, "", PLAYERS_NOT_CAPTURED)
+    # `#410`. THREE CASES, AND CONFLATING ANY TWO IS THE DEFECT THIS ROOM EXISTS TO AVOID.
+    # The key MISSING means this snapshot predates `#410` -- a fresh sync fixes it. The key
+    # present as None means the sync ran with no payload in hand -- a different cause with a
+    # different answer. A real summary means the question can finally be answered.
+    if "players_summary" not in snap:
+        row("Player database", NOT_CAPTURED, "", PLAYERS_PREDATES_CAPTURE)
+    elif not snap.get("players_summary"):
+        row("Player database", MISSING, "",
+            "this sync was run without a players payload in hand, so there was nothing to "
+            "record. The app's own sync passes one; a snapshot written by something else may "
+            "not")
+    else:
+        summary = snap["players_summary"]
+        total = summary.get("total") or 0
+        present = summary.get("present") or {}
+        ages = present.get("age")
+        if total and ages:
+            row("Player database", ARRIVED,
+                f"{total} players, {ages} with an age, "
+                f"{present.get('injury_status') or 0} with an injury status")
+        elif total:
+            row("Player database", PARTIAL, f"{total} players",
+                "the payload arrived but carries none of the fields this room reports on, so "
+                "nothing here can speak to player age or health")
+        else:
+            row("Player database", MISSING, "",
+                "the players endpoint answered with no players at all")
     return {"rows": rows, "age_seconds": age_seconds(snap.get("synced_at"))}, ""
 
 

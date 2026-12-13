@@ -11015,17 +11015,17 @@
       "test_methods": 194,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 122,
+        "assertEqual": 124,
         "assertFalse": 8,
         "assertGreater": 2,
         "assertGreaterEqual": 5,
-        "assertIn": 111,
+        "assertIn": 112,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 14,
         "assertIsNotNone": 6,
         "assertLess": 3,
-        "assertNotEqual": 4,
+        "assertNotEqual": 5,
         "assertNotIn": 38,
         "assertRaises": 3,
         "assertRegex": 1,
@@ -11454,9 +11454,10 @@
         "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_the_age_is_measured_by_the_producer_not_the_page": {
           "assertAlmostEqual": 1
         },
-        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_the_players_row_is_always_there_and_always_not_captured": {
-          "assertEqual": 2,
-          "assertIn": 1
+        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_the_players_row_distinguishes_three_different_causes": {
+          "assertEqual": 4,
+          "assertIn": 2,
+          "assertNotEqual": 1
         },
         "TheLauncherStartsTheAppThatIsActuallyInUse.test_each_launcher_starts_the_web_server": {
           "assertIn": 1
@@ -18004,13 +18005,13 @@
       }
     },
     "test_sleeper_client.py": {
-      "test_methods": 58,
+      "test_methods": 61,
       "asserts": {
         "assertAlmostEqual": 4,
-        "assertEqual": 51,
+        "assertEqual": 55,
         "assertFalse": 3,
-        "assertIn": 11,
-        "assertIsNone": 10,
+        "assertIn": 12,
+        "assertIsNone": 12,
         "assertNotIn": 4,
         "assertRaises": 2,
         "assertTrue": 3
@@ -18161,6 +18162,15 @@
           "assertIsNone": 1
         },
         "TheManifestActuallyAppendsThePlayersRowTests.test_the_players_entry_reaches_the_manifest": {
+          "assertIn": 1
+        },
+        "ThePlayersSummaryIsRecordedAndMeansWhatItSays.test_a_field_present_and_zero_counts_as_present": {
+          "assertEqual": 4
+        },
+        "ThePlayersSummaryIsRecordedAndMeansWhatItSays.test_no_payload_is_None_and_not_an_empty_summary": {
+          "assertIsNone": 2
+        },
+        "ThePlayersSummaryIsRecordedAndMeansWhatItSays.test_sync_league_actually_writes_the_summary_into_the_snapshot": {
           "assertIn": 1
         },
         "TheTwoWeeklyEndpointsShareOneImplementationTests.test_a_DICT_payload_still_normalises": {

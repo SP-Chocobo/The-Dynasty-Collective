@@ -59,6 +59,13 @@ def loud_snapshot() -> dict:
         "matchups": [{"roster_id": i, "matchup_id": (i + 1) // 2} for i in range(1, 13)],
         "drafts": [{"draft_id": "d_synthetic", "status": "complete"}],
         "draft_picks": [{"pick_no": n} for n in range(1, 181)],
+        # `#410`. A snapshot written by a current sync carries this; one written before it does
+        # not, and the room says different things about the two. The loud page shows the
+        # CURRENT state, because a fixture that shows the stale one teaches a reader that the
+        # app cannot do something it can.
+        "players_summary": {"total": 6595,
+                            "present": {"age": 6402, "injury_status": 311,
+                                        "years_exp": 6388, "fantasy_positions": 6595}},
     }
 
 
@@ -68,7 +75,11 @@ def main() -> int:
     states = {r["state"] for r in loud["rows"]}
     # The maker checks that the fixture carries the cases its page claims to render (`#397`):
     # a green-only fixture proves nothing about the column that exists for the others.
-    assert {"arrived", "partial", "not captured"} <= states, f"loud fixture is too clean: {states}"
+    # `#410` changed what this can require. The loud page is now a HEALTHY current sync, so
+    # `not captured` no longer appears on it -- that state belongs to a snapshot taken before
+    # the players summary existed, and is covered by the producer's own tests rather than by
+    # dressing the primary page as stale.
+    assert {"arrived", "partial"} <= states, f"loud fixture is too clean: {states}"
     assert all(r["why"] for r in loud["rows"] if r["state"] != "arrived"), \
         "a non-arrived row carries no reason, which is the one thing this room may not do"
     LOUD_OUT.write_text(json.dumps(

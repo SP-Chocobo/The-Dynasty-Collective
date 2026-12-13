@@ -25089,3 +25089,64 @@ All three replaced.
 end to end against a synthetic snapshot written into `data/sleeper_snapshots/` and removed
 after: `GET /league/FIXLEAGUE/import-audit` -> 200, seven rows, seven state pills, three
 reasons, the nav's fifth tab lit.
+
+## `#410` THE SYNC STOPS THROWING AWAY THE PLAYER DATABASE IT IS HANDED
+
+`#408` measured it: `sync_league(league_id, players_db=None)` ignored that parameter in every
+version of the file, while both `app.py` callers passed `client.get_players()` in because that
+call warms the ~10MB cache. The payload arrived, was handed over, and was discarded. `#409`
+built the room that had to say so — a `Player database` row explaining that re-syncing would
+never help. This closes it, and the room's row now answers the question instead.
+
+### A SUMMARY, NOT THE PAYLOAD
+
+Keeping 6,595 player records would multiply every snapshot on disk for an audit that needs
+counts. `_players_summary` records the total and, per field the room reports on, how many
+players carry a non-null value — a few hundred bytes. It counts `is not None` rather than
+truthiness, because `0` experience and no experience are different facts;
+`sleeper_import_report._coverage` is the richer instrument that also splits absent from blank,
+and this does not duplicate it.
+
+**The helper went in before `class SleeperClient`, not inside it.** `#395` is why: a module-level
+`def` inserted into the class body silently turned `sync_league` and every method after it into
+nested functions, `import sleeper_client` still succeeded, and `SleeperClient.sync_league`
+simply stopped existing.
+
+### THE OLD REASON BECAME FALSE, WHICH IS THE WHOLE `#187` POINT
+
+Before this, one sentence covered the absence: the sync ignores the payload. After it, that is
+true of no new snapshot and still true of every old one — so the row now distinguishes THREE
+causes, because each wants a different action:
+
+| what the snapshot holds | state | what the reader should do |
+|---|---|---|
+| no `players_summary` key | not captured | re-sync; this snapshot predates the change |
+| the key, set to `None` | missing | nothing to record — the sync ran with no payload |
+| a real summary | arrived | nothing; the counts are on the page |
+
+Conflating any two of those is the defect the whole room exists to avoid, and the first is the
+one that would have been silently wrong: a stale snapshot reading "the sync ignores it" sends a
+reader to look for a bug that was fixed.
+
+### A TEST OF MINE EXPIRED WITHIN THE DAY
+
+`#409` asserted this row was ALWAYS `not captured`, on the reasoning that the gap was permanent
+until a producer changed. `#410` is that producer change, hours later. The test is replaced
+rather than loosened, and the replacement is stronger: it pins all three causes and asserts the
+stale and no-payload reasons do not read the same. Recorded because a test that quietly relaxes
+is how a guarantee is lost, and because this is the third guard in two days whose premise
+expired — `#404`'s `#382` deferral, `#409`'s non-empty `UNBUILT_ROOMS`, and now this.
+
+### VERIFICATION
+
+The three-cause test, plus three on the producer itself, plus the room's existing ten.
+Mutation **6/6 fired, 0 survived**.
+
+**THE FIRST MUTATION PASS CAUGHT THE PRODUCER UNTESTED.** Three arms survived — truthiness
+instead of presence in the summary, an empty summary instead of `None`, and the key never
+written into the snapshot at all — because the room's tests exercise only the CONSUMER, with
+hand-built snapshots. A producer tested only through its consumer is a producer nothing holds
+to its contract, and the last of those three is the sharpest: `_players_summary` can be
+perfect and never called. Three tests were added in `test_sleeper_client`, and the one that
+matters asks the snapshot dict `sync_league` builds whether the key is in it, because calling
+`sync_league` reaches Sleeper.

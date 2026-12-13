@@ -404,6 +404,49 @@ class TheManifestActuallyAppendsThePlayersRowTests(unittest.TestCase):
         self.assertIsNone(entries[-1][2], "the undated row must be last, not first")
 
 
+class ThePlayersSummaryIsRecordedAndMeansWhatItSays(unittest.TestCase):
+    """`#410`. `sync_league` was HANDED the players payload and discarded it, in every version
+    of this file, while both callers passed it in because the call warms the ~10MB cache. The
+    Import Audit room (`#409`) had to print a row explaining that re-syncing would never help.
+
+    These tests exist because the first mutation pass on `#410` caught the producer untested:
+    three arms on `_players_summary` and on the snapshot key SURVIVED, since the room's own
+    tests exercise only the CONSUMER with hand-built snapshots. A producer tested only through
+    its consumer is a producer nothing holds to its contract.
+    """
+
+    def test_no_payload_is_None_and_not_an_empty_summary(self):
+        """`#187`'s distinction, and the room reads it: `None` means this sync had nothing to
+        record, while a summary of zero players means Sleeper answered with none. The row says
+        different things about them, so the producer may not collapse the two."""
+        self.assertIsNone(sc._players_summary(None))
+        self.assertIsNone(sc._players_summary({}))
+
+    def test_a_field_present_and_zero_counts_as_present(self):
+        """Presence, not truthiness. A rookie's `years_exp` is 0, and counting truthiness would
+        report every rookie as missing the field -- a plausible number about something else."""
+        summary = sc._players_summary({
+            "1": {"age": 24, "years_exp": 0, "injury_status": None},
+            "2": {"age": None, "years_exp": 3},
+        })
+        self.assertEqual(2, summary["total"])
+        self.assertEqual(1, summary["present"]["age"])
+        self.assertEqual(2, summary["present"]["years_exp"],
+                         "a years_exp of 0 is a REPORTED zero, not an absent field")
+        self.assertEqual(0, summary["present"]["injury_status"])
+
+    def test_sync_league_actually_writes_the_summary_into_the_snapshot(self):
+        """The arm that survived longest: `_players_summary` can be perfect and never called.
+        Asked of the snapshot dict `sync_league` builds, because calling it reaches Sleeper."""
+        import ast
+        import inspect
+        tree = ast.parse(inspect.getsource(sc.SleeperClient.sync_league).lstrip())
+        keys = {k.value for node in ast.walk(tree) if isinstance(node, ast.Dict)
+                for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+        self.assertIn("players_summary", keys,
+                      "sync_league does not write players_summary, so the Import Audit room "
+                      "goes back to saying the payload was thrown away")
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -1848,14 +1848,39 @@ class TheImportAuditSaysWhatArrivedAndWhatDidNot(unittest.TestCase):
             with self.subTest(row=row["name"]):
                 self.assertEqual("", row["detail"])
 
-    def test_the_players_row_is_always_there_and_always_not_captured(self):
-        """Its absence is PERMANENT until a producer changes (`#408`), so a reader who is not
-        told that will re-sync forever. It may not be omitted on a healthy snapshot."""
-        audit, _ = ls.import_audit_from(self._snap())
-        players = [r for r in audit["rows"] if r["name"] == "Player database"]
-        self.assertEqual(1, len(players))
-        self.assertEqual(ls.NOT_CAPTURED, players[0]["state"])
-        self.assertIn("ignores it", players[0]["why"])
+    def test_the_players_row_distinguishes_three_different_causes(self):
+        """`#409` asserted this row was ALWAYS `not captured`, because the gap was permanent
+        until a producer changed. `#410` is that producer change, so the premise expired within
+        the day -- recorded here rather than edited over, because a test that quietly loosens
+        is how a guarantee is lost.
+
+        What replaces it is the stronger claim. Three different things can leave this row
+        without an answer and each wants a different action from the reader: a snapshot taken
+        BEFORE the summary existed (re-sync and it is there), a sync run with no payload in
+        hand (nothing to record), and a payload that answered with nothing. Conflating any two
+        is the defect this whole room exists to avoid.
+        """
+        base = {"synced_at": 1000.0}
+
+        def players(snap):
+            audit, _ = ls.import_audit_from(snap)
+            return next(r for r in audit["rows"] if r["name"] == "Player database")
+
+        stale = players(base)
+        self.assertEqual(ls.NOT_CAPTURED, stale["state"])
+        self.assertIn("before the sync started recording", stale["why"])
+
+        empty = players(dict(base, players_summary=None))
+        self.assertEqual(ls.MISSING, empty["state"])
+        self.assertNotEqual(stale["why"], empty["why"],
+                            "a stale snapshot and a sync with no payload are different facts "
+                            "and must not read the same")
+
+        real = players(dict(base, players_summary={
+            "total": 6595, "present": {"age": 6402, "injury_status": 311}}))
+        self.assertEqual(ls.ARRIVED, real["state"])
+        self.assertIn("6595", real["detail"])
+        self.assertEqual("", real["why"], "an arrived row needs no excuse")
 
     def test_one_failed_week_reads_week_and_not_weeks(self):
         """Grammar, and it is here because only a RENDER showed it: "weeks 18 did not answer"."""

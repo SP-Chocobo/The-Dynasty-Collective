@@ -295,6 +295,30 @@ def _active_draft(drafts: list[dict]) -> Optional[dict]:
     return max(pool, key=lambda d: d.get("start_time") or 0)
 
 
+#: The fields the Import Audit asks about. Counted as PRESENT-AND-NOT-NULL, which is the
+#: question a reader has ("how many players carry an age?"); `sleeper_import_report._coverage`
+#: is the richer instrument and splits absent from blank, and this does not duplicate it -- it
+#: records the one number a snapshot can carry cheaply.
+PLAYER_SUMMARY_FIELDS = ("age", "injury_status", "years_exp", "fantasy_positions")
+
+
+def _players_summary(players_db) -> dict | None:
+    """What the audit needs from a players payload, small enough to keep in every snapshot.
+
+    `None` when no payload was handed in, which is a different fact from a payload with nothing
+    in it (`#187`): the first means this sync had none to record, the second means Sleeper
+    answered with nothing. The room says different things about them.
+    """
+    if not players_db:
+        return None
+    rows = [r for r in players_db.values() if isinstance(r, dict)]
+    return {
+        "total": len(rows),
+        "present": {f: sum(1 for r in rows if r.get(f) is not None)
+                    for f in PLAYER_SUMMARY_FIELDS},
+    }
+
+
 class SleeperClient:
     def __init__(self, cache_dir: str = DEFAULT_CACHE_DIR):
         self.cache_dir = Path(cache_dir)
@@ -941,6 +965,16 @@ class SleeperClient:
 
         snapshot = {
             "synced_at": time.time(),
+            # `#410`, and it closes what `#408` measured. `players_db` was IGNORED here in
+            # every version of this file -- both callers pass `client.get_players()` in because
+            # that call warms the ~10MB cache, and the payload was then discarded. The Import
+            # Audit room (`#409`) could therefore say nothing about player fields and had to
+            # print a row explaining that re-syncing would never help.
+            #
+            # A SUMMARY, NOT THE PAYLOAD. Keeping 6,595 player records would multiply every
+            # snapshot on disk for an audit that needs counts; keeping the counts costs a few
+            # hundred bytes and answers the question the room actually asks.
+            "players_summary": _players_summary(players_db),
             "league": league,
             "rosters": self.get_rosters(league_id),
             "users": self.get_league_users(league_id),
