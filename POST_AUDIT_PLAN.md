@@ -24793,3 +24793,70 @@ move.
 3 tests, mutation **6/6 fired, 0 survived** — the duplicate written again, each builder
 re-pointed at the deleted path, the survivor re-captured at a different seat, the survivor
 losing its week, and the survivor deleted outright.
+
+## `#406` `#348` UNDERCOUNTED THE PROVIDER TABLES, AND NOTHING TESTED ANY OF THEM
+
+The owner's requirement:
+
+> api keys need to be agnostic, not tied to specific models, companies, etc. if i wanted to
+> integrate kimi k2 or grok, that should not fight the language used
+
+`#348` recorded that `app.py` holds **three** tables hardcoded to claude/gemini/openai while
+`providers.py` is already the agnostic registry the owner asked for. **There are five**, and
+there were no tests on any of them.
+
+| # | site | what it hardcodes | recorded by `#348`? |
+|---|---|---|---|
+| 1 | `ENV_VAR_FOR_OVERRIDE` | override field -> env var name | yes |
+| 2 | session-state defaults | one blank slot per override field | **no** |
+| 3 | `CREDENTIAL_FIELD_ALIASES` | override field -> accepted `.env` spellings | yes |
+| 4 | the bare-token sniffer in `parse_credentials_blob` | key prefix -> override field | **no** |
+| 5 | the missing-keys panel | three `is_*_configured` calls BY NAME | yes |
+
+Site 5 remains the worst, and reading it is worse than `#348` made it sound: the registry-driven
+form of that exact check sits **five lines above it**, as
+`IS_PROVIDER_CONFIGURED[_provider](api_key_for(PROVIDER_KEY_FIELD[_provider]))`. The right
+answer and the wrong one are adjacent in one block.
+
+### THE TRAP IN SITE 4, WHICH IS WHY THE COLLAPSE IS NOT DONE HERE
+
+An Anthropic key starts `sk-ant-`. An OpenAI key starts `sk-`. **Every Anthropic key is also
+OpenAI-shaped**, and the sniffer is correct only because it tests `sk-ant-` first:
+
+```python
+    if token.startswith("sk-ant-") ...
+    elif token.startswith("AIza") ...
+    elif token.startswith("sk-") ...
+```
+
+Deriving that loop from the registry -- the obvious shape of `#348`'s repair -- hands the order
+to whatever `providers.ids()` returns. On an unlucky ordering a pasted Anthropic key is filed as
+ChatGPT's, silently, because both are plausible strings and nothing validates a key until it is
+used. A test now pins the BEHAVIOUR rather than the source order, so whatever the loop is
+rewritten to look like, `sk-ant-` must still come back as Anthropic's.
+
+### GUARDED, NOT COLLAPSED — AND THAT IS THE POINT
+
+The collapse is `#348`'s and is still open. It is not attempted here because **none of this had
+a single test**: no module named `ENV_VAR_FOR_OVERRIDE`, `CREDENTIAL_FIELD_ALIASES` or
+`parse_credentials_blob` before this one. Refactoring untested credential plumbing is how a
+paste-a-`.env` flow stops recognising a key with nothing failing anywhere.
+
+What a guard can do today is make the hardcoding SAFE. The defect the owner described is a
+provider registered in one place and missing from the other five, and that is now a test
+failure that names the table. Registering Grok tomorrow fails five tests by name instead of
+silently dropping its key -- which is most of the value the collapse would buy, at a fraction of
+the risk, and it leaves the collapse strictly easier.
+
+A vacuity guard sits above the five: `providers` is EMPTY at its own import and populated at
+`llm_engine`'s, so a dropped import would make every set the empty set and every comparison
+true. It is tested by its own mutation arm.
+
+### VERIFICATION
+
+9 tests, mutation **7/7 fired, 0 survived** — a provider dropped from each of the five sites in
+turn, the sniffer no longer trying the longest prefix first, and the registry import dropped so
+that every comparison would otherwise pass on nothing.
+
+Read through `ui_source`, never by opening `app.py`: `#390` is the test that did the latter and
+would have gone on passing after the code it policed moved out of that file.

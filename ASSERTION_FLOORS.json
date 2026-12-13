@@ -5214,6 +5214,49 @@
         "early_returns": 0
       }
     },
+    "test_credentials.py": {
+      "test_methods": 9,
+      "asserts": {
+        "assertEqual": 9,
+        "assertIsNotNone": 1,
+        "assertTrue": 1
+      },
+      "by_method": {
+        "EveryProviderTableAgreesWithTheRegistry.test_the_alias_table_covers_exactly_the_registered_providers": {
+          "assertEqual": 1
+        },
+        "EveryProviderTableAgreesWithTheRegistry.test_the_bare_token_sniffer_covers_exactly_the_registered_providers": {
+          "assertEqual": 1
+        },
+        "EveryProviderTableAgreesWithTheRegistry.test_the_env_var_table_covers_exactly_the_registered_providers": {
+          "assertEqual": 1
+        },
+        "EveryProviderTableAgreesWithTheRegistry.test_the_missing_keys_panel_names_no_provider_the_registry_does_not": {
+          "assertEqual": 2
+        },
+        "EveryProviderTableAgreesWithTheRegistry.test_the_registry_is_not_empty": {
+          "assertTrue": 1
+        },
+        "EveryProviderTableAgreesWithTheRegistry.test_the_session_defaults_cover_exactly_the_registered_providers": {
+          "assertEqual": 1
+        },
+        "TheSnifferMustTryTheLongestPrefixFirst.test_a_labelled_key_beats_any_sniffing": {
+          "assertEqual": 1
+        },
+        "TheSnifferMustTryTheLongestPrefixFirst.test_a_plain_openai_token_still_lands_with_chatgpt": {
+          "assertEqual": 1
+        },
+        "TheSnifferMustTryTheLongestPrefixFirst.test_an_anthropic_token_is_not_filed_as_chatgpts": {
+          "assertEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_dashboard_draws_only_what_the_engine_returns.py": {
       "test_methods": 24,
       "asserts": {

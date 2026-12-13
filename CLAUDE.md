@@ -53,7 +53,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 191 modules, ~3.6 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 192 modules, ~3.5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -68,12 +68,15 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Measured 2026-12-08 at `7e3b4a1`, `__pycache__` cleared first: the fast tier is **3264 tests in
-214.0s** and the full suite **4805 in 1161.2s**. So the fast tier is 68% of the suite for 18% of
-the time. This line said "~2s" for months -- a descendant of a figure `suite_taxonomy` had already
-retired as stale -- which made a four-minute gate read as a formality. The module count is checked
-against `suite_taxonomy.tier_census()` by a test; the two measurements carry their date instead,
-and if that date is older than your work, re-measure rather than trusting it.
+Re-measured 2026-12-13 at `ec8b532`, `__pycache__` cleared first: the fast tier is **3347 tests
+in 206.1s** and the full suite **4893 in 1147.2s**. So the fast tier is 68% of the suite for 18%
+of the time -- both shares unchanged since 2026-12-08, when the figures were 3264/214.0s and
+4805/1161.2s, while both suites grew by about 2%. This line said "~2s" for months -- a descendant
+of a figure `suite_taxonomy` had already retired as stale -- which made a four-minute gate read
+as a formality. The module count is checked against `suite_taxonomy.tier_census()` by a test, and
+`#406` is what that test caught: adding one module made the stated 191 wrong the same day. The
+two measurements carry their date instead, and if that date is older than your work, re-measure
+rather than trusting it.
 
 ## The rules that were earned the hard way
 

@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#405`, 2026-12-13
+## WHERE THINGS STAND — as of `#406`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
@@ -52,8 +52,9 @@ now served**, so the nav is no longer five dead tabs.
 | `#403` a recorded share had rotted standing still (63% -> 28.6%) | **CORRECTED** — share replaced by the absolute |
 | `#404` round 6 retired; a dead round was holding `#382` open | **RETIRED** |
 | `#382`/`#405` the duplicate quiet fixture | **COLLAPSED** — one home at `seats/seat11.json` |
+| `#406` `#348` undercounted; nothing tested the credential layer | **GUARDED** — drift now fails by name |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
-| `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
+| `#348` provider tables in `app.py` — **FIVE, not three** | **GUARDED at `#406`**, collapse still open |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
@@ -114,13 +115,19 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    ratchet showed `starters` was written by the fixtures and not by the live producer, so the
    room would have worked on every mockup and shown zero on every real league. Run
    `python3 page_contract.py --check` with the new builder in `READERS` before writing markup.
-4. **`#382`'s COLLAPSE IS NOW UNBLOCKED** — this was "round 6's retirement is blocking a
-   `#126` cleanup", and `#404` did the retirement. `quiet_fixture.json` is down from FIVE
-   production readers to TWO, both round 7's (`build_dashboard.QUIET`, `build_roster.QUIET`),
-   plus the test modules. The collapse is: point those two at `seats/seat11.json`, delete the
-   duplicate, and rewrite `#382`'s guard to assert the single file rather than a matching pair.
-   Note the old wording here said TWO round-6 readers where there were THREE; `#404` corrected
-   the same off-by-one in `#382`'s own docstring.
+4. **`#382` IS CLOSED** (`#405`). `quiet_fixture.json` is deleted; the quiet fixture has one
+   home at `ui_explore/seats/seat11.json` and its guard now watches for the duplicate coming
+   BACK rather than comparing a pair. Nothing is owed here. Kept in this list only so the next
+   reader does not re-derive the chain: `#404` retired round 6, which freed `#405` to collapse.
+
+5. **`#348`'s COLLAPSE IS THE LARGEST THING STILL OPEN, AND IT IS NOW SAFE TO ATTEMPT.**
+   `#406` measured five provider-hardcoded sites in `app.py` (not three), wrote the first tests
+   any of them have ever had, and pinned the trap: the bare-token sniffer must try `sk-ant-`
+   before `sk-`, because every Anthropic key is also OpenAI-shaped. Deriving that loop from
+   `providers.ids()` without preserving longest-prefix-first files a pasted Anthropic key as
+   ChatGPT's, silently. The repair is to put `env_var` and the accepted `.env` spellings on the
+   `Provider` dataclass and derive all five sites from the registry; `test_credentials.py` is
+   what makes that verifiable.
 
 5. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
    Home and the section heads should follow the rooms to tribal glyphs. Measured before
