@@ -1063,6 +1063,29 @@ def panel(ic, title, body, anchor=""):
             f'</div><div class="pbody">{body}</div></section>')
 
 
+def measured_on(fx) -> str:
+    """When the ages in `fx["sources"]` were measured, or that they are current.
+
+    THE ABSENCE MEANS THE OPPOSITE OF `build_empty`'s (`#414`). This page has TWO producers: a
+    committed fixture, whose `days` were a difference against a clock on the day it was captured,
+    and `live_source.live_chrome`, which the server calls per request where the ages ARE now.
+    `live_chrome` deliberately does not set `captured_on`, so "no capture date" means "live" by
+    construction rather than by convention -- and a built page that forgot one would say
+    "measured just now" wrongly, which is why the fixture carries it and the live path does not.
+
+    `build_empty` cannot share this: it renders a fixture only, so a missing date there is a
+    defect and says so. Two different absences, two different sentences, neither delegating to
+    the other.
+    """
+    captured = (fx or {}).get("captured_on")
+    if not captured:
+        return ('<p class="hint">Ages are measured at the moment this page is served, against '
+                'each source&rsquo;s own as-of date.</p>')
+    return (f'<p class="hint">Ages measured <code>{esc(captured)}</code>. The as-of dates are '
+            f'the sources&rsquo; own and do not change; the <b>days</b> beside them were a '
+            f'difference against that date, not against today.</p>')
+
+
 def upload_forms(leagues=()) -> str:
     """The two upload forms for the data panel: provider files, and one external source.
 
@@ -1208,6 +1231,7 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
   {source_rows(fx['sources'])}
   <p class="hint" style="margin-top:15px">A source with no date is not loaded. It renders as an
      em dash carrying its reason, never as a zero.</p>
+{measured_on(fx)}
 {upload_forms([(r["seat"], r["league"] or r["seat"]) for r in (attention + quiet + archived)])}"""
 
     quiet_note = ("These were checked and nothing came back. They are listed, not hidden &mdash; "
@@ -1308,6 +1332,7 @@ def build_unsynced(fx, *, unbuilt=()) -> str:
   <p class="hint" style="margin-top:15px"><b>Until you sync,</b> the board cannot price to a
      league&rsquo;s scoring: the player universe and the league-scored projections both arrive
      with the sync.</p>
+{measured_on(fx)}
 {upload_forms()}"""
 
     return f"""{head('Connect Sleeper')}

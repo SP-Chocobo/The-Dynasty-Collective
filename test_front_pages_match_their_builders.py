@@ -32,8 +32,10 @@ where the suite has always reached and where `#328` put the equivalent.
 """
 import json
 import pathlib
+import re
 import sys
 import unittest
+from datetime import datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
@@ -263,6 +265,112 @@ class ARetiredRoundKeepsItsRecordAndNothingElse(unittest.TestCase):
             "round 6 is kept for its record and nothing else. If a note is genuinely being "
             "removed, say so in the register first -- `#345` and `#404` both turned on these "
             "files being the surviving account of what the round found.")
+
+#: (fixture, committed page) for every page built from a fixture that can carry source ages.
+#: A SECOND TABLE RATHER THAN A COLUMN ON `PAGES`, because `PAGES` is specifically "every
+#: generated page in round3" keyed by its builder MODULE, and these span two rounds and include
+#: pages whose builder takes arguments `PAGES`' helper does not pass.
+DATED_PAGES = [
+    ("ui_explore/front_fixture.json", "ui_explore/round3/front.html"),
+    ("ui_explore/empty_fixture.json", "ui_explore/round3/front_empty.html"),
+    ("ui_explore/seats/seat11.json", "ui_explore/round3/front_quiet.html"),
+    ("ui_explore/round7/landing_fixture.json", "ui_explore/round7/landing.html"),
+    ("ui_explore/round7/landing_fixture.json", "ui_explore/round7/landing_unsynced.html"),
+]
+
+#: The words `recency_grade` can return. A page showing one is making a claim about NOW.
+GRADE_WORDS = ("Fresh", "Recent", "Aging", "Stale")
+
+_AGE_TOKEN = re.compile(r">\s*\d+d\b|\b\d+d\s*<")
+
+
+def _implied_capture_dates(obj):
+    """Every date an `as_of` + `days` pair implies "today" was, found anywhere in a fixture.
+
+    This is the instrument `#414` was diagnosed with and it is the gate's whole arithmetic: an
+    age is `today - as_of`, so `as_of + days` recovers the day it was taken. A recapture makes
+    the stated `captured_on` agree with it by construction; a hand-written one that is wrong
+    disagrees, which is what makes the stated date falsifiable rather than decorative.
+    """
+    found = set()
+    if isinstance(obj, dict):
+        as_of, days = obj.get("as_of"), obj.get("days")
+        if as_of and isinstance(days, (int, float)):
+            try:
+                taken = datetime.fromisoformat(str(as_of)).date() + timedelta(days=int(days))
+                found.add(taken.isoformat())
+            except ValueError:
+                pass
+        for value in obj.values():
+            found |= _implied_capture_dates(value)
+    elif isinstance(obj, list):
+        for value in obj:
+            found |= _implied_capture_dates(value)
+    return found
+
+
+class AFrozenPageThatStatesAnAgeSaysWhenItMeasuredTests(unittest.TestCase):
+    """`#414`. A built file has no clock, so an AGE it prints is a claim about a day that has
+    passed -- and `ui_explore/round3/front_empty.html` went on claiming "71d" and "Aging" for 39
+    days while the same unchanged source files read 110d and "Stale".
+
+    NOTHING COULD SEE IT. `test_every_generated_page_in_round3_matches_its_builder_byte_for_byte`
+    above rebuilds each page FROM its fixture, so a stale fixture and a stale page agree with each
+    other and the comparison is green. Two artifacts rotting together is exactly what a
+    consistency test cannot detect. This is the guard that can.
+
+    NO THRESHOLD AND NO BOUND. It does not ask whether a page is "too old" -- that would need a
+    hand-picked number sizing a repair to a sample (`#56`). It asks only whether a page that
+    states an age also states WHEN, which is derivable and never needs revisiting.
+    """
+
+    def _read(self, fixture, page):
+        return (json.loads((ROOT / fixture).read_text()), (ROOT / page).read_text())
+
+    def test_a_page_showing_an_age_or_a_grade_also_shows_its_capture_date(self):
+        checked = 0
+        for fixture, page in DATED_PAGES:
+            fx, text = self._read(fixture, page)
+            shows_age = bool(_AGE_TOKEN.search(text))
+            shows_grade = any(f">{word}<" in text or f"<b>{word}</b>" in text
+                              for word in GRADE_WORDS)
+            if not (shows_age or shows_grade):
+                continue   # states no claim about now; nothing for a date to qualify
+            checked += 1
+            with self.subTest(page=page):
+                captured = fx.get("captured_on")
+                self.assertTrue(
+                    captured,
+                    f"{page} prints an age or a freshness grade and its fixture records no "
+                    "`captured_on`, so the page asserts a difference against a clock it does "
+                    "not have")
+                self.assertIn(captured, text,
+                              f"{page}'s fixture was captured {captured} and the page never "
+                              "says so, so a reader cannot tell what the ages are relative to")
+        self.assertGreater(checked, 0,
+                           "no committed page states an age, so this guard examined nothing -- "
+                           "if that is genuinely true now, it should be deleted rather than left "
+                           "passing vacuously")
+
+    def test_a_stated_capture_date_agrees_with_the_ages_it_dates(self):
+        """The stated date is CHECKED, not trusted. `as_of + days` recovers the day each age was
+        taken; every dated row must agree with each other and with `captured_on`."""
+        checked = 0
+        for fixture, page in DATED_PAGES:
+            fx, _text = self._read(fixture, page)
+            captured = fx.get("captured_on")
+            implied = _implied_capture_dates(fx)
+            if not captured or not implied:
+                continue
+            checked += 1
+            with self.subTest(fixture=fixture):
+                self.assertEqual(
+                    {captured}, implied,
+                    f"{fixture} says it was captured {captured} but its own as_of+days pairs "
+                    f"imply {sorted(implied)}. Either the date was written by hand and is wrong, "
+                    "or a row was edited without recapturing.")
+        self.assertGreater(checked, 0, "no fixture carries both a capture date and a dated row")
+
 
 if __name__ == "__main__":
     unittest.main()

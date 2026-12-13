@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#412`, 2026-12-13
+## WHERE THINGS STAND — as of `#414`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -190,46 +190,18 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    `worst_days` moves 115 → 121 and the grade stays "Stale" (110, 115 and 121 are all Stale).
    No verdict changes on that commit. It DOES force recapturing two fixtures — see `#414`.
 
-8. **`#414` A FROZEN PAGE STATES AN AGE AND NEVER SAYS WHEN IT MEASURED IT.** Scoped 2026-12-13,
-   not built. For any fixture row carrying both `as_of` and `days`, `as_of + days` is the date
-   the pair implies "today" was. Exactly two tracked fixtures carry such pairs:
+8. ~~**`#414` A FROZEN PAGE STATES AN AGE AND NEVER SAYS WHEN IT MEASURED IT.**~~ **FIXED**.
+   `ui_explore/round3/front_empty.html` said 71d/76d/"Aging"; the same code over the same
+   unchanged files says 110d/115d/"Stale". Both affected fixtures now carry `captured_on` and
+   both pages state it, so an age is historical rather than false. The generator that crashed
+   with a `NameError` before finishing — plausibly why nothing was recaptured since 2026-11-04 —
+   completes. A derivable gate (`as_of + days` recovers the capture day) fails any page that
+   states an age without saying when, and any stated date that disagrees with the ages it dates.
 
-       ui_explore/empty_fixture.json           implies 2026-11-04 (= its own commit e454460)
-       ui_explore/round7/landing_fixture.json  implies 2026-11-08 (= the round7 build 37cbea3)
-
-   Both implied dates match those files' git dates exactly, so the mechanism is arithmetic, not
-   a guess. `empty_fixture` is 39 days stale and **crossed a grade band**: regenerated today it
-   reads 110d/115d/"Stale" where it says 71d/76d/"Aging". `ui_explore/round3/front_empty.html`
-   renders those stale figures and carries **no build date anywhere**.
-
-   NOTHING FAILED, and cannot: `test_front_pages_match_their_builders` asserts the page matches
-   what its builder produces FROM that fixture, so the two stale artifacts agree and the
-   consistency test is green. Two artifacts rotting together is what a consistency test cannot
-   see. `test_front_page.py` is fine — it tests `compose_unsynced` on synthetic rows.
-
-   NOT AFFECTED: the live server, which derives chrome in both landing branches (`#363`, `#370`
-   are this same family already fixed). No live page shows a stale grade — say so when writing
-   the entry, or it reads as an app defect and is not one.
-   NOT IN THIS CLASS, with reasons: `audit_fixture.age_seconds=540.05` and
-   `draft_fixture.picks_age_seconds=100.35` (minute-scale, express no grade, "9 minutes old"
-   stays coherent); `players.N.age` (a player's age in years); `evidence/**/mean_age`.
-
-   REPAIR, chosen after rejecting three others. Recapturing rots again tomorrow. A recency bound
-   is a hand-picked constant (`#56`). Retiring round3 was MEASURED AND REJECTED — round6 had 0
-   imports and 0 path loads, round3 has five live references and `#334` moved its composition
-   into production. So: **a frozen page may state an age only if it also states when that age
-   was measured** — "71d, measured 2026-11-04" is permanently true and historical rather than
-   false. The as-of dates already on the page stay; they are facts. The gate is derivable: for
-   every row of `test_front_pages_match_their_builders.PAGES`, a page displaying an age must
-   display its fixture's implied capture date. No constant, no threshold, no upkeep.
-
-   SECOND DEFECT, SAME FILE: `ui_explore/capture_empty_fixture.py` `main()` uses `have` and
-   `on_sync` at lines 50-55 and binds neither (they are `fx["have"]`/`fx["on_sync"]`; not module
-   globals). AST-verified and reproduced by running it to a scratchpad path: it writes the
-   fixture, prints state and grade, then raises `NameError` and exits 1. **A generator that
-   crashes every run is plausibly why the fixture was never recaptured.** Its docstring is stale
-   too ("the manifest returns four rows"; "76 days is Aging"). This is why `#414` must land
-   before `#413`: `#413` forces a recapture that currently cannot complete.
+   **THE DISTINCTION TO PRESERVE:** `build_empty` renders a fixture ONLY, so a missing
+   `captured_on` there is a DEFECT and the page says so; `build_landing` is also rendered live by
+   the server, where a missing one correctly means "the ages are now". `live_chrome` does not set
+   the key, so "absent = live" holds by construction. Do not collapse the two.
 
 9. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
    Home and the section heads should follow the rooms to tribal glyphs. Measured before

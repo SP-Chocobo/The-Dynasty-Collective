@@ -46,11 +46,41 @@ def _rows_of(fx):
 
 
 class TheCompositionReproducesTheCommittedFixtureTests(unittest.TestCase):
+    #: The one key the CAPTURE STEP adds that the composition does not produce. `#414` put the
+    #: date the ages were measured into the fixture, and it belongs to the capture rather than
+    #: to `compose_unsynced` -- whose whole contract is to be a pure function of the rows, with
+    #: no clock (see `test_the_composition_reads_no_clock_and_no_disk` right below). Named here
+    #: as a one-element set rather than excluded loosely, so the next key somebody adds to a
+    #: fixture without a producer still fails this.
+    CAPTURE_ONLY_KEYS = {"captured_on"}
+
     def test_the_committed_fixture_is_what_this_composition_produces(self):
         """`#334` moved this judgment out of `capture_empty_fixture.py`. This is the proof the
-        move was behaviour-preserving, and it is why the capture script could be gutted."""
+        move was behaviour-preserving, and it is why the capture script could be gutted.
+
+        STATED AS A RELATION AT `#414`, not as plain equality: the fixture is now the
+        composition's output PLUS the capture date. That is a STRONGER assertion than the
+        equality it replaces, because it pins exactly which keys the capture step may add --
+        a second undeclared key fails it, where a looser `assertEqual` on a filtered dict would
+        have let any number of them through.
+        """
         fx = json.loads(FIXTURE.read_text())
-        self.assertEqual(fx, fp.compose_unsynced(_rows_of(fx)))
+        composed = fp.compose_unsynced(_rows_of(fx))
+        self.assertEqual(self.CAPTURE_ONLY_KEYS, set(fx) - set(composed),
+                         "the fixture carries a key no producer writes, or stopped carrying one")
+        self.assertEqual({k: v for k, v in fx.items() if k not in self.CAPTURE_ONLY_KEYS},
+                         composed)
+
+    def test_the_capture_date_is_a_real_date_and_not_a_placeholder(self):
+        """`#414`: the field exists so a reader can date the ages. A blank, a 0 or a `null`
+        would be the absence this repo refuses (`#187`) wearing a key's clothes."""
+        from datetime import date
+        fx = json.loads(FIXTURE.read_text())
+        captured = fx.get("captured_on")
+        self.assertTrue(captured, "the fixture records no capture date")
+        parsed = date.fromisoformat(str(captured))
+        self.assertLessEqual(parsed, date.today(),
+                             "the fixture claims to have been captured in the future")
 
     def test_the_composition_reads_no_clock_and_no_disk(self):
         """Pure in the rows. Called twice on the same input it must agree with itself, and it

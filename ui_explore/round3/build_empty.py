@@ -17,6 +17,9 @@ mean what the two dated ones mean:
 
     on disk now        Draft Sharks Dynasty Rankings      71d
                        Draft Sharks Trade Value Chart     76d   -> grade "Aging"
+                       (that reading was taken 2026-11-04; the same file reads
+                        115d and "Stale" on 2026-12-13 -- see `#414`, which is
+                        why the page now states the date it measured on)
     arrives on sync    Sleeper player database            never fetched on this machine
                        Sleeper season projections         never fetched
 
@@ -98,7 +101,29 @@ def build(fx):
              f'<span class="absent">{esc(reason_of(r.get("basis")))}</span>')
         for r in on_sync)
 
-    have_block = (f'<h2>On disk now</h2><div class="facts">{have_rows}</div>' if have_rows else
+    # WHEN THESE AGES WERE MEASURED (`#414`). Every `Nd` above and the verdict's own "oldest
+    # input is N days old" are differences against a clock, and this is a BUILT FILE -- it has
+    # none. Without the date the page asserts "71d / Aging" forever; the committed copy went on
+    # saying exactly that for 39 days while the same unchanged files read 110d and Stale, and
+    # no test could see it because the fixture and the page rot together.
+    #
+    # The as-of dates beside each row are untouched: those are facts ABOUT THE FILES and they
+    # have not changed. It is the ages that needed a date of their own.
+    #
+    # ABSENT IS A DEFECT HERE, NOT A STATE, and it says so. This builder only ever renders a
+    # committed fixture -- `capture_empty_fixture.py` is its one producer -- so a fixture with
+    # no `captured_on` means the capture did not record one. (`build_landing` is the opposite
+    # case: it is ALSO rendered live by the server, where the ages are now and no capture date
+    # is right. The two cannot share one rule, which is why neither delegates to the other.)
+    captured_on = fx.get("captured_on")
+    measured = (f'<p class="more">Ages measured <span class="prov">{esc(captured_on)}</span>. '
+                f'The as-of dates are the sources&rsquo; own and do not change.</p>'
+                if captured_on else
+                f'<p class="more">{absent("this fixture records no capture date, so the ages "
+                                          "below cannot be dated -- recapture it")}</p>')
+
+    have_block = (f'<h2>On disk now</h2>{measured}<div class="facts">{have_rows}</div>'
+                  if have_rows else
                   '<h2>On disk now</h2><p class="more">No dated source is loaded.</p>')
     sync_block = (f'<h2>Arrives when you sync</h2><div class="facts">{sync_rows}</div>'
                   if sync_rows else "")

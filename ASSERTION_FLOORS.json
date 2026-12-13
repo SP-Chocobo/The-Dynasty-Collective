@@ -9046,13 +9046,14 @@
       }
     },
     "test_front_page.py": {
-      "test_methods": 17,
+      "test_methods": 18,
       "asserts": {
-        "assertEqual": 18,
+        "assertEqual": 19,
         "assertIn": 3,
         "assertIsNone": 3,
         "assertLess": 1,
-        "assertTrue": 1
+        "assertLessEqual": 1,
+        "assertTrue": 2
       },
       "by_method": {
         "TheAppActuallyRendersItTests.test_the_composition_is_called_ABOVE_the_only_stop": {
@@ -9068,8 +9069,12 @@
         "TheAppActuallyRendersItTests.test_the_ui_imports_the_one_home": {
           "assertIn": 1
         },
+        "TheCompositionReproducesTheCommittedFixtureTests.test_the_capture_date_is_a_real_date_and_not_a_placeholder": {
+          "assertLessEqual": 1,
+          "assertTrue": 1
+        },
         "TheCompositionReproducesTheCommittedFixtureTests.test_the_committed_fixture_is_what_this_composition_produces": {
-          "assertEqual": 1
+          "assertEqual": 2
         },
         "TheCompositionReproducesTheCommittedFixtureTests.test_the_composition_reads_no_clock_and_no_disk": {
           "assertEqual": 1
@@ -9118,14 +9123,24 @@
       }
     },
     "test_front_pages_match_their_builders.py": {
-      "test_methods": 10,
+      "test_methods": 12,
       "asserts": {
-        "assertEqual": 6,
-        "assertIn": 3,
+        "assertEqual": 7,
+        "assertGreater": 2,
+        "assertIn": 4,
         "assertNotIn": 4,
-        "assertTrue": 3
+        "assertTrue": 4
       },
       "by_method": {
+        "AFrozenPageThatStatesAnAgeSaysWhenItMeasuredTests.test_a_page_showing_an_age_or_a_grade_also_shows_its_capture_date": {
+          "assertGreater": 1,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "AFrozenPageThatStatesAnAgeSaysWhenItMeasuredTests.test_a_stated_capture_date_agrees_with_the_ages_it_dates": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
         "ARetiredRoundKeepsItsRecordAndNothingElse.test_a_retired_round_holds_no_builder_and_no_built_page": {
           "assertEqual": 1,
           "assertTrue": 1

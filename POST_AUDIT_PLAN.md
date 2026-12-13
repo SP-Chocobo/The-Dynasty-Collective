@@ -25606,3 +25606,115 @@ input by REGEX, and these are the first forms on the page to carry `enctype`. Ha
 missed them the markup would render perfectly and every upload would 403. Counted rather than
 spot-checked -- one token per POST form, on both landing pages, 4 and 4 -- and mutation-checked
 by narrowing the regex to `method="post">`, which the guard caught.
+
+---
+
+## `#414` A BUILT FILE HAS NO CLOCK, AND TWO COMMITTED PAGES STATED AN AGE ANYWAY
+
+Found while scoping `#413`. `ui_explore/round3/front_empty.html` said **"71d", "76d" and
+"Aging"**. Regenerated today, from the same code over the same unchanged source files, it says
+**110d, 115d and "Stale"**. The as-of DATES are identical. Only the ages moved, because an age is
+`today - as_of` and the page was built on a day that has passed.
+
+### THE INSTRUMENT, WHICH IS ALSO THE GATE
+
+For any row carrying both `as_of` and `days`, **`as_of + days` recovers the day the age was
+taken**. Applied to every tracked UI fixture, exactly two carry such pairs:
+
+| fixture | implied capture date | its own git date |
+|---|---|---|
+| `ui_explore/empty_fixture.json` | 2026-11-04 | `e454460`, 2026-11-04 |
+| `ui_explore/round7/landing_fixture.json` | 2026-11-08 | `37cbea3`, 2026-11-08 |
+
+Both implied dates match those files' commit dates exactly, so the mechanism is arithmetic
+rather than a guess. `empty_fixture` was 39 days stale and **had crossed a grade band**
+(`recency_grade`: Aging ≤ 90 < Stale). Every other UI fixture carries zero such pairs --
+`front_fixture`, `seats/seat11`, `fixture.json`, `league_fixture` all 0.
+
+NOT IN THIS CLASS, excluded with reasons: `audit_fixture.age_seconds=540.05` and
+`draft_fixture.picks_age_seconds=100.35` are minute-scale, express no grade, and "9 minutes old"
+stays a coherent state forever; `players.N.age` is a player's age in years; `evidence/**/mean_age`
+is mean roster age in a frozen draft measurement.
+
+**NO LIVE PAGE WAS WRONG.** `server.py` derives chrome in BOTH landing branches -- `#363` and
+`#370` are this same family already fixed, one of them found reporting another user's name from a
+fixture. This was about committed artifacts, and saying so matters: the finding reads as an app
+defect and is not one.
+
+### WHY NOTHING CAUGHT IT
+
+`test_every_generated_page_in_round3_matches_its_builder_byte_for_byte` rebuilds each page FROM
+its fixture, so a stale fixture and a stale page agree with each other and the comparison is
+green. **Two artifacts rotting together is exactly what a consistency test cannot see.**
+`test_front_page.py` is fine and deserves saying so: it tests `compose_unsynced` against
+SYNTHETIC rows (0/3/20/76/400) and pins no real age -- `#305`'s lesson, correctly applied.
+
+### THE REPAIR, AFTER REJECTING THREE
+
+- **Recapture only.** Rots again tomorrow, and the last recapture is how this happened.
+- **A recency bound** ("fail past N days"). A hand-picked constant sizing a repair to a sample --
+  `#56` forbids exactly that.
+- **Retire round3, as `#404` retired round6.** MEASURED AND REJECTED: round6 had 0 imports and 0
+  path loads; round3 has FIVE live references outside itself and `#334` moved its composition
+  INTO production as `front_page.compose_unsynced`, which `app.py` calls. It is the origin of
+  live code, not a dead prototype.
+- **Remove `days` from the fixture.** `compose_unsynced` emits it and `app.py` calls that at
+  runtime, where the age is correct and wanted. That would break the live caller to fix a frozen
+  artifact.
+
+**CHOSEN: a frozen page may state an age only if it also states WHEN it measured.** "71d" becomes
+"71d, measured 2026-11-04" -- permanently true, historical rather than false. The as-of dates
+already on the page are untouched: those are facts about the files and they have not changed. No
+constant, no threshold, no recurring maintenance. It is the house's own pattern -- a claim
+carrying its basis.
+
+### TWO ABSENCES THAT MEAN OPPOSITE THINGS
+
+The capture date goes in the fixture, not in `compose_unsynced`, whose docstring is explicit that
+it is "A PURE FUNCTION OF THE ROWS, not of the clock or the disk". The capture step is the thing
+with a clock. That split forces a distinction the two pages cannot share:
+
+    build_empty    renders a fixture ONLY        -> no captured_on is a DEFECT; it says so
+    build_landing  renders a fixture OR LIVE     -> no captured_on means LIVE; it says that
+
+`live_source.live_chrome` deliberately does not set the key, so "no capture date" means "served
+live" **by construction rather than by convention**. Neither builder delegates to the other, and
+both say why in a comment, because a future reader will otherwise collapse them.
+
+### THE CRASHING GENERATOR, WHICH IS PROBABLY WHY NOBODY RECAPTURED
+
+`ui_explore/capture_empty_fixture.py` `main()` used `have` and `on_sync` at lines 50-55 and bound
+neither -- they are `fx["have"]`/`fx["on_sync"]`, and not module globals. AST-verified, then
+reproduced by running it to a scratchpad path: **it writes the fixture, prints the state and the
+grade, then raises `NameError` and exits 1.** A generator that crashes on every run is a generator
+nobody runs twice.
+
+**AND MY OWN CORRECTION TO ITS DOCSTRING WAS WRONG, AND I CAUGHT IT BEFORE COMMITTING.** I
+"corrected" its claim that the manifest "returns four rows and two of them are absent" to six,
+reasoning that `#118` and MANDATE 2.1(c) had each added one. Measured: with the EMPTY snapshot
+this script passes, `build_freshness_manifest` returns exactly four -- Dynasty Rankings and the
+Trade Value Chart dated, the players database and the season projections absent; the Free Agent
+Finder and league-sync rows are conditional and neither applies. The original was right. The one
+genuinely stale claim was "76 days is Aging", which is now 115 and Stale. Recorded because
+publishing a confident correction of a true statement is worse than leaving it alone.
+
+### WHAT THE GUARDS CAUGHT ON THE WAY
+
+**`test_the_committed_fixture_is_what_this_composition_produces`** fired the moment the fixture
+grew `captured_on`: it asserted the committed fixture EQUALS `compose_unsynced`'s output, and the
+capture date has no producer in the composition. Restated as a relation -- the fixture is the
+composition's output plus exactly the declared capture-only keys -- which is **stronger** than the
+equality it replaces, because a second undeclared key now fails where a loosely filtered
+`assertEqual` would have admitted any number of them.
+
+### VERIFICATION
+
+Two gate tests plus two on the fixture's own capture date. Mutation **6/6 fired, 0 survived**:
+each page builder's measured-on line removed, each fixture's capture date removed, a capture date
+wrong by a week, and a `days` value edited without recapturing. Every page arm REBUILDS the page
+before asserting, because a builder change without regenerating tells a page guard nothing
+(`#401`).
+
+The gate asks nothing about how old a page is. It asks only whether a page that states an age
+also states when, and whether a stated capture date agrees with the ages it dates -- both
+derivable, so neither can go stale the way the number it guards did.
