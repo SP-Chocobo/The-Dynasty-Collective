@@ -27,7 +27,7 @@ import design_system as ds
 import front_claims as fc
 
 LOUD = json.loads((ROOT / "ui_explore/front_fixture.json").read_text())
-QUIET = json.loads((ROOT / "ui_explore/quiet_fixture.json").read_text())
+QUIET = json.loads((ROOT / "ui_explore/seats/seat11.json").read_text())
 
 
 class TheSeverityRampIsVISIBLETests(unittest.TestCase):

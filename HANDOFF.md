@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#404`, 2026-12-13
+## WHERE THINGS STAND — as of `#405`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
@@ -50,7 +50,8 @@ now served**, so the nav is no longer five dead tabs.
 | `#401` the room tabs wear the glyphs drawn for them | **WIRED** — owner's call; Home + section heads still stroked |
 | `#402` the sentence denying the chair order means anything was printed nowhere | **PLACED** — `app.py` only; no served chair surface |
 | `#403` a recorded share had rotted standing still (63% -> 28.6%) | **CORRECTED** — share replaced by the absolute |
-| `#404` round 6 retired; a dead round was holding `#382` open | **RETIRED** — `quiet_fixture.json` down to 2 readers |
+| `#404` round 6 retired; a dead round was holding `#382` open | **RETIRED** |
+| `#382`/`#405` the duplicate quiet fixture | **COLLAPSED** — one home at `seats/seat11.json` |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |

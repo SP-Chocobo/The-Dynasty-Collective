@@ -1585,7 +1585,7 @@ class AFailedReadNeverReportsAnAllClear(unittest.TestCase):
         mod = ilu.module_from_spec(spec)
         sys.modules.setdefault("r7_dash_clean", mod)
         spec.loader.exec_module(mod)
-        fx, _r = ls.from_fixture(ROOT / "ui_explore" / "quiet_fixture.json")
+        fx, _r = ls.from_fixture(ROOT / "ui_explore" / "seats" / "seat11.json")
         page = mod.build(fx)
         self.assertIn("all clean", page)
 

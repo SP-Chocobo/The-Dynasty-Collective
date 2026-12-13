@@ -97,7 +97,7 @@ sechead, topbar = _r7l.sechead, _r7l.topbar
 room_fragment = _r7l.room_fragment
 
 LOUD = ROOT / "ui_explore" / "front_fixture.json"
-QUIET = ROOT / "ui_explore" / "quiet_fixture.json"
+QUIET = ROOT / "ui_explore" / "seats" / "seat11.json"
 PAGES = ((HERE / "dashboard.html", LOUD), (HERE / "dashboard_quiet.html", QUIET))
 
 #: This page is a ROOM, and the room is Matchup. The crest is the tribal mark banked in `#349i`;

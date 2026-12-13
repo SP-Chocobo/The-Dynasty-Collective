@@ -749,7 +749,7 @@ class NoPythonValueIsSTORED_AsDataEither(unittest.TestCase):
         import glob
         paths = sorted(glob.glob(str(ROOT / "ui_explore" / "seats" / "seat*.json")))
         paths += [str(ROOT / "ui_explore" / "front_fixture.json"),
-                  str(ROOT / "ui_explore" / "quiet_fixture.json")]
+                  str(ROOT / "ui_explore" / "seats" / "seat11.json")]
         return [(p, json.loads(pathlib.Path(p).read_text())) for p in paths]
 
     @classmethod
@@ -963,60 +963,62 @@ class TheRosterRoomPlacesValuesAndDerivesNone(unittest.TestCase):
 
 
 
-class TwoFIXTURESWITHONECONTENTMayNotDrift(unittest.TestCase):
-    """`#382` — `quiet_fixture.json` and `seats/seat11.json` are the same bytes.
+class TheQuietFixtureHasOneHome(unittest.TestCase):
+    """`#382`, closed at `#405`. `quiet_fixture.json` and `seats/seat11.json` were the same
+    bytes -- one capture (`--seat 11 --week 15`), written to two paths. `#382` guarded the
+    RISK rather than the duplication: a byte comparison made drift a build failure, cost
+    nothing and touched no reader, while the collapse waited on round 6, whose three builders
+    were readers of the duplicate.
 
-    Same capture parameters (`--seat 11 --week 15`), same output, two files. Found while closing
-    `#351`, whose re-capture is exactly the operation that would have split them: re-derive one
-    and not the other and two "identical" fixtures quietly disagree, after which every page built
-    from each tells a slightly different story with no error anywhere.
+    `#404` retired round 6 and `#405` did the collapse. `ui_explore/quiet_fixture.json` is
+    deleted and its five production readers are two, both pointed at `seats/seat11.json`.
 
-    **THE STRUCTURAL FIX IS NOT THIS, AND THAT IS A DELIBERATE CHOICE.** One home (`#126`) would
-    mean pointing `build_dashboard.QUIET` at `seats/seat11.json` and deleting the duplicate --
-    but `quiet_fixture.json` has FIVE production readers (round 7's dashboard and roster, and
-    round 6's standing, ledger and dispatch builders) plus seven test modules, and two of those
-    readers are round-6 builders already queued for retirement. Collapsing it now means editing
-    files whose fate is undecided, for a diff that will be smaller once it is.
+    So this guard changed job rather than being deleted. There is no longer a pair to compare;
+    what can still go wrong is the duplicate coming BACK -- a capture run with the old `--out`,
+    or a builder re-pointed at a path that no longer exists. Both are caught here, and the
+    second is the one that matters, because a fixture path that does not exist fails at BUILD
+    time with a FileNotFoundError that names the file, while a resurrected duplicate fails
+    silently and only later.
 
-    So this guards the RISK rather than the duplication. The risk is drift; a byte comparison
-    makes drift a build failure today, costs nothing, and touches no reader. The collapse can
-    follow the round-6 ruling. Recording which of the two was done, and why, is the point -- a
-    `#126` violation left unguarded and unexplained is how the next reader assumes it was
-    missed rather than weighed.
-
-    TWO CORRECTIONS FROM `#404`, which settled the round-6 ruling this paragraph was waiting on.
-
-    First, the count above is wrong by one: it enumerates THREE round-6 builders -- standing,
-    ledger and dispatch -- and then calls them "two". Three is right, and it mattered, because
-    the whole argument for deferring was how many readers would have to be edited.
-
-    Second, the deferral has expired. Round 6 was retired at `#404` and those three builders are
-    gone, so `quiet_fixture.json` now has TWO production readers, both round 7's. The reason
-    this guard gave for not collapsing -- "editing files whose fate is undecided" -- no longer
-    holds, and the collapse is the next move rather than a someday. This guard stays until it
-    happens: the two files are still two files, and drift is still the risk it was written for.
+    The record of what the pair WAS stays in this docstring on purpose: `#382` weighed guarding
+    against collapsing and chose, and a reader who finds only the outcome cannot tell a decision
+    from an oversight.
     """
 
-    PAIR = ("ui_explore/quiet_fixture.json", "ui_explore/seats/seat11.json")
+    GONE = "ui_explore/quiet_fixture.json"
+    HOME = "ui_explore/seats/seat11.json"
 
-    def test_the_two_files_are_byte_identical(self):
-        first, second = (ROOT / p for p in self.PAIR)
-        a, b = first.read_bytes(), second.read_bytes()
-        self.assertEqual(
-            a, b,
-            f"{self.PAIR[0]} and {self.PAIR[1]} have drifted ({len(a)} vs {len(b)} bytes). They "
-            f"are produced by identical capture parameters and must stay identical until one of "
-            f"them is deleted. Re-capture BOTH, or do the #126 collapse properly.")
+    def test_the_duplicate_has_not_come_back(self):
+        self.assertFalse(
+            (ROOT / self.GONE).exists(),
+            f"{self.GONE} is back. It was deleted at `#405` because it was a second copy of "
+            f"{self.HOME} -- same capture parameters, same bytes, two files that could drift "
+            f"apart with no error anywhere. If a capture wrote it again, point that capture's "
+            f"--out at {self.HOME}.")
 
-    def test_they_really_are_produced_by_the_same_parameters(self):
-        """Without this the test above could pass on two files that merely happen to match."""
+    def test_the_surviving_fixture_is_where_its_readers_look(self):
+        """Not merely that the file exists -- that it is the one the BUILDERS resolve to. A
+        test asserting a path string would pass while a builder read somewhere else entirely,
+        which is the gap between a claim about the repo and a claim about the code (`#222`)."""
+        home = ROOT / self.HOME
+        self.assertTrue(home.is_file(), f"{self.HOME} is missing; every quiet page reads it")
+        dash = _load("r7_dash_quiet", R7 / "build_dashboard.py")
+        room = _load("r7_room_quiet", R7 / "build_roster.py")
+        for name, mod in (("build_dashboard", dash), ("build_roster", room)):
+            self.assertEqual(
+                home.resolve(), pathlib.Path(mod.QUIET).resolve(),
+                f"{name}.QUIET does not resolve to {self.HOME}")
+
+    def test_the_fixture_is_still_the_capture_it_claims_to_be(self):
+        """`#382`'s second test, kept. It checked that the PAIR was one capture rather than two
+        files that happened to match; with one file left, the same question is whether the
+        survivor is still seat 11 of the replayed league -- the quiet seat every quiet page is
+        built to show. A re-capture at a different seat would render a different week and
+        nothing else would notice."""
         import json as _json
-        first, second = (_json.loads((ROOT / p).read_text()) for p in self.PAIR)
-        for key in ("seat", "format", "strategy"):
-            self.assertEqual((first["_provenance"].get(key)), (second["_provenance"].get(key)),
-                             f"the two fixtures disagree on {key}, so they are not the same "
-                             f"capture and this pairing is wrong")
-        self.assertEqual(first.get("current_week"), second.get("current_week"))
+        fx = _json.loads((ROOT / self.HOME).read_text())
+        self.assertEqual("11", str(fx["_provenance"].get("seat")))
+        self.assertIsNotNone(fx.get("current_week"))
 
 
 class TheMatchupRoomComparesHoldingsAndSaysSo(unittest.TestCase):

@@ -16952,23 +16952,24 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 95,
+      "test_methods": 96,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 32,
+        "assertEqual": 31,
+        "assertFalse": 1,
         "assertGreater": 4,
         "assertGreaterEqual": 6,
         "assertIn": 74,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
-        "assertIsNotNone": 3,
+        "assertIsNotNone": 4,
         "assertLessEqual": 2,
         "assertNotEqual": 4,
         "assertNotIn": 33,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 17,
+        "assertTrue": 18,
         "fail": 2
       },
       "by_method": {
@@ -17216,6 +17217,17 @@
           "assertIn": 1,
           "assertLessEqual": 1
         },
+        "TheQuietFixtureHasOneHome.test_the_duplicate_has_not_come_back": {
+          "assertFalse": 1
+        },
+        "TheQuietFixtureHasOneHome.test_the_fixture_is_still_the_capture_it_claims_to_be": {
+          "assertEqual": 1,
+          "assertIsNotNone": 1
+        },
+        "TheQuietFixtureHasOneHome.test_the_surviving_fixture_is_where_its_readers_look": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
         "TheRoomTabsWearTheGlyphsDrawnForThem.test_every_room_has_a_glyph_and_no_glyph_lacks_a_room": {
           "assertEqual": 1
         },
@@ -17298,12 +17310,6 @@
         "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_the_served_popover_no_longer_duplicates_the_panel_below_it": {
           "assertIn": 1,
           "assertNotIn": 1
-        },
-        "TwoFIXTURESWITHONECONTENTMayNotDrift.test_the_two_files_are_byte_identical": {
-          "assertEqual": 1
-        },
-        "TwoFIXTURESWITHONECONTENTMayNotDrift.test_they_really_are_produced_by_the_same_parameters": {
-          "assertEqual": 2
         }
       },
       "disabled": {

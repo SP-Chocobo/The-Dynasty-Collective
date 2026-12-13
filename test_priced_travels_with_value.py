@@ -24,7 +24,7 @@ import lineup_optimizer as lo
 
 ROOT = pathlib.Path(__file__).resolve().parent
 FIXTURES = [ROOT / "ui_explore" / "front_fixture.json",
-            ROOT / "ui_explore" / "quiet_fixture.json",
+            ROOT / "ui_explore" / "seats" / "seat11.json",
             *sorted(pathlib.Path(p) for p in glob.glob(str(ROOT / "ui_explore" / "seats" / "seat*.json")))]
 
 

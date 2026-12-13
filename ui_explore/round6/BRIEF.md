@@ -14,6 +14,13 @@ information is settled; the question is its arrangement, its hierarchy, and its 
 
 ## The base you are starting from
 
+> **RETIRED AT `#404` (2026-12-13).** Round 6's three builders and six built pages were deleted;
+> this brief and the three `NOTES.md` are the exploration's surviving record. The paths below
+> are as they were when the round was briefed. One has since moved:
+> `ui_explore/quiet_fixture.json` was deleted at `#405` as a byte-identical duplicate, and the
+> quiet fixture now lives at `ui_explore/seats/seat11.json`. Round 6's own builders were three
+> of its five readers, which is why the collapse waited on this round's retirement.
+
 ```
 ui_explore/round5/build_dashboard.py     the builder -- READ IT, it carries the rulings in comments
 ui_explore/round5/dashboard.html         the loud state, rendered

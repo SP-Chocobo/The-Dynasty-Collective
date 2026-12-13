@@ -24723,3 +24723,73 @@ time a note is split in two.
 `doc_index` moved as a side effect worth recording: DECLARED 48 -> 51, UNDECLARED 158 -> 155.
 The three retirement banners are status declarations, so three documents that could not
 previously tell a reader what they were now can.
+
+## `#405` `#382` CLOSED — THE DUPLICATE FIXTURE IS GONE, AND THE GUARD CHANGED JOB
+
+`ui_explore/quiet_fixture.json` and `ui_explore/seats/seat11.json` were the same bytes: one
+capture (`--seat 11 --week 15`) written to two paths. `#382` found it, weighed collapsing
+against guarding, and chose to GUARD — a byte comparison made drift a build failure, cost
+nothing and touched no reader, while the collapse waited on round 6, whose three builders were
+readers of the duplicate. `#404` retired round 6. This closes it.
+
+### WHAT MOVED
+
+Eight code sites across seven modules, each repointed at `seats/seat11.json`:
+
+```
+  production   ui_explore/round7/build_dashboard.py      QUIET
+               ui_explore/round7/build_roster.py         QUIET
+  tests        test_front_pages_match_their_builders.py  x3 (a table entry and two reads)
+               test_live_source.py
+               test_dashboard_draws_only_what_the_engine_returns.py
+               test_priced_travels_with_value.py
+               test_round7_pages_say_only_what_they_can.py
+```
+
+Nothing else had to change, and the reason is worth stating: every OTHER reader goes through
+`build_dashboard.QUIET` or `build_roster.QUIET` and reads the CONTENT — passing it to `build()`
+or `json.loads` — rather than asserting the path. Checked before editing, because a test that
+pinned the path string would have failed in a way that looked like a real defect.
+`build_league.QUIET` and `build_draft.QUIET` are different fixtures entirely and were left alone.
+
+The pages are unchanged, byte for byte, which `PagesRebuildIdentically` confirms — the two files
+were identical, so pointing at the survivor renders the same thing.
+
+### THE GUARD CHANGED JOB RATHER THAN BEING DELETED
+
+A guard whose subject is gone is usually deleted. This one still has work: there is no longer a
+pair to compare, but the duplicate can COME BACK — a capture run with the old `--out`, or a
+builder re-pointed at a path that no longer exists. `TwoFIXTURESWITHONECONTENTMayNotDrift`
+became `TheQuietFixtureHasOneHome`, and its three tests are the duplicate's absence, the
+builders' resolution, and the survivor's provenance.
+
+**The second test resolves `mod.QUIET` rather than asserting a path string**, and that is the
+`#222` distinction: a string comparison is a claim about the repository, while resolving the
+constant the builder actually holds is a claim about the code. The first would pass while a
+builder read somewhere else entirely.
+
+`#382`'s own reasoning is kept verbatim in the new docstring. A reader who finds only the
+outcome cannot tell a weighed decision from an oversight, and `#382` was explicitly the former.
+
+### WHAT IS NOT COLLAPSED, AND WHY IT IS NOT THE SAME DEFECT
+
+The PATH is still spelled in both builders, as `LOUD` already is for `front_fixture.json`. That
+is two constants naming one file, which cannot drift in CONTENT — only in which file they name,
+and the new resolution test catches exactly that. `#382`'s defect was two FILES that could be
+re-captured separately and disagree with nothing to notice. Collapsing the constants would need
+a shared module or a cross-import between builders that deliberately do not import each other,
+and it would have to take `LOUD` with it. Different risk, different item.
+
+### DOCUMENT FALLOUT, CAUGHT THE SAME WAY `#404`'s WAS
+
+`ui_explore/round6/BRIEF.md` lists `ui_explore/quiet_fixture.json` among the inputs the round
+started from. Deleting the file would have left the brief naming something gone — `#398`'s
+family again, and the second time in two items that a cleanup nearly authored one. The brief now
+carries a note saying where the fixture went and why round 6's own retirement is what let it
+move.
+
+### VERIFICATION
+
+3 tests, mutation **6/6 fired, 0 survived** — the duplicate written again, each builder
+re-pointed at the deleted path, the survivor re-captured at a different seat, the survivor
+losing its week, and the survivor deleted outright.

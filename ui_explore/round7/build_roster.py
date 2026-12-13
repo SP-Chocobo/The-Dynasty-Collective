@@ -84,7 +84,7 @@ absent, esc, pill = _R5_DASH.absent, _R5_DASH.esc, _R5_DASH.pill
 LAND = _by_path("r7_build_landing", HERE / "build_landing.py")
 
 LOUD = ROOT / "ui_explore" / "front_fixture.json"
-QUIET = ROOT / "ui_explore" / "quiet_fixture.json"
+QUIET = ROOT / "ui_explore" / "seats" / "seat11.json"
 OUT = HERE / "roster.html"
 OUT_QUIET = HERE / "roster_quiet.html"
 

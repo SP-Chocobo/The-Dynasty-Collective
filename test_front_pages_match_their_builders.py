@@ -53,7 +53,7 @@ PAGES = [
     # a clock: seat 11 of the replayed league is measurably quiet (0 holes, 0 thin) and week 15
     # puts every one of its byes behind us.
     ("quiet", "ui_explore.round3.build_front",
-     "ui_explore/quiet_fixture.json", "ui_explore/round3/front_quiet.html"),
+     "ui_explore/seats/seat11.json", "ui_explore/round3/front_quiet.html"),
 ]
 
 
@@ -183,7 +183,7 @@ class TheChecksSentenceIsDerivedNotHardcodedTests(unittest.TestCase):
         four / engine's nothing disagreement that `#338` recorded."""
         import front_claims as fc
         text = (ROOT / "ui_explore/round3/front_quiet.html").read_text()
-        fx = json.loads((ROOT / "ui_explore/quiet_fixture.json").read_text())
+        fx = json.loads((ROOT / "ui_explore/seats/seat11.json").read_text())
         summary = fc.checks_summary(fc.compose(fx)["checks"])
         self.assertEqual(3, summary["ran"])
         self.assertTrue(summary["all_clean"])
@@ -203,7 +203,7 @@ class TheChecksSentenceIsDerivedNotHardcodedTests(unittest.TestCase):
         """The one chosen value on an otherwise measured page. Week 15 is a clock reading, and a
         replayed draft has no point in a season -- so it must not inherit the measured stamp of
         the roster around it."""
-        fx = json.loads((ROOT / "ui_explore/quiet_fixture.json").read_text())
+        fx = json.loads((ROOT / "ui_explore/seats/seat11.json").read_text())
         basis = (fx.get("_provenance") or {}).get("basis") or {}
         self.assertIn("CONSTRUCTED", basis.get("current_week", ""),
                       "a chosen clock must not be stamped measured")
