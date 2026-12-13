@@ -25292,3 +25292,128 @@ The server route (`#412`). The Streamlit section is now a thin consumer of the p
 than the home of the rule, which is the prerequisite for deleting it — but it is not deleted, and
 the `pending_uploads` queue still lives in session state, so a held file does not survive an
 `app.py` restart. That is pre-existing and not widened here.
+
+---
+
+## `#415` CORRECTION — `#377` IS RECENCY DECAY, NOT RENORMALIZATION, AND THE TEST IS RIGHT
+
+`#377` recorded a standing suite failure, diagnosed it, and deliberately left it alone. **The
+decision was right and the diagnosis was wrong.** This entry corrects the mechanism in full,
+because the corrected mechanism makes the failure MORE meaningful rather than less — it is not
+an unstable threshold, it is a safety property eroding as the baseline ages.
+
+### WHAT `#377` SAID
+
+> The structured sources carry base weights (`keeptradecut: 0.7` and friends) that are
+> **re-normalized across whichever sources have an opinion about that particular player** —
+> `data_merger.py:2784` says so explicitly. [...] So the threshold holds only when FEW ENOUGH
+> sources happen to cover whatever player lands at index 0. Four cover `D Maye`, so the smallest
+> renormalizes to 0.196 and a 10x separation is arithmetically unreachable. **The test's outcome
+> depends on a population it never pinned.**
+
+### WHY THAT IS WRONG
+
+`data_merger.py:2784` is `composite_player_score`'s docstring, and the re-normalization it
+describes is of each source's **VALUES** — "Every EXTERNAL source gets converted to a percentile
+within its OWN pool first". Nothing there re-normalizes a **WEIGHT**. The weight is, in full:
+
+    COMPOSITE_SOURCE_WEIGHTS[source] * _recency_weight(source_date) * _pool_factor(pool_size)
+
+and `pool_size` is that SOURCE'S OWN row count, not how many sources cover the player. Nothing in
+a weight reads the component list.
+
+Measured against the production call, not reconstructed (`#222`):
+
+| source | production weight | base x recency x pool | equal |
+|---|---|---|---|
+| draftsharks | 0.3364611002484477 | 0.3364611002484477 | yes |
+| dynastyprocess | 0.24712850508822404 | 0.24712850508822404 | yes |
+| fantasypros | 0.2648657735898238 | 0.2648657735898238 | yes |
+| keeptradecut | 0.18540604151287668 | 0.18540604151287668 | yes |
+
+And the decisive experiment — 128 players grouped by how many sources cover them:
+
+    1 source: 75 players | 2: 22 | 3: 28 | 4: 3
+    KeepTradeCut's weight at EVERY one of those counts: 0.18540604151287668
+    distinct values across all four counts: 1
+
+Renormalization across covering sources would give four values. There is one.
+
+**`#377`'s own recorded figure proves the real mechanism.** It printed `keeptradecut 0.196431`
+on 2026-12-08. That is exactly `0.7 * 0.5 ** (110/60)` — KeepTradeCut's weight when its data was
+110 days old. Today the same code prints `0.18540604151287668`, which is exactly
+`0.7 * 0.5 ** (115/60)`. **The number moved with the calendar and nothing else changed.**
+
+### THE ACTUAL MECHANISM, AND WHY THE TEST MUST KEEP FAILING
+
+`bot_research.add_finding` stamps `datetime.now()` and takes no date parameter, so a planted
+claim is **always dated today** and always carries recency 1.0. The structured baseline is not.
+So recency penalises one side of the comparison only, and the separation erodes as data ages:
+
+| baseline age | KTC weight | separation vs a fresh claim | the test's 10x |
+|---|---|---|---|
+| 0d | 0.7000 | 28.0x | holds |
+| 60d | 0.3500 | 14.0x | holds |
+| **89d** | 0.2504 | **10.0x** | **break-even (89.13d)** |
+| 90d | 0.2475 | 9.9x | VIOLATED |
+| **115d** | **0.1854** | **7.4x** | **VIOLATED — today** |
+| 180d | 0.0875 | 3.5x | VIOLATED |
+| 365d | 0.0103 | 0.4x | the claim OUTWEIGHS KeepTradeCut |
+
+KeepTradeCut is dated 2026-08-20, so **the test began failing on about 2026-11-18** and has
+worsened every day since. `#377` was written 2026-12-08, which is consistent.
+
+So this is a correct safety guard reporting a real erosion: **as the baseline goes stale, a
+freshly-planted AI claim gains ground on every structured source.** That is precisely what
+`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` exists to prevent.
+
+### THEREFORE THE TEST IS NOT REPAIRED, AND THE TWO REPAIRS `#377` WEIGHED ARE BOTH WRONG
+
+- **Pinning the target** (`#377`'s first option) fixes nothing: the weight does not depend on the
+  target's coverage, so no choice of player changes the outcome.
+- **Dating the planted claim to the baseline's era** would make recency cancel from both sides
+  and the test would pass at any date — by hiding exactly the property at issue. It is the most
+  tempting repair and the worst one.
+- **Asserting against unnormalized base weights** (`#377`'s second option) would assert a
+  statement about the constants, which is true by construction and would no longer notice
+  staleness at all.
+
+The remedy is to refresh the baseline (`#413`'s family) or to decide how a research claim should
+decay relative to a structured one. The second is a VALUATION change and the owner's call;
+`#56` forbids inventing a constant for it here.
+
+**`#377`'s instinct to leave it alone was right.** What was wrong was the reason, and the reason
+matters: "an unstable threshold over an unpinned population" invites a future session to pin the
+population and declare it fixed, which would silence a real signal.
+
+### VERIFICATION
+
+Three tests in `TheCompositeWeightFormulaIsWhatItSaysItIsTests`, which pin the corrected
+mechanism so it cannot rot back. They compare production against the formula using the SAME
+CLOCK on both sides, so neither is date-dependent — `#414`'s lesson applied to a test written
+the same day.
+
+Mutation **5/6 caught directly, and the sixth shown to be a no-op rather than a survivor.**
+
+**MY OWN TEST'S FIRST PREMISE WAS WRONG, AND IT CAUGHT IT.** The grouping test first asserted one
+weight per SOURCE and failed on `draftsharks`, which carries a **per-player `source_date`** —
+2026-08-19 and 2026-08-25 both appear in the committed pool, giving two legitimate weights from
+two legitimate dates. The invariant is narrower than I wrote it: holding a source's own date and
+pool fixed, the weight does not move with the component count. Regrouped on
+`(source, source_date, pool_size)`, and the test now also asserts that at least one such group
+appears at more than one component count, so it cannot pass by never having been in a position
+to detect anything.
+
+That same per-player date is why an earlier hand-reconstruction of `draftsharks`' weight did not
+match while `keeptradecut`'s did: the reconstruction used the pool's freshest date and production
+uses the player's own row. `#222`'s rule paid for itself twice in one session.
+
+**THE SIXTH ARM — A NO-OP, NOT A SURVIVOR, AND THE DISTINCTION IS `#352`'s.** Dropping
+`_pool_factor` from the external branch changed nothing, because every external pool (783, 1198,
+499 rows) exceeds `COMPOSITE_MIN_TRUSTED_POOL_SIZE = 20`, so the factor is exactly 1.0 and
+removing it is removing a multiplication by one. The edit APPLIED — the arm asserts that first —
+but could not be observed in any state the committed data reaches. Re-run with the threshold
+raised to 5000 so the term becomes reachable, dropping it produces **139 failures**, and a
+control arm with the threshold raised and the factor KEPT passes, proving the raise is not what
+fails it. The term is guarded wherever it can bite; `bot_research`'s 1-row pool is the only
+component in production where it does, and it is what turns 0.5 into the 0.025 the test compares.

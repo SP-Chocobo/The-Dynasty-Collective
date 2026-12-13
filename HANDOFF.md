@@ -28,7 +28,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#374` the bye ledger rendered broken (six dead CSS rules) | **DONE** `3e27e1f` |
 | `#375` worst-week detail — the first service of "at what cost" | **DONE** `3e27e1f` |
 | `#376` **the eleventh ratchet**, `page_contract.py` | **DONE** `c6b8a3e`, 0 dead reads |
-| `#377` a planted-claim weight test | **STANDING FAILURE** — see below |
+| `#377` a planted-claim weight test | **STANDING FAILURE**, cause corrected at `#415` — see below |
 | `#378` the landing page printed two panels twice | **DONE** `9da9f3a` |
 | `#379` every claim row named its position twice | **DONE** `6af76cd` |
 | `#380` the legibility instrument measured pills on the wrong ground | **DONE** `1d2d7e7` |
@@ -71,15 +71,33 @@ server. `#411` is the first one and the pattern for the rest.
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
-`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` fails on every run
-with `AssertionError: 0.25 not less than 0.19643085845414027`. **PRE-EXISTING**, proven by
-checking out `14395e4` — the commit before any of this session's work — where it fails
-identically. Diagnosed in full at its register entry and DELIBERATELY NOT FIXED: both
-defensible repairs change which property a safety-adjacent test measures, and choosing between
-them under pressure to green one's own push is the move this repo forbids.
+`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` fails on every run.
+**PRE-EXISTING**, proven by checking out `14395e4` — the commit before any of this session's
+work — where it fails identically. It is DELIBERATELY NOT FIXED.
+
+**THE NUMBER IN THE FAILURE MESSAGE MOVES, AND THAT IS THE DIAGNOSIS (`#415`).** It printed
+`0.25 not less than 0.19643085845414027` on 2026-12-08 and
+`0.25 not less than 0.18540604151287668` on 2026-12-13. Nothing changed in between: the second
+operand is KeepTradeCut's composite weight, `0.7 * 0.5 ** (days / 60)`, and `days` is the age of
+a baseline file dated 2026-08-20. So **do not treat a changed number as a new failure.**
+
+`#377` diagnosed this as weights being renormalized across however many sources cover a
+dynamically-chosen player. **`#415` measured that and it is wrong** — a source's weight is
+`base * recency * pool_factor`, is identical across players covered by 1, 2, 3 or 4 sources, and
+reads nothing about the component list. The real mechanism is that
+`bot_research.add_finding` stamps `datetime.now()`, so a planted claim is always fresh while the
+structured baseline decays. The separation was 28x on fresh data, hit the test's 10x threshold
+at **89.13 days**, is **7.4x** today, and reaches 1x at about a year.
+
+**So the test is RIGHT and must not be repaired.** It is reporting a real erosion of a
+safety property. Refreshing the baseline (`#413`) is the remedy; deciding how a research claim
+should decay is a valuation change and the owner's call. In particular, do NOT date the planted
+claim to the baseline's era — recency would cancel from both sides and the test would pass
+everywhere by hiding exactly the property at issue.
 
 So the honest reading of a suite result here is **"one failure, and it is `#377`"**. A run with
-two failures is a regression; a run with none means someone fixed it and owes an entry.
+two failures is a regression; a run with none means either someone fixed it and owes an entry,
+**or the baseline was refreshed** — which is a legitimate green and worth saying out loud.
 
 ### A FRESH CONTAINER IS UNDER-PROVISIONED
 

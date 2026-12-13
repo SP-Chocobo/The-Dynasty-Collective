@@ -30,6 +30,7 @@ import ast
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -410,6 +411,101 @@ class AbsenceLabelsThatDoReachAConsumerTests(unittest.TestCase):
     def test_the_incomplete_profile_marker_is_a_named_constant_not_an_inline_blank(self):
         self.assertIn('INCOMPLETE_PLAYER_PROFILE = "Incomplete Player Profile"', _APP_SOURCE)
         self.assertIn("INCOMPLETE_PLAYER_PROFILE", _app_function("build_context"))
+
+
+class TheCompositeWeightFormulaIsWhatItSaysItIsTests(unittest.TestCase):
+    """`#415`: the corrected mechanism behind `#377`'s standing failure, pinned.
+
+    `#377` recorded that the structured weights are "re-normalized across whichever sources have
+    an opinion about that particular player", and concluded that its threshold "holds only when
+    FEW ENOUGH sources happen to cover whatever player lands at index 0". That was a misreading
+    of `composite_player_score`'s docstring, which says each source's VALUES become a percentile
+    within its own pool -- nothing there renormalizes a WEIGHT.
+
+    These tests exist so the correction cannot rot back. They compare production against the
+    formula using THE SAME CLOCK on both sides, so neither is date-dependent (`#414`'s lesson:
+    a test written against today's numbers is stale tomorrow by construction).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        merger = dm.DataMerger()
+        cls.scored = []
+        for name in list(merger.projections["name"].dropna().astype(str))[:400]:
+            out = merger.composite_player_score(name)
+            if out and out.get("components"):
+                cls.scored.append((name, out["components"]))
+        assert cls.scored, "no player priced; the baseline did not load"
+
+    def test_every_component_weight_is_base_times_recency_times_pool_factor(self):
+        """The formula, asserted against the production value rather than restated. A weight
+        that did not factor this way would mean some fifth term entered it."""
+        checked = 0
+        for name, comps in self.scored:
+            for c in comps:
+                base = dm.COMPOSITE_SOURCE_WEIGHTS.get(c["source"], 1.0)
+                pool = min(1.0, (c["pool_size"] or 0) / dm.COMPOSITE_MIN_TRUSTED_POOL_SIZE)
+                expected = base * dm._recency_weight(c["source_date"]) * pool
+                with self.subTest(player=name, source=c["source"]):
+                    self.assertEqual(expected, c["weight"])
+                checked += 1
+        self.assertGreater(checked, 50, "too few components to have measured anything")
+
+    def test_a_sources_weight_does_not_depend_on_how_many_sources_cover_the_player(self):
+        """THE CLAIM `#377` GOT WRONG, tested directly. If weights were renormalized across
+        covering sources, one source's weight would differ between a player covered by one and
+        a player covered by four."""
+        # GROUPED BY THE SOURCE'S OWN INPUTS, which is the correction this test needed itself.
+        # A first version grouped by source alone and failed on `draftsharks`, which carries a
+        # PER-PLAYER `source_date` (2026-08-19 and 2026-08-25 both appear) -- two legitimate
+        # weights from two legitimate dates, not a dependence on anybody else's opinion. The
+        # invariant is that holding a source's OWN date and pool fixed, the weight does not move
+        # with the component count.
+        groups = {}
+        for _name, comps in self.scored:
+            for c in comps:
+                key = (c["source"], c["source_date"], c["pool_size"])
+                groups.setdefault(key, {}).setdefault(len(comps), set()).add(c["weight"])
+
+        spanning = [k for k, per_count in groups.items() if len(per_count) > 1]
+        self.assertTrue(spanning,
+                        "no (source, date, pool) group appears at more than one component "
+                        "count, so this test could not have detected a dependence either way")
+        for key, per_count in groups.items():
+            distinct = set().union(*per_count.values())
+            with self.subTest(source=key[0], as_of=key[1], pool=key[2]):
+                self.assertEqual(
+                    1, len(distinct),
+                    f"{key[0]} (as of {key[1]}, pool {key[2]}) carries {len(distinct)} different "
+                    f"weights across component counts {sorted(per_count)}; its weight depends on "
+                    "who else has an opinion about the player")
+
+    def test_only_the_structured_side_of_the_research_comparison_decays(self):
+        """WHY `#377` FAILS, and why it must keep failing until the baseline is refreshed.
+
+        `bot_research.add_finding` stamps `datetime.now()` and takes no date parameter, so a
+        planted claim is always dated today and always carries recency 1.0. The structured
+        baseline is not. Recency therefore penalises one side of the comparison only, and the
+        separation the engine delivers shrinks as the data ages -- which is a real erosion of a
+        safety property, not an unstable threshold.
+        """
+        import inspect
+        sig = inspect.signature(bot_research.add_finding)
+        self.assertNotIn("date", sig.parameters,
+                         "add_finding grew a date parameter; a planted claim can now be dated, "
+                         "so re-derive whether this comparison still has only one decaying side")
+        # The separation is a pure function of the baseline's age. Asserted as a RELATION, with
+        # no today-dependent number in it.
+        weakest = min(dm.COMPOSITE_SOURCE_WEIGHTS[s] for s in
+                      ("draftsharks", "dynastyprocess", "fantasypros", "keeptradecut"))
+        fresh = weakest * dm._recency_weight(datetime.now().date().isoformat())
+        aged = weakest * dm._recency_weight(
+            (datetime.now().date() - timedelta(days=dm.COMPOSITE_RECENCY_HALFLIFE_DAYS)).isoformat())
+        self.assertAlmostEqual(fresh / 2, aged, places=9,
+                               msg="one half-life must halve a structured source's weight")
+        self.assertLess(aged, fresh,
+                        "a structured source does not decay, so nothing erodes the separation "
+                        "and `#377`'s diagnosis would need re-deriving")
 
 
 if __name__ == "__main__":

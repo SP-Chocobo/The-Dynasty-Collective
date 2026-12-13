@@ -5649,18 +5649,19 @@
       }
     },
     "test_data_semantics_boundary.py": {
-      "test_methods": 34,
+      "test_methods": 37,
       "asserts": {
-        "assertEqual": 14,
+        "assertAlmostEqual": 1,
+        "assertEqual": 16,
         "assertFalse": 1,
-        "assertGreater": 1,
+        "assertGreater": 2,
         "assertIn": 22,
         "assertIsNone": 3,
         "assertIsNotNone": 1,
-        "assertLess": 1,
+        "assertLess": 2,
         "assertNotEqual": 1,
-        "assertNotIn": 8,
-        "assertTrue": 9
+        "assertNotIn": 9,
+        "assertTrue": 10
       },
       "by_method": {
         "AbsenceLabelsThatDoReachAConsumerTests.test_a_failed_chair_report_is_relabelled_as_missing_for_the_next_chair": {
@@ -5774,6 +5775,19 @@
         },
         "KindOfAbsenceStopsAtTheBoardTests.test_the_anchor_label_is_always_one_of_the_four_it_scores": {
           "assertTrue": 2
+        },
+        "TheCompositeWeightFormulaIsWhatItSaysItIsTests.test_a_sources_weight_does_not_depend_on_how_many_sources_cover_the_player": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "TheCompositeWeightFormulaIsWhatItSaysItIsTests.test_every_component_weight_is_base_times_recency_times_pool_factor": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "TheCompositeWeightFormulaIsWhatItSaysItIsTests.test_only_the_structured_side_of_the_research_comparison_decays": {
+          "assertAlmostEqual": 1,
+          "assertLess": 1,
+          "assertNotIn": 1
         }
       },
       "disabled": {
