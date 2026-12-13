@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#407`, 2026-12-13
+## WHERE THINGS STAND — as of `#408`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
@@ -55,6 +55,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#406` `#348` undercounted; nothing tested the credential layer | **GUARDED** — drift now fails by name |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` provider tables in `app.py` — **NINE, not three** | **CLOSED at `#407`** — all nine derive from the registry |
+| `#408` the fifth room, scoped from the producer's inputs | **MEASURED** — 4 of 6 probes already on disk |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
@@ -101,6 +102,19 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    reading what existed nearby: once calling Import Audit the cheaper, once calling Draft Room
    "aligned" because `compute_draft_board` takes no client -- true of the function, false of
    the room, whose `picks` had nowhere on disk to come from until `#395`.
+
+   **`#408` DID THAT SCOPING. Four of the six probes are already on disk.** `weekly_projections`,
+   `league_config`, `league_users` and `scoring_effect` all read keys `sync_league` already
+   writes. The two that do not -- `players_nfl` and `injury_already_priced` -- both need the
+   players payload, and `sync_league` IS HANDED IT AND IGNORES IT: its own docstring says
+   "players_db IS IGNORED, and has been in every version of this file", while the callers pass
+   `client.get_players()` in to warm the ~10MB cache. So all six are reachable from disk after
+   one producer change that adds NO network traffic.
+
+   That producer change is deliberately NOT made yet. Writing a players summary into the
+   snapshot before a surface reads it is a producer filling something nothing shows -- `#399`'s
+   family, closed twice on 2026-12-13. Build the room and the producer together, in that order
+   of decision: `#397` is the worked example.
 
 2. ~~**THE SECOND ROOM.**~~ **DONE** `#383`. `#381` built the pattern and the gates that make a room safe to add:
    `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,

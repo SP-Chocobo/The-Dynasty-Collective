@@ -24953,3 +24953,66 @@ length, and the registry import dropped so every loop would otherwise run zero t
 
 `assertion_floors` dropped and the drop is deliberate: `#406`'s six table-agreement methods are
 gone with the tables they described, replaced by nine that ask whether any came back.
+
+## `#408` THE FIFTH ROOM, SCOPED FROM THE PRODUCER'S INPUTS — FOUR OF SIX ARE ALREADY ON DISK
+
+`HANDOFF` has carried the Import Audit room as a design question with a standing instruction
+attached: **SCOPE IT FROM THE PRODUCER'S INPUTS**, because that file got the fourth room wrong
+twice by reading what existed nearby. This is that scoping, done before any design is chosen.
+
+`sleeper_import_report.build_report` runs six probes against a live `SleeperClient`. Every
+served GET room reads a snapshot off disk. So the question is not "can it be ported" but **what
+does a snapshot already contain?**
+
+```
+  probe                      needs                         in a snapshot today
+  players_nfl                the /players/nfl payload      NO
+  weekly_projections         weekly projections            YES  weekly_projections,
+                                                                projections,
+                                                                projection_attempts,
+                                                                projection_request
+  league_config              the league object             YES  league
+  league_users               users (and rosters)           YES  users, rosters
+  injury_already_priced      players + league              PARTIAL -- league yes, players no
+  scoring_effect             league scoring + projections  YES  league, season_projections
+```
+
+**Four of the six are already captured at sync time.** `sync_league` writes nineteen keys and
+four of these probes' subjects are among them.
+
+### THE OTHER TWO NEED NO NETWORK CALL — ONLY THAT SYNC STOP THROWING THE DATA AWAY
+
+The two that fail both need the players payload, and the snapshot has none. That is not because
+sync never sees it:
+
+```python
+    def sync_league(self, league_id, players_db: Optional[dict[str, dict]] = None) -> dict:
+        """... players_db IS IGNORED, and has been in every version of this file ...
+        the two callers (app.py) pass client.get_players() into it, and that call
+        also warms the ~10MB players cache ..."""
+```
+
+The payload is fetched at sync time, handed to `sync_league`, and discarded. So an audit room
+could report all six from disk after one producer change that **adds no network traffic at
+all** -- recording a summary of the `players_db` already in hand. That is `#395`'s shape
+exactly: capture during sync, render from disk, state the age.
+
+### AND THE PRODUCER CHANGE IS DELIBERATELY NOT MADE HERE
+
+Writing a players summary into the snapshot before a surface exists to read it would create a
+producer filling something nothing shows -- which is `#399`'s family, closed twice this session,
+and the second-commonest defect in this register. The measurement is what the next session
+needs; the code is not, until the room that reads it is being built.
+
+So the design question is narrower than it was, and the honest statement of it is: **a
+disk-backed Import Audit can be truthful about four probes today and about all six after one
+no-network producer change.** Which of those two rooms to build is still the owner's call, and
+nothing here decides it.
+
+### WHAT THIS RULES OUT
+
+The first option `HANDOFF` offered -- a long network probe inside a request handler -- needs no
+further argument against it. `#395` already measured that every served GET room reads disk and
+that this server reaches Sleeper only on its four POST routes. The point of this entry is that
+the SECOND option is not a compromise: it is not "the parts we can manage", it is five sixths
+of the report today and all of it for one change that costs nothing at sync time.
