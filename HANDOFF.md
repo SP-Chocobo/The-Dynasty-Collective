@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#402`, 2026-12-13
+## WHERE THINGS STAND — as of `#403`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
@@ -121,11 +121,17 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
 From three cold audits run 2026-12-08. None of these block anything; they are here so they are
 not rediscovered.
 
-- **`sleeper_weekly_2024.json` is 38.4 MB — 63% of the tree.** Verified: gzips to 3.87 MB, is
-  tracked, and is the ONLY large input outside `baseline_manifest.DECLARED_INPUT_DIRS`, while
-  its four siblings in `data/fixtures/` are already `.gz`. Moving it to
-  `data/fixtures/weekly_stats_2024.json.gz` recovers 34.5 MB AND brings it under the ratchet.
-  Two path edits in `evidence/w18_instrument/`. Not deletable — two probes read it.
+- **`sleeper_weekly_2024.json` is 38.4 MiB**, the single largest tracked file. It is tracked,
+  gzips to 3.6 MiB, and is the ONLY large input outside `baseline_manifest.DECLARED_INPUT_DIRS`
+  while its four siblings in `data/fixtures/` are already `.gz`. Moving it to
+  `data/fixtures/weekly_stats_2024.json.gz` recovers **34.8 MiB** AND brings it under the
+  ratchet. Two path edits in `evidence/w18_instrument/` — and NEITHER PROBE IS COVERED BY A
+  TEST, so the only verification available is running both before and after. Not deletable —
+  those two probes read it.
+  This bullet said **"63% of the tree"** until `#403` re-measured it at **28.6%** of tracked
+  bytes. The file has not changed since it was written — one blob, never revised — so what
+  moved was the denominator. A share is a claim about everything else, wearing the costume of a
+  claim about one file; the absolute figure above cannot rot that way.
 - **`ui_explore/round6/` is the only dead round.** No module imports it, no test pins it, and
   `#345` already discharged it as an exploration whose surviving rulings were lifted into round
   7. Retire the six built pages and three builders; KEEP `BRIEF.md` and the three `NOTES.md`,

@@ -24575,3 +24575,67 @@ The surface arms read `app.py` through `ui_source.unit_containing`, never by ope
 `#390` is the test that did the latter and would have gone on passing after the code it policed
 moved out of that file. The "own words" arm asks about string LITERALS in code rather than about
 prose anywhere, which is the distinction eight earlier guards were defeated for missing.
+
+## `#403` A SHARE IS A CLAIM ABOUT EVERYTHING ELSE, AND THIS ONE ROTTED WITHOUT ITS SUBJECT MOVING
+
+`HANDOFF.md` and `#394`'s entry both recorded:
+
+> **`sleeper_weekly_2024.json` is 38.4 MB, 63% of the tree.**
+
+Re-measured today. The file is unchanged — **one blob in history, never revised** — and the
+share is now **28.6%**:
+
+```
+  sleeper_weekly_2024.json      40,263,914 bytes   38.4 MiB
+  all tracked files            140,619,057 bytes
+  share of tracked                   28.6%          was recorded as 63%
+  working tree (no .git)       149,526,566 bytes
+  share of working tree              26.9%
+  gzip -9                        3,735,757 bytes    3.6 MiB
+  recovered by the move                             34.8 MiB
+```
+
+Nothing about the file moved. **The denominator did** — five days of work since 2026-12-08 added
+four served rooms, their builders, their fixtures and twelve committed pages. So a figure that
+nobody touched became wrong by a factor of 2.2 while the thing it described sat still.
+
+That is the general shape and it is worth naming, because this register is full of measurements:
+**an absolute figure goes stale only if its subject changes; a SHARE goes stale if anything else
+does.** A percentage of "the tree" is a claim about the whole repository wearing the costume of a
+claim about one file, and it is the only kind of number here that can rot while its author is
+being careful. The published figures elsewhere in this register are overwhelmingly absolutes with
+dates attached, which is why they have held.
+
+### WHAT THE ACTION ITSELF IS STILL WORTH
+
+The recommendation survives unchanged and its headline number was the accurate one: moving the
+file to `data/fixtures/weekly_stats_2024.json.gz` recovers **34.8 MiB** of tracked bytes and
+brings the last large input under `baseline_manifest.DECLARED_INPUT_DIRS`. Only the
+justification was inflated.
+
+Two things a future session should know before doing it, neither previously recorded:
+
+- **Neither probe that reads the file is covered by any test.** `realized_spread.py` and
+  `replay_capture.py` both do `json.loads(ACTUALS.read_text())` and nothing pins their behaviour,
+  so the two path edits are unverifiable by the suite. Run both before and after, and diff.
+- **`ACTUALS = Path("sleeper_weekly_2024.json")` is a bare relative path**, resolved against the
+  working directory. It works only when the probe is run from the repo root — the hazard
+  `engine-measurement` opens with.
+
+### CORRECTION TO THIS SESSION'S OWN WORKING NOTE
+
+While scoping this during `#399` I said the file had **five revisions in history**, and concluded
+that compressing it could not shrink a clone because git would keep all five blobs. The count was
+wrong: `git rev-list --objects --all -- <path>` counts the trees and commits that touch a path,
+not the versions of the file. There is **one** blob. The conclusion drawn from it was therefore
+built on a miscount, and is withdrawn — stated here because it was said aloud, and an unretracted
+aside is how a wrong number gets a second life.
+
+### NOT GUARDED, DELIBERATELY
+
+There is no test, and adding one would be the wrong move twice over: a test pinning today's share
+would fail on every commit that grows the tree, which is a ratchet that punishes work, and a
+guard over prose is what eight earlier items were defeated by. The fragile thing was REMOVED
+rather than fenced — `HANDOFF` now carries the absolute figure, which has no denominator to
+maintain. `#352` asks that a verification be able to fail; the honest answer here is that the
+claim worth verifying no longer exists.
