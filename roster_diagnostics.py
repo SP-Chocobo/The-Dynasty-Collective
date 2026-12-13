@@ -48,6 +48,21 @@ not filled with an invented estimate.
   repository. The gap is a wiring gap, not a supply gap, for offensive skill positions; it
   remains a supply gap for IDP (~5%) and DEF (0%). What age would be worth is measured in
   run_age_signal_measurement.py, and the reason it is still not wired is recorded there.
+
+  #399 (2026-12-13): and that correction had a SECOND HOME that never received it. A
+  module-level AGE_TRAJECTORY_UNAVAILABLE_REASON sat twenty lines below this paragraph still
+  asserting the pre-#142 claim, read by nothing anywhere in the tree and watched by no ratchet
+  (quantity_readers scans this module for TeamDiagnostics FIELDS, not for its constants), so it
+  drifted here in silence for three months. Re-measured before removing it: age reaches the
+  valuation frame for 266 of 267 offensive skill players -- QB 40/40, RB 74/74, TE 48/48,
+  WR 104/105, ages 21-38 -- out of data/baseline/external/fantasypros/dynasty_ppr_rankings.csv,
+  which is TRACKED, so the supply is not even local-only. And the quantity that constant called
+  unavailable is COMPUTED in this tree today, as age_trajectory in
+  run_asset_character_orthogonality_check.py. It was REMOVED rather than corrected: the fact
+  already lives in this paragraph, and a corrected copy would be a second home again (#126) --
+  which is exactly how it came to drift. That is the opposite disposition to #398's get_draft,
+  kept because a capability with no caller is latent function; a reason string with no reader is
+  only a false claim waiting for its first page (#187).
 """
 
 from __future__ import annotations
@@ -64,13 +79,6 @@ import lineup_optimizer
 from data_merger import DataMerger
 from draft_simulation import DraftTrajectory
 from player_universe import league_usable_positions
-
-AGE_TRAJECTORY_UNAVAILABLE_REASON = (
-    "This harness's synthetic players_db (reconstructed from Draft Sharks projections for "
-    "simulation purposes) carries no age/experience field -- the real app's live Sleeper "
-    "players_db does, but that data was never threaded into this simulation harness. Not "
-    "approximated; reported as a data-availability gap."
-)
 
 
 def coverage_statement(unpriced_players: Optional[int]) -> str:

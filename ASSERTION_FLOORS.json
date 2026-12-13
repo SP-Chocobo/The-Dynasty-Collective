@@ -16588,12 +16588,13 @@
       }
     },
     "test_roster_diagnostics.py": {
-      "test_methods": 25,
+      "test_methods": 28,
       "asserts": {
         "assertAlmostEqual": 3,
-        "assertEqual": 14,
+        "assertEqual": 15,
+        "assertGreater": 2,
         "assertGreaterEqual": 1,
-        "assertIn": 17,
+        "assertIn": 19,
         "assertIsNotNone": 1,
         "assertLessEqual": 1,
         "assertNotEqual": 6,
@@ -16601,6 +16602,16 @@
         "assertNotRegex": 3
       },
       "by_method": {
+        "AReasonMayNotOutliveItsAbsenceTests.test_the_removal_note_still_quotes_the_claim_it_removed": {
+          "assertIn": 1
+        },
+        "AReasonMayNotOutliveItsAbsenceTests.test_the_repository_really_does_supply_the_age_it_once_called_missing": {
+          "assertGreater": 2,
+          "assertIn": 1
+        },
+        "AReasonMayNotOutliveItsAbsenceTests.test_this_module_carries_no_reason_in_a_module_level_constant": {
+          "assertEqual": 1
+        },
         "AnUnpricedPickDoesNotKillTheInstrumentTests.test_every_other_team_is_untouched": {
           "assertEqual": 1
         },

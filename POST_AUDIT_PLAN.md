@@ -24111,3 +24111,142 @@ wrongly exempt -- the mutation changes no behaviour, which is not the same as a 
 catch it. Replaced with the drift arm above, which applies.
 
 **VERIFICATION.** 3 tests, mutation **7/7 fired, 0 survived**.
+
+## `#399` A REASON OUTLIVED THE ABSENCE IT EXPLAINS, TWENTY LINES BELOW ITS OWN CORRECTION
+
+`roster_diagnostics.AGE_TRAJECTORY_UNAVAILABLE_REASON` asserted that this repository's player
+data "carries no age/experience field". `#142` corrected that claim on 2026-09-03 **in the same
+file, twenty lines above the constant** — and the correction is right. The constant kept
+asserting the superseded version anyway, read by nothing, for three months.
+
+This is the family `CLAUDE.md` says to suspect first, in its second form: not a surface showing
+what no producer fills, but **a document that stopped tracking what it describes** — where the
+document is a string intended for a surface.
+
+### THE MEASUREMENT
+
+Re-measured before removing anything, because `#391` is what happens when a register claim is
+written without measuring it. `build_dataset(DataMerger())`, from the repo root:
+
+```
+  pos   rows  age notna  coverage
+   QB     40         40    100.0%
+   RB     74         74    100.0%
+   TE     48         48    100.0%
+   WR    105        104     99.0%
+  ALL    267        266     99.6%        ages 21.0 .. 38.0
+```
+
+So age is not merely present, it is nearly total for offensive skill positions. Three further
+facts, each checked rather than assumed:
+
+- **The supply is committed, not local-only.** It comes from
+  `data/baseline/external/fantasypros/dynasty_ppr_rankings.csv`, which `git ls-files` confirms
+  is TRACKED (all 27 files under `data/baseline/` are; the only ignored entries are two
+  `.lock` files). A fresh clone has the age column. `#142`'s correction therefore holds
+  unconditionally, not just on this machine.
+- **The quantity the constant called unavailable is COMPUTED IN THIS TREE TODAY.**
+  `run_asset_character_orthogonality_check.py:69` derives `age_trajectory` —
+  Age Advantage / Age Neutral / Age Risk — from `_age_pct_within_position`, off that same frame.
+- **The constant had zero readers.** `grep` across the tree returns exactly one occurrence: its
+  own definition. Every other `*_REASON` in this repo is read by a surface
+  (`build_roster.UNPRICED_REASON`, `build_league.NO_RECORD_REASON`,
+  `build_matchup.NO_PRICE_REASON`, `store_io.UNREADABLE_REASON`,
+  `pick_synthesis.WITHHELD_REASON`), and `coverage_statement` — eight lines below it in the same
+  file — is the live carrier, with real readers in `run_draft_battery.py` and a test calling it
+  "the one phrasing every surface that shows a roster value uses".
+
+### WHY NO RATCHET CAUGHT IT
+
+`quantity_readers` does scan `roster_diagnostics.py`, which is why this looked covered. It
+parses the file for **`TeamDiagnostics` dataclass fields** (`quantity_readers.py:178-179`) and
+classifies those. A module-level reason string is outside its population, and outside every
+other ratchet's. Eleven ratchets fail loudly on regression and not one of them watches a
+published *reason*; they watch published *numbers*, names, layers and pages. That is the
+mechanism by which this drifted silently, and it is a real gap — recorded, not closed here.
+
+### REMOVED, NOT CORRECTED — AND THAT IS THE OPPOSITE OF `#398`
+
+Correcting the text in place was the obvious move and is the wrong one. The corrected fact
+already lives in the docstring above it; a corrected copy is a **second home** for that fact
+(`#126`), which is precisely the condition that produced this defect. A constant corrected today
+drifts again the next time the paragraph above it is revised.
+
+It is also not a usable stub for the gap that genuinely remains. Age is still a SUPPLY gap for
+IDP (~5%) and DEF (0%), per `#142` — but the constant's text is about this harness's
+`players_db`, not about IDP/DEF supply, so a future surface showing age would need different
+words anyway.
+
+`#398` kept `get_draft` after finding it had no caller. The dispositions differ because the
+things differ: **a capability with no caller is latent function; a reason string with no reader
+is a false claim waiting for its first page** (`#187`). Deleting working code loses an ability;
+deleting a duplicated stale sentence loses nothing and closes a drift channel.
+
+### THE GUARD IS OVER THE MODULE'S SHAPE, AND MEASURING THE SHAPE IS WHAT ALLOWED THAT
+
+The first draft guarded a phrase list — `"carries no age"`, `"no age/experience"`,
+`"never threaded"` — scanned against constant VALUES. That is the shape `#392` already named:
+"a guard listing nine forbidden strings is a guard the tenth is not on". Measuring the module
+gave a better guard. `roster_diagnostics` declared **exactly one module-level constant, the
+removed one**, and it is the file's only non-dunder string attribute; its reason-carrying is
+done by `coverage_statement`, a FUNCTION with real readers in `run_draft_battery.py` and tests
+of its own. So the invariant is structural and phrase-independent: **this module carries no
+reason in a module-level constant.** It catches a replacement whatever that replacement says.
+
+Like the `CandidateSnapshot` field-count pin, it fires on any addition and asks the author two
+questions — what READS this, and what fails if the fact it states stops being true? — rather
+than checking a number. That is the design, not a limitation.
+
+### AND THE REMOVAL NOTE IS THE NINTH OCCURRENCE, CAUGHT WITHIN THE HOUR
+
+`#398` closed by writing the rule down after eight occurrences: **a guard over prose must ask
+whether the claim is ASSERTED**, and better still, stop guarding prose where the question is
+about code. The ninth arrived immediately. The docstring note added here names
+`AGE_TRAJECTORY_UNAVAILABLE_REASON` and restates its superseded sentence, because this repo
+corrects in full — so a `"AGE_TRAJECTORY_UNAVAILABLE_REASON" not in text` assertion in the
+patch-validation script FAILED on the corrected file, matching the apology as well as the
+offence, minutes after the rule was recorded.
+
+It was the validation script that tripped, not a committed test, because the rule had already
+steered the test to the namespace. Replaced with an AST check of module-level assignments —
+the same question asked of code instead of text. A third arm asserts the quotation is really
+present, the way `#398` tested its window from both sides: a shape guard tolerates the
+retraction by construction, and that arm makes sure the record it tolerates has not been
+quietly dropped.
+
+### CORRECTION, FOUND WHILE WRITING THIS UP — THE SAME FAMILY, IN THE STATE FILE
+
+`HANDOFF.md`'s lead paragraph still said **"THREE of the five in-league ROOMS are now served"**.
+`#397` made it four, and that file's own table says so eight lines below — the `#397` row reads
+"four of five rooms" and the five-rooms row names all four. So the summary sentence stopped
+tracking the table directly beneath it. Corrected rather than quietly edited, and noted here
+because it is the identical defect class this entry is about: not a surface showing what no
+producer fills, but a line that stopped tracking what it describes. It is recorded as a
+correction rather than given its own number because it is a drift found while doing this work,
+with no separate measurement behind it.
+
+### WHAT IS NOT FIXED
+
+- **No ratchet watches published reason strings.** Adding reason strings to `quantity_readers`
+  would change what that ratchet's population means, which is a bigger decision than this item;
+  it is named here rather than smuggled in.
+- **Age is still not wired into valuation**, and that is deliberate and unchanged — what it
+  would be worth is measured in `run_age_signal_measurement.py`, and the reason it stays
+  unwired is recorded there. This item removes a false statement about availability; it does
+  not decide to use the data.
+
+### VERIFICATION
+
+3 tests. The regression arm fails on the old behaviour — the constant existed, so "no
+module-level constant" could not hold. The premise arm passes before and after **by design**:
+it is not the guard, it is what keeps the guard from being vacuous (`#352`), and its own
+failure mode is in the future — if the age supply ever goes away it fires and says the
+removal's premise is gone, instead of leaving a silent hole where a reason used to be.
+Per-position existence only, never a coverage threshold (`#56`). The third arm asserts the
+removal note still records what it removed.
+
+Mutation **9/9 fired, 0 survived** — four arms on the shape (the constant restored verbatim, under
+another name, as an annotated assignment, and an innocuous unrelated constant, which the pin is
+meant to question too), three on the premise (the `age` column dropped, one position's ages
+nulled, every age nulled) and two on the record (the note losing its item number, and the note no
+longer naming what it removed).

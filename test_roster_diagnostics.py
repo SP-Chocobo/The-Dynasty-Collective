@@ -290,5 +290,90 @@ class TheBatteryRunnerStatesCoverageTests(unittest.TestCase):
         self.assertIn("strength_coverage(audited.get('strength'))", source)
 
 
+class AReasonMayNotOutliveItsAbsenceTests(unittest.TestCase):
+    """#399. AGE_TRAJECTORY_UNAVAILABLE_REASON asserted that this repository's player data
+    "carries no age/experience field". #142 had already corrected that -- in THIS MODULE's own
+    docstring, three months and twenty lines above the constant -- and the correction is right:
+    age reaches the valuation frame for 266 of 267 offensive skill players, out of a TRACKED
+    baseline file. The constant went on asserting the superseded version, read by nothing in
+    the tree, watched by no ratchet (quantity_readers parses this module for TeamDiagnostics
+    FIELDS, not for its constants). A reason string exists to be PLACED ON A PAGE (#187), so a
+    false one is a page defect waiting for its first reader.
+
+    It was removed rather than corrected, because the fact already lives in the docstring and a
+    corrected copy is a second home again (#126) -- the very condition that produced the drift.
+
+    The guard is over the module's SHAPE, not over anyone's prose. Two reasons. First, #392:
+    "a guard listing nine forbidden strings is a guard the tenth is not on", and a phrase list
+    for age-absence is exactly that. Second, #398's settled rule after eight occurrences -- a
+    guard over prose must ask whether a claim is ASSERTED, and better still, stop guarding
+    prose where the question is about code. Measured: this module had exactly ONE module-level
+    constant, the removed one, and carries its reasons through coverage_statement, a function
+    with real readers in run_draft_battery.py and tests of its own. So the invariant is that
+    the reason-carrying stays in that tested function, and it catches a new constant whatever
+    it says."""
+
+    def test_this_module_carries_no_reason_in_a_module_level_constant(self):
+        """The regression arm: fails on the old behaviour, where the constant existed.
+
+        Like the CandidateSnapshot field-count pin, this fires on ANY addition and asks the
+        author a question rather than checking a number -- that is the point of it, not a
+        limitation."""
+        import ast
+        import inspect
+
+        import roster_diagnostics as rd
+
+        tree = ast.parse(inspect.getsource(rd))
+        declared = []
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                declared += [t.id for t in node.targets if isinstance(t, ast.Name)]
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                declared.append(node.target.id)
+        self.assertEqual(
+            declared, [],
+            f"roster_diagnostics declares module-level constant(s) {declared}. This module "
+            "carries its words through coverage_statement -- a function with readers and tests "
+            "-- precisely so they cannot drift unread, which is how #399 happened. Before "
+            "adding one, answer two questions: what READS it, and what fails if the fact it "
+            "states stops being true?")
+
+    def test_the_repository_really_does_supply_the_age_it_once_called_missing(self):
+        """The premise arm. It passes before AND after the removal by design: it is not the
+        regression guard, it is what keeps the regression guard from being vacuous (#352). Its
+        own failure mode is a real one in the future -- if the age supply ever goes away, this
+        fires and tells the next reader that the removal's premise is gone, instead of leaving
+        a silent hole where a reason used to be."""
+        import data_merger as dm
+        from run_asset_character_measurement import OFFENSE_POSITIONS, build_dataset
+
+        frame = build_dataset(dm.DataMerger())
+        self.assertIn("age", frame.columns)
+        for position in OFFENSE_POSITIONS:
+            rows = frame[frame["position"] == position]
+            self.assertGreater(len(rows), 0, f"no {position} rows in the valuation frame at all")
+            # Existence per position, never a coverage threshold -- #56: a bound is not one.
+            self.assertGreater(
+                int(rows["age"].notna().sum()), 0,
+                f"no {position} carries a real age, so #142's correction no longer holds and "
+                "this module could legitimately call age unavailable again")
+
+    def test_the_removal_note_still_quotes_the_claim_it_removed(self):
+        """The other side of the guard, the way #398 tested its window from both sides. This
+        repo corrects in full, so the docstring names the removed constant and restates its
+        superseded sentence. That restatement is the NINTH time this house style would have
+        defeated a text scan -- it tripped a validation check during this very item, minutes
+        after #398 wrote the rule down. A shape guard tolerates it by construction; this arm
+        asserts the record it tolerates is actually THERE, so that a later edit cannot quietly
+        drop the correction and leave the guard passing over a file that no longer explains
+        itself."""
+        import roster_diagnostics as rd
+
+        doc = rd.__doc__ or ""
+        for marker in ("AGE_TRAJECTORY_UNAVAILABLE_REASON", "#399", "#142",
+                       "run_asset_character_orthogonality_check.py"):
+            self.assertIn(marker, doc, f"the #399 removal note no longer records {marker}")
+
 if __name__ == "__main__":
     unittest.main()
