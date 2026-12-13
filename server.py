@@ -439,7 +439,7 @@ async def index(request):
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
 SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room")
-UNBUILT_ROOMS = tuple(label for _icon, label in LAND.ROOMS if label not in SERVED_ROOMS)
+UNBUILT_ROOMS = tuple(label for label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
 #: Extracted images, keyed by content hash. Written only by `_render`, and a hash key always maps

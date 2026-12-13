@@ -16927,13 +16927,13 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 92,
+      "test_methods": 95,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 27,
+        "assertEqual": 32,
         "assertGreater": 4,
         "assertGreaterEqual": 6,
-        "assertIn": 73,
+        "assertIn": 74,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
@@ -17190,6 +17190,16 @@
         "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_totals_nothing": {
           "assertIn": 1,
           "assertLessEqual": 1
+        },
+        "TheRoomTabsWearTheGlyphsDrawnForThem.test_every_room_has_a_glyph_and_no_glyph_lacks_a_room": {
+          "assertEqual": 1
+        },
+        "TheRoomTabsWearTheGlyphsDrawnForThem.test_the_glyph_inherits_the_tab_colour_except_on_the_active_tab": {
+          "assertEqual": 2
+        },
+        "TheRoomTabsWearTheGlyphsDrawnForThem.test_the_gradient_the_active_tab_points_at_is_on_the_page": {
+          "assertEqual": 2,
+          "assertIn": 1
         },
         "TheRosterRoomPlacesValuesAndDerivesNone.test_a_position_the_league_never_declares_is_still_shown": {
           "assertIn": 2

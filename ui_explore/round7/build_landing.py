@@ -56,6 +56,7 @@ figure, because two leagues' figures are different units wearing one label (`#34
 from __future__ import annotations
 
 import glob
+import importlib.util
 import json
 import pathlib
 import sys
@@ -86,6 +87,29 @@ import providers
 # ONE HOME (`#126`) for the shared render vocabulary. The escaper, the absence grammar, the
 # position pill, the brand mark and both build-time gates live in the dashboard builder.
 from build_dashboard import WYRM, absent, esc, pill
+
+
+def _by_path(name, path):
+    """Load a module BY PATH, the same way every other round7 builder does and for the same
+    reason: round5 and round7 both hold `build_landing.py` and `build_dashboard.py`, so a plain
+    import binds by `sys.path` order.
+
+    `tribal_glyphs` exists only in round7, so a plain import of IT would be unambiguous -- but
+    the only way to make one work here is to put this directory on `sys.path`, and that would
+    silently re-point the `from build_dashboard import ...` above at round7's copy. That import
+    means ROUND5's on purpose (the shared render vocabulary lives there). So the cheap-looking
+    fix breaks a binding three lines up, and an explicit path cannot be reordered into a
+    different meaning.
+    """
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+#: `#401`: the five room tabs wear these. Keyed by room name, so nothing translates (`#126`).
+tg = _by_path("r7_tribal_glyphs", HERE / "tribal_glyphs.py")
 
 TYPE_FLOOR_REM = 0.75          # 12px at a 16px root
 NON_TEXT_FLOOR = 3.0           # WCAG non-text contrast
@@ -470,6 +494,14 @@ def source_rows(sources):
 
 #: Every glyph on the page, in one place. Stroked, not filled, so one `currentColor` drives
 #: them all and a theme change cannot leave an icon behind (`#126`).
+#: `#401` removed `"search"` here and PUT IT BACK, and the round trip is the useful part.
+#: A grep over `icon("...")` said the room tabs were its last caller. Spying on `icon()` through
+#: real page builds agreed -- and both were wrong, because `build_dashboard` reaches it as
+#: `{"absent": ("search", "off")}[check["state"]]`, a call that only happens when a check is in
+#: the `absent` state, which no committed fixture reaches. A name arriving through a variable is
+#: invisible to a grep; a name arriving only in a STATE THE FIXTURES NEVER ENTER is invisible to
+#: a build as well. The fast tier caught it in five `test_live_source` errors, because that
+#: module exercises a failed read, which is what puts a check in `absent`.
 ICONS = {
     "crown":   "M3 17h18M4 17 3 7l5 4 4-6 4 6 5-4-1 10",
     "check":   "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12l3 3 5-6",
@@ -479,11 +511,11 @@ ICONS = {
     "plus":    "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8M8 12h8",
     "layers":  "M12 3 2 8l10 5 10-5zM2 14l10 5 10-5M2 11l10 5 10-5",
     "link":    "M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2",
+    "search":  "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5",
     "disk":    "M12 3c5 0 9 1.3 9 3s-4 3-9 3-9-1.3-9-3 4-3 9-3M3 6v12c0 1.7 4 3 9 3s9-1.3 9-3V6M3 12c0 1.7 4 3 9 3s9-1.3 9-3",
     "refresh": "M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6",
     "user":    "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 8 0 0 1 16 0",
     "chart":   "M4 20V10M10 20V4M16 20v-7M22 20H2",
-    "search":  "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5",
     "swap":    "M4 8h14l-4-4M20 16H6l4 4",
 }
 
@@ -926,8 +958,13 @@ a{color:inherit}
 #: nobody has ruled on. Using the settled names keeps this page honest; whether a landing page
 #: should carry room tabs AT ALL is a real open question, because no league is selected here and
 #: every room is per-league. Recorded in NOTES rather than decided by a mockup.
-ROOMS = (("layers", "Matchup"), ("swap", "Roster"), ("chart", "Draft Room"),
-         ("crown", "League"), ("search", "Import Audit"))
+#:
+#: `#401`: these were `(icon_name, label)` pairs until the rooms took the tribal glyphs. The
+#: glyph set is keyed by the ROOM NAME, so the icon name had exactly one reader left -- the tab
+#: loop -- and a field nothing reads is what `#399` and `#400` were both about. A test holds
+#: `set(tribal_glyphs.GLYPHS) == set(ROOMS)`, so a room added here without a glyph fails loudly
+#: rather than raising KeyError on a rendered page.
+ROOMS = ("Matchup", "Roster", "Draft Room", "League", "Import Audit")
 
 
 def room_fragment(label):
@@ -961,14 +998,21 @@ def topbar(sl=None, uri=None, home=True, active=None, home_href=None, unbuilt=()
     as TEXT rather than as a link, so the page stops offering a door it has not got. Both
     default to the old behaviour, so the committed pages do not move.
     """
+    # `#401`. The ACTIVE tab takes the gold gradient; every other state takes `currentColor`,
+    # so `.room.off`'s dimming and `.room:hover`'s gold go on working untouched -- the glyph
+    # inherits the tab's colour rather than this loop restating it (`#338`). `cls="ic"` puts the
+    # glyph in the slot class the page already styles, including the 22px mobile override.
     rooms = "".join(
         (f'<span class="room off" title="{esc(label)} is not built yet" '
-         f'aria-disabled="true">{icon(name, 19)}{esc(label)}</span>'
+         f'aria-disabled="true">{tg.glyph(label, 19, fill="currentColor", cls="ic")}'
+         f'{esc(label)}</span>'
          if label in unbuilt else
          f'<a class="room{" on" if label == active else ""}" title="{esc(label)}" '
          f'aria-label="{esc(label)}" '
-         f'href="{room_href(label)}">{icon(name, 19)}{esc(label)}</a>')
-        for name, label in ROOMS)
+         f'href="{room_href(label)}">'
+         f'{tg.glyph(label, 19, fill="url(#tg)" if label == active else "currentColor", cls="ic")}'
+         f'{esc(label)}</a>')
+        for label in ROOMS)
     conn = ""
     if sl:
         conn = (f'<div class="conn"><p class="who">Sleeper <b>{esc(sl["username"])}</b><br>'
@@ -978,6 +1022,7 @@ def topbar(sl=None, uri=None, home=True, active=None, home_href=None, unbuilt=()
                 f'</form></div>')
     return f"""
   <header class="top">
+    {tg.GOLD_DEFS}
     {hero_band(uri)}
     <div class="crestmark">{emblem()}<p class="word">Gold Wyrm<b>Dynasty</b></p></div>
     <nav class="rooms">

@@ -22,10 +22,19 @@ becomes a tangle of lines, which is how the medallions failed. These are filled,
 MASS -- measured legible at 96/72/48/32/19px, every one distinguishable from the others as a
 silhouette at every size.
 
-ADOPTING THEM IS A LANGUAGE DECISION, NOT A DROP-IN. The nav currently uses the stroked `ICONS`
-set. Filled tribal glyphs beside stroked line icons read as two systems in one bar. Either the
-rooms take these and the remaining stroked glyphs (section heads, commands) follow, or this
-stays an exploration. That is the owner's call and nothing here forces it.
+ADOPTING THEM IS A LANGUAGE DECISION, NOT A DROP-IN. The nav used the stroked `ICONS` set, and
+filled tribal glyphs beside stroked line icons read as two systems in one bar. Either the rooms
+take these and the remaining stroked glyphs (section heads, commands) follow, or this stays an
+exploration. That is the owner's call and nothing here forces it.
+
+  THE OWNER MADE THAT CALL (`#401`, 2026-12-13): the rooms take these. The paragraph above is
+  left standing because its warning is still live and only HALF of it has been acted on -- the
+  five room tabs are glyphs now, and Home, the section heads, the command buttons and the
+  connection rows are still stroked `ICONS`. So the nav bar does currently carry both systems,
+  by the module's own reading. That is a visible consequence of a decision, not a defect, and it
+  is recorded here rather than discovered later by somebody looking at the bar and wondering.
+
+  The set had sat unwired since it was drawn; `#400` is why that was not noticed.
 """
 from __future__ import annotations
 
@@ -48,7 +57,7 @@ GLYPHS: dict[str, str] = {
         opacity=".46"/>""",
 
     # A clutch. Dynasty's whole premise is what hatches later, so the draft is eggs.
-    "Draft": """
+    "Draft Room": """
   <path d="M24 4 C29 9 32 16 32 23 C32 31 28 36 24 38 C20 36 16 31 16 23 C16 16 19 9 24 4 Z"/>
   <path d="M11 20 C15 24 17 30 17 36 C17 42 14 46 11 47 C8 46 5 42 5 36 C5 30 7 24 11 20 Z"
         opacity=".66"/>
@@ -77,15 +86,28 @@ GLYPHS: dict[str, str] = {
   <path d="M24 46 L22 39 L24 41 L26 39 Z" opacity=".7"/>""",
 }
 
-GOLD_DEFS = ('<defs><linearGradient id="tg" x1="0" y1="0" x2=".35" y2="1">'
+#: Emit ONCE per page, anywhere in the body, before or after the glyphs that use it. It is a
+#: whole <svg>, not a bare <defs>: a <defs> outside an <svg> element renders nothing and fails
+#: SILENTLY, which is what `#401` found when the first caller tried to meet the old contract.
+GOLD_DEFS = ('<svg width="0" height="0" aria-hidden="true" style="position:absolute">'
+             '<defs><linearGradient id="tg" x1="0" y1="0" x2=".35" y2="1">'
              '<stop offset="0" stop-color="#755024"/><stop offset=".4" stop-color="#ba9561"/>'
              '<stop offset=".75" stop-color="#f9de99"/><stop offset="1" stop-color="#fff4ce"/>'
-             '</linearGradient></defs>')
+             '</linearGradient></defs></svg>')
 
 
-def glyph(name: str, size: int = 19, fill: str = "url(#tg)") -> str:
-    """One glyph at one size. The caller must have emitted GOLD_DEFS once on the page."""
-    return (f'<svg class="tg" width="{size}" height="{size}" viewBox="0 0 48 48" '
+def glyph(name: str, size: int = 19, fill: str = "url(#tg)", cls: str = "tg") -> str:
+    """One glyph at one size, keyed by the ROOM NAME it marks.
+
+    `fill` is the whole state machine. `url(#tg)` is the gold gradient and needs GOLD_DEFS on
+    the page; `currentColor` makes the glyph inherit whatever its tab is already coloured, which
+    is how a dimmed `.room.off` and a hovered tab keep working without this module knowing they
+    exist (`#338`: the render layer computes nothing).
+
+    `cls` mirrors `build_landing.icon`'s, so the glyph can wear the slot class the page already
+    styles rather than making the page carry a second rule for the same slot.
+    """
+    return (f'<svg class="{cls}" width="{size}" height="{size}" viewBox="0 0 48 48" '
             f'fill="{fill}" aria-hidden="true">{GLYPHS[name]}</svg>')
 
 

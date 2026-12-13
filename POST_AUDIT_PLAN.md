@@ -24357,3 +24357,123 @@ NEW unreached module appearing, and — the arm that matters — reachability wi
 module named in a COMMENT. That last one makes the guard stop seeing `tribal_glyphs` as
 unreached, so the first test passes vacuously and only the stale-entry arm fires. That is the
 case `#399` is about, and it is why both sides are tested.
+
+## `#401` THE ROOM TABS WEAR THE GLYPHS THAT WERE DRAWN FOR THEM
+
+The owner's answer to `#400`: wire them in. The five marks `tribal_glyphs.py` had held unused
+since `#349` are now the five room tabs.
+
+### WHAT MADE IT A FIVE-LINE CHANGE INSTEAD OF A CSS REWRITE
+
+`glyph()` already took a `fill`, so the fill carries the whole state machine:
+
+| tab state | fill | what it inherits |
+|---|---|---|
+| active | `url(#tg)` | the gold gradient — the one place the page means a specific gold |
+| any other | `currentColor` | `.room.off`'s dimming, `.room:hover`'s gold, the base `--muted` |
+
+Not one `.room` rule changed. The mark takes the colour the tab is already wearing, so the page
+goes on deciding state and the glyph goes on not deciding it (`#338`). `cls` was added to mirror
+`build_landing.icon`'s signature, so the glyph wears `ic` — the slot class the page already
+styles, including the 22px mobile override — rather than the page growing a second rule for the
+same slot (`#126`).
+
+### THREE THINGS THAT HAD TO GO WITH IT
+
+**`GLYPHS['Draft']` became `GLYPHS['Draft Room']`.** The set is keyed by room name, so renaming
+the key is what a mapping table would otherwise have been. A test holds
+`set(GLYPHS) == set(ROOMS)`, because the failure without it is a `KeyError` on a rendered page.
+
+**`ROOMS` lost its icon name.** It was `(icon_name, label)` pairs, and the tab loop was the only
+reader of the first element — the moment the tabs take glyphs it is a field nothing reads, which
+is what `#399` and `#400` were both about. Two consumers unpacked it (`server.UNBUILT_ROOMS`,
+one assertion in `test_live_source`); both read the label and ignored the icon.
+
+**`GOLD_DEFS` ships page-ready.** It was a bare `<defs>`, which renders NOTHING outside an
+`<svg>` and says so nowhere — `glyph()`'s docstring made emitting it the caller's job without
+mentioning the wrapper. `#400` called that an unmeetable contract; this is the first caller, and
+it is exactly what the first caller would have got wrong.
+
+### NO ICON DIED, AND IT TOOK THREE MEASUREMENTS TO LEARN THAT
+
+This is the part of the item worth reading. A grep over `icon("...")` call sites said the switch
+would orphan `chart`, `crown` and `search`, and that `gear` was ALREADY dead.
+
+**The grep was wrong**, in the way `#222` names: a name reaching `icon()` through a VARIABLE is
+invisible to it. So the production quantity was instrumented instead — spying on `icon()` across
+real page builds, with and without the room tabs:
+
+```
+  icon      with tabs  without   orphaned by the switch?
+  chart             3        1
+  crown             3        1
+  gear              1        1          no -- the grep could not see this call
+  layers            4        2
+  search            2        0          YES
+  swap              3        1
+```
+
+`gear` was rescued. `search` was removed on that evidence — **and that was wrong too.**
+`build_dashboard` reaches it as `{"absent": ("search", "off")}[check["state"]]`: a call that
+happens only when a check is in the `absent` state, which **no committed fixture reaches**. The
+fast tier caught it as five `KeyError: 'search'` errors in `test_live_source`, the module that
+exercises a failed read — which is what puts a check in `absent`. It is restored, and all
+thirteen icons stand.
+
+**The lesson is one notch past `#222`.** That rule says to instrument the production quantity
+rather than reconstruct it, and doing so DID rescue `gear`. But a build is only as complete as
+the states its fixtures enter: a name arriving through a variable is invisible to a grep, and a
+name arriving only in a state the fixtures never reach is invisible to the instrument as well.
+Neither a grep nor a spy establishes that something has no caller. What established it here was
+the fast tier, and it is the third measurement that was right.
+
+Recorded rather than smoothed over, because the shape — a plausible number about something else
+— is the exact failure this repo's measurement discipline exists for, and this time the
+discipline's own recommended instrument produced it.
+
+### THE MODULE'S OWN WARNING IS NOW HALF-ACTED-ON, AND THAT IS ON THE PAGE
+
+`tribal_glyphs.py`'s docstring said adopting these is "a language decision, not a drop-in":
+filled tribal glyphs beside stroked line icons read as two systems in one bar, so "either the
+rooms take these and the remaining stroked glyphs (section heads, commands) follow, or this stays
+an exploration."
+
+The rooms took them. Home, the section heads, the command buttons and the connection rows are
+still stroked `ICONS`, so **the nav bar does now carry both systems, by the module's own
+reading** — Home's stroked disk sits immediately left of five filled marks. Rendered and looked
+at, at 1280px and at 390px. It is a visible consequence of a decision rather than a defect, and
+the paragraph is left standing in the module with that noted beneath it, rather than quietly
+deleted now that half of it has been answered.
+
+### A MUTATION SURVIVED, AND THE REASON IS WORTH MORE THAN THE ARM
+
+Changing the glyph's class to one the page does not style SURVIVED
+`EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt`. Measured rather than assumed: that guard
+reads the COMMITTED `.html`, and the arm had changed only the builder. Regenerating the pages —
+which `PagesRebuildIdentically` obliges any real change to do — makes it fire at once, naming
+`tg` on both pages. So the guard is sound, but only IN COMBINATION with the rebuild check, and
+the arm was testing a workflow nobody can perform. Fixed by making the arm regenerate.
+
+Worth recording: `#374`'s guard reading committed artifacts is against this module's own stated
+policy — "these tests assert on PAGES THE BUILDERS PRODUCE AT TEST TIME, not on the committed
+.html files... a test that reads the committed artifact passes forever once the artifact is
+committed". The pairing rescues it today. Recorded, not changed here: redesigning a `#374` guard
+does not belong inside an item about glyphs.
+
+### WHAT IS NOT FIXED
+
+- **The second system in the bar.** Whether Home and the stroked `ICONS` follow the rooms is the
+  other half of the owner's call and has not been asked.
+- **`EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt` reads committed pages**, as above.
+- **`_by_path` now has a fifth copy.** `build_landing` needed one because putting round7 on
+  `sys.path` would silently re-point its `from build_dashboard import ...` — which means ROUND5's
+  on purpose — at round7's file. The helper's duplication across five builders is a known
+  `#126` smell with a real reason behind each copy; not collapsed here.
+
+### VERIFICATION
+
+3 new tests, mutation **8/8 fired, 0 survived**: a glyph key that stops matching its room, a room
+added with no glyph, the active tab losing the gradient, every tab taking it, `GOLD_DEFS` absent,
+`GOLD_DEFS` back to a bare `<defs>`, `GOLD_DEFS` emitted twice, and the glyph wearing an unstyled
+class. All twelve committed pages were regenerated and
+`PagesRebuildIdentically` holds.

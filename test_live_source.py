@@ -1066,7 +1066,7 @@ class APageOffersNoDoorItHasNotGot(unittest.TestCase):
         """
         import server
         land = self._land()
-        rooms = {lbl for _i, lbl in land.ROOMS}
+        rooms = set(land.ROOMS)
         unbuilt, served = set(server.UNBUILT_ROOMS), set(server.SERVED_ROOMS)
         self.assertEqual(rooms, unbuilt | served,
                          "a room is in neither UNBUILT_ROOMS nor SERVED_ROOMS")

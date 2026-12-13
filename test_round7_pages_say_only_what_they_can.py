@@ -448,16 +448,11 @@ class EveryModuleInRound7IsReachedBySomething(unittest.TestCase):
     defect -- it would make this guard pass over the very thing it exists for.
     """
 
-    UNWIRED = {
-        "tribal_glyphs":
-            "Five per-room marks drawn for this nav and never wired into it. Whether the nav "
-            "shows these or keeps the borrowed generic icons is the OWNER'S call: the set is "
-            "their own suggestion (`#349`) and BOTH render legibly at 19px on the real ground "
-            "(`#400` rendered them side by side), so no measurement here decides it. The "
-            "module also ships an unmeetable contract -- glyph()'s docstring makes emitting "
-            "GOLD_DEFS the caller's job, and GOLD_DEFS is a bare <defs> the caller must also "
-            "wrap in an <svg>, which it does not say.",
-    }
+    #: `#401` emptied this. `tribal_glyphs` was its only entry, and the owner's answer was to
+    #: wire the glyphs into the nav, so the exemption went with the reason for it -- which is
+    #: what `test_the_register_holds_no_stale_entry` would have insisted on anyway. Empty is the
+    #: healthy state: every module here is reached by something.
+    UNWIRED: dict[str, str] = {}
 
     @staticmethod
     def _unreached():
@@ -517,6 +512,65 @@ class EveryModuleInRound7IsReachedBySomething(unittest.TestCase):
             self.assertIn(name, unreached,
                           f"UNWIRED still exempts {name!r}, but something reaches it now -- "
                           "delete the entry, the exemption has outlived its reason")
+
+class TheRoomTabsWearTheGlyphsDrawnForThem(unittest.TestCase):
+    """`#401`, the owner's call on `#400`. The five room tabs took `tribal_glyphs`, which had
+    been drawn for exactly these rooms and wired to nothing since `#349`.
+
+    The glyph set is keyed by the ROOM NAME, so there is no lookup table between a room and its
+    mark -- `GLYPHS['Draft']` was renamed to `GLYPHS['Draft Room']` rather than a mapping being
+    added to carry the difference (`#126`). That makes the two sets one fact, and the first test
+    here is what holds them to it: without it, a room added to `ROOMS` raises `KeyError` on a
+    RENDERED PAGE, which is the worst place to find out.
+
+    `ROOMS` also lost its icon name in the same change. It was `(icon_name, label)` pairs, and
+    the tab loop was the only reader of the first element; once the tabs take glyphs it would
+    have been a field nothing reads, which is what `#399` and `#400` were both about.
+    """
+
+    @staticmethod
+    def _landing():
+        return _load("r7_landing_glyphs", R7 / "build_landing.py")
+
+    def test_every_room_has_a_glyph_and_no_glyph_lacks_a_room(self):
+        land = self._landing()
+        glyphs = _load("r7_tribal", R7 / "tribal_glyphs.py")
+        self.assertEqual(
+            set(land.ROOMS), set(glyphs.GLYPHS),
+            "the rooms and the glyphs drawn for them have drifted apart. They are keyed by the "
+            "same strings ON PURPOSE, so that nothing has to translate between them -- a room "
+            "with no glyph is a KeyError on a rendered page.")
+
+    def test_the_glyph_inherits_the_tab_colour_except_on_the_active_tab(self):
+        """The state machine is the `fill`, and it is the whole reason this could be wired
+        without touching a single `.room` rule. `currentColor` lets `.room.off`'s dimming and
+        `.room:hover`'s gold reach the mark, so the glyph never restates what the CSS already
+        decides (`#338`). The active tab is the one place a fixed value is right, because it is
+        the one place the page means a specific gold."""
+        room = _load("r7_roster_glyphs", R7 / "build_roster.py")
+        _load("r7_landing_for_roster", R7 / "build_landing.py")
+        page = room.build(json.loads(pathlib.Path(room.LOUD).read_text()))
+
+        self.assertEqual(1, page.count('fill="url(#tg)"'),
+                         "exactly one tab -- the active one -- should carry the gradient")
+        self.assertEqual(len(self._landing().ROOMS) - 1, page.count('fill="currentColor"'),
+                         "every other room tab should inherit its colour from the tab")
+
+    def test_the_gradient_the_active_tab_points_at_is_on_the_page(self):
+        """`url(#tg)` resolves to nothing if `GOLD_DEFS` is absent, and it fails SILENTLY -- the
+        glyph renders with no fill at all. So the reference and the definition are checked
+        together, on a page built now, rather than trusting that a caller remembered."""
+        room = _load("r7_roster_defs", R7 / "build_roster.py")
+        _load("r7_landing_for_defs", R7 / "build_landing.py")
+        page = room.build(json.loads(pathlib.Path(room.LOUD).read_text()))
+
+        self.assertIn('linearGradient id="tg"', page)
+        self.assertEqual(1, page.count('linearGradient id="tg"'),
+                         "GOLD_DEFS belongs on the page exactly once; a duplicate id is a "
+                         "second definition of the same gradient")
+        opens = page.count('<svg width="0" height="0"')
+        self.assertEqual(1, opens, "GOLD_DEFS must ship inside an <svg>; a bare <defs> renders "
+                                   "nothing and says nothing about it")
 
 if __name__ == "__main__":
     unittest.main()
