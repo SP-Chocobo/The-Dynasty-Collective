@@ -45,6 +45,7 @@ READERS = (
     "ui_explore/round7/build_matchup.py",
     "ui_explore/round7/build_league.py",
     "ui_explore/round7/build_draft.py",
+    "ui_explore/round7/build_audit.py",
     "ui_explore/round5/build_dashboard.py",
     "front_claims.py",
 )

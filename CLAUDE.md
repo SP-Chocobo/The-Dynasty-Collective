@@ -21,11 +21,19 @@ Or `start.bat` (Windows, double-click) / `./update_and_run.sh`, which pull, inst
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
 and Project-layout sections.
 
-It serves the league list, each league's dashboard, and **four of the five in-league rooms**:
-Roster (`#381`), Matchup (`#383`), League (`#389`) and Draft Room (`#397`), at
-`/league/{id}/roster`, `/matchup`, `/league` and `/draft-room`. Only Import Audit is still
-Streamlit-only, and the nav says so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition
-`build_landing.ROOMS`, so an unserved room renders as TEXT rather than as a link (`#365`).
+It serves the league list, each league's dashboard, and **ALL FIVE in-league rooms**: Roster
+(`#381`), Matchup (`#383`), League (`#389`), Draft Room (`#397`) and Import Audit (`#409`), at
+`/league/{id}/roster`, `/matchup`, `/league`, `/draft-room` and `/import-audit`.
+`SERVED_ROOMS` and `UNBUILT_ROOMS` still partition `build_landing.ROOMS` so an unserved room
+renders as TEXT rather than a link (`#365`) -- `UNBUILT_ROOMS` is now legitimately EMPTY, and a
+test that asserted it was not had to be corrected when the fifth room landed.
+
+**THE FIFTH ROOM ASKS A DIFFERENT QUESTION FROM ITS STREAMLIT NAMESAKE**, and that is the
+design, not a shortfall. `app.py`'s Import Audit runs six LIVE network probes behind a button;
+the served one reports what the last import brought back, off the snapshot, every gap naming
+its reason. `#408` measured why: four of those six probes ask about things `sync_league`
+already writes down, and the other two need no network call -- only that sync stop discarding
+the players payload it is handed.
 
 **THE DRAFT ROOM IS THE ONE ROUTE THAT PRICES A BOARD** (~2s warm, ~10s on the first request of
 a process). `from_snapshot` writes `draft_board: None` with a reason and does NOT build one --
@@ -38,7 +46,8 @@ TEN homes and `#387` corrected one; `#392` collapsed the rest.
 
 **Adding a room: read `#381` first.** It built the gates that make one safe to add, and four of
 its defects passed every green gate and were found only by rendering the page. Across `#381`,
-`#383`, `#389` and `#397` that count is now TWELVE.
+`#383`, `#389`, `#397` and `#409` that count is now **SIXTEEN** -- the fifth room contributed
+four more, including an empty-state page that rendered its entire reason as an em dash.
 
 ## Where current state lives
 
@@ -138,6 +147,7 @@ a scolding rather than as options. A test asserts it is on the page.
 wrong" arrives as a MEASURED verdict rather than as a caveat beside the costs. Where a page can
 place the engine's own word, it should, rather than restate the rule (`#338`).
 
-What remains is BREADTH: one of the five rooms is unbuilt. Before adding a surface, read
-`#381`, `#383`, `#389` and `#397` -- between them, twelve defects passed every green gate and
-were found only by rendering the page.
+**BREADTH IS DONE** (`#409`, 2026-12-13): all five rooms are served. Before adding a surface,
+read `#381`, `#383`, `#389`, `#397` and `#409` -- between them, SIXTEEN defects passed every
+green gate and were found only by rendering the page. That ratio has not improved with
+practice, which is the argument for looking every time rather than for looking once.

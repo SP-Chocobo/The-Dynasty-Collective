@@ -1,0 +1,9 @@
+{
+  "league_name": "The Dynasty Collective",
+  "import_audit": null,
+  "import_audit_why": "no snapshot has been synced for this league yet, so there is no import to audit",
+  "_provenance": {
+    "source": "synthetic",
+    "composed": "ui_explore/make_audit_fixture.py"
+  }
+}

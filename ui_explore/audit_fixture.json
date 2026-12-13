@@ -1,0 +1,56 @@
+{
+  "league_name": "The Dynasty Collective",
+  "import_audit": {
+    "rows": [
+      {
+        "name": "League settings",
+        "state": "arrived",
+        "detail": "31 scoring rules, 15 roster slots",
+        "why": ""
+      },
+      {
+        "name": "Teams and owners",
+        "state": "arrived",
+        "detail": "12 teams, every one named",
+        "why": ""
+      },
+      {
+        "name": "This week's projections",
+        "state": "partial",
+        "detail": "week 15 regular, 912 players",
+        "why": "1 earlier attempt came back empty before this one answered; Sleeper's weekly endpoint is unofficial and returns nothing for a week it has not published yet"
+      },
+      {
+        "name": "Season projections",
+        "state": "partial",
+        "detail": "17 weeks, 1204 players",
+        "why": "week 18 did not answer, so a season total is summed over fewer weeks than the season has"
+      },
+      {
+        "name": "Matchups",
+        "state": "arrived",
+        "detail": "12 roster entries this week",
+        "why": ""
+      },
+      {
+        "name": "Draft",
+        "state": "arrived",
+        "detail": "180 picks made",
+        "why": ""
+      },
+      {
+        "name": "Player database",
+        "state": "not captured",
+        "detail": "",
+        "why": "the sync fetched the player database and did not keep it. It is handed to sync_league, which ignores it, so nothing on disk can answer questions about player fields -- age, injury status, experience. Re-syncing will not change this; recording it would (`#408`)."
+      }
+    ],
+    "age_seconds": 540.0441784858704
+  },
+  "import_audit_why": "",
+  "_provenance": {
+    "source": "synthetic",
+    "format": "12T_superflex",
+    "composed": "ui_explore/make_audit_fixture.py"
+  }
+}

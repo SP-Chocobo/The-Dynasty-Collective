@@ -77,6 +77,13 @@ def _pages():
     drf = _load("r7_draft", R7 / "build_draft.py")
     for label, fixture in (("draft", drf.LOUD), ("draft_none", drf.QUIET)):
         out[label] = drf.build(json.loads(pathlib.Path(fixture).read_text()))
+    # `#409`, the fifth room. It joins the sweep in the SAME commit that creates it, so the
+    # Python-repr guard, the absence-label guard and the rebuild check cover it from its first
+    # line rather than from its first defect -- `#381`'s rule. The audit page is the one where
+    # an unlabelled blank would be worst, because an absence IS its subject.
+    aud = _load("r7_audit", R7 / "build_audit.py")
+    for label, fixture in (("audit", aud.LOUD), ("audit_none", aud.QUIET)):
+        out[label] = aud.build(json.loads(pathlib.Path(fixture).read_text()))
     return out
 
 
@@ -571,6 +578,53 @@ class TheRoomTabsWearTheGlyphsDrawnForThem(unittest.TestCase):
         opens = page.count('<svg width="0" height="0"')
         self.assertEqual(1, opens, "GOLD_DEFS must ship inside an <svg>; a bare <defs> renders "
                                    "nothing and says nothing about it")
+
+class TheAuditRoomSaysWhyAndNotJustWhether(unittest.TestCase):
+    """`#409`, the fifth room. Three of these exist because a RENDER showed the defect and
+    every gate was green: `#381`'s count of defects found only by looking is now sixteen."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pages = _pages()
+
+    def test_the_empty_page_states_its_reason_in_readable_text(self):
+        """THE DEFECT: the first draft used `absent(why)` and rendered an EM DASH, putting the
+        reason in a `title` tooltip -- `#368` exactly, on the one page whose entire content IS
+        the reason, and on a phone there is no hover to reveal it."""
+        page = self.pages["audit_none"]
+        self.assertIn("no snapshot has been synced", page,
+                      "the empty audit page does not say why it is empty")
+        body = page.split('<div class="aud">', 1)[1]
+        self.assertNotIn("&mdash;", body,
+                         "the empty page renders an em dash; its reason belongs on the page")
+
+    def test_every_reason_the_producer_gave_reaches_the_page(self):
+        """`#368`'s shape: the STATE crossed the boundary and the REASON did not."""
+        fx = json.loads(pathlib.Path(_load("r7_audit_r", R7 / "build_audit.py").LOUD).read_text())
+        page = self.pages["audit"]
+        for row in fx["import_audit"]["rows"]:
+            if row["why"]:
+                with self.subTest(row=row["name"]):
+                    head = row["why"][:40]
+                    self.assertIn(head, page, f"{row['name']}'s reason never reached the page")
+
+    def test_the_rooms_classes_are_double_quoted_so_the_class_guard_can_see_them(self):
+        """THE DEFECT: a nested f-string emitted `class='awhy'`. Valid HTML, and invisible to
+        `EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt`, whose scan is `class="([^"]+)"`
+        -- a room outside the gate written to catch `#374`."""
+        for name in ("audit", "audit_none"):
+            with self.subTest(page=name):
+                self.assertNotIn("class='", self.pages[name],
+                                 "a single-quoted class attribute hides this room from the "
+                                 "class-styling guard")
+
+    def test_a_row_that_did_not_arrive_renders_no_measurement(self):
+        """THE DEFECT: "nothing to show" rendered in the same gold mono as "180 picks made",
+        so an absence looked like a value."""
+        page = self.pages["audit"]
+        self.assertNotIn("nothing to show", page)
+        self.assertEqual(page.count('class="apip'), page.count('class="arow"'),
+                         "every row must carry exactly one state pill")
 
 if __name__ == "__main__":
     unittest.main()

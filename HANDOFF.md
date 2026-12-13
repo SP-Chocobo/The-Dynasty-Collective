@@ -6,10 +6,10 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#408`, 2026-12-13
+## WHERE THINGS STAND — as of `#409`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
-dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
+dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
 now served**, so the nav is no longer five dead tabs.
 
 | item | state |
@@ -56,6 +56,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` provider tables in `app.py` — **NINE, not three** | **CLOSED at `#407`** — all nine derive from the registry |
 | `#408` the fifth room, scoped from the producer's inputs | **MEASURED** — 4 of 6 probes already on disk |
+| `#409` **THE FIFTH ROOM** | **BUILT AND SERVED** — all five rooms, `UNBUILT_ROOMS` empty |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
@@ -82,39 +83,16 @@ it, 2 tests fail on missing `streamlit` and 20 browser tests skip.
 
 Items 1–5 of the previous list are all done; what follows is what they unlocked.
 
-1. **THE FIFTH ROOM — IMPORT AUDIT — AND IT IS A DESIGN QUESTION, NOT A PORT.**
+1. ~~**THE FIFTH ROOM — IMPORT AUDIT.**~~ **BUILT AND SERVED** (`#409`). All five rooms are
+   served and `UNBUILT_ROOMS` is empty for the first time. It asks a DIFFERENT question from
+   `app.py`'s room of that name, which runs six live network probes: the served one reports
+   what the last import brought back, off the snapshot, with every gap naming its reason.
+   `#408` is the measurement that made that the obvious shape.
 
-   `#391` measured why: `sleeper_import_report.build_report(username, league_id, raw)`
-   constructs a live `SleeperClient` and runs SIX network probes. Every served GET room reads a
-   snapshot off disk; this server reaches Sleeper only on its four POST routes. The Streamlit
-   room is button-driven behind a spinner, keeps the result in session state, and warns when
-   the stored report is about a different league than the one selected -- none of which a
-   stateless GET has.
-
-   So porting it means one of two things, and the second is probably the better room:
-   a long network probe inside a request handler, or **a different room with the same name**
-   that audits what the snapshot on disk CONTAINS rather than probing Sleeper live. `#395`
-   showed the shape that works -- capture during sync, render from disk, state the age -- and
-   the one part already snapshot-shaped is the unparsable-files table, whose own comment says
-   it "concerns data already on disk, so it is true whether or not a connection exists".
-
-   **SCOPE IT FROM THE PRODUCER'S INPUTS.** This file got the fourth room wrong twice by
-   reading what existed nearby: once calling Import Audit the cheaper, once calling Draft Room
-   "aligned" because `compute_draft_board` takes no client -- true of the function, false of
-   the room, whose `picks` had nowhere on disk to come from until `#395`.
-
-   **`#408` DID THAT SCOPING. Four of the six probes are already on disk.** `weekly_projections`,
-   `league_config`, `league_users` and `scoring_effect` all read keys `sync_league` already
-   writes. The two that do not -- `players_nfl` and `injury_already_priced` -- both need the
-   players payload, and `sync_league` IS HANDED IT AND IGNORES IT: its own docstring says
-   "players_db IS IGNORED, and has been in every version of this file", while the callers pass
-   `client.get_players()` in to warm the ~10MB cache. So all six are reachable from disk after
-   one producer change that adds NO network traffic.
-
-   That producer change is deliberately NOT made yet. Writing a players summary into the
-   snapshot before a surface reads it is a producer filling something nothing shows -- `#399`'s
-   family, closed twice on 2026-12-13. Build the room and the producer together, in that order
-   of decision: `#397` is the worked example.
+   What it still cannot report, and the one producer change that would fix it: the two
+   player-database rows. `sync_league` IS HANDED the payload and ignores it, so recording a
+   summary costs no network call. The room says exactly this on the page rather than showing a
+   blank, which is why it was safe to ship without the change.
 
 2. ~~**THE SECOND ROOM.**~~ **DONE** `#383`. `#381` built the pattern and the gates that make a room safe to add:
    `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,

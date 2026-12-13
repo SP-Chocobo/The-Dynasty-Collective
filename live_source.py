@@ -461,6 +461,144 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
     }, ""
 
 
+#: Why the players payload is not in the snapshot, in the one place a surface can read it.
+#: `#408` measured this: `sync_league` IS HANDED the payload -- both `app.py` callers pass
+#: `client.get_players()` in, because that call also warms the ~10MB cache -- and its own
+#: docstring says "players_db IS IGNORED, and has been in every version of this file". So the
+#: gap is not a missing fetch and cannot be closed by syncing again, which is exactly what a
+#: reader would otherwise try. `#187`: the absence carries its reason rather than a 0.
+PLAYERS_NOT_CAPTURED = (
+    "the sync fetched the player database and did not keep it. It is handed to sync_league, "
+    "which ignores it, so nothing on disk can answer questions about player fields -- age, "
+    "injury status, experience. Re-syncing will not change this; recording it would (`#408`)."
+)
+
+ARRIVED, PARTIAL, MISSING, NOT_CAPTURED = "arrived", "partial", "missing", "not captured"
+
+
+def import_audit_from(snap: dict) -> tuple[dict | None, str]:
+    """What the last sync actually brought back, read off the snapshot it wrote.
+
+    `#409`, the fifth room's producer. The Streamlit room of this name runs SIX LIVE NETWORK
+    PROBES behind a button; every served GET room reads disk, and this server reaches Sleeper
+    only on its four POST routes. `#408` scoped the difference rather than porting it: four of
+    those six probes ask about things `sync_league` already writes down, so the honest room is
+    not a smaller version of the Streamlit one -- it is a different question. The Streamlit
+    room asks "what can Sleeper tell me right now"; this asks **"what did my last import
+    actually bring back, and what is missing from it"**, which is the question a reader of a
+    snapshot can have answered truthfully.
+
+    Every row carries a `why` when it is not `ARRIVED`. That is `#187` and it is the whole
+    point of an audit: a row reading "0" tells a reader nothing about whether the sync failed,
+    the league has none, or the field was never captured, and those three demand different
+    actions. The `players` row is the sharpest case -- its absence is permanent until a
+    producer changes, and a reader who does not know that will re-sync forever.
+
+    THE AGE IS COMPUTED HERE, not on the page. `#397` is the reason: that room's builder
+    derived a pick age against the FIXTURE'S frozen clock and rendered "pulled 535339m ago" on
+    picks ninety seconds old. A fixture is a moment in a file; `time.time()` on a page that
+    renders it is a different moment, and the subtraction is meaningless. The producer holds
+    the real clock (`#338`).
+
+    Returns the audit and a refusal reason; the reason is non-empty only when there is no
+    snapshot at all, because a snapshot that synced and got nothing still has things to SAY.
+    """
+    if not snap:
+        return None, ("no snapshot has been synced for this league yet, so there is no import "
+                      "to audit")
+
+    # Deferred, as `opponent_from` defers it: `sleeper_client` reaches the network at import
+    # time for nothing this module needs, and a reader must stay cheap to construct.
+    import sleeper_client as _sc
+
+    rows: list[dict] = []
+
+    def row(name, state, detail, why=""):
+        rows.append({"name": name, "state": state, "detail": detail, "why": why})
+
+    league = snap.get("league") or {}
+    scoring = (league or {}).get("scoring_settings") or {}
+    slots = (league or {}).get("roster_positions") or []
+    if league and scoring and slots:
+        row("League settings", ARRIVED,
+            f"{len(scoring)} scoring rules, {len(slots)} roster slots")
+    else:
+        row("League settings", MISSING, "",
+            "the league object is absent or empty, so every room that prices a lineup is "
+            "working from defaults rather than from this league's own rules")
+
+    rosters = snap.get("rosters") or []
+    users = snap.get("users") or []
+    named = _sc.roster_owner_names(rosters, users) if rosters else {}
+    if rosters and len(named) == len(rosters):
+        row("Teams and owners", ARRIVED, f"{len(rosters)} teams, every one named")
+    elif rosters:
+        row("Teams and owners", PARTIAL, f"{len(rosters)} teams, {len(named)} named",
+            "Sleeper returned no display name or team name for the rest; they are shown by "
+            "roster number, which is a label and not a claim about who owns them")
+    else:
+        row("Teams and owners", MISSING, "",
+            "no rosters came back, so no room can show a team")
+
+    want = snap.get("projection_request") or {}
+    attempts = snap.get("projection_attempts") or []
+    empty = [a for a in attempts if not (a or {}).get("count")]
+    if want.get("count"):
+        detail = f"week {want.get('week')} {want.get('season_type')}, {want['count']} players"
+        if empty:
+            row("This week's projections", PARTIAL, detail,
+                f"{len(empty)} earlier attempt{'' if len(empty) == 1 else 's'} came back empty "
+                "before this one answered; "
+                "Sleeper's weekly endpoint is unofficial and returns nothing for a week it has "
+                "not published yet")
+        else:
+            row("This week's projections", ARRIVED, detail)
+    else:
+        row("This week's projections", MISSING, "",
+            f"{len(attempts) or 'no'} attempt(s) returned no players. This endpoint is "
+            "unofficial; the rest of the app works without it, priced from Draft Sharks")
+
+    cov = snap.get("season_projection_coverage") or {}
+    answered, failed = cov.get("weeks_answered") or [], cov.get("weeks_failed") or []
+    if cov.get("error"):
+        row("Season projections", MISSING, "", str(cov["error"]))
+    elif answered and not failed:
+        row("Season projections", ARRIVED,
+            f"{len(answered)} weeks, {cov.get('players') or 0} players")
+    elif answered:
+        row("Season projections", PARTIAL,
+            f"{len(answered)} weeks, {cov.get('players') or 0} players",
+            f"{'week' if len(failed) == 1 else 'weeks'} "
+            f"{', '.join(str(w) for w in failed)} did not answer, so a season total is "
+            "summed over fewer weeks than the season has")
+    else:
+        row("Season projections", MISSING, "",
+            "no week answered, so nothing here is priced from Sleeper's own season view")
+
+    matchups = snap.get("matchups") or []
+    if matchups:
+        row("Matchups", ARRIVED, f"{len(matchups)} roster entries this week")
+    else:
+        row("Matchups", MISSING, "",
+            "no matchup rows came back, so the Matchup room has no opponent to compare against")
+
+    picks = snap.get("draft_picks") or []
+    if snap.get("draft_error"):
+        row("Draft", MISSING, "", str(snap["draft_error"]))
+    elif picks:
+        row("Draft", ARRIVED, f"{len(picks)} picks made")
+    elif snap.get("drafts"):
+        row("Draft", PARTIAL, "a draft exists, no picks yet",
+            "the draft has not started, so the Draft Room prices an opening board rather than "
+            "a live one")
+    else:
+        row("Draft", MISSING, "",
+            "this league has no draft on Sleeper's side")
+
+    row("Player database", NOT_CAPTURED, "", PLAYERS_NOT_CAPTURED)
+    return {"rows": rows, "age_seconds": age_seconds(snap.get("synced_at"))}, ""
+
+
 def holes_from(rows: list[dict], roster_positions: list[str]) -> list[str]:
     """`structural_holes` -- the engine's answer, not a count derived here.
 
@@ -710,6 +848,10 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     report = Report(kind, str(league.get("league_id") or "?"), tuple(fields),
                     (snap or {}).get("synced_at"))
 
+    # `#409`: cheap -- pure dict reads off this same snapshot -- so it is produced here
+    # rather than deferred to its route, and every room carries it for free.
+    import_audit, import_audit_why = import_audit_from(snap)
+
     fx = {
         "league": {"roster_positions": positions,
                    "starting_slots": len(lo.slots_from_roster_positions(list(positions)))},
@@ -756,6 +898,13 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # or not, rather than only on the one route that fills them.
         "draft_board": None,
         "draft_board_why": draft_board_why,
+        # `#409`. Unlike `draft_board`, which is left None because PRICING one costs seconds
+        # and three rooms make no draft claim, the audit is pure dict reads off this same
+        # snapshot -- so it is produced here rather than deferred to its route, and every room
+        # carries it for free. `page_contract` is what insisted: the page read these two keys
+        # and nothing wrote them, which is `#381`'s dead read found before a render.
+        "import_audit": import_audit,
+        "import_audit_why": import_audit_why,
         # `#385`. `lineup_options` is None when nothing priced the roster, so the surface
         # renders an absence rather than a table of free swaps.
         "lineup_options": options,

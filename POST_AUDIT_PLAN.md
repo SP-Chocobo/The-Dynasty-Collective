@@ -25016,3 +25016,76 @@ further argument against it. `#395` already measured that every served GET room 
 that this server reaches Sleeper only on its four POST routes. The point of this entry is that
 the SECOND option is not a compromise: it is not "the parts we can manage", it is five sixths
 of the report today and all of it for one change that costs nothing at sync time.
+
+## `#409` THE FIFTH ROOM — AND IT ASKS A DIFFERENT QUESTION FROM ITS NAMESAKE
+
+All five of `build_landing.ROOMS` are served. `UNBUILT_ROOMS` is empty for the first time.
+
+`app.py`'s Import Audit runs SIX LIVE NETWORK PROBES behind a button and asks "what can Sleeper
+tell me right now". This server reaches Sleeper only on its four POST routes, so `#408` scoped
+the alternative rather than porting across the gap: four of those six probes ask about things
+`sync_league` already writes down. The served room therefore asks **"what did my last import
+bring back, and what is missing from it"** — a question a reader of a snapshot can have answered
+truthfully, which the live one cannot be on a stateless GET.
+
+Seven rows, and every one that is not `arrived` carries its reason. That is `#187`, and an audit
+is where it earns the most: "0" cannot tell a reader whether the sync failed, the league has
+none, or the field was never captured, and those three demand different actions. The
+`Player database` row is the sharpest — its absence is PERMANENT until a producer changes
+(`#408`), so a reader not told that will re-sync forever.
+
+### FOUR DEFECTS, ALL FOUND BY LOOKING, ALL PAST EVERY GREEN GATE
+
+The count across `#381`, `#383`, `#389`, `#397` and this room is now **sixteen**.
+
+1. **An absence dressed as a value.** Non-arrived rows carried `"nothing to show"`, rendered in
+   the same gold mono as "180 picks made". The state pill and the reason are that row's content;
+   a placeholder is not.
+2. **"weeks 18 did not answer."** One failed week, plural noun. Visible only on a render.
+3. **`class='awhy'`** — nested f-strings emitted single-quoted attributes. Valid HTML, and
+   INVISIBLE to `EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt`, whose scan is
+   `class="([^"]+)"`. A room outside the gate written to catch `#374`.
+4. **The empty page rendered its entire reason as an em dash.** `absent(why)` puts the reason in
+   a `title` tooltip. That is `#368` exactly — "the STATE crossed this boundary and the REASON
+   did not" — on the one page whose whole content IS the reason, and on a phone there is no
+   hover at all. `absent()` is right for a cell in a table of values and wrong when the absence
+   is the page.
+
+### TWO EXISTING GUARDS CAUGHT REAL MISTAKES BEFORE ANY RENDER
+
+- **`page_contract`** reported two dead reads: the page read `import_audit` and
+  `import_audit_why` and no producer wrote them. Fixed by producing the audit in
+  `from_snapshot` rather than in the route — unlike a draft board it is pure dict reads, so
+  every room carries it for free and the route recomputing it would be a second home (`#126`).
+- **`#365`'s route guard** caught `/league/{id}/audit` while the nav derives
+  `/league/{id}/import-audit` from the room's LABEL. The derived name wins; a tab pointing at a
+  door that does not exist is the defect that guard was written for.
+
+### A GUARD WHOSE PREMISE EXPIRED, AND A NEW ONE A SURVIVOR DEMANDED
+
+`test_the_server_marks_every_room_it_cannot_serve` asserted `UNBUILT_ROOMS` was NON-EMPTY —
+correct while four of five were unbuilt, and after this room it would force a room to stay
+unbuilt to satisfy a test. Its docstring already recorded `#381` changing it once; `#409` is
+recorded beside that rather than edited over it. The successor asserts the half with teeth:
+`SERVED_ROOMS` must not be empty, or every tab is dead text.
+
+And a mutation **survived**: dropping the fifth room from `SERVED_ROOMS` while leaving its route
+in place. Both existing halves of `#365` run served -> route; neither runs route -> served, so a
+door that opens could be rendered as dead text with nothing failing. A guard for that direction
+was added, and it is the mutation harness that asked for it.
+
+### THREE ARMS THAT DID NOT APPLY
+
+Of ten arms, three first reported SURVIVED and none of the three was a real survivor — the
+distinction `#352` insists on. One mutated `"x"` to `"" or "x"`, which evaluates to `"x"`. One
+targeted a row that is `arrived` in the loud fixture, so the page never showed it. One edited
+the producer without regenerating the fixture the page builds from, which is the coupling `#401`
+found between a builder change and `PagesRebuildIdentically` — a workflow nobody can perform.
+All three replaced.
+
+### VERIFICATION
+
+10 producer and page tests, mutation **10/10 fired, 0 survived**. The route was exercised
+end to end against a synthetic snapshot written into `data/sleeper_snapshots/` and removed
+after: `GET /league/FIXLEAGUE/import-audit` -> 200, seven rows, seven state pills, three
+reasons, the nav's fifth tab lit.

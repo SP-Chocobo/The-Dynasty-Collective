@@ -143,6 +143,7 @@ ROOM = _load("r7_roster_server", R7 / "build_roster.py")
 MUP = _load("r7_matchup_server", R7 / "build_matchup.py")
 LGU = _load("r7_league_server", R7 / "build_league.py")
 DRF = _load("r7_draft_server", R7 / "build_draft.py")
+AUD = _load("r7_audit_server", R7 / "build_audit.py")
 
 
 #: WHAT THIS SERVER WRITES -- the ONE HOME (`#126`), and `#392` is why it exists.
@@ -438,7 +439,7 @@ async def index(request):
 #: does nothing (`#365`). Derived from the builder's own tuple MINUS the ones this server now
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
-SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room")
+SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room", "Import Audit")
 UNBUILT_ROOMS = tuple(label for label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
@@ -624,6 +625,30 @@ async def draft_room(request):
     href = _room_href(request.path_params["league_id"])
     return _render(fx, report,
                    build=lambda f: DRF.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def import_audit(request):
+    """`#409`, the fifth room — and the last of `build_landing.ROOMS` to be served.
+
+    IT ASKS A DIFFERENT QUESTION FROM ITS STREAMLIT NAMESAKE, deliberately. That room runs six
+    live network probes behind a button; this server reaches Sleeper only on its four POST
+    routes (`WRITES`), so a GET that probed would be both slow and a second writer's kind of
+    surprise. `#408` measured the alternative instead: four of those six probes ask about
+    things `sync_league` already writes down, so this reports WHAT THE LAST IMPORT BROUGHT
+    BACK, off the snapshot, with every gap naming its reason.
+
+    No lock and no pricing. The audit reads keys the snapshot already holds, so unlike
+    `draft_room` there is nothing here to build and nothing to serialise against.
+    """
+    fx, report, refusal, _snap = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    # Nothing to fill in. `from_snapshot` already produced `import_audit` and its reason,
+    # because unlike a draft board the audit costs nothing to make -- so this route recomputing
+    # it would be a second home for one answer (`#126`), and the two could disagree.
+    href = _room_href(request.path_params["league_id"])
+    return _render(fx, report,
+                   build=lambda f: AUD.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
 
 
 async def fixture(request):
@@ -1013,6 +1038,10 @@ app = Starlette(
         Route("/league/{league_id}/matchup", matchup),
         Route("/league/{league_id}/league", league_room),
         Route("/league/{league_id}/draft-room", draft_room),
+        # The path is NOT chosen here. `_room_href` derives it from the room LABEL, so the
+        # nav and the route cannot drift (`#365`); naming this "/audit" made the tab point
+        # at a door that did not exist, and the guard said so before any render.
+        Route("/league/{league_id}/import-audit", import_audit),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),

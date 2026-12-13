@@ -1063,6 +1063,13 @@ class APageOffersNoDoorItHasNotGot(unittest.TestCase):
         was here before: unbuilt and served are complementary, they do not overlap, and
         together they are exactly the builder's tuple. A room added to `ROOMS` and forgotten
         lands in neither set and fails here.
+
+        `#409` CHANGED IT AGAIN, for the opposite reason, and says so here for the same one.
+        A line asserting `unbuilt` was non-empty guarded against a server that served rooms and
+        forgot to mark the rest -- a real risk while four of five were unbuilt. The fifth room
+        landed, `UNBUILT_ROOMS` is now legitimately EMPTY, and that line would have forced a
+        room to stay unbuilt to satisfy a test. Its successor asserts the half that still has
+        teeth: `served` must not be empty, or every tab in the nav is dead text.
         """
         import server
         land = self._land()
@@ -1072,7 +1079,24 @@ class APageOffersNoDoorItHasNotGot(unittest.TestCase):
                          "a room is in neither UNBUILT_ROOMS nor SERVED_ROOMS")
         self.assertEqual(set(), unbuilt & served,
                          "a room is advertised as both served and unbuilt")
-        self.assertTrue(unbuilt, "no rooms named -- the nav would lie again")
+        self.assertTrue(served, "no room is served -- every tab in the nav would be dead text")
+
+    def test_no_room_has_a_route_while_the_nav_calls_it_unbuilt(self):
+        """`#409`, and the other direction of `#365`.
+
+        The two existing halves cover a tab with no route behind it and a served label with no
+        route. Neither covers a route that EXISTS while the nav advertises its room as unbuilt
+        -- a door that opens, rendered as dead text. It is the same lie with the sign reversed,
+        and the mutation that dropped the fifth room from `SERVED_ROOMS` while leaving its
+        route in place survived everything until this was written.
+        """
+        import server
+        paths = {getattr(r, "path", "") for r in server.app.routes}
+        for label in server.UNBUILT_ROOMS:
+            href = server._room_href("X")(label).replace("/league/X/", "/league/{league_id}/")
+            self.assertNotIn(href, paths,
+                             f"{label} is marked unbuilt and its route exists -- the nav shows "
+                             f"dead text over a door that opens")
 
     def test_every_room_the_server_claims_to_serve_has_a_route(self):
         """`#381`: the other half of `#365`. A tab that is NOT marked unbuilt becomes a link,
@@ -1776,6 +1800,77 @@ class TheCaptureRefusesToFabricateAValueItCannotSerialize(unittest.TestCase):
             f"players_db is written as {type(found[0]).__name__}, not the record itself -- a "
             f"coercion is back (#351)")
 
+
+class TheImportAuditSaysWhatArrivedAndWhatDidNot(unittest.TestCase):
+    """`#409`, the fifth room's producer. An audit is where `#187` earns the most: a row
+    reading "0" cannot tell a reader whether the sync failed, the league has none, or the field
+    was never captured, and those three demand different actions."""
+
+    @staticmethod
+    def _snap(**over):
+        base = {
+            "synced_at": 1000.0,
+            "league": {"scoring_settings": {"a": 1}, "roster_positions": ["QB"]},
+            "rosters": [{"roster_id": 1, "owner_id": "u1"}],
+            "users": [{"user_id": "u1", "display_name": "Alpha"}],
+            "projection_request": {"week": 15, "season_type": "regular", "count": 9},
+            "projection_attempts": [{"week": 15, "count": 9}],
+            "season_projection_coverage": {"weeks_answered": [1], "weeks_failed": [],
+                                           "players": 9, "error": None},
+            "matchups": [{"roster_id": 1}], "drafts": [{"draft_id": "d"}],
+            "draft_picks": [{"pick_no": 1}],
+        }
+        base.update(over)
+        return base
+
+    def test_no_snapshot_refuses_with_a_reason_and_no_rows(self):
+        audit, why = ls.import_audit_from({})
+        self.assertIsNone(audit)
+        self.assertTrue(why.strip(), "a refusal with no reason is the thing this room is about")
+
+    def test_every_row_that_did_not_arrive_carries_a_reason(self):
+        """The one rule this room may not break. Checked on a snapshot where EVERY row fails,
+        because a healthy fixture exercises the reason column barely at all."""
+        audit, _ = ls.import_audit_from({"synced_at": 1.0})
+        states = {r["state"] for r in audit["rows"]}
+        self.assertNotIn(ls.ARRIVED, states, "this snapshot was meant to fail every row")
+        for row in audit["rows"]:
+            with self.subTest(row=row["name"]):
+                self.assertTrue(row["why"].strip(),
+                                f"{row['name']} is {row['state']} and says nothing about why")
+
+    def test_a_row_that_did_not_arrive_shows_no_measurement(self):
+        """`#409` rendered "nothing to show" in the same gold mono as "180 picks made" -- an
+        absence dressed as a value, found by LOOKING at the page. The state and the reason are
+        that row's content; a placeholder is not."""
+        audit, _ = ls.import_audit_from({"synced_at": 1.0})
+        for row in audit["rows"]:
+            with self.subTest(row=row["name"]):
+                self.assertEqual("", row["detail"])
+
+    def test_the_players_row_is_always_there_and_always_not_captured(self):
+        """Its absence is PERMANENT until a producer changes (`#408`), so a reader who is not
+        told that will re-sync forever. It may not be omitted on a healthy snapshot."""
+        audit, _ = ls.import_audit_from(self._snap())
+        players = [r for r in audit["rows"] if r["name"] == "Player database"]
+        self.assertEqual(1, len(players))
+        self.assertEqual(ls.NOT_CAPTURED, players[0]["state"])
+        self.assertIn("ignores it", players[0]["why"])
+
+    def test_one_failed_week_reads_week_and_not_weeks(self):
+        """Grammar, and it is here because only a RENDER showed it: "weeks 18 did not answer"."""
+        audit, _ = ls.import_audit_from(self._snap(
+            season_projection_coverage={"weeks_answered": [1, 2], "weeks_failed": [18],
+                                        "players": 9, "error": None}))
+        row = next(r for r in audit["rows"] if r["name"] == "Season projections")
+        self.assertIn("week 18 did not answer", row["why"])
+        self.assertNotIn("weeks 18", row["why"])
+
+    def test_the_age_is_measured_by_the_producer_not_the_page(self):
+        """`#397`: that room's builder derived an age against the FIXTURE'S frozen clock and
+        rendered "pulled 535339m ago" on picks ninety seconds old."""
+        audit, _ = ls.import_audit_from(self._snap(synced_at=ls.time.time() - 300))
+        self.assertAlmostEqual(300, audit["age_seconds"], delta=5)
 
 if __name__ == "__main__":
     unittest.main()

@@ -11012,23 +11012,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 187,
+      "test_methods": 194,
       "asserts": {
-        "assertEqual": 119,
+        "assertAlmostEqual": 1,
+        "assertEqual": 122,
         "assertFalse": 8,
         "assertGreater": 2,
         "assertGreaterEqual": 5,
-        "assertIn": 109,
+        "assertIn": 111,
         "assertIs": 9,
         "assertIsInstance": 5,
-        "assertIsNone": 13,
+        "assertIsNone": 14,
         "assertIsNotNone": 6,
         "assertLess": 3,
         "assertNotEqual": 4,
-        "assertNotIn": 35,
+        "assertNotIn": 38,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 20
+        "assertTrue": 22
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11114,6 +11115,9 @@
         },
         "APageOffersNoDoorItHasNotGot.test_home_points_at_the_server_when_there_is_one": {
           "assertIn": 1
+        },
+        "APageOffersNoDoorItHasNotGot.test_no_room_has_a_route_while_the_nav_calls_it_unbuilt": {
+          "assertNotIn": 1
         },
         "APageOffersNoDoorItHasNotGot.test_the_committed_page_keeps_a_fragment_because_it_has_no_server": {
           "assertTrue": 1
@@ -11430,6 +11434,28 @@
           "assertIn": 1
         },
         "TheFormatLabelSaysTheExceptionNotTheDefault.test_the_scoring_key_is_the_one_that_exists": {
+          "assertIn": 1
+        },
+        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_a_row_that_did_not_arrive_shows_no_measurement": {
+          "assertEqual": 1
+        },
+        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_every_row_that_did_not_arrive_carries_a_reason": {
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_no_snapshot_refuses_with_a_reason_and_no_rows": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_one_failed_week_reads_week_and_not_weeks": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_the_age_is_measured_by_the_producer_not_the_page": {
+          "assertAlmostEqual": 1
+        },
+        "TheImportAuditSaysWhatArrivedAndWhatDidNot.test_the_players_row_is_always_there_and_always_not_captured": {
+          "assertEqual": 2,
           "assertIn": 1
         },
         "TheLauncherStartsTheAppThatIsActuallyInUse.test_each_launcher_starts_the_web_server": {
@@ -16997,21 +17023,21 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 96,
+      "test_methods": 100,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 31,
+        "assertEqual": 32,
         "assertFalse": 1,
         "assertGreater": 4,
         "assertGreaterEqual": 6,
-        "assertIn": 74,
+        "assertIn": 76,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
         "assertIsNotNone": 4,
         "assertLessEqual": 2,
         "assertNotEqual": 4,
-        "assertNotIn": 33,
+        "assertNotIn": 36,
         "assertRaises": 5,
         "assertRegex": 2,
         "assertTrue": 18,
@@ -17098,6 +17124,20 @@
         "PagesRebuildIdentically.test_every_committed_page_matches_its_builder": {
           "assertEqual": 1,
           "assertTrue": 1
+        },
+        "TheAuditRoomSaysWhyAndNotJustWhether.test_a_row_that_did_not_arrive_renders_no_measurement": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "TheAuditRoomSaysWhyAndNotJustWhether.test_every_reason_the_producer_gave_reaches_the_page": {
+          "assertIn": 1
+        },
+        "TheAuditRoomSaysWhyAndNotJustWhether.test_the_empty_page_states_its_reason_in_readable_text": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheAuditRoomSaysWhyAndNotJustWhether.test_the_rooms_classes_are_double_quoted_so_the_class_guard_can_see_them": {
+          "assertNotIn": 1
         },
         "TheBuildGatesCanActuallyFail.test_type_floor_fires_on_a_sub_floor_size": {
           "assertRaises": 1
