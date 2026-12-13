@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#415`, 2026-12-13
+## WHERE THINGS STAND — as of `#415`, 2026-12-13 (items `#411`-`#415` all pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -197,6 +197,75 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    tribal marks, which is not something a session should invent on the owner's behalf. Left
    unconverted for that reason, and the nav bar does carry two systems meanwhile -- recorded at
    `#401` and visible in the module's own warning.
+
+### WHAT IS LEFT IN STREAMLIT, MEASURED (2026-12-13, after `#412`)
+
+Counted the way `#411` counted the upload sections, because that measurement is what stopped a
+mis-scoped port twice. `code` is non-comment, non-blank lines; `LLM` counts lines touching
+`llm_engine`, `api_key_for`, `IS_PROVIDER_CONFIGURED`, `load_role_*` or a spinner; `state` counts
+`st.session_state`; `net` counts `sleeper_client`/`requests`/`urlopen`; `keys` counts `api_key`,
+`PROVIDER_KEY_FIELD` or `.env`.
+
+| section (app.py) | lines | code | LLM | state | net | keys |
+|---|---|---|---|---|---|---|
+| 🗂 Boards stored for this league | 119 | 83 | 0 | 3 | 0 | 0 |
+| ⚙️ League Controls | 147 | 102 | 0 | 18 | 0 | 0 |
+| 🔑 Connections & Models | 154 | 137 | 3 | 20 | 2 | 5 |
+| 🤖 Roles & Routing | 309 | 218 | 7 | 11 | 0 | 4 |
+| 🗣️ Debate (+ what changed) | 71 | 38 | 0 | 0 | 0 | 0 |
+| The Prytaneum (+ full evidence) | 429 | 307 | 11 | 30 | 0 | 6 |
+| ✏️ Change a previous pick | 836 | 549 | 6 | 51 | 1 | 6 |
+
+READ FROM THE TABLE RATHER THAN FROM INTUITION:
+
+- **Boards stored for this league is the cheapest port that exists**, and for a better reason
+  than its 83 lines: **it is already a consumer.** It calls `draft_history_ui.league_history`,
+  `record_summary` and `stored_candidate_rows`, so the `#411`-style lift is DONE — the server
+  needs a page, not a producer. Zero LLM, zero network, zero keys, three session-state lines.
+- **League Controls is next on size (102 lines, zero of everything hard) BUT IT CARRIES A
+  DESTRUCTIVE DELETE**, and that half must not be ported casually. `delete_league_completely`
+  sits behind a two-step confirm and purges five local stores with no in-app undo; HANDOFF's own
+  table records that the server leaves it "deliberately disabled; needs the owner present". So
+  the portable remainder is the FORMAT OVERRIDE and the REORDERING. Deleting a league from an
+  HTTP request is the owner's call to make explicitly, and `#391` — where the League room erased
+  a league over a field it never displayed — is why that is not pedantry.
+- **The Prytaneum cannot go first.** Its 11 LLM lines and 6 key lines need Connections & Models
+  (keys) and Roles & Routing (which model answers for which chair) in place — 355 lines of code
+  between them — and a debate is a minutes-long multi-provider call, which is the same shape
+  problem that made a live Import Audit wrong for a stateless GET (`#408`).
+- **Change a previous pick is the largest single thing left** at 549 lines of code and 51
+  session-state lines. Its size is the finding: a port is a lift of whatever decides a pick
+  correction, not a re-render.
+- **The Debate expander's 0 LLM lines are not a mistake** — the debate itself runs in The
+  Prytaneum; that expander is the surface around it.
+
+THE PATTERN THAT KEEPS PAYING: every one of these ports is a `#411`, i.e. a lift of a decision out
+of a render path into a producer, with the Streamlit page left as a consumer until it is deleted.
+Do not write a second implementation for the server (`CLAUDE.md`, "How to run it").
+
+### THE TWELVE GATES ARE THE QUICK ONES, NOT ALL OF THEM (checked 2026-12-13, no defect)
+
+`CLAUDE.md` names TWELVE gates to run with `--check`. A scan for modules carrying a `--check`
+flag finds SIXTEEN, and the four extras call themselves gates in their own docstrings:
+
+    assertion_execution   "fail if the set grew" -- which tests RUN without executing an assertion
+    baseline_manifest     "#113 / §19.4: the suite's input set, declared instead of discovered"
+    engine_baseline       "GATE B: what the frozen engine ANSWERS"
+    fact_exposure         "Gate C of the post-freeze roadmap" -- what crosses to a model provider
+
+**This was checked as a possible repeat of `#402`** (where CLAUDE.md said ELEVEN, omitted
+`render_trace`, and a session was failed by a gate it had never heard of). **It is not one.**
+`baseline_manifest`, `engine_baseline` and `fact_exposure` each have their own test module, so
+the FULL SUITE covers them; `assertion_execution` is reached by
+`test_instruments_check_rather_than_count`. And two of them are far too slow for a pre-commit
+list — `assertion_execution --check` did not finish in 120s because it must EXECUTE tests to see
+which assertions run, and `engine_baseline --check` re-takes an engine capture.
+
+So the twelve are the gates you can afford to run while iterating, and the suite is what catches
+the rest. That is a correct division and nothing needs changing. Recorded only so the next
+session does not re-investigate it, and because `CLAUDE.md` does not currently SAY the twelve are
+the quick subset — a reader can reasonably take them for the whole set, which is how `#402`
+happened in the other direction.
 
 ## LATER — RECORDED, NOT URGENT
 
