@@ -109,11 +109,31 @@ below about 48px however it is drawn. So the division is by SIZE, not by techniq
 
 | where | what | why |
 |---|---|---|
-| 19px nav tabs | drawn SVG glyphs (`tribal_glyphs.py`) | generated art is a dot here; measured |
+| 19px nav tabs | drawn SVG glyphs (`build_landing.icon`) | generated art is a dot here; measured |
 | 96px+ room headers | generated tribal crests | relief and detail are the entire point |
 
 Each crest appears alone at the top of its own room, never beside another, which is what made
 the earlier inconsistency glaring and what makes this set workable.
+
+**CORRECTION (`#400`, 2026-12-13).** That first row named `tribal_glyphs.py`, and the nav has
+never called it. The 19px tabs are drawn by `build_landing.icon()`, out of a GENERIC icon set
+borrowed one per room -- Matchup takes `layers`, Roster takes `swap`, Draft Room takes `chart`,
+League takes `crown`, Import Audit takes `search`. `tribal_glyphs.py` is reached by nothing in
+the tree: no import, no path load, no CSS (its `tg` class appears only in its own file) and no
+test. Of the seven modules in `round7/` it is the only one reached by nothing.
+
+The row is corrected rather than rewritten away, because the claim it made was the useful kind
+of wrong -- it described the design that was DECIDED, and the gap is that nobody wired it. What
+`tribal_glyphs.py` holds is five marks keyed by the five room names, drawn for this nav in the
+gold it already uses, against five generic icons standing in by approximation.
+
+**Neither set has a legibility problem, and the first measurement that said otherwise was
+wrong.** `#400` rendered both at 19px and 48px and read them as faint -- on a WHITE ground,
+because an element screenshot composites over white while this page's ground is near-black.
+That is `#380`'s defect exactly ("the legibility instrument measured pills on the wrong
+ground"), reproduced in the instrument built to check it. On the real ground both sets read
+cleanly at 19px. So the choice between them is semantic and aesthetic, not a measurement, and
+it is the owner's.
 
 ## Weight
 

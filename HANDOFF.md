@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#399`, 2026-12-13
+## WHERE THINGS STAND — as of `#400`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
@@ -46,6 +46,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#397` **THE DRAFT ROOM** | **BUILT AND SERVED** — four of five rooms |
 | `#398` a docstring named a caller that does not call it; the method has none | **CORRECTED** |
 | `#399` a reason outlived the absence it explains, 20 lines below its own correction | **REMOVED** — not corrected (`#126`) |
+| `#400` the art brief named the module that draws the nav; nothing calls it | **BRIEF CORRECTED, GUARDED** — the set's fate is the owner's |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |

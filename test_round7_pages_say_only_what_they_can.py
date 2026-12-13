@@ -427,6 +427,97 @@ class TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost(unittest.TestCase):
 
 
 
+class EveryModuleInRound7IsReachedBySomething(unittest.TestCase):
+    """`#400`. `tribal_glyphs.py` sat in this directory imported by nothing, named in no path
+    string, styled by no rule -- its own `tg` class appears nowhere else -- and covered by no
+    test, while `ART_BRIEF.md` said the 19px nav tabs were "drawn SVG glyphs
+    (`tribal_glyphs.py`)". They are drawn by `build_landing.icon()`, out of a GENERIC set
+    borrowed one per room: Roster takes `swap`, Import Audit takes `search`, Matchup takes
+    `layers`. The unused module holds five marks keyed by the five room names, drawn for
+    exactly this nav, in the gold the nav already uses.
+
+    The class was sized rather than guessed: of the seven modules here, it is the ONLY one
+    reached by nothing. Every builder is loaded by explicit path, which is how round7 resolves
+    the two directories that share these filenames.
+
+    A module may sit here unreached -- but it must SAY WHY (`#187`), and the reason has to be
+    one a reader can act on. `UNWIRED` is that register, not a blocklist.
+
+    Reachability is read through `code_text`, which blanks comments and docstrings. A name
+    mentioned only in prose is not a reference, and counting it as one is precisely `#399`'s
+    defect -- it would make this guard pass over the very thing it exists for.
+    """
+
+    UNWIRED = {
+        "tribal_glyphs":
+            "Five per-room marks drawn for this nav and never wired into it. Whether the nav "
+            "shows these or keeps the borrowed generic icons is the OWNER'S call: the set is "
+            "their own suggestion (`#349`) and BOTH render legibly at 19px on the real ground "
+            "(`#400` rendered them side by side), so no measurement here decides it. The "
+            "module also ships an unmeetable contract -- glyph()'s docstring makes emitting "
+            "GOLD_DEFS the caller's job, and GOLD_DEFS is a bare <defs> the caller must also "
+            "wrap in an <svg>, which it does not say.",
+    }
+
+    @staticmethod
+    def _unreached():
+        import ast as _ast
+
+        from test_source_scan import code_text
+
+        modules = sorted(p.stem for p in R7.glob("*.py") if p.stem != "__init__")
+        everything = [p for p in ROOT.rglob("*.py") if ".git" not in p.parts]
+
+        imported, named = set(), set()
+        for path in everything:
+            try:
+                body = code_text(path)
+            except OSError:
+                continue
+            try:
+                tree = _ast.parse(body)
+            except SyntaxError:
+                tree = None
+            if tree is not None:
+                for node in _ast.walk(tree):
+                    if isinstance(node, _ast.Import):
+                        for alias in node.names:
+                            imported.add(alias.name.split(".")[-1])
+                    elif isinstance(node, _ast.ImportFrom):
+                        if node.module:
+                            imported.add(node.module.split(".")[-1])
+                        for alias in node.names:
+                            imported.add(alias.name)
+            for stem in modules:
+                if path.stem == stem:
+                    continue          # a file naming itself is not a reference to it
+                if f'"{stem}.py"' in body or f"'{stem}.py'" in body:
+                    named.add(stem)
+        return [m for m in modules if m not in imported and m not in named]
+
+    def test_an_unreached_module_says_why_it_is_here(self):
+        unreached = self._unreached()
+        undeclared = [m for m in unreached if not self.UNWIRED.get(m, "").strip()]
+        self.assertEqual(
+            undeclared, [],
+            f"{undeclared} in ui_explore/round7 are reached by nothing -- not imported, not "
+            "loaded by path. Either wire it, delete it, or add it to UNWIRED with the reason "
+            "it stays (#187: an absence carries its reason). #400 is what an unwired module "
+            "costs: a brief that described the tree wrongly for as long as nobody looked.")
+
+    def test_the_register_holds_no_stale_entry(self):
+        """The other side, the way `#398` tested its window from both sides. An exemption that
+        outlives its subject is the same defect one level up -- a record that stopped tracking
+        what it describes -- so a module that gets wired, or deleted, must leave this dict."""
+        unreached = set(self._unreached())
+        present = {p.stem for p in R7.glob("*.py")}
+        for name in sorted(self.UNWIRED):
+            self.assertIn(name, present,
+                          f"UNWIRED names {name!r}, which is no longer in round7 at all")
+            self.assertIn(name, unreached,
+                          f"UNWIRED still exempts {name!r}, but something reaches it now -- "
+                          "delete the entry, the exemption has outlived its reason")
+
 if __name__ == "__main__":
     unittest.main()
 

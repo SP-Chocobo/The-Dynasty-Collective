@@ -24250,3 +24250,110 @@ another name, as an annotated assignment, and an innocuous unrelated constant, w
 meant to question too), three on the premise (the `age` column dropped, one position's ages
 nulled, every age nulled) and two on the record (the note losing its item number, and the note no
 longer naming what it removed).
+
+## `#400` THE BRIEF NAMED THE MODULE THAT DRAWS THE NAV, AND IT WAS THE ONE NOTHING CALLS
+
+`ui_explore/round7/ART_BRIEF.md` said the 19px nav tabs are "drawn SVG glyphs
+(`tribal_glyphs.py`)". They are drawn by `build_landing.icon()`, out of a GENERIC icon set
+borrowed one per room. `tribal_glyphs.py` is reached by nothing in the tree.
+
+### HOW IT WAS FOUND, AND THE SCAN THAT NEARLY MISSED IT
+
+`#399` closed by recording an open gap: no ratchet watches published reason strings. Sizing that
+gap found this. The population is **127 module-level prose constants**. Counting readers as TEXT
+occurrences reported **0 orphans**; counting them as AST references reported **2**. The gap
+between those numbers is `#399`'s own defect inverted — a name mentioned only in a docstring is
+not a reader — and it was in my own instrument, built an hour after writing the rule down.
+
+One of the two was `tribal_glyphs.GOLD_DEFS`. The other was `bot_config.ASSIGNMENT_RULE`, prose
+cited by two comments and placed on no surface; recorded here, not closed.
+
+### THE MEASUREMENT
+
+Round7's import graph, where a reference is an import or a path load read through `code_text`
+(which blanks comments and docstrings, so prose does not count):
+
+```
+  module              imported   named in a path string
+  build_dashboard            3                       16
+  build_draft                0                        4
+  build_landing              3                       18
+  build_league               1                        4
+  build_matchup              0                        4
+  build_roster               0                        6
+  tribal_glyphs              0                        0      <- reached by nothing
+```
+
+Every builder is loaded by explicit path — that is how round7 resolves the two directories
+sharing these filenames. `tribal_glyphs` is the only module reached by neither route. It is also
+styled by nothing (its `tg` class appears only in its own file) and covered by no test, so
+`assert_legible_sizes()` — written to enforce a real lesson — has never run.
+
+What the two sets actually are, which is the substance:
+
+| room | nav shows | borrowed from | `tribal_glyphs` holds |
+|---|---|---|---|
+| Matchup | layers | `ICONS['layers']` | `GLYPHS['Matchup']` |
+| Roster | two arrows | `ICONS['swap']` | `GLYPHS['Roster']` |
+| Draft Room | bar chart | `ICONS['chart']` | `GLYPHS['Draft']` |
+| League | crown | `ICONS['crown']` | `GLYPHS['League']` |
+| Import Audit | magnifier | `ICONS['search']` | `GLYPHS['Import Audit']` |
+
+The unused set is keyed by the room names themselves and drawn in the gold the nav already uses;
+the live set is generic UI icons standing in by approximation, `swap` for Roster being the
+loosest. One key disagrees — the glyph set says `Draft`, the nav says `Draft Room` — so wiring
+it needs a mapping, which is a small sign it predates the room's name.
+
+### WHAT IT RULES OUT — three hypotheses, all killed
+
+- **NOT a rendered legibility defect.** The obvious story — `tribal_glyphs` exists to forbid
+  strokes because strokes collapse at 19px, and the nav renders 1.6px strokes at 19px — is
+  wrong twice over. `#349` records that the lesson came from RASTER marks ("raster at that size
+  loses the stroke"); a vector stroke is a different thing. And `build_landing.py:901` cites
+  `#349h` having rendered the live set down to 19px and found it legible, which is what the
+  mobile layout is built on.
+- **NOT a `register_index` miss.** `` `#349h` `` looked like a citation of an item with no
+  heading. `register_index.ITEM` is `` `#(\d{1,3})[a-z]?` `` — the letter suffix is matched but
+  not captured, so it counts as citing `#349`, which exists and records that finding.
+- **NOT a second home for one vocabulary.** `ICONS` is a general UI set (13 marks: gear, link,
+  plus, user...) and `GLYPHS` is five room crests. They overlap in use, not in purpose, so this
+  is not `#126` — it is a decided design that nobody wired.
+
+### CORRECTION IN FULL — THE INSTRUMENT MEASURED ON THE WRONG GROUND, WHICH IS `#380`
+
+To put the choice to the owner I rendered both sets at 19px and 48px and read the tribal glyphs
+as far fainter, nearly invisible at 19px. **That was wrong, and the cause was the instrument.**
+The comparison was captured with an ELEMENT screenshot, which composites over white; this page's
+ground is near-black. It is `#380` exactly — "the legibility instrument measured pills on the
+wrong ground" — reproduced in the instrument built to check a legibility claim.
+
+Two further faults in the same instrument, both caught by the repo's own guards rather than by
+me: the page defined none of the design tokens, so every `var()` was unresolved, which
+`build_landing.assert_vars_resolve` exists to catch and did once I pointed it at my own page;
+and the fonts needed `font_vars()` as well as `root_css_block()`.
+
+Rendered correctly, **both sets are legible at 19px on the real ground.** So the choice between
+them is semantic and aesthetic, not a measurement.
+
+### WHAT IS NOT FIXED
+
+- **The module's fate is the OWNER'S call, and is left open.** The glyph set is their own
+  suggestion (`#349`). Deleting it discards that; wiring it changes the nav's appearance.
+  Nothing measured here decides it, so it is recorded in `UNWIRED` with that reason rather than
+  resolved by me.
+- **`bot_config.ASSIGNMENT_RULE`** — prose two comments point a reader at, which no surface
+  shows. Same family, not closed here.
+- **No ratchet watches published reason strings**, still. `#399` recorded it; this item sized the
+  population at 127 and found the orphans by hand. A twelfth ratchet is a bigger decision than
+  either item.
+
+### VERIFICATION
+
+2 tests, and the second is what makes the first safe. The guard asks a CODE question — is this
+module reached — rather than reading the brief's prose, because a guard over prose is what eight
+previous items were defeated by. Mutation **6/6 fired, 0 survived**: the exemption removed, its
+reason blanked, a stale entry for a reached module, an entry for a module that is not there, a
+NEW unreached module appearing, and — the arm that matters — reachability widened to count a
+module named in a COMMENT. That last one makes the guard stop seeing `tribal_glyphs` as
+unreached, so the first test passes vacuously and only the stale-entry arm fires. That is the
+case `#399` is about, and it is why both sides are tested.

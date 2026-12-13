@@ -16927,13 +16927,13 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 90,
+      "test_methods": 92,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 26,
+        "assertEqual": 27,
         "assertGreater": 4,
         "assertGreaterEqual": 6,
-        "assertIn": 71,
+        "assertIn": 73,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
@@ -16997,6 +16997,12 @@
         },
         "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_the_landing_pages_style_every_class_they_emit": {
           "assertEqual": 1
+        },
+        "EveryModuleInRound7IsReachedBySomething.test_an_unreached_module_says_why_it_is_here": {
+          "assertEqual": 1
+        },
+        "EveryModuleInRound7IsReachedBySomething.test_the_register_holds_no_stale_entry": {
+          "assertIn": 2
         },
         "NoPythonValueEscapesItsFormatter.test_absences_are_labelled_and_never_bare": {
           "assertIn": 1
