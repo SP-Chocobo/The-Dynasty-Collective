@@ -6816,20 +6816,30 @@
       }
     },
     "test_doc_index.py": {
-      "test_methods": 16,
+      "test_methods": 19,
       "asserts": {
-        "assertEqual": 7,
+        "assertEqual": 9,
         "assertGreater": 3,
-        "assertIn": 6,
+        "assertIn": 7,
         "assertIsNotNone": 1,
         "assertLess": 1,
         "assertLessEqual": 1,
         "assertNotEqual": 2,
         "assertNotIn": 3,
         "assertRegex": 2,
-        "assertTrue": 3
+        "assertTrue": 5
       },
       "by_method": {
+        "ADocstringThatNamesACallerMustBeRight.test_every_ASSERTED_caller_claim_is_true": {
+          "assertEqual": 1
+        },
+        "ADocstringThatNamesACallerMustBeRight.test_get_draft_states_that_nothing_calls_it": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "ADocstringThatNamesACallerMustBeRight.test_the_scan_finds_the_claims_that_are_there": {
+          "assertTrue": 2
+        },
         "TheClassifierIsNotVacuous.test_an_untracked_markdown_file_is_not_a_document": {
           "assertNotIn": 1,
           "assertTrue": 1
@@ -16919,7 +16929,7 @@
         "assertIsNotNone": 3,
         "assertLessEqual": 2,
         "assertNotEqual": 4,
-        "assertNotIn": 32,
+        "assertNotIn": 33,
         "assertRaises": 5,
         "assertRegex": 2,
         "assertTrue": 17,
@@ -17066,7 +17076,8 @@
           "assertNotIn": 1
         },
         "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_the_page_names_what_it_withholds_in_the_ENGINES_words": {
-          "assertIn": 2
+          "assertIn": 2,
+          "assertNotIn": 1
         },
         "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_the_page_says_WHEN_the_picks_were_pulled": {
           "assertIn": 1,
@@ -17246,7 +17257,7 @@
       "disabled": {
         "skip_decorators": 0,
         "expected_failures": 0,
-        "skipTest_calls": 1,
+        "skipTest_calls": 0,
         "early_returns": 0
       }
     },

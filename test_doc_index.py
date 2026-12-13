@@ -223,3 +223,115 @@ class TheFastTierFigureAgreesWithTheLiveCensus(unittest.TestCase):
         self.assertIn("no subject", block,
                       "the reason is missing -- a scanner has no subject, so no heuristic "
                       "selects it, which is why this is structural and not carelessness")
+
+
+class ADocstringThatNamesACallerMustBeRight(unittest.TestCase):
+    """`#398` — `sleeper_client.get_draft` said "see draft_room.py, the only current caller",
+    and `draft_room.py` does not call it. Nothing does.
+
+    Measured: `get_draft` has ZERO callers in the tree, `draft_room.py` mentions none of the
+    three draft endpoints, and the real callers are `app.py`, `render_trace.py` and
+    `sleeper_client.sync_league` itself since `#395` -- which made the sentence worse by adding
+    them somewhere else. `CLAUDE.md` names this family as nine of the last twelve register
+    items: "a document that stopped tracking what it describes".
+
+    THE GUARD IS OVER THE CLASS, NOT THE SENTENCE. One such claim is false today and one is
+    true; a guard written for the false one would be the shape `#392` recorded -- "a guard
+    listing nine forbidden strings is a guard the tenth is not on". This asks the question of
+    every function docstring in the tree and resolves it against the named module's own AST.
+
+    AND IT TOLERATES A RETRACTION, because this repo corrects in full. The replacement
+    docstring QUOTES the false sentence verbatim, so a naive scan matches the apology as well
+    as the offence -- the trap that has now cost `#351` (twice), `#383`, `#387` (three times),
+    `#389` and this item. **A guard over prose must ask whether the claim is ASSERTED.**
+
+    THE WINDOW IS TIGHT ON PURPOSE. `#387` recorded the failure of a loose one: "a citation
+    guard then allowed any missing file within 500 characters of a withdrawal marker, so a
+    mutation renaming the LIVE citation to a missing file inherited the exemption and
+    survived". A withdrawal marker here must sit in the 200 characters immediately before the
+    claim, so a new false claim cannot shelter behind an old retraction further up.
+    """
+
+    import re as _re
+    CLAIM = _re.compile(r"\b([a-z_][a-z0-9_]*\.py)\b[^.]{0,60}?\bcaller\b", _re.I | _re.S)
+    #: Words that mark the sentence as WITHDRAWN rather than asserted.
+    WITHDRAWN = ("used to", "no caller", "was false", "does not call", "retract",
+                 "every clause was false", "not call it either")
+    WINDOW = 200
+
+    @classmethod
+    def _claims(cls):
+        import ast
+        root = Path(__file__).resolve().parent
+        found = []
+        for path in sorted(root.glob("*.py")):
+            if path.name.startswith("test_"):
+                continue
+            try:
+                tree = ast.parse(path.read_text())
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                doc = ast.get_docstring(node) or ""
+                for m in cls.CLAIM.finditer(doc):
+                    before = doc[max(0, m.start() - cls.WINDOW):m.start()].lower()
+                    withdrawn = any(w in before for w in cls.WITHDRAWN)
+                    found.append((path.name, node.name, m.group(1), withdrawn))
+        return found
+
+    def test_the_scan_finds_the_claims_that_are_there(self):
+        """Non-vacuity. A regex that matched nothing would pass every assertion below."""
+        found = self._claims()
+        self.assertTrue(found, "no docstring caller claim was found at all; the scan is broken")
+        self.assertTrue(any(w for _f, _n, _m, w in found),
+                        "no claim reads as withdrawn, so the retraction arm is untested")
+
+    def test_every_ASSERTED_caller_claim_is_true(self):
+        import ast
+        root = Path(__file__).resolve().parent
+        wrong = []
+        for module, func, named, withdrawn in self._claims():
+            if withdrawn:
+                continue
+            target = root / named
+            if not target.exists():
+                wrong.append(f"{module}.{func} names {named}, which does not exist")
+                continue
+            calls = {n.func.attr for n in ast.walk(ast.parse(target.read_text()))
+                     if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+            calls |= {n.func.id for n in ast.walk(ast.parse(target.read_text()))
+                      if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+            if func not in calls:
+                wrong.append(f"{module}.{func} says {named} calls it; {named} does not")
+        self.assertEqual([], wrong,
+                         "a docstring points a reader at a module that has nothing to do with "
+                         f"the function it documents: {wrong}")
+
+    def test_get_draft_states_that_nothing_calls_it(self):
+        """The fact itself, pinned. An uncalled public method on a vendor client is either dead
+        or a gap, and either way the reader of that method should learn it there rather than by
+        grepping. NOT removed: `sync_league`'s unused `players_db` parameter is kept under the
+        same posture -- "It stays in the signature rather than being dropped unilaterally" --
+        because deleting a public method is a decision about intent, not a defect repair."""
+        import ast
+        import inspect
+        import sleeper_client
+        doc = inspect.getdoc(sleeper_client.SleeperClient.get_draft) or ""
+        self.assertIn("NO CALLER", doc.upper())
+        root = Path(__file__).resolve().parent
+        callers = []
+        for path in sorted(root.glob("*.py")):
+            if path.name == "sleeper_client.py":
+                continue
+            try:
+                tree = ast.parse(path.read_text())
+            except SyntaxError:
+                continue
+            if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                   and n.func.attr == "get_draft" for n in ast.walk(tree)):
+                callers.append(path.name)
+        self.assertEqual([], callers,
+                         f"get_draft has callers now ({callers}); its docstring says it has "
+                         f"none, so one of the two is wrong")

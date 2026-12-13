@@ -24046,3 +24046,68 @@ caught `#381`'s `starters` gap -- and the Draft Room's route fills it.
 **VERIFICATION.** 17 tests, mutation **15/15 fired, 0 survived**, including the base-layer
 swap, the mode silently becoming `auto`, the merger mutated before a refusal, a planted survival
 percentage, and an unpriced option costed at zero.
+
+---
+
+## `#398` A DOCSTRING NAMED A CALLER THAT DOES NOT CALL IT, AND THE METHOD HAS NONE
+
+`sleeper_client.get_draft` said:
+
+> Distinct from `get_drafts` ... and `get_draft_picks` ... -- **see draft_room.py, the only
+> current caller**, for how the three combine into a live draft-pick recommendation.
+
+Measured, three ways, and every clause is false:
+
+| the claim | what is true |
+|---|---|
+| `draft_room.py` is the caller | `draft_room.py` mentions none of the three endpoints |
+| it is the ONLY caller | **`get_draft` has zero callers anywhere in the tree** |
+| the three combine there | they combine in `app.py`, and in `sync_league` since `#395` |
+
+**`#395` MADE IT WORSE.** That item added the real callers for `get_drafts` and
+`get_draft_picks` -- in `sync_league`, to capture the draft -- so the sentence went from
+pointing at the wrong module to pointing away from two new right ones. This is `CLAUDE.md`'s
+own warning: "a document that stopped tracking what it describes", nine of the last twelve.
+
+### THE METHOD IS DEAD AND IT IS NOT REMOVED
+
+`get_drafts` already returns each draft's own `settings` and `draft_order`, which is everything
+a caller would come to `get_draft` for -- which is why nothing calls it. The docstring now says
+so, because an uncalled public method is either dead or a gap and the reader of that method
+should learn it there rather than by grepping.
+
+**NOT DELETED, and that is the same posture `sync_league`'s unused `players_db` parameter is
+kept under** -- "It stays in the signature rather than being dropped unilaterally" -- because
+removing a public method of a vendor client is a decision about intent, not a defect repair.
+
+### THE GUARD IS OVER THE CLASS, AND MEASURING THE CLASS IS WHAT SIZED IT
+
+A guard written for this one sentence would be the shape `#392` recorded: "a guard listing nine
+forbidden strings is a guard the tenth is not on". So the tree was scanned for the CLASS --
+function docstrings naming a `.py` module near the word "caller". **Two exist**, one false and
+one true, and the guard resolves each against the named module's own AST.
+
+Two homes were considered and rejected before adding one: `api_surface` assigns layers to
+modules the hull REACHES and has no claim on a method nothing calls; `prose_names` checks
+backticked names that exist nowhere, which is a different question about a different population.
+
+### AND IT HAD TO TOLERATE A RETRACTION, FOR THE EIGHTH TIME
+
+The replacement docstring QUOTES the false sentence verbatim, because this repo corrects in
+full -- so the first run of the scan still reported the claim, matching the apology as well as
+the offence. That is `#351` (twice), `#383`, `#387` (three times), `#389` and now this.
+**A guard over prose must ask whether the claim is ASSERTED.**
+
+**THE WINDOW IS 200 CHARACTERS AND THAT NUMBER IS LOAD-BEARING.** `#387` records what a loose
+one costs: "a citation guard then allowed any missing file within 500 characters of a
+withdrawal marker, so a mutation renaming the LIVE citation to a missing file inherited the
+exemption and survived". Two arms test it from both sides -- a new false claim appended after
+the existing retraction must still fire, and a retraction pushed more than 200 characters from
+the sentence it withdraws must stop exempting it.
+
+**AND ONE ARM PROVED NOTHING AND WAS REPLACED.** Widening the window to `#387`'s failed 5000
+survived, because with today's tree there is no far-away false claim for a wide window to
+wrongly exempt -- the mutation changes no behaviour, which is not the same as a test failing to
+catch it. Replaced with the drift arm above, which applies.
+
+**VERIFICATION.** 3 tests, mutation **7/7 fired, 0 survived**.

@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#397`, 2026-12-13
+## WHERE THINGS STAND — as of `#398`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and THREE of the five in-league ROOMS are
@@ -44,6 +44,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#395` the snapshot never carried a draft, so no Draft Room was buildable | **CAPTURED** — room is next |
 | `#396` the pick order had two homes; 3RR read off `type` is the survival model's worst error | **ONE HOME** |
 | `#397` **THE DRAFT ROOM** | **BUILT AND SERVED** — four of five rooms |
+| `#398` a docstring named a caller that does not call it; the method has none | **CORRECTED** |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |

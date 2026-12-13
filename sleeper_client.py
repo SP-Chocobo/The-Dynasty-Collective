@@ -368,9 +368,27 @@ class SleeperClient:
 
     def get_draft(self, draft_id: str) -> Optional[dict]:
         """One draft's own metadata -- type (snake/linear/auction), status, settings (rounds,
-        roster/starter slot counts), draft_order. Distinct from get_drafts (a league's list of
-        drafts) and get_draft_picks (that draft's picks so far) -- see draft_room.py, the only
-        current caller, for how the three combine into a live draft-pick recommendation."""
+        roster/starter slot counts), draft_order. Distinct from `get_drafts` (a league's list
+        of drafts) and `get_draft_picks` (that draft's picks so far).
+
+        **THIS METHOD HAS NO CALLER, and the sentence that used to sit here named one that does
+        not call it either** (`#398`). It read: "see draft_room.py, the only current caller,
+        for how the three combine into a live draft-pick recommendation." Measured --
+        `draft_room.py` does not mention any of the three, and `get_draft` is called from
+        nowhere in the tree. Every clause was false, and `#395` made the last one worse by
+        adding the real callers somewhere else.
+
+        WHERE THE THREE ACTUALLY COMBINE. `app.py`'s Draft Room lists a league's drafts with
+        `get_drafts`, lets the owner pick one, and polls `get_draft_picks`; `sync_league` above
+        does the same pair to capture the active draft into the snapshot the served Draft Room
+        reads (`#395`). Neither needs this method: `get_drafts` already returns each draft's own
+        `settings` and `draft_order`, which is everything a caller would come here for.
+
+        SO IT IS DEAD, AND IT IS NOT REMOVED HERE. That is the same posture `sync_league`'s
+        unused `players_db` parameter is kept under -- "It stays in the signature rather than
+        being dropped unilaterally" -- because deleting a public method of a vendor client is a
+        decision about intent, not a defect repair. Recorded rather than guessed at.
+        """
         return self._get(f"/draft/{draft_id}")
 
     def get_draft_picks(self, draft_id: str) -> list[dict]:
