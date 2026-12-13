@@ -79,7 +79,7 @@ class TheDeadBranchIsNowReachableTests(_Store):
     def test_stating_a_date_at_upload_reaches_the_loaded_frame(self):
         path = self._undated_csv()
         ub.record(name="Week 3 refresh", as_of="2026-08-28",
-                  files=[dm._relative_to_cwd(path)])
+                  files=[dm.relative_to_cwd(path)])
         df, _ = dm.load_projection_file(path)
         self.assertEqual(df["source_date"].iloc[0], "2026-08-28")
         self.assertEqual(df["source_date_basis"].iloc[0], ub.DATE_STATED)
@@ -372,13 +372,27 @@ class TheReviewSectionGroupsByBatchTests(unittest.TestCase):
     def test_only_pooled_files_are_recorded_in_a_batch(self):
         """Reference material does not feed precedence, so recording it would make the batch
         claim a scope it does not have."""
-        self.assertIn("_batch_files.append(_pool_relpath(", self.APP)
+        self.assertIn("_batch_files.append(upload_routing.pool_relpath(", self.APP)
         self.assertNotIn("_batch_files.append(uploaded.name)", self.APP)
 
     def test_both_ends_agree_on_the_path_spelling(self):
-        """A stated as-of date is looked up by path. If app.py and data_merger spell it
-        differently the lookup silently never matches, and the date the user typed does
-        nothing."""
-        self.assertIn("relative_to(Path.cwd().resolve()).as_posix()", self.APP)
-        self.assertIn("relative_to(Path.cwd().resolve()).as_posix()",
-                      Path("data_merger.py").read_text())
+        """A stated as-of date is looked up by path, so the writer and the reader must spell it
+        identically or the lookup silently never matches and the date the user typed does
+        nothing.
+
+        REWRITTEN AT `#411`, because what it used to assert was the wrong shape of the same
+        fact. It checked that `app.py` AND `data_merger.py` each contained the literal
+        `relative_to(Path.cwd().resolve()).as_posix()` -- i.e. it required two copies to exist
+        and then trusted them to stay byte-identical, which is a guard ON a duplication rather
+        than against one (`#126`). There is now one implementation and the writer IS the
+        reader, which is a stronger statement than any agreement test can make: they cannot
+        disagree.
+        """
+        import data_merger as dm
+        import upload_routing
+        self.assertIs(upload_routing.pool_relpath, dm.relative_to_cwd)
+        source = Path("data_merger.py").read_text()
+        self.assertEqual(source.count("relative_to(Path.cwd().resolve()).as_posix()"), 1,
+                         "a second copy of the path spelling reappeared in data_merger")
+        self.assertNotIn("relative_to(Path.cwd().resolve()).as_posix()", ui_source.text(),
+                         "the UI surface grew its own copy of the path spelling again")

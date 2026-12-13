@@ -6,11 +6,17 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#410`, 2026-12-13
+## WHERE THINGS STAND — as of `#411`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
 now served**, so the nav is no longer five dead tabs.
+
+**AND STREAMLIT IS NOW BEING RETIRED, NOT MERELY OUTGROWN.** The owner said so on 2026-12-13.
+That is a DIRECTION, and it decides ties: a fact or decision sitting inside `app.py`'s render
+path is in the wrong place whether or not the server needs it yet, and the repair is to lift it
+to a producer with the page as a consumer — never to write a second implementation for the
+server. `#411` is the first one and the pattern for the rest.
 
 | item | state |
 |---|---|
@@ -119,7 +125,30 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    `providers.register(...)` call. The render trace is byte-identical across all six passes,
    with one region the replay cannot reach (the paste-credentials branch), noted at `#407`.
 
-6. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
+6. **SERVE DATA UPLOADS — `#412`, AND IT IS THE NEXT THING TO BUILD.** The owner picked it
+   from a picker of what `app.py` still holds exclusively. `#411` did the half that had to come
+   first: `upload_routing.decide()` names one of five destinations with its reason and
+   `apply()` moves only what a decision named, so the server does not need a second copy of the
+   routing rule. What is left is the ROUTE, in the shape of the four that exist
+   (`server.WRITES`), plus the page.
+
+   **SCOPE IT FROM THE MEASUREMENT AT `#411`, NOT FROM THE PICKER'S DESCRIPTION**, which was
+   wrong about one of the two sections:
+   - `🔄 External Valuation Sources` — 33 non-comment lines, **zero** LLM, zero network. A CSV
+     overwrites the EXACT tracked filename `data_merger.external_upload_targets()` names, or it
+     sits alongside the baseline as a second separately-percentiled pair and double-counts that
+     source. Straight port.
+   - `📊 Data Uploads` — 300 non-comment lines, **14** of them LLM-touching, 17 on session
+     state. The deterministic destinations land through `upload_routing`. `HELD` must be
+     REPORTED with its reason, not guessed and not sent to a Moderator: keys are a later port,
+     and a redraft board silently imported as dynasty data is the exact wrong signal the state
+     exists to prevent.
+
+   A held file currently lives in `st.session_state["pending_uploads"]`, so it does not survive
+   an `app.py` restart. Pre-existing; decide whether the server's version needs a real store
+   before copying that shape.
+
+7. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
    Home and the section heads should follow the rooms to tribal glyphs. Measured before
    answering: `tribal_glyphs.GLYPHS` holds **5** marks, one per room, and `build_landing.ICONS`
    holds **13** distinct stroked symbols (archive, chart, check, crown, disk, gear, layers,

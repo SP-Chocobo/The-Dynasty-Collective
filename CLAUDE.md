@@ -13,9 +13,24 @@ layer on top of it.
 ## How to run it
 
     python3 server.py        # THE APP -> http://127.0.0.1:8765
-    streamlit run app.py     # the OLD interface; still holds the two rooms the server lacks
+    streamlit run app.py     # the interface BEING RETIRED -- see below for what is left in it
 
 Or `start.bat` (Windows, double-click) / `./update_and_run.sh`, which pull, install and launch.
+
+**STREAMLIT IS BEING RETIRED. The owner said so on 2026-12-13, and the direction decides
+ties.** It is not "the old interface kept around"; it is a surface whose contents are being
+moved out one at a time. What that means for a change you are about to make:
+
+- A fact or a decision that lives inside `app.py`'s render path is in the WRONG PLACE, whether
+  or not the server needs it yet. Lift it to a producer and have the page place it (`#338`).
+  `#411` is the pattern: 300 non-comment lines that chose where an upload goes, unreachable
+  without importing Streamlit, became `upload_routing` with the page as a consumer.
+- Do NOT write a second implementation for the server. One producer, two consumers, until the
+  Streamlit consumer is deleted.
+- `app.py` holds no ROOM the server lacks (`#409`). What it still holds EXCLUSIVELY is
+  Connections & Models (API keys + chair routing), The Prytaneum (the four-chair debate),
+  Data Uploads / External Valuation Sources, draft history + "change a previous pick", the
+  Decision Log, and parts of League Controls. The owner chose Data Uploads to go first.
 
 `server.py` has been the thing in use since 2026-11-09. **README.md predates it and still tells
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
@@ -62,7 +77,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 192 modules, ~3.5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 193 modules, ~3.5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -77,15 +92,18 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-13 at `ec8b532`, `__pycache__` cleared first: the fast tier is **3347 tests
-in 206.1s** and the full suite **4893 in 1147.2s**. So the fast tier is 68% of the suite for 18%
-of the time -- both shares unchanged since 2026-12-08, when the figures were 3264/214.0s and
-4805/1161.2s, while both suites grew by about 2%. This line said "~2s" for months -- a descendant
+Re-measured 2026-12-13 at `#411`, `__pycache__` cleared first: the fast tier is **3393 tests in
+218.0s**. The last full-suite measurement is **4916 in 1119.5s**, at `#410` the same day. Earlier
+that day, at `ec8b532`: 3347/206.1s and 4893/1147.2s; and on 2026-12-08: 3264/214.0s and
+4805/1161.2s. So the fast tier has sat at roughly 68% of the suite for 18% of the time across all
+three, while both grew about 2% per measurement. This line said "~2s" for months -- a descendant
 of a figure `suite_taxonomy` had already retired as stale -- which made a four-minute gate read
 as a formality. The module count is checked against `suite_taxonomy.tier_census()` by a test, and
-`#406` is what that test caught: adding one module made the stated 191 wrong the same day. The
-two measurements carry their date instead, and if that date is older than your work, re-measure
-rather than trusting it.
+`#406` is what that test caught: adding one module made the stated 191 wrong the same day. **It
+then caught the same thing again at `#411`**, one module later -- 192 wrong within hours of being
+written, by the session that wrote it. That is the ratchet working, and it is the argument for
+asking `tier_census()` rather than reading this number: the figure here is a measurement with a
+date, not a fact. If that date is older than your work, re-measure.
 
 ## The rules that were earned the hard way
 

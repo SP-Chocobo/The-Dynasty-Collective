@@ -20723,13 +20723,14 @@
     "test_upload_batches.py": {
       "test_methods": 52,
       "asserts": {
-        "assertEqual": 28,
+        "assertEqual": 29,
         "assertFalse": 1,
         "assertGreater": 2,
-        "assertIn": 31,
+        "assertIn": 29,
+        "assertIs": 1,
         "assertIsNone": 12,
         "assertNotEqual": 2,
-        "assertNotIn": 6,
+        "assertNotIn": 7,
         "assertTrue": 2
       },
       "by_method": {
@@ -20845,7 +20846,9 @@
           "assertIn": 1
         },
         "TheReviewSectionGroupsByBatchTests.test_both_ends_agree_on_the_path_spelling": {
-          "assertIn": 2
+          "assertEqual": 1,
+          "assertIs": 1,
+          "assertNotIn": 1
         },
         "TheReviewSectionGroupsByBatchTests.test_files_no_batch_claims_are_named_separately_not_folded_in": {
           "assertIn": 1
@@ -20901,6 +20904,151 @@
         },
         "TheUploaderAsksForTheBatchNotThePieceTests.test_the_uploader_takes_several_files_at_once": {
           "assertIn": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_upload_routing.py": {
+      "test_methods": 32,
+      "asserts": {
+        "assertEqual": 27,
+        "assertFalse": 4,
+        "assertGreater": 1,
+        "assertIn": 18,
+        "assertIsNone": 5,
+        "assertIsNotNone": 1,
+        "assertNotEqual": 1,
+        "assertNotIn": 13,
+        "assertRaises": 5,
+        "assertTrue": 8
+      },
+      "by_method": {
+        "ADecisionCannotExistWithoutItsReasonTests.test_a_blank_reason_is_refused": {
+          "assertRaises": 1
+        },
+        "ADecisionCannotExistWithoutItsReasonTests.test_a_league_pool_decision_that_names_no_league_is_refused": {
+          "assertRaises": 1
+        },
+        "ADecisionCannotExistWithoutItsReasonTests.test_an_unknown_destination_is_refused": {
+          "assertRaises": 1
+        },
+        "ADecisionCannotExistWithoutItsReasonTests.test_every_destination_constant_is_in_the_exhaustive_tuple": {
+          "assertEqual": 1
+        },
+        "DecideReadsAndApplyWritesTests.test_apply_leaves_a_held_file_exactly_where_it_was": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "DecideReadsAndApplyWritesTests.test_apply_leaves_a_reference_file_for_the_attachment_store_to_take": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "DecideReadsAndApplyWritesTests.test_apply_moves_a_pooled_file_and_returns_where_it_landed": {
+          "assertEqual": 1,
+          "assertFalse": 1,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
+        },
+        "DecideReadsAndApplyWritesTests.test_decide_moves_nothing": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_a_dynasty_rankings_pdf_goes_to_the_shared_pool": {
+          "assertEqual": 3,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_a_free_agent_finder_pdf_goes_to_the_selected_leagues_own_pool": {
+          "assertEqual": 3,
+          "assertIn": 1
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_a_free_agent_finder_pdf_with_no_league_selected_is_not_filed_anywhere": {
+          "assertEqual": 1,
+          "assertFalse": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_a_pdf_that_says_both_redraft_and_dynasty_is_not_held": {
+          "assertEqual": 1
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_a_rankings_csv_goes_to_the_shared_pool_without_any_pdf_text_to_read": {
+          "assertEqual": 1
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_a_rankings_table_whose_own_title_says_redraft_is_held_not_imported": {
+          "assertEqual": 1,
+          "assertFalse": 1,
+          "assertIn": 4
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_an_unparsable_file_carries_the_parsers_own_refusal_as_its_reason": {
+          "assertEqual": 1,
+          "assertGreater": 1,
+          "assertIn": 1
+        },
+        "EveryDestinationIsReachedForItsOwnReasonTests.test_an_unsupported_suffix_becomes_reference_material_with_no_parse_attempted": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "ResolvingAHeldFileTests.test_a_corrected_file_keeps_the_identity_columns_and_drops_the_projections": {
+          "assertFalse": 1,
+          "assertIn": 2,
+          "assertNotIn": 2,
+          "assertTrue": 1
+        },
+        "ResolvingAHeldFileTests.test_a_held_record_rebuilds_with_this_modules_reason_not_a_stored_one": {
+          "assertEqual": 3,
+          "assertNotIn": 1
+        },
+        "ResolvingAHeldFileTests.test_accepting_a_held_file_records_who_decided": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertNotEqual": 1
+        },
+        "ResolvingAHeldFileTests.test_an_accepted_file_stops_carrying_the_evidence_for_a_question_it_answered": {
+          "assertIsNone": 2
+        },
+        "ResolvingAHeldFileTests.test_only_a_held_decision_can_be_accepted_or_corrected": {
+          "assertRaises": 2
+        },
+        "RoutingVocabularyHasOneHomeTests.test_every_kind_the_sniffer_can_return_has_a_label": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "RoutingVocabularyHasOneHomeTests.test_the_league_pool_path_lives_only_in_the_producer": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "RoutingVocabularyHasOneHomeTests.test_the_pool_relpath_spelling_lives_only_in_the_producer": {
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheRenderLayerNoLongerDecidesTests.test_the_page_does_not_spell_a_destination_in_its_own_words": {
+          "assertNotIn": 3
+        },
+        "TheRenderLayerNoLongerDecidesTests.test_the_page_prints_the_producers_reason_rather_than_its_own": {
+          "assertIn": 2
+        },
+        "TheRenderLayerNoLongerDecidesTests.test_the_ui_does_not_call_the_projection_parser": {
+          "assertNotIn": 1
+        },
+        "TheRenderLayerNoLongerDecidesTests.test_the_ui_does_not_name_the_staging_directory_or_the_corrected_suffix": {
+          "assertNotIn": 2
+        },
+        "TheRenderLayerNoLongerDecidesTests.test_the_ui_does_not_read_a_pdfs_own_title_text_to_route_it": {
+          "assertNotIn": 2
+        },
+        "TheRenderLayerNoLongerDecidesTests.test_the_upload_page_asks_the_producer_where_each_file_goes": {
+          "assertIn": 2
+        },
+        "UploadRoutingFixtureTests.test_the_free_agents_fixture_parses_as_free_agents_through_the_real_parser": {
+          "assertEqual": 2
+        },
+        "UploadRoutingFixtureTests.test_the_rankings_fixture_parses_as_rankings_through_the_real_parser": {
+          "assertEqual": 4
         }
       },
       "disabled": {

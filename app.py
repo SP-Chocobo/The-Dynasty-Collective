@@ -53,6 +53,7 @@ import providers
 import sleeper_client
 import store_io
 import upload_batches
+import upload_routing
 import untrusted
 import screen_context
 import todo_log
@@ -61,7 +62,7 @@ import trade_ledger_ui
 from attachments import ATTACHMENTS_DIR, list_attachments, save_attachment, set_caption, set_scope, delete_attachment
 from data_merger import (
     EXTERNAL_VALUES_DIR, GLOBAL_PROJECTIONS_DIR, PROJECTIONS_DIR, DataMerger, external_upload_targets,
-    horizon_gap_lines, load_projection_file, recency_grade, remove_alias, save_alias,
+    horizon_gap_lines, recency_grade, remove_alias, save_alias,
 )
 from depth_chart import depth_value_label, positional_depth
 from freshness import build_freshness_manifest
@@ -730,20 +731,6 @@ st.markdown(
 
 # ------------------------------------------------------------------ state ---
 
-def _pool_relpath(path: Path) -> str:
-    """A repo-relative posix path, in the spelling upload_batches stores and data_merger looks
-    up. Both ends have to agree on this or a stated as-of date silently never gets found."""
-    try:
-        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
-    except (ValueError, OSError):
-        return path.name
-
-
-def league_projections_dir(league_id: str) -> Path:
-    """Draft Sharks data is tied to one league's roster/format — never share it across leagues."""
-    return PROJECTIONS_DIR / league_id
-
-
 LAST_SESSION_PATH = Path("data/last_session.json")
 
 
@@ -1138,7 +1125,7 @@ def activate_league(league_id: str) -> None:
     # leagues, so it only ever loads from this league's own subdirectory. Dynasty Rankings is
     # format-based (not roster-based) so it's read from the shared global pool too — DataMerger
     # merges both automatically.
-    st.session_state.data_merger = DataMerger(league_dir=league_projections_dir(league_id))
+    st.session_state.data_merger = DataMerger(league_dir=upload_routing.league_projections_dir(league_id))
     # L-06: the board, the debate and the picks belong to the league being left, not to the one
     # being entered. See draft_state.clear_league_derived for the scenario this closes and for
     # why the rule lives in its own module rather than inline here.
@@ -1472,7 +1459,7 @@ def delete_league_completely(league_id: str) -> list[str]:
         p.unlink(missing_ok=True)
         removed.append(p.name)
 
-    league_dir = league_projections_dir(league_id)
+    league_dir = upload_routing.league_projections_dir(league_id)
     if league_dir.exists():
         shutil.rmtree(league_dir)
         removed.append(f"{league_dir}/")
@@ -2989,56 +2976,26 @@ with st.sidebar:
                 recognized = False
                 note_scope = scope_league_ids if scope_mode == "Specific league(s)" else None
 
-                if suffix in (".pdf", ".csv", ".json"):
-                    import pypdf
-
-                    staging_dir = PROJECTIONS_DIR / "_staging"
+                if suffix in upload_routing.PARSEABLE_SUFFIXES:
+                    staging_dir = upload_routing.staging_dir()
                     staging_dir.mkdir(parents=True, exist_ok=True)
                     staging_path = staging_dir / uploaded.name
                     staging_path.write_bytes(data)
-                    parse_error = None
-                    parsed_df = None
-                    try:
-                        parsed_df, kind = load_projection_file(staging_path)
-                    except Exception as exc:
-                        kind, parse_error = None, str(exc)
+                    # WHERE IT GOES IS NOT DECIDED HERE ANY MORE (`#411`). This page used to sniff
+                    # the kind, choose the pool, read the PDF's own title text for a dynasty-vs-
+                    # redraft contradiction and name the destination -- 300 non-comment lines of
+                    # reasoning no other surface could reach without importing Streamlit, which is
+                    # the one-home defect this repo keeps finding (`#126`). `decide` returns the
+                    # destination AND its reason; this block places them (`#338`) and asks the
+                    # Moderator about the single case the producer deliberately refuses to guess.
+                    decision = upload_routing.decide(
+                        staging_path, league_id=st.session_state.selected_league_id or None)
 
-                    # A PDF that parses cleanly as "rankings" (the default/catch-all bucket -- see
-                    # _sniff_pdf_kind) might still not actually BE Dynasty Rankings; that bucket has
-                    # no positive-match check of its own, just elimination of the other three known
-                    # tools. Draft Sharks' own PDFs plainly self-label DYNASTY vs REDRAFT in their
-                    # title text (confirmed against a real "Redraft > IDP" export that parsed
-                    # without error yet silently mislabeled two columns) -- catching that here is
-                    # cheap (local text, no API call) and catches exactly the case a keyword-based
-                    # sniff can't: a real table, just the wrong dynasty-vs-redraft product.
-                    suspicious_excerpt = None
-                    example_row = None
-                    if kind == "rankings" and suffix == ".pdf":
-                        try:
-                            first_page = pypdf.PdfReader(str(staging_path)).pages[0].extract_text() or ""
-                        except Exception:
-                            first_page = ""
-                        upper = first_page.upper()
-                        if "REDRAFT" in upper and "DYNASTY" not in upper:
-                            suspicious_excerpt = first_page[:1500]
-                            # A concrete row from the parser's OWN output, not anything the Moderator
-                            # is asked to restate from memory -- the numbers stay exactly what the
-                            # deterministic parser already extracted; only their labeling is ever in
-                            # question, so this is what actually gets shown/confirmed, not an LLM's
-                            # potentially-misremembered echo of them.
-                            if parsed_df is not None and not parsed_df.empty:
-                                _ex = parsed_df.iloc[0]
-                                example_row = (
-                                    f"{_ex.get('name', '?')} ({_ex.get('team', '?')} {_ex.get('position', '?')}): "
-                                    f"parsed as rank={_ex.get('rank')}, \"1yr projection\"={_ex.get('projection')}, "
-                                    f"\"3yr projection\"={_ex.get('proj_3yr')}, trade_value={_ex.get('trade_value')}"
-                                )
-
-                    if kind == "free_agents" and not st.session_state.selected_league_id:
+                    if decision.destination == upload_routing.NEEDS_LEAGUE:
                         staging_path.unlink(missing_ok=True)
-                        notify("error", "This looks like a Free Agent Finder export, tied to one league's roster — select a league above first, then re-upload.")
+                        notify("error", f"Not imported — {decision.reason}.")
                         recognized = True  # handled (as a rejection), don't also file it as an attachment
-                    elif suspicious_excerpt:
+                    elif decision.destination == upload_routing.HELD:
                         # The parser flagged real, recoverable data as ambiguous -- try to self-heal
                         # via the Moderator automatically, before ever bothering the user with it.
                         # Optically, whether the fix came from the parser alone or with the
@@ -3050,38 +3007,33 @@ with st.sidebar:
                         if IS_PROVIDER_CONFIGURED[_mod_provider](_mod_key):
                             with st.spinner("Parser flagged this file as ambiguous — checking with the Moderator..."):
                                 auto_opinion = llm_engine.classify_unknown_upload(
-                                    uploaded.name, suspicious_excerpt, example_row=example_row, provider=_mod_provider,
-                                    api_key=_mod_key, model=bot_config.load_role_models().get("moderator") or None,
+                                    uploaded.name, decision.excerpt, example_row=decision.example_row,
+                                    provider=_mod_provider, api_key=_mod_key,
+                                    model=bot_config.load_role_models().get("moderator") or None,
                                 )
                             auto_alignment = llm_engine.parse_alignment_verdict(auto_opinion)
 
                         if auto_alignment is True:
                             # False alarm -- the parser's own mapping actually held up. Proceed
                             # exactly like any other recognized upload; the question's resolved.
-                            dest_dir = GLOBAL_PROJECTIONS_DIR
-                            dest_dir.mkdir(parents=True, exist_ok=True)
-                            staging_path.replace(dest_dir / uploaded.name)
-                            _batch_files.append(_pool_relpath(dest_dir / uploaded.name))
+                            _landed = upload_routing.apply(
+                                upload_routing.accept_held(decision, decided_by="the Moderator"),
+                                staging_path,
+                            )
+                            _batch_files.append(upload_routing.pool_relpath(_landed))
                             st.session_state.data_merger.reload()
                             notify("success", "Recognized as Draft Sharks data — the Moderator double-checked an ambiguous label and it held up.")
                             recognized = True
                             if note:
                                 save_attachment(f"{uploaded.name}.note.txt", note.encode(), caption=note, league_ids=note_scope)
                         elif auto_alignment is False:
-                            # Confirmed mislabeled. Drop only the specific fields whose meaning is in
-                            # question (never invent a replacement value for them) and keep what's
-                            # still valid -- identity fields and trade_value, which for a Trade Value
-                            # Chart / Dynasty Rankings PDF sits in the same column position either
-                            # way. Written out as a CSV, not the raw PDF, so a future reload parses
-                            # the already-corrected data directly instead of re-deriving the same
-                            # wrong labels from the PDF's raw text every time.
-                            corrected_cols = [c for c in ("name", "team", "position", "rank", "trade_value") if c in parsed_df.columns]
-                            corrected_name = Path(uploaded.name).stem + ".corrected.csv"
-                            dest_dir = GLOBAL_PROJECTIONS_DIR
-                            dest_dir.mkdir(parents=True, exist_ok=True)
-                            parsed_df[corrected_cols].to_csv(dest_dir / corrected_name, index=False)
-                            _batch_files.append(_pool_relpath(dest_dir / corrected_name))
-                            staging_path.unlink(missing_ok=True)
+                            # Confirmed mislabeled. Only the fields whose meaning is actually in
+                            # question are dropped, and nothing is invented to replace them --
+                            # upload_routing.apply_corrected names which survive and why, and
+                            # writes a CSV so a future reload parses the corrected data directly.
+                            _landed = upload_routing.apply_corrected(
+                                decision, staging_path, decided_by="the Moderator")
+                            _batch_files.append(upload_routing.pool_relpath(_landed))
                             st.session_state.data_merger.reload()
                             notify(
                                 "success",
@@ -3103,36 +3055,30 @@ with st.sidebar:
                             # shape of loss this app refuses everywhere else.
                             st.session_state.setdefault("pending_uploads", [])
                             st.session_state.pending_uploads.append({
-                                "staging_path": str(staging_path), "name": uploaded.name, "kind": kind,
-                                "parse_error": None, "excerpt": suspicious_excerpt, "data": data,
+                                "staging_path": str(staging_path), "name": uploaded.name,
+                                "kind": decision.kind, "parse_error": None,
+                                "excerpt": decision.excerpt, "data": data,
                                 "note": note, "note_scope": note_scope,
                                 "moderator_opinion": auto_opinion, "alignment": auto_alignment,
-                                "example_row": example_row,
+                                "example_row": decision.example_row,
                             })
                             recognized = True  # held for a decision below, not silently filed either way
-                    elif parse_error:
-                        # Nothing usable parsed at all -- no data to align, so there's nothing for
+                    elif decision.destination == upload_routing.REFERENCE:
+                        # Nothing usable parsed at all -- no data to align, so there is nothing for
                         # the Moderator to fix here. Falls through to reference material below,
-                        # same as it always has.
+                        # same as it always has. The parser's own refusal travels on the decision
+                        # rather than being re-derived from a stringified exception at this layer.
                         staging_path.unlink(missing_ok=True)
                     else:
-                        if kind == "free_agents":
-                            dest_dir = league_projections_dir(st.session_state.selected_league_id)
-                            location_label = "this league only (roster-specific)"
-                        else:
-                            dest_dir = GLOBAL_PROJECTIONS_DIR
-                            location_label = "the shared pool (applies to any league using this format)"
-                        dest_dir.mkdir(parents=True, exist_ok=True)
-                        staging_path.replace(dest_dir / uploaded.name)
-                        _batch_files.append(_pool_relpath(dest_dir / uploaded.name))
+                        _landed = upload_routing.apply(decision, staging_path)
+                        _batch_files.append(upload_routing.pool_relpath(_landed))
                         st.session_state.data_merger.reload()
-                        notify("success", f"Recognized as Draft Sharks data — saved to {location_label}.")
+                        notify("success", f"Recognized — {decision.reason}.")
                         recognized = True
                         if note:
                             # The data went into the projections pool, not the attachment store — but the
                             # note is still worth surfacing to the panel, so it gets a small text-only entry.
                             save_attachment(f"{uploaded.name}.note.txt", note.encode(), caption=note, league_ids=note_scope)
-
                 if not recognized:
                     save_attachment(uploaded.name, data, caption=note, league_ids=note_scope)
                     notify("info", f"Didn't match a known Draft Sharks format — saved '{uploaded.name}' as reference material below for the panel to consider when you ask about it.")
@@ -3237,9 +3183,15 @@ with st.sidebar:
                         st.rerun()
             with pu_cols[1]:
                 if st.button(import_label, key="pending_upload_import", use_container_width=True):
-                    dest_dir = GLOBAL_PROJECTIONS_DIR
-                    dest_dir.mkdir(parents=True, exist_ok=True)
-                    Path(pending["staging_path"]).replace(dest_dir / pending["name"])
+                    # The same resolution the Moderator's "it held up" branch takes, through the
+                    # same producer -- a second copy of "move it to the shared pool" here is how
+                    # the two paths would drift apart (`#126`). `decided_by` records that a
+                    # PERSON made this call, which the Moderator's own branch cannot claim.
+                    _held = upload_routing.held_from_record(pending)
+                    upload_routing.apply(
+                        upload_routing.accept_held(_held, decided_by="you"),
+                        Path(pending["staging_path"]),
+                    )
                     st.session_state.data_merger.reload()
                     if pending["note"]:
                         save_attachment(f"{pending['name']}.note.txt", pending["note"].encode(), caption=pending["note"], league_ids=pending["note_scope"])
@@ -3261,7 +3213,7 @@ with st.sidebar:
         global_files = sorted(p.name for p in GLOBAL_PROJECTIONS_DIR.glob("*") if p.suffix in (".csv", ".json", ".pdf"))
         league_files = []
         if st.session_state.selected_league_id:
-            league_proj_dir = league_projections_dir(st.session_state.selected_league_id)
+            league_proj_dir = upload_routing.league_projections_dir(st.session_state.selected_league_id)
             league_files = sorted(p.name for p in league_proj_dir.glob("*") if p.suffix in (".csv", ".json", ".pdf")) if league_proj_dir.exists() else []
 
         _batches = upload_batches.batches()

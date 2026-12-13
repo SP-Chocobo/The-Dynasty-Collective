@@ -129,6 +129,13 @@ PRODUCT_STORE: dict[str, str] = {
     "pinned_messages": "'per-league record of chat messages the user has manually pinned'",
     "attachments": "'reference material -- screenshots ... articles, injury news'",
     "upload_batches": "'an upload is a SET of files with one story'",
+    # `#411`: WHERE AN UPLOADED FILE GOES. Assigned here beside the two stores it feeds, on the
+    # evidence of what it does rather than where it came from: it decides a destination for data
+    # a PERSON supplied and then moves it into a per-league or shared pool, which is
+    # PRODUCT_STORE's own definition. It is not ENGINE (it prices nothing and composes no
+    # valuation), not ORCHESTRATION (it holds no credential -- it deliberately does not call the
+    # Moderator at all), and not RENDER, which is the point of lifting it out of `app.py`.
+    "upload_routing": "'Where an uploaded file goes, and WHY -- decided once, for every surface'",
     "league_prefs": "'per-Sleeper-user league display preferences'",
 }
 

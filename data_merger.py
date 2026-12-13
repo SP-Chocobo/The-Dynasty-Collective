@@ -1075,11 +1075,19 @@ def parse_keeptradecut_pdf(path: Path, start_rank: Optional[int] = None) -> tupl
     return df, None
 
 
-def _relative_to_cwd(path: Path) -> str:
-    """A repo-relative posix path, matching the spelling upload_batches stores.
+def relative_to_cwd(path: Path) -> str:
+    """A repo-relative posix path, in the ONE spelling `upload_batches` stores and every
+    reader looks up.
 
     Falls back to the name alone for a path outside the tree (a staging temp dir during an
     upload, say) -- a miss there simply means no stated date, which is the honest answer.
+
+    PUBLIC SINCE `#411`, and the rename is the point. `app.py` carried its own `_pool_relpath`
+    with a byte-identical body, and a test existed whose whole job was to assert the two copies
+    still agreed -- a guard on a duplication rather than the removal of one (`#126`). Both ends
+    of that lookup are now this function: `upload_routing.pool_relpath` is an alias, so the
+    writer and the reader cannot drift apart far enough for such a guard to have anything to
+    check.
     """
     try:
         return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
@@ -1147,7 +1155,7 @@ def load_projection_file(path: Path, default_kind: str = "rankings") -> tuple[pd
     # "" and not None: load_all stringifies this column, so a None would arrive downstream as
     # the string "None" -- truthy, and therefore treated as a date. An empty string is the only
     # spelling of "no date" that survives that round trip.
-    _stated = upload_batches.stated_as_of(_relative_to_cwd(path))
+    _stated = upload_batches.stated_as_of(relative_to_cwd(path))
     df["source_date"] = upload_batches.resolve_source_date(_stated, source_date) or ""
     df["source_date_basis"] = upload_batches.date_basis(_stated, source_date)
     return df, kind

@@ -25150,3 +25150,145 @@ to its contract, and the last of those three is the sharpest: `_players_summary`
 perfect and never called. Three tests were added in `test_sleeper_client`, and the one that
 matters asks the snapshot dict `sync_league` builds whether the key is in it, because calling
 `sync_league` reaches Sleeper.
+
+---
+
+## `#411` THE PAGE DECIDED WHERE EVERY UPLOAD WENT, AND NOTHING ELSE COULD ASK
+
+The owner's direction, 2026-12-13: *"we're shifting away from streamlit, remember?"* — and, asked
+which of `app.py`'s remaining exclusive sections to port first, **"Data Uploads"**. This is the
+measurement that scoping produced and the lift it demanded. The server route is `#412`; this item
+is the producer, and the producer had to come first for a reason the measurement makes plain.
+
+### WHAT THE TWO UPLOAD SECTIONS ACTUALLY ARE
+
+There are two of them, not one, and they are not alike:
+
+| section | lines | non-comment | LLM-touching | `st.session_state` |
+|---|---|---|---|---|
+| `📊 Data Uploads` (`app.py:2894`) | 433 | 300 | **14** | 17 |
+| `🔄 External Valuation Sources` (`app.py:3327`) | 34 | 33 | **0** | 2 |
+
+**A CORRECTION I OWE THE OWNER DIRECTLY.** The picker that produced the "Data Uploads" answer
+described that option as *"Provider file uploads (Draft Sharks, FantasyPros, KTC) that the engine
+prices from. Self-contained, no LLM involved."* That is true of **External Valuation Sources** and
+**false of Data Uploads**, which calls `llm_engine.classify_unknown_upload` on fourteen lines and
+parks undecided files in a `pending_uploads` queue that needs a human across reruns. The owner
+chose under a description that was right about one of the two sections. Both are still in scope —
+the answer stands — but the LLM-gated path is not being ported into a stateless POST, and that is
+a consequence of this measurement rather than of the owner's choice.
+
+### THE DEFECT, WHICH IS THE `#126` FAMILY AGAIN
+
+The destination decision — sniff the kind, choose the pool, read a PDF's own title text for a
+dynasty-vs-redraft contradiction, fall through to reference material — lived **inline in a
+Streamlit expander body**. 300 non-comment lines, reachable only by importing Streamlit and
+entering a render path. So a second surface accepting an upload had exactly two options: import
+Streamlit, or copy the reasoning. Nine of the twelve items before this one are that same shape.
+
+It also broke `#338` on its own terms: the page did not place a destination, it *derived* one.
+
+### WHAT MOVED
+
+`upload_routing.py`. `decide(path, league_id=…)` reads and returns an `UploadDecision`; `apply()`
+is the only function in it that moves anything, and it moves only what a decision already named.
+Five destinations, exhaustive, each carrying its reason:
+
+| destination | when | reason it carries |
+|---|---|---|
+| `POOL_SHARED` | rankings / trade value chart | keyed to a scoring format, not a roster |
+| `POOL_LEAGUE` | Free Agent Finder, league selected | reads this league's actual roster |
+| `NEEDS_LEAGUE` | Free Agent Finder, none selected | select a league first, then upload again |
+| `HELD` | table parses as Dynasty, title says REDRAFT | importing it would give the wrong signal |
+| `REFERENCE` | unsupported suffix, or nothing parsed | the parser's own refusal, verbatim |
+
+`__post_init__` refuses a decision with a blank reason, an unknown destination, or a league pool
+that names no league. `#187` as a constructor check rather than as a convention — the repo keeps
+finding surfaces where the state crossed the boundary and the reason did not (`#368`).
+
+**THE MODERATOR IS NOT CALLED FROM THE PRODUCER, DELIBERATELY.** `HELD` returns the excerpt and a
+row of the parser's own output; the surface decides whether to ask anyone. So the routing rule is
+testable with no API key, and a surface with no LLM wired up is not obliged to guess — which is
+exactly what `#412` needs, since keys are a later port.
+
+### A SECOND COPY FOUND WHILE LIFTING, AND A TEST THAT GUARDED IT
+
+`app.py._pool_relpath` and `data_merger._relative_to_cwd` had byte-identical bodies, and
+`test_both_ends_agree_on_the_path_spelling` existed to assert the two copies still agreed. That
+is a guard **on** a duplication rather than against one. Lifting the first would have moved the
+copy rather than removed it, so: `data_merger.relative_to_cwd` is public, `upload_routing.pool_relpath`
+is an alias for it, and the test now asserts they are the same object. The writer IS the reader;
+they cannot disagree, which is stronger than any agreement test.
+
+### WHAT THE GATES CAUGHT
+
+- `api_surface`: `upload_routing` unassigned. Assigned `PRODUCT_STORE` on evidence — it decides a
+  destination for data a PERSON supplied and moves it into a pool, beside `attachments` and
+  `upload_batches`, which it feeds. Not ENGINE (prices nothing), not ORCHESTRATION (holds no
+  credential, by design), not RENDER (the point of the lift).
+- `assertion_floors`: `assertIn 31 → 29` in `test_upload_batches`, all of it the rewritten
+  spelling test — two `assertIn`s on duplicate literals became an `assertIs` on one object. The
+  "genuine strengthening trips it" case; confirmed and regenerated in this commit.
+- `register_index`: this entry.
+- **`render_trace` PASSED**, and that is the useful signal rather than a formality. The upload
+  block runs only on submit, so rewriting 300 lines of it changed no `st.*` call sequence on any
+  path the trace replays. It is the evidence the lift touched the destination logic and nothing
+  a person looks at.
+
+### VERIFICATION
+
+**32 tests in `test_upload_routing`, against real PDFs built in the test module** — not mocks.
+Three of the five destinations are reachable only through a PDF, so patching
+`load_projection_file` out would have asserted the routing rule against a stub and said nothing
+about the wiring (`#352`). `minimal_pdf` hand-assembles a one-page PDF whose extractable text is
+exactly the lines given; every decision runs through the production sniffer and the production
+parser. The fixtures are themselves asserted before anything is asserted on them — `#401`'s
+lesson in miniature, since if `minimal_pdf` stopped producing extractable text every routing test
+would agree with every other one on REFERENCE and all pass.
+
+Mutation **15/15 fired, 0 survived** on the final pass.
+
+**ONE SURVIVED THE FIRST PASS, AND IT WAS A REAL WEAKNESS.** The arm replaced the pooled-success
+message with the page's own prose — and `test_the_page_prints_the_producers_reason_rather_than_its_own`
+stayed green, because it asserted `decision.reason` appeared *somewhere in the unit* and the
+`NEEDS_LEAGUE` branch mentions it too. **An assertion any one branch can satisfy on behalf of all
+of them is not a guard.** It now anchors on the pooled arm specifically, and a second test names
+the two prose strings the lift deleted (`"the shared pool (applies to any league using this
+format)"`, `"this league only (roster-specific)"`) so they cannot quietly return.
+
+### TWO FIXTURE FACTS THAT LOOK LIKE CODE DEFECTS
+
+Recorded because each cost a cycle and each reads as a bug in the parser:
+
+- **A team code must be spelled as the PDF spells it.** `LVR`, not `LV` — `TEAM_ALIASES` maps the
+  first to the second on the way out, so a fixture written with the OUTPUT spelling fails the
+  sniffer and looks exactly like a missing team. `LV` is genuinely absent from `NFL_TEAM_CODES`
+  and that is correct.
+- **pypdf returns a curly apostrophe.** `Ja'Marr Chase` comes back as `Ja’Marr`, which the
+  parser's name detection does not see, and the failure surfaces three calls later as a
+  block-alignment error naming a count rather than a character.
+
+### `#406`'s RATCHET FIRED AGAIN, ONE MODULE LATER
+
+The fast tier came back **3393 tests in 218.0s with ONE failure**, and the failure was
+`CLAUDE.md says 192 fast-tier modules and tier_census() reports 193`. Adding
+`test_upload_routing.py` invalidated the stated count within hours — by the same session that
+wrote it, after `#406` recorded that exact failure mode one module earlier ("adding one module
+made the stated 191 wrong the same day").
+
+Worth stating plainly rather than just fixing: **that is the ratchet working, twice, and it is
+the argument for asking `tier_census()` instead of reading the number.** A count written into
+prose is a measurement with a date, and this one has now gone stale twice in two days. Corrected
+to 193, and the measurement paragraph now carries three dated readings instead of one, so the
+~68%-for-18% share is visible as a trend rather than as a claim.
+
+Note also what did NOT fail: `#377`, the standing failure, is not in the fast tier. "One failure
+and it is `#377`" is the honest reading of a full-suite green; one failure in the FAST tier means
+something else, and here it meant something real.
+
+### WHAT IS NOT DONE
+
+The server route (`#412`). The Streamlit section is now a thin consumer of the producer rather
+than the home of the rule, which is the prerequisite for deleting it — but it is not deleted, and
+the `pending_uploads` queue still lives in session state, so a held file does not survive an
+`app.py` restart. That is pre-existing and not widened here.
