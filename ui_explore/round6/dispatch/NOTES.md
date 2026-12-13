@@ -3,10 +3,16 @@
 **Question:** what if the page is a written dispatch with figures set into it, rather than a set
 of labelled cards and a table the eye parses?
 
-Files: `build_dispatch.py` (the builder), `dispatch.html` (from `front_fixture.json`, the loud
-week), `dispatch_quiet.html` (from `quiet_fixture.json`, the quiet week — the primary state).
-Run with `python3.13 ui_explore/round6/dispatch/build_dispatch.py` from the repo root (the
-default `python3` here lacks numpy, which `front_claims` imports through `lineup_optimizer`).
+**RETIRED AT `#404` (2026-12-13).** `build_dispatch.py`, `dispatch.html` and `dispatch_quiet.html` were deleted. This file is the
+exploration's surviving record and the findings below stand unchanged; nothing here can be
+re-run, because the builder is gone. `#345` had already discharged round 6 as an exploration
+whose live rulings were lifted into round 7 -- what forced the deletion now is that its three
+builders were readers of `quiet_fixture.json`, holding up `#382`'s `#126` collapse.
+
+Files, as they were: `build_dispatch.py` (the builder), `dispatch.html` (from
+`front_fixture.json`, the loud week), `dispatch_quiet.html` (from `quiet_fixture.json`, the
+quiet week — the primary state). It was run from the repo root with `python3.13`, the default
+`python3` here lacking numpy, which `front_claims` imports through `lineup_optimizer`.
 
 ## What changed about the COMMUNICATION, and why
 

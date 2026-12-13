@@ -210,5 +210,59 @@ class TheChecksSentenceIsDerivedNotHardcodedTests(unittest.TestCase):
         self.assertEqual(15, fx["current_week"])
 
 
+class ARetiredRoundKeepsItsRecordAndNothingElse(unittest.TestCase):
+    """`#404`. Round 6 was an exploration, and `#345` discharged it by lifting its surviving
+    rulings into round 7. Its three builders stayed on disk anyway, and because each read
+    `quiet_fixture.json` they counted as production readers -- so a round nobody ran was what
+    held up `#382`'s `#126` collapse. Dead code is not inert when something counts it.
+
+    Measured before anything was deleted: of the four modules under `ui_explore/round6/`, NONE
+    was imported, NONE was named in a path string, and NO file outside the directory mentioned
+    `round6` in code at all -- comments and docstrings blanked through `code_text`, so a mention
+    in prose did not count as a reference (`#399`'s distinction, applied before acting on it).
+
+    What stays is the record: `BRIEF.md` and three `NOTES.md`, carrying the question each page
+    asked and the measurements it took. What may not come back is code. A retired round with a
+    builder in it is not retired, and the next reader has no way to tell a live round from a
+    dead one by looking at it.
+    """
+
+    RETIRED = ("round6",)
+
+    #: What a retirement is allowed to leave behind. Not a file list -- a file list goes stale
+    #: the moment a note is split in two, and the question here is about KIND, not inventory.
+    RECORD_SUFFIXES = {".md"}
+
+    def _round(self, name):
+        return ROOT / "ui_explore" / name
+
+    def test_a_retired_round_holds_no_builder_and_no_built_page(self):
+        for name in self.RETIRED:
+            root = self._round(name)
+            self.assertTrue(root.is_dir(),
+                            f"ui_explore/{name} is gone entirely. A retirement keeps the "
+                            f"record; if the whole round was deleted, that was a different "
+                            f"decision and this guard should go with it.")
+            live = sorted(str(p.relative_to(root)) for p in root.rglob("*")
+                          if p.is_file() and p.suffix not in self.RECORD_SUFFIXES)
+            self.assertEqual(
+                [], live,
+                f"ui_explore/{name} is retired but holds {live}. Its builders were deleted at "
+                f"`#404` because, while nothing ran them, they still COUNTED as readers of "
+                f"quiet_fixture.json and blocked `#382`. Code here starts that over.")
+
+    def test_the_record_the_round_was_kept_for_is_still_there(self):
+        """The other half, and the one a cleanup gets wrong: delete the machinery, then let the
+        notes follow it, and the retirement has quietly become a deletion. Round 6 answered
+        three questions and measured the answers; that is the part worth keeping, and it is the
+        only reason the directory still exists."""
+        root = self._round("round6")
+        notes = sorted(str(p.relative_to(root)) for p in root.rglob("*.md"))
+        self.assertEqual(
+            ["BRIEF.md", "dispatch/NOTES.md", "ledger/NOTES.md", "standing/NOTES.md"], notes,
+            "round 6 is kept for its record and nothing else. If a note is genuinely being "
+            "removed, say so in the register first -- `#345` and `#404` both turned on these "
+            "files being the surviving account of what the round found.")
+
 if __name__ == "__main__":
     unittest.main()

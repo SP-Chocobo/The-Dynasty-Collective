@@ -983,6 +983,18 @@ class TwoFIXTURESWITHONECONTENTMayNotDrift(unittest.TestCase):
     follow the round-6 ruling. Recording which of the two was done, and why, is the point -- a
     `#126` violation left unguarded and unexplained is how the next reader assumes it was
     missed rather than weighed.
+
+    TWO CORRECTIONS FROM `#404`, which settled the round-6 ruling this paragraph was waiting on.
+
+    First, the count above is wrong by one: it enumerates THREE round-6 builders -- standing,
+    ledger and dispatch -- and then calls them "two". Three is right, and it mattered, because
+    the whole argument for deferring was how many readers would have to be edited.
+
+    Second, the deferral has expired. Round 6 was retired at `#404` and those three builders are
+    gone, so `quiet_fixture.json` now has TWO production readers, both round 7's. The reason
+    this guard gave for not collapsing -- "editing files whose fate is undecided" -- no longer
+    holds, and the collapse is the next move rather than a someday. This guard stays until it
+    happens: the two files are still two files, and drift is still the risk it was written for.
     """
 
     PAIR = ("ui_explore/quiet_fixture.json", "ui_explore/seats/seat11.json")

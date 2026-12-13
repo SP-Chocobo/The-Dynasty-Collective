@@ -9059,14 +9059,21 @@
       }
     },
     "test_front_pages_match_their_builders.py": {
-      "test_methods": 8,
+      "test_methods": 10,
       "asserts": {
-        "assertEqual": 4,
+        "assertEqual": 6,
         "assertIn": 3,
         "assertNotIn": 4,
-        "assertTrue": 2
+        "assertTrue": 3
       },
       "by_method": {
+        "ARetiredRoundKeepsItsRecordAndNothingElse.test_a_retired_round_holds_no_builder_and_no_built_page": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "ARetiredRoundKeepsItsRecordAndNothingElse.test_the_record_the_round_was_kept_for_is_still_there": {
+          "assertEqual": 1
+        },
         "TheChecksSentenceIsDerivedNotHardcodedTests.test_no_page_carries_the_hardcoded_checks_sentence": {
           "assertNotIn": 1
         },

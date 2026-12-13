@@ -24639,3 +24639,87 @@ guard over prose is what eight earlier items were defeated by. The fragile thing
 rather than fenced — `HANDOFF` now carries the absolute figure, which has no denominator to
 maintain. `#352` asks that a verification be able to fail; the honest answer here is that the
 claim worth verifying no longer exists.
+
+## `#404` A ROUND NOBODY RAN WAS HOLDING A LIVE CLEANUP OPEN
+
+`#345` discharged round 6 as an exploration and lifted its surviving rulings into round 7. Its
+three builders stayed on disk, and because each one opened `quiet_fixture.json` they went on
+COUNTING as production readers of it. That count is the whole reason `#382` guarded a duplicate
+fixture instead of collapsing it. **Dead code is not inert when something counts it.**
+
+### THE MEASUREMENT
+
+Taken before deleting anything, using `#400`'s instrument: imports from the AST, path loads read
+through `code_text` so a name appearing only in a comment or docstring is not a reference.
+
+```
+  ui_explore/round6/              imported   named in a path string
+    dispatch/build_dispatch.py           0                       0
+    ledger/build_ledger.py               0                       0
+    standing/build_standing.py           0                       0
+    standing/measure_standing.py         0                       0
+
+  files outside round6 whose CODE mentions "round6":   0
+```
+
+Not merely unimported — unmentioned. And the effect on the thing it was blocking:
+
+```
+  quiet_fixture.json, production readers    before   after
+    ui_explore/round7/build_dashboard.py       yes     yes
+    ui_explore/round7/build_roster.py          yes     yes
+    ui_explore/round6/standing/build_standing  yes      --
+    ui_explore/round6/ledger/build_ledger      yes      --
+    ui_explore/round6/dispatch/build_dispatch  yes      --
+                                             FIVE     TWO
+```
+
+### WHAT WENT, WHAT STAYED, AND THE ONE FILE THE RECORD DID NOT MENTION
+
+Deleted: the three builders, the six built pages, and `standing/measure_standing.py`. Kept:
+`BRIEF.md` and the three `NOTES.md`.
+
+`measure_standing.py` was not in the retirement plan, which named "the six built pages and three
+builders". It is a Playwright harness that measures the standing pages for scroll, overflow,
+minimum computed font size, tap target and non-text contrast — so with those pages gone it has
+nothing to render. It was deleted only after checking that its RESULTS survive without it:
+`standing/NOTES.md` carries the full table and the methodology correction about
+`documentElement.scrollHeight`. The script was the instrument, not the record. Had the notes NOT
+held the numbers, the right answer would have been to keep it.
+
+That check also found the defect this would otherwise have created: `standing/NOTES.md` prints a
+`measure` command naming the file, and `ledger/NOTES.md` and `dispatch/NOTES.md` each print a
+`Run with` line naming theirs. Deleting the files would have left three documents instructing a
+reader to run something that is gone — `#398`'s family, authored by the cleanup itself. All
+three now carry a retirement banner and past-tense file lists.
+
+`prose_names` does not cover this: it reads backticked identifiers out of PYTHON comments and
+docstrings, and these are markdown instructions. Worth knowing before trusting it to catch a
+deletion's fallout.
+
+### A CORRECTION TO `#382`, WHICH WAS WAITING ON THIS
+
+Its docstring enumerates three round-6 readers — standing, ledger and dispatch — and then calls
+them "two" in the next clause. Three is right, and the number mattered, because how many files
+the collapse would have to edit was the entire argument for deferring it.
+
+That deferral has now expired: its stated reason was "editing files whose fate is undecided",
+and the fate is decided. `quiet_fixture.json` has two production readers, both round 7's. The
+guard stays until the collapse happens — two files are still two files and drift is still the
+risk — but it now says so.
+
+### VERIFICATION
+
+2 tests, mutation **6/6 fired, 0 survived** — a builder coming back, a built page coming back,
+a loose script landing in the round, a `NOTES.md` dropped, the `BRIEF` dropped, and a `NOTES.md`
+renamed.
+
+One test holds that a retired round carries no `.py` and no `.html`; the other holds that the
+record it was KEPT for is still there, because the way a retirement goes wrong is that the
+machinery goes, then the notes quietly follow and nothing is left to say what the round found.
+The guard is over KIND rather than an inventory of filenames, which would go stale the first
+time a note is split in two.
+
+`doc_index` moved as a side effect worth recording: DECLARED 48 -> 51, UNDECLARED 158 -> 155.
+The three retirement banners are status declarations, so three documents that could not
+previously tell a reader what they were now can.

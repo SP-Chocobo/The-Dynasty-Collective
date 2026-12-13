@@ -2,11 +2,16 @@
 
 > What if the LEDGER is the spine — one continuous, scannable record rather than a set of panels?
 
-Files: `build_ledger.py` (the builder; renders both fixtures), `ledger.html` (loud,
-`front_fixture.json`), `ledger_quiet.html` (quiet, `quiet_fixture.json`). Build with
-`python3 ui_explore/round6/ledger/build_ledger.py` from the repo root — the interpreter needs
-`numpy` because `front_claims` imports `lineup_optimizer`; in this container that is
-`/usr/bin/python3`, not `/usr/local/bin/python3`.
+**RETIRED AT `#404` (2026-12-13).** `build_ledger.py`, `ledger.html` and `ledger_quiet.html` were deleted. This file is the
+exploration's surviving record and the findings below stand unchanged; nothing here can be
+re-run, because the builder is gone. `#345` had already discharged round 6 as an exploration
+whose live rulings were lifted into round 7 -- what forced the deletion now is that its three
+builders were readers of `quiet_fixture.json`, holding up `#382`'s `#126` collapse.
+
+Files, as they were: `build_ledger.py` (the builder; it rendered both fixtures),
+`ledger.html` (loud, `front_fixture.json`), `ledger_quiet.html` (quiet, `quiet_fixture.json`).
+It was built from the repo root with an interpreter carrying `numpy`, because `front_claims`
+imports `lineup_optimizer`; in this container that is `/usr/bin/python3`.
 
 ## What changed about the communication
 

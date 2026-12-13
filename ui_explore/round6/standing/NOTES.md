@@ -9,12 +9,18 @@ the front page as the owner ruled it (claim band, what was checked, one freshnes
 screen with almost nothing to spare, which means the ruling was drawn exactly at the edge of what a
 screen holds. Anything added to the front would scroll.
 
-```
-build     /usr/bin/python3.13 ui_explore/round6/standing/build_standing.py
-measure   /usr/bin/python3.13 ui_explore/round6/standing/measure_standing.py
-```
-(`python3` on PATH is 3.11 and has neither numpy nor Playwright; `front_claims` imports
-`lineup_optimizer` which imports numpy, so the base builder has the same requirement.)
+**RETIRED AT `#404` (2026-12-13).** `build_standing.py`, `measure_standing.py`, `standing.html` and `standing_quiet.html` were deleted. This file is the
+exploration's surviving record and the findings below stand unchanged; nothing here can be
+re-run, because the builder is gone. `#345` had already discharged round 6 as an exploration
+whose live rulings were lifted into round 7 -- what forced the deletion now is that its three
+builders were readers of `quiet_fixture.json`, holding up `#382`'s `#126` collapse.
+
+The builder and the measurement harness were both deleted. The table below is what
+`measure_standing.py` reported, and it is now the only surviving record of that run -- the
+instrument went with the pages it measured, because there is nothing left for it to render.
+Both were run from the repo root with an interpreter carrying numpy and Playwright (`python3`
+on PATH is 3.11 and has neither; `front_claims` imports `lineup_optimizer`, which imports
+numpy, so the builder had the same requirement).
 
 ## Measured gates
 

@@ -8,8 +8,8 @@ Classified by what each file says about ITSELF in its first 12 lines. Nothing he
 |---|---:|---|
 | WITHDRAWN | 30 | a published claim taken back. Kept, unedited, beneath its banner. |
 | SUPERSEDED | 51 | still valid or partly valid, but something later changed what it means. |
-| DECLARED | 48 | says what kind of document it is before making claims. |
-| UNDECLARED | 158 | no status banner in its opening. Not necessarily wrong — most are simply current — but a reader cannot tell without reading it all. |
+| DECLARED | 51 | says what kind of document it is before making claims. |
+| UNDECLARED | 155 | no status banner in its opening. Not necessarily wrong — most are simply current — but a reader cannot tell without reading it all. |
 
 ## WITHDRAWN
 
@@ -148,6 +148,9 @@ Classified by what each file says about ITSELF in its first 12 lines. Nothing he
 - `evidence/upside_gap/RESULT.md`
 - `ui_explore/ADJUDICATION_R1.md`
 - `ui_explore/round2/MAIN_PAGE.md`
+- `ui_explore/round6/dispatch/NOTES.md`
+- `ui_explore/round6/ledger/NOTES.md`
+- `ui_explore/round6/standing/NOTES.md`
 
 ## UNDECLARED
 
@@ -305,7 +308,4 @@ Classified by what each file says about ITSELF in its first 12 lines. Nothing he
 - `ui_explore/round4/threshold/CRITIQUE_PRODUCT.md`
 - `ui_explore/round5/STRUCTURE.md`
 - `ui_explore/round6/BRIEF.md`
-- `ui_explore/round6/dispatch/NOTES.md`
-- `ui_explore/round6/ledger/NOTES.md`
-- `ui_explore/round6/standing/NOTES.md`
 - `ui_explore/round7/ART_BRIEF.md`

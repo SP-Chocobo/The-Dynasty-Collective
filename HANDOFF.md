@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#403`, 2026-12-13
+## WHERE THINGS STAND — as of `#404`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
@@ -49,6 +49,8 @@ now served**, so the nav is no longer five dead tabs.
 | `#400` the art brief named the module that draws the nav; nothing calls it | **BRIEF CORRECTED, GUARDED** |
 | `#401` the room tabs wear the glyphs drawn for them | **WIRED** — owner's call; Home + section heads still stroked |
 | `#402` the sentence denying the chair order means anything was printed nowhere | **PLACED** — `app.py` only; no served chair surface |
+| `#403` a recorded share had rotted standing still (63% -> 28.6%) | **CORRECTED** — share replaced by the absolute |
+| `#404` round 6 retired; a dead round was holding `#382` open | **RETIRED** — `quiet_fixture.json` down to 2 readers |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
@@ -111,10 +113,22 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    ratchet showed `starters` was written by the fixtures and not by the live producer, so the
    room would have worked on every mockup and shown zero on every real league. Run
    `python3 page_contract.py --check` with the new builder in `READERS` before writing markup.
-4. **ROUND 6's RETIREMENT** is now blocking a `#126` cleanup. `#382` guards the duplicate
-   `quiet_fixture.json`/`seats/seat11.json` pair instead of collapsing it, because two of the
-   file's five readers are round-6 builders queued for retirement. Settle round 6 and the
-   collapse becomes a small diff.
+4. **`#382`'s COLLAPSE IS NOW UNBLOCKED** — this was "round 6's retirement is blocking a
+   `#126` cleanup", and `#404` did the retirement. `quiet_fixture.json` is down from FIVE
+   production readers to TWO, both round 7's (`build_dashboard.QUIET`, `build_roster.QUIET`),
+   plus the test modules. The collapse is: point those two at `seats/seat11.json`, delete the
+   duplicate, and rewrite `#382`'s guard to assert the single file rather than a matching pair.
+   Note the old wording here said TWO round-6 readers where there were THREE; `#404` corrected
+   the same off-by-one in `#382`'s own docstring.
+
+5. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
+   Home and the section heads should follow the rooms to tribal glyphs. Measured before
+   answering: `tribal_glyphs.GLYPHS` holds **5** marks, one per room, and `build_landing.ICONS`
+   holds **13** distinct stroked symbols (archive, chart, check, crown, disk, gear, layers,
+   link, plus, refresh, search, swap, user). Converting the rest means DRAWING thirteen new
+   tribal marks, which is not something a session should invent on the owner's behalf. Left
+   unconverted for that reason, and the nav bar does carry two systems meanwhile -- recorded at
+   `#401` and visible in the module's own warning.
 
 ## LATER — RECORDED, NOT URGENT
 
