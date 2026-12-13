@@ -1,0 +1,81 @@
+{
+ "_provenance": {
+  "basis": {
+   "bye_profile": "not_computed",
+   "current_week": "measured",
+   "draft": "not_computed",
+   "draft_board": "ABSENT -- this fixture is the no-draft case, which is what most leagues look like most of the year. The reason on the page is the producer's own",
+   "league_name": "measured",
+   "record": "read_failed",
+   "roster": "read_failed",
+   "roster_positions": "measured",
+   "starters": "read_failed",
+   "structural_holes": "measured",
+   "team": "measured",
+   "thin_positions": "read_failed",
+   "whose_roster": "measured"
+  },
+  "players_db": {
+   "captured_at": "2026-09-07T08:14:10.990206+00:00",
+   "injury_statuses_present": [
+    "DNR",
+    "IR",
+    "NA",
+    "Out",
+    "PUP",
+    "Questionable",
+    "Sus"
+   ],
+   "players_in_capture": 6595,
+   "players_in_pool": 6594,
+   "season": "2026",
+   "source": "data/fixtures/sleeper_capture.json"
+  },
+  "source": "snapshot",
+  "synced_at": 1797120312.803644,
+  "why": {
+   "bye_profile": "no rostered players",
+   "draft": "Sleeper lists no draft for this league. A league can exist without one, so this is an absence in the data and not a failure of the read",
+   "record": "a snapshot source is expected to carry record and it did not arrive -- this is a defect in the read, not an absence in the data",
+   "roster": "a snapshot source is expected to carry roster and it did not arrive -- this is a defect in the read, not an absence in the data",
+   "starters": "a snapshot source is expected to carry starters and it did not arrive -- this is a defect in the read, not an absence in the data",
+   "thin_positions": "the depth chart has no row for 'Team 9' -- the users->owner_id join missed, and an empty row reads downstream as 'no thin positions and every slot unfillable'. Keys present: []"
+  }
+ },
+ "arm": "12 team \u00b7 Full PPR",
+ "current_week": 1,
+ "draft_board": null,
+ "draft_board_why": "Sleeper lists no draft for this league. A league can exist without one, so this is an absence in the data and not a failure of the read",
+ "league": {
+  "roster_positions": [
+   "QB",
+   "RB",
+   "RB",
+   "WR",
+   "WR",
+   "TE",
+   "FLEX",
+   "BN",
+   "BN",
+   "BN"
+  ],
+  "starting_slots": 7
+ },
+ "league_name": "Probe Dynasty",
+ "lineup_options": null,
+ "opponent": null,
+ "opponent_why": "this snapshot carries no matchups \u2014 Sleeper had not posted a schedule for the week it was taken, which is normal in the preseason",
+ "record": null,
+ "roster": [],
+ "standings": null,
+ "standings_why": "none of the 12 rosters in this snapshot reports a won-lost record \u2014 either it was taken before the season scored a game, or the capture dropped the settings block Sleeper returns them in. These are different facts and this read cannot tell them apart, so it reports neither as a 0-0 standings table",
+ "starters": null,
+ "structural_holes": [
+  "FLEX",
+  "QB",
+  "RB",
+  "TE",
+  "WR"
+ ],
+ "team": "Team 9"
+}

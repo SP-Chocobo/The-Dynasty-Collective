@@ -7,15 +7,20 @@
 Or double-click `start.bat` (Windows) / run `./update_and_run.sh`, which pull, install and
 launch the same thing.
 
-**`server.py` is the app in use.** It serves your league list, each league's dashboard, and three
+**`server.py` is the app in use.** It serves your league list, each league's dashboard, and four
 in-league rooms: **Roster** (what you hold, what it is worth, where the engine says you are
 thin), **Matchup** (your roster against this week's opponent, plus what each bench option would
-cost you against the best legal lineup) and **League** (every team's real record, and where a
-record and the points behind it disagree -- 8th by wins, 1st by points scored). Two rooms --
-Draft Room and Import Audit -- are not built there yet, and the nav shows them greyed rather
-than offering a tab that does nothing.
+cost you against the best legal lineup), **League** (every team's real record, and where a
+record and the points behind it disagree -- 8th by wins, 1st by points scored) and **Draft
+Room** (who to take, what the engine calls the pick, and what each other valid option costs).
+Only Import Audit is not built there yet, and the nav shows it greyed rather than offering a tab
+that does nothing.
 
-    streamlit run app.py     # the OLDER interface, and still the only home of those two rooms
+The Draft Room reads the draft your last sync captured, and says on the page how old those
+picks are. If that age looks wrong, resync -- a board built on stale picks offers players who
+are already gone.
+
+    streamlit run app.py     # the OLDER interface, and still the only home of Import Audit
 
 **EVERYTHING BELOW THIS BLOCK PREDATES `server.py`.** The Setup and Project-layout sections name
 `streamlit run app.py` as the way in, and following them is how a month went by on the wrong

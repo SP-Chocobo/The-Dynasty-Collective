@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#396`, 2026-12-11
+## WHERE THINGS STAND — as of `#397`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and THREE of the five in-league ROOMS are
@@ -43,9 +43,10 @@ now served**, so the nav is no longer five dead tabs.
 | `#394` `#393`'s guard derived from ONE module; five more stores open | **CLOSED** — scan walks the tree |
 | `#395` the snapshot never carried a draft, so no Draft Room was buildable | **CAPTURED** — room is next |
 | `#396` the pick order had two homes; 3RR read off `type` is the survival model's worst error | **ONE HOME** |
+| `#397` **THE DRAFT ROOM** | **BUILT AND SERVED** — four of five rooms |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` three provider tables in `app.py` | **RECORDED, NOT FIXED** |
-| the five rooms | **Roster, Matchup and League SERVED.** Draft Room, Import Audit unbuilt |
+| the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
 | delete-local-data | deliberately disabled; needs the owner present |
@@ -71,47 +72,26 @@ it, 2 tests fail on missing `streamlit` and 20 browser tests skip.
 
 Items 1–5 of the previous list are all done; what follows is what they unlocked.
 
-1. **THE FOURTH ROOM.** Three are served; `#381`, `#383` and `#389` built the pattern and the
-   gates. Two remain and they are not close in cost.
+1. **THE FIFTH ROOM — IMPORT AUDIT — AND IT IS A DESIGN QUESTION, NOT A PORT.**
 
-   **MEASURED, not guessed -- and the measurement reversed the first answer written here.**
-   This file said "Import Audit is the cheaper". It is not, and the reason is architectural:
+   `#391` measured why: `sleeper_import_report.build_report(username, league_id, raw)`
+   constructs a live `SleeperClient` and runs SIX network probes. Every served GET room reads a
+   snapshot off disk; this server reaches Sleeper only on its four POST routes. The Streamlit
+   room is button-driven behind a spinner, keeps the result in session state, and warns when
+   the stored report is about a different league than the one selected -- none of which a
+   stateless GET has.
 
-   | room | its producer | shape | reaches the network? |
-   |---|---|---|---|
-   | Draft Room | `compute_draft_board(merger, players_db, picks, my_roster_id, league)` | disk + snapshot | **no** |
-   | Import Audit | `build_report(username, league_id, raw)` | **constructs a live `SleeperClient`, six probes** | **yes, every run** |
+   So porting it means one of two things, and the second is probably the better room:
+   a long network probe inside a request handler, or **a different room with the same name**
+   that audits what the snapshot on disk CONTAINS rather than probing Sleeper live. `#395`
+   showed the shape that works -- capture during sync, render from disk, state the age -- and
+   the one part already snapshot-shaped is the unparsable-files table, whose own comment says
+   it "concerns data already on disk, so it is true whether or not a connection exists".
 
-   **Every served GET room reads a snapshot off disk.** `server.py` reaches Sleeper only on its
-   four POST routes. The Streamlit Import Audit is button-driven behind a spinner and keeps the
-   result in session state, with a warning when the stored report is about a different league
-   than the one selected -- none of which a stateless GET has. Porting it means either a
-   long network probe inside a request handler, or **a different room with the same name**:
-   auditing what the snapshot on disk CONTAINS rather than probing Sleeper live. The second is
-   probably the better room and it is a design question, not a port.
-
-   ~~**Draft Room is heavy but aligned.** `compute_draft_board` takes no client...~~
-   **WRONG, AND CORRECTED AT `#395` -- true of the FUNCTION, false of the ROOM.** Its `picks`
-   argument had nowhere on disk to come from: the snapshot carried no draft at all. `#395`
-   captured it. The full engine-measurement fixture discipline still applies to the board
-   itself (capture-backed universe, season projections, `set_league_format` before every
-   format): read `.claude/skills/engine-measurement` before writing a line of it. It is also
-   the room the owner's rule was originally written about, so it is worth doing slowly.
-
-   **WHAT IS LEFT FOR THE ROOM, now that the data is on disk:** a board producer (NOT in
-   `from_snapshot` -- every room shares that call and a board build would tax the three that
-   make no draft claim), the `fx` keys that producer writes, `page_contract` run BEFORE any
-   markup, and the page. The one non-negotiable on the page: it states when the picks were
-   pulled, as a first-class claim. `app.py:5500` records a board that showed round 1 while the
-   draft was in round 4, offering every drafted player as a candidate, because nothing said
-   the picks were stale.
-
-   **SCOPE A ROOM FROM ITS PRODUCER, AND THIS FILE GOT IT WRONG TWICE IN AN HOUR.** League was
-   scoped here as "a pure render job with no producer work at all"; it needed a new producer, a
-   new payload key with two absence branches, a three-way `#126` collapse -- and it still
-   shipped `#391`. The correction was written into this very paragraph, and the next sentence
-   then mis-scoped Import Audit by looking at what existed nearby instead of at what a surface
-   would have to be handed. A room's cost is the PRODUCER's cost.
+   **SCOPE IT FROM THE PRODUCER'S INPUTS.** This file got the fourth room wrong twice by
+   reading what existed nearby: once calling Import Audit the cheaper, once calling Draft Room
+   "aligned" because `compute_draft_board` takes no client -- true of the function, false of
+   the room, whose `picks` had nowhere on disk to come from until `#395`.
 
 2. ~~**THE SECOND ROOM.**~~ **DONE** `#383`. `#381` built the pattern and the gates that make a room safe to add:
    `head(title, extra_css)` ships a room's own sheet, `assert_sheet_ships` proves it arrived,

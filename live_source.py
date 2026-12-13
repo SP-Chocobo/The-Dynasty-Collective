@@ -339,6 +339,128 @@ def standings_from(snap: dict, mine: dict) -> tuple[list[dict] | None, str]:
     return rows, ""
 
 
+def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None = None
+                     ) -> tuple[dict | None, str]:
+    """The board for MY NEXT PICK in this league's draft, or `None` and the REASON.
+
+    `#397`. The fourth room's producer, and it is deliberately NOT part of `from_snapshot`:
+    every room shares that call, a board build costs 0.3-1.4s, and the Roster, Matchup and
+    League rooms make no draft claim. Pricing a draft inside it would tax three rooms for a
+    fourth's answer.
+
+    **THROUGH `pick_synthesis.build_snapshot`, NEVER `compute_draft_board` DIRECTLY**, for two
+    reasons and the second is a trap. `CLAUDE.md` says the architecture is "`draft_room.py` is
+    base valuation, `pick_synthesis.py` is the contextual layer on top of it", and `app.py`'s
+    Draft Room goes through the contextual layer -- so a served room calling the base layer
+    would answer a different question about the same league (`#126`). And **the two defaults
+    disagree**: `build_snapshot(mode="balanced")` against `compute_draft_board(mode="auto")`,
+    where auto switches to UPSIDE scoring once the round reaches `upside_round` and upside
+    "drops universal_value/need_bonus/eligibility_bonus entirely". A direct call would have
+    priced later rounds differently from the Streamlit room with nothing on either page saying
+    so. `mode` is therefore passed EXPLICITLY here rather than defaulted.
+
+    THE PRICING PREAMBLE IS `priced_claims`', not a new one: capture-backed universe,
+    `set_league_format` BEFORE anything is priced, the hint DERIVED from the league's own
+    settings, and the season projections from the same snapshot. **REFUSE BEFORE THE SIDE
+    EFFECT** -- `set_league_format` mutates the shared merger, so a request that was always
+    going to be refused must not reach in and change which rankings export every other caller
+    prices against (`#371`).
+    """
+    import draft_battery as db
+    import draft_room as dr
+    import draft_strategy as ds
+    import league_config as lc
+    import pick_synthesis as ps
+    import sleeper_client as _sc
+
+    draft, why = draft_from(snap)
+    if draft is None:
+        return None, why
+    league = (snap or {}).get("league") or {}
+    rosters = (snap or {}).get("rosters") or []
+
+    mine = _sc.find_roster_for_user(rosters, owner_id) if owner_id else None
+    if mine is None:
+        return None, (
+            f"no roster in this league belongs to {owner_id!r}" if owner_id else
+            "this server does not know which Sleeper user you are, so it cannot tell which "
+            "seat in this draft is yours \u2014 and it will not pick one for you. Enter your "
+            "Sleeper username on the home page and press FIND LEAGUES")
+    my_roster_id = str(mine.get("roster_id"))
+
+    # THE RAW SLEEPER DRAFT, not `draft_from`'s summary. `pick_order_for_draft` reads
+    # `draft_order` (user_id -> slot), which the summary deliberately does not carry: that
+    # summary is also `/status`'s field value, and a diagnostic has no business holding the
+    # owner's league-mates' Sleeper ids.
+    #
+    # CAUGHT BY READING A REFUSAL THAT WAS PLAUSIBLE AND WRONG. Passing the summary made
+    # `pick_order_for_draft` see no `draft_order` and answer "this draft's pick order and round
+    # count are not set on Sleeper's side yet" -- about a draft whose order WAS set. The
+    # measurement skill's whole subject is that the failure to fear is not a crash but a
+    # plausible answer about something else, and a refusal is an answer.
+    raw = next((d for d in ((snap or {}).get("drafts") or [])
+                if (d or {}).get("draft_id") == draft["draft_id"]), None)
+    if raw is None:
+        return None, (f"this snapshot names draft {draft['draft_id']!r} as the one it pulled "
+                      f"picks for and does not list it \u2014 a torn capture")
+    order, order_why = ds.pick_order_for_draft(raw, rosters)
+    if order is None:
+        return None, order_why
+
+    picks = draft.get("picks") or []
+    on_the_clock = len(picks)
+    if on_the_clock >= len(order):
+        return None, (f"this draft's {len(order)} picks are all made \u2014 there is no next "
+                      f"pick to recommend")
+    # MY NEXT PICK, WHICH MAY BE THE ONE ON THE CLOCK. `find_next_pick_index` looks strictly
+    # after its argument, so asking it about `on_the_clock - 1` includes the current pick
+    # when that pick is mine -- the case the room exists for.
+    target = (on_the_clock if str(order[on_the_clock]) == my_roster_id
+              else ds.find_next_pick_index(order, my_roster_id, on_the_clock - 1))
+    if target is None:
+        return None, (f"your seat has no pick left in this {len(order)}-pick draft, so there "
+                      f"is nothing to recommend")
+
+    num_teams = lc.team_count(league, pick_order=order)
+    rnd = lc.round_of(target, num_teams)
+    slot = (target % num_teams) + 1 if num_teams else None
+    label = f"{rnd}.{slot:02d}" if rnd and slot else "?"
+
+    merger.set_league_format(db.league_format_hint(league))   # AFTER every refusal above
+    board = ps.build_snapshot(
+        merger, players_db, picks[:target], order, target, my_roster_id, league,
+        pick_label=label,
+        # EXPLICIT, NOT DEFAULTED. See the docstring: the two layers' defaults disagree and a
+        # silent `auto` would price this room's later rounds unlike the Streamlit room's.
+        mode="balanced",
+        sleeper_projections=(snap or {}).get("season_projections") or None,
+        sleeper_basis=dr.SLEEPER_BASIS_SEASON_SUM)
+    return {
+        "pick_label": board.pick_label,
+        "round": board.round,
+        "on_the_clock": on_the_clock,
+        "my_next_index": target,
+        "is_my_turn": target == on_the_clock,
+        "waiting_picks": target - on_the_clock,
+        "draft_id": draft["draft_id"],
+        "draft_status": draft["status"],
+        "pulled_at": draft["pulled_at"],
+        # THE AGE IS MEASURED HERE, NOT AT RENDER (`#338`). The page placed
+        # `age_seconds(pulled_at)` itself, which is a derivation -- and against a
+        # fixture's fixed clock it rendered "pulled 535338m ago", a year, on a board
+        # whose picks were 90 seconds old. Plausible-looking and wrong, which is the
+        # failure this project fears most, on the one claim this room calls
+        # non-negotiable. Measured at produce time it is correct for a live read AND
+        # reproducible for a committed fixture.
+        "picks_age_seconds": age_seconds(draft["pulled_at"]),
+        "pick_count": draft["pick_count"],
+        # `#396`: a SHORT pick order is a third state, not a failure. It travels so the page
+        # can say every wait it shows is shorter than the real one.
+        "order_caveat": order_why,
+        "candidates": [dataclasses.asdict(c) for c in board.candidates],
+    }, ""
+
+
 def holes_from(rows: list[dict], roster_positions: list[str]) -> list[str]:
     """`structural_holes` -- the engine's answer, not a count derived here.
 
@@ -489,6 +611,12 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # unresolved owner costs this surface one highlight instead of the whole table.
     standings, standings_why = standings_from(snap, mine)
     draft_info, draft_why = draft_from(snap)
+    # CHEAP: `draft_from` reads the capture and prices nothing. When a draft IS there, the
+    # reason says why no board came with it rather than leaving the key bare (`#187`).
+    draft_board_why = draft_why or (
+        "this snapshot carries a draft and this read did not price it \u2014 a board build "
+        "costs about two seconds and the three rooms that share this call make no draft "
+        "claim. The Draft Room prices it on request")
     #: `#385`. None until a merger prices the roster: an unpriced roster would make every
     #: option cost 0.0 against an optimum of 0.0, which is not a cheap decision, it is no
     #: measurement at all (`#187`).
@@ -614,6 +742,20 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # different facts and neither renders as 0-0.
         "standings": standings,
         "standings_why": standings_why,
+        # `#397`. THE DRAFT ROOM'S KEYS, WRITTEN HERE AND FILLED BY THE ROUTE.
+        #
+        # `draft_board_from` is NOT called from this function, deliberately: a board build is
+        # ~1.8s warm and every room shares this call, so the Roster, Matchup and League rooms
+        # would each pay it for a claim none of them makes. The Draft Room's route prices the
+        # board and replaces `draft_board` with the real one.
+        #
+        # SO WHY WRITE THEM AT ALL? Because `page_contract` (`#376`) surveys THIS function's
+        # payload, and a page reading a key no producer writes is a DEAD READ -- the ratchet
+        # that caught `#381`'s `starters` gap before a line reached the tree. Writing the pair
+        # here with an honest absence means the room's reads are answered on every fx, priced
+        # or not, rather than only on the one route that fills them.
+        "draft_board": None,
+        "draft_board_why": draft_board_why,
         # `#385`. `lineup_options` is None when nothing priced the roster, so the surface
         # renders an absence rather than a table of free swaps.
         "lineup_options": options,

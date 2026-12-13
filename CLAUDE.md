@@ -21,11 +21,15 @@ Or `start.bat` (Windows, double-click) / `./update_and_run.sh`, which pull, inst
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
 and Project-layout sections.
 
-It serves the league list, each league's dashboard, and **three of the five in-league rooms**:
-Roster (`#381`), Matchup (`#383`) and League (`#389`), at `/league/{id}/roster`, `/matchup` and
-`/league`. The other two (Draft Room, Import Audit) are still Streamlit-only, and the nav says
-so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition `build_landing.ROOMS`, so an unserved room
-renders as TEXT rather than as a link (`#365`).
+It serves the league list, each league's dashboard, and **four of the five in-league rooms**:
+Roster (`#381`), Matchup (`#383`), League (`#389`) and Draft Room (`#397`), at
+`/league/{id}/roster`, `/matchup`, `/league` and `/draft-room`. Only Import Audit is still
+Streamlit-only, and the nav says so: `SERVED_ROOMS` and `UNBUILT_ROOMS` partition
+`build_landing.ROOMS`, so an unserved room renders as TEXT rather than as a link (`#365`).
+
+**THE DRAFT ROOM IS THE ONE ROUTE THAT PRICES A BOARD** (~2s warm, ~10s on the first request of
+a process). `from_snapshot` writes `draft_board: None` with a reason and does NOT build one --
+every room shares that call and the other three make no draft claim.
 
 **AND IT WRITES.** Four POST routes change files on disk -- `server.WRITES` is the one home for
 which and what -- so it is a SECOND WRITER whenever `app.py` is running too. Every write is
@@ -34,7 +38,7 @@ TEN homes and `#387` corrected one; `#392` collapsed the rest.
 
 **Adding a room: read `#381` first.** It built the gates that make one safe to add, and four of
 its defects passed every green gate and were found only by rendering the page. Across `#381`,
-`#383` and `#389` that count is now ELEVEN.
+`#383`, `#389` and `#397` that count is now TWELVE.
 
 ## Where current state lives
 
@@ -117,7 +121,12 @@ That last clause is load-bearing and the easiest thing in the build to drop: the
 **"not taking the engine's #1 isn't inherently wrong"**, so a list of costs without it reads as
 a scolding rather than as options. A test asserts it is on the page.
 
-What remains is BREADTH, not a missing kind of answer: two of the five rooms are unbuilt, and
-the costs are currently shown for the lineup decision only. Before adding a surface, read
-`#381`, `#383` and `#389` -- between them, eleven defects passed every green gate and were found
-only by rendering the page.
+**AND `#397` SERVES THE RULE WITHOUT SAYING IT.** The Draft Room places
+`necessity_label` per option -- `pick_synthesis.NECESSITY_BASELINE` is 50.0 under the comment
+`"close call" / multiple legitimate paths` -- so "not taking the engine's #1 isn't inherently
+wrong" arrives as a MEASURED verdict rather than as a caveat beside the costs. Where a page can
+place the engine's own word, it should, rather than restate the rule (`#338`).
+
+What remains is BREADTH: one of the five rooms is unbuilt. Before adding a surface, read
+`#381`, `#383`, `#389` and `#397` -- between them, twelve defects passed every green gate and
+were found only by rendering the page.

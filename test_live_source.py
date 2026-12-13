@@ -2669,3 +2669,138 @@ class TheStatusSurfaceSaysWHENTheDraftPicksWerePulled(unittest.TestCase):
         self.assertIn("pulled 30s ago", body)
         self.assertFalse(list(real.glob("424242_latest.json")),
                          "this test left a probe snapshot in the real store (`#393`)")
+
+
+class TheBoardIsPricedTheWayTheOTHERRoomPricesIt(unittest.TestCase):
+    """`#397` — the served Draft Room and the Streamlit one must answer the same question.
+
+    THE TRAP THIS CLASS EXISTS FOR, found while scoping and before a line was written:
+    `pick_synthesis.build_snapshot` defaults to `mode="balanced"` and
+    `draft_room.compute_draft_board` defaults to `mode="auto"`, and auto switches to UPSIDE
+    scoring once the round reaches `upside_round` -- which `compute_draft_board`'s own
+    docstring says "drops universal_value/need_bonus/eligibility_bonus entirely". A served room
+    calling the base layer directly would therefore price later rounds differently from the
+    Streamlit room, on the same league, with nothing on either page saying so.
+
+    The measurement skill records the same shape costing a published finding: picks missing
+    `round` ran a probe in balanced while production ran upside, and the same 915 rows gave
+    `WR WR WR WR WR` against `TE WR WR TE WR`.
+    """
+
+    @staticmethod
+    def _source():
+        import ast
+        import inspect
+        import textwrap
+        return ast.parse(textwrap.dedent(inspect.getsource(ls.draft_board_from)))
+
+    def test_it_goes_through_the_CONTEXTUAL_layer_not_the_base_one(self):
+        """`CLAUDE.md`: "draft_room.py is base valuation, pick_synthesis.py is the contextual
+        layer on top of it", and `app.py` goes through the contextual layer. One path, one
+        answer (`#126`)."""
+        import ast
+        called = {n.func.attr for n in ast.walk(self._source())
+                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+        self.assertIn("build_snapshot", called)
+        self.assertNotIn("compute_draft_board", called,
+                         "this prices through the base layer, which answers a different "
+                         "question than the room app.py serves")
+
+    def test_the_mode_is_passed_EXPLICITLY_and_not_left_to_a_default(self):
+        """The two layers' defaults disagree, so a silent default is a silent divergence."""
+        import ast
+        call = next(n for n in ast.walk(self._source())
+                    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                    and n.func.attr == "build_snapshot")
+        modes = [k.value.value for k in call.keywords if k.arg == "mode"]
+        self.assertEqual(["balanced"], modes,
+                         "mode is defaulted or changed; the Streamlit room is balanced")
+
+    def test_the_format_is_set_only_AFTER_every_refusal(self):
+        """`set_league_format` MUTATES the shared merger -- it selects a different rankings
+        export, which is how `rec` and `bonus_rec_te` reach a price at all. `#371` records the
+        cost of calling it above an owner check: a request that was always going to be refused
+        still reached in and changed which export every other caller priced against."""
+        import ast
+        tree = self._source()
+        fmt = [n.lineno for n in ast.walk(tree)
+               if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+               and n.func.attr == "set_league_format"]
+        self.assertEqual(1, len(fmt), "set_league_format is called zero or many times")
+        refusals = [n.lineno for n in ast.walk(tree)
+                    if isinstance(n, ast.Return) and isinstance(n.value, ast.Tuple)
+                    and isinstance(n.value.elts[0], ast.Constant)
+                    and n.value.elts[0].value is None]
+        self.assertGreaterEqual(len(refusals), 5, "this test is counting nothing")
+        self.assertGreater(fmt[0], max(refusals),
+                           "a refusal is reachable after the merger has already been mutated")
+
+    def test_every_refusal_carries_a_DIFFERENT_reason(self):
+        """Seven ways there is no board. A page that flattened them would tell the owner the
+        wrong thing to do about each."""
+        base = {"league": {"league_id": "1", "name": "L", "roster_positions": ["QB"]},
+                "rosters": [{"roster_id": 1, "owner_id": "me", "players": []},
+                            {"roster_id": 2, "owner_id": "u2", "players": []}],
+                "users": [{"user_id": "me", "display_name": "Me"}], "nfl_state": {"week": 1}}
+        draft = {"draft_id": "d1", "status": "drafting", "type": "snake", "season": "2026",
+                 "start_time": 1, "settings": {"rounds": 2},
+                 "draft_order": {"me": 1, "u2": 2}}
+
+        def snap(**over):
+            s = dict(base)
+            s.update({"drafts": [draft], "draft_picks": [], "draft_picks_for": "d1",
+                      "draft_picks_at": 1.0, "draft_error": None})
+            s.update(over)
+            return s
+
+        pre = {k: v for k, v in snap().items() if k != "drafts"}
+        cases = {
+            "no capture": (pre, "me", "before the sync captured drafts"),
+            "fetch failed": (snap(draft_error="boom"), "me", "did not answer"),
+            "no draft": (snap(drafts=[], draft_picks_for=None), "me", "lists no draft"),
+            "no owner": (snap(), None, "does not know which Sleeper user you are"),
+            "unknown owner": (snap(), "ghost", "belongs to 'ghost'"),
+            "auction": (snap(drafts=[dict(draft, type="auction")]), "me",
+                        "fixed pick order does not apply"),
+            "all picks made": (snap(draft_picks=[{"player_id": str(i)} for i in range(4)]),
+                               "me", "are all made"),
+            # ADDED AFTER MUTATION. The arm that collapsed this reason into "all picks made"
+            # SURVIVED, because the case was not in this table: the draft runs on without me
+            # in it, which is not the same fact as a draft that is over, and a reader told the
+            # wrong one would wait for a turn that is never coming.
+            "no seat of mine": (snap(drafts=[dict(draft, draft_order={"u2": 1})]),
+                                "me", "has no pick left"),
+        }
+        seen = set()
+        for name, (s, owner, needle) in cases.items():
+            # NO MERGER IS PASSED. Every arm here must refuse BEFORE pricing, so a `None`
+            # merger reaching `set_league_format` would raise and fail this test loudly --
+            # which is the ordering `test_the_format_is_set_only_AFTER_every_refusal` asserts
+            # structurally, checked here behaviourally as well.
+            info, why = ls.draft_board_from(s, {}, None, owner_id=owner)
+            with self.subTest(case=name):
+                self.assertIsNone(info)
+                self.assertIn(needle, why)
+            seen.add(why)
+        self.assertEqual(len(cases), len(seen), "two refusals share a reason")
+
+    def test_the_raw_sleeper_draft_is_read_not_the_summary(self):
+        """CAUGHT BY READING A REFUSAL THAT WAS PLAUSIBLE AND WRONG. `draft_from`'s summary
+        deliberately carries no `draft_order` -- it is also `/status`'s field value and a
+        diagnostic has no business holding the owner's league-mates' Sleeper ids -- so passing
+        it to `pick_order_for_draft` produced "this draft's pick order and round count are not
+        set on Sleeper's side yet" about a draft whose order WAS set."""
+        snap = {"league": {"league_id": "1", "name": "L", "roster_positions": ["QB"]},
+                "rosters": [{"roster_id": 1, "owner_id": "me", "players": []},
+                            {"roster_id": 2, "owner_id": "u2", "players": []}],
+                "users": [{"user_id": "me", "display_name": "Me"}], "nfl_state": {"week": 1},
+                "drafts": [{"draft_id": "d1", "status": "drafting", "type": "snake",
+                            "season": "2026", "start_time": 1, "settings": {"rounds": 2},
+                            "draft_order": {"me": 1, "u2": 2}}],
+                "draft_picks": [{"player_id": "1"}, {"player_id": "2"},
+                                {"player_id": "3"}, {"player_id": "4"}],
+                "draft_picks_for": "d1", "draft_picks_at": 1.0, "draft_error": None}
+        _info, why = ls.draft_board_from(snap, {}, None, owner_id="me")
+        self.assertIn("are all made", why)
+        self.assertNotIn("not set on Sleeper's side", why,
+                         "the summary is being passed where the raw draft belongs")

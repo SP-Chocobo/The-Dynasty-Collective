@@ -10932,20 +10932,20 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 182,
+      "test_methods": 187,
       "asserts": {
-        "assertEqual": 116,
+        "assertEqual": 119,
         "assertFalse": 8,
-        "assertGreater": 1,
-        "assertGreaterEqual": 4,
-        "assertIn": 106,
+        "assertGreater": 2,
+        "assertGreaterEqual": 5,
+        "assertIn": 109,
         "assertIs": 9,
         "assertIsInstance": 5,
-        "assertIsNone": 12,
+        "assertIsNone": 13,
         "assertIsNotNone": 6,
         "assertLess": 3,
         "assertNotEqual": 4,
-        "assertNotIn": 33,
+        "assertNotIn": 35,
         "assertRaises": 3,
         "assertRegex": 1,
         "assertTrue": 20
@@ -11243,6 +11243,27 @@
         "PricingKeepsTheCompanionFieldRule.test_the_name_comes_from_its_one_home": {
           "assertEqual": 2,
           "assertNotEqual": 1
+        },
+        "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_every_refusal_carries_a_DIFFERENT_reason": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_it_goes_through_the_CONTEXTUAL_layer_not_the_base_one": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_the_format_is_set_only_AFTER_every_refusal": {
+          "assertEqual": 1,
+          "assertGreater": 1,
+          "assertGreaterEqual": 1
+        },
+        "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_the_mode_is_passed_EXPLICITLY_and_not_left_to_a_default": {
+          "assertEqual": 1
+        },
+        "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_the_raw_sleeper_draft_is_read_not_the_summary": {
+          "assertIn": 1,
+          "assertNotIn": 1
         },
         "TheBrowserStopsAskingForSomethingThatIsNotThere.test_it_serves_an_image_with_the_immutable_header": {
           "assertEqual": 2,
@@ -16885,22 +16906,23 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 78,
+      "test_methods": 90,
       "asserts": {
-        "assertEqual": 25,
-        "assertGreater": 2,
+        "assertAlmostEqual": 1,
+        "assertEqual": 26,
+        "assertGreater": 4,
         "assertGreaterEqual": 6,
-        "assertIn": 63,
+        "assertIn": 71,
         "assertIs": 2,
         "assertIsInstance": 3,
-        "assertIsNone": 3,
-        "assertIsNotNone": 2,
+        "assertIsNone": 4,
+        "assertIsNotNone": 3,
         "assertLessEqual": 2,
         "assertNotEqual": 4,
-        "assertNotIn": 26,
+        "assertNotIn": 32,
         "assertRaises": 5,
-        "assertRegex": 1,
-        "assertTrue": 14,
+        "assertRegex": 2,
+        "assertTrue": 17,
         "fail": 2
       },
       "by_method": {
@@ -17012,6 +17034,50 @@
         "TheDashboardComputesNothing.test_the_real_fixtures_now_carry_a_date_where_they_used_to_carry_an_absence": {
           "assertIsNotNone": 1,
           "assertRegex": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_a_cost_is_a_difference_in_the_value_the_board_RANKS_by": {
+          "assertAlmostEqual": 1,
+          "assertIn": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_a_short_pick_order_is_stated_rather_than_silently_used": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_an_unpriced_option_has_NO_cost_rather_than_a_cost_of_zero": {
+          "assertIsNone": 1,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_every_option_carries_the_ENGINES_OWN_verdict_verbatim": {
+          "assertGreater": 1,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_no_board_renders_the_PRODUCERS_reason_not_an_invented_one": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_picks_with_no_age_say_so_rather_than_rendering_nothing": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_the_age_is_the_PRODUCERS_not_the_renders": {
+          "assertIsNotNone": 1,
+          "assertNotIn": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_the_page_names_what_it_withholds_in_the_ENGINES_words": {
+          "assertIn": 2
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_the_page_says_WHEN_the_picks_were_pulled": {
+          "assertIn": 1,
+          "assertRegex": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_the_page_shows_a_HANDFUL_of_options_not_the_whole_board": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld.test_the_withheld_block_is_absent_from_a_page_with_no_board": {
+          "assertNotIn": 2
         },
         "TheLeagueRoomStatesTwoOrderingsAndNoVerdict.test_a_roster_with_no_record_is_neither_ranked_nor_zeroed": {
           "assertIn": 2,
@@ -17180,7 +17246,7 @@
       "disabled": {
         "skip_decorators": 0,
         "expected_failures": 0,
-        "skipTest_calls": 0,
+        "skipTest_calls": 1,
         "early_returns": 0
       }
     },

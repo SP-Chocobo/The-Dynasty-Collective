@@ -23945,3 +23945,104 @@ scoring once the round reaches `upside_round`. A served room calling the base la
 would price later rounds differently from the Streamlit room on the same league. **Go through
 `build_snapshot`** -- the contextual layer, which is what `CLAUDE.md` says the architecture is
 and what `app.py` uses -- and pass `mode` explicitly either way.
+
+---
+
+## `#397` THE DRAFT ROOM — THE ROOM THE OWNER'S RULE WAS WRITTEN ABOUT
+
+Four of the five rooms are now served. `#395` put the draft on disk and `#396` gave the pick
+order one home; this is the board and the page.
+
+### THE ENGINE ALREADY COMPUTED THE HARDEST PART OF THE RULE
+
+> "clean who, why, and other valid options, at what cost. for any pick you make, there are
+> going to be multiple valid options, which means that **not taking the engine's #1 isn't
+> inherently wrong**"
+
+The Matchup room has to say that last clause in prose, beside its costs, and `CLAUDE.md` warns
+it is "the easiest thing in the build to drop". **This room does not say it. It places it.**
+`pick_synthesis.NECESSITY_BASELINE` is 50.0 under the comment `"close call" / multiple
+legitimate paths`, and `_necessity_label` bands that as CLOSE CALL -- so every option carries a
+MEASURED verdict rather than a rule restated beside it (`#338`). In the committed fixture the
+engine's own pick is PREFERRED and the cheapest alternative is a CLOSE CALL, which is the rule
+arriving on the page as an output rather than as a caveat.
+
+`CandidateSnapshot` already carries `necessity_label`, found while scoping: no new API, no
+exposing a private helper, nothing to keep in step. The label is placed VERBATIM, and the
+sentence around it stays this surface's own -- `#389`'s split between a fact with one home and
+a presentation per surface.
+
+### THREE NUMBERS, NOT FIFTY-SEVEN
+
+A candidate carries 57 measured fields. The page shows the one the board RANKS by, the engine's
+word for urgency, and the difference between them. "I dont need all the variables, i dont need
+every everything" is not satisfied by a smaller font.
+
+### SURVIVAL IS WITHHELD AND THIS PAGE COULD HAVE LEAKED IT
+
+`pick_synthesis.withheld_fields()` currently returns `survival_probability`,
+`opportunity_cost` and `expected_value_of_waiting`: the estimate "lost to a constant predictor
+on two independent arms". The propagation rule is that such a quantity must not reach a person
+"as itself or as a delta of itself", and **four surfaces have already leaked this family** --
+one printed the deltas directly beneath the block saying the estimate was withheld.
+
+So the page ASKS `withheld_fields()` rather than hard-coding what to hide, prints
+`WITHHELD_REASON` verbatim (it exists precisely so four surfaces do not keep hand-copied
+sentences that go stale the day `SURVIVAL_IS_CALIBRATED` flips), and the cost it does show is a
+`team_acquisition_value` difference -- not in that family.
+
+**THE FIRST VERSION OF THAT GATE WAS USELESS AND WOULD HAVE BEEN SWITCHED OFF.** It searched
+the raw HTML for every withheld value formatted to 0 and 1 decimals, and reported **188 leaks
+on a clean page**: a survival probability of 1.0 renders as "1", which occurs in "round 1" and
+"pick 1.09" and a dozen honest places. A gate that cannot tell a leak from a coincidence fires
+on everything. Replaced with two checks that can: an AST pass asserting the builder never reads
+a withheld field at all (the question is about CODE, so it asks the code -- `#387`), and a
+rendered-page check for `NN%`, the shape a survival estimate takes and the one a reader
+recognises. The second needed `<style>` stripped first, because the page's own sheet says
+`width:100%` -- every text guard in this repo already strips those blocks, and copying their
+form rather than re-deriving it is the point of `#126`.
+
+### THE DEFECT THE SCREENSHOT FOUND, ON THE ONE CLAIM THIS ROOM CALLS NON-NEGOTIABLE
+
+The page rendered **"pulled 535339m ago"** -- a year -- on picks the fixture says are ninety
+seconds old. The builder called `age_seconds(pulled_at)` itself, which is a derivation
+(`#338`), and against a fixture's fixed clock a real-time age is meaningless. `app.py:5500`
+records what that costs: "Opening a draft already in round 4 showed round 1, with every drafted
+player still on the board as a candidate ... Nothing said the picks had not been pulled; the
+board said the opposite."
+
+The age is now measured by the producer, where it is correct for a live read and reproducible
+for a committed one, and the fixture maker uses a real clock -- a fixed fake one cannot carry a
+real age. **Twelve defects across `#381`, `#383`, `#389` and this item have now passed every
+green gate and been found only by looking at a rendered page.**
+
+### TWO MORE OF MINE, AND ONE GAP MUTATION FOUND
+
+`snapshot_of(request)` -- a function I invented in the route. `import server` succeeded,
+because a name is resolved at call time, which is `#395`'s nested-class break in a new costume:
+valid Python, broken on the first request. `_fx_for_league` now returns the snapshot it already
+read, rather than the route reading the same file a second time and getting a second chance to
+disagree with the first.
+
+A `skipTest` for the calibrated case, which `skip_gates` fired on and was right to: a skip is a
+test that does not run, and that case has a real claim available -- there is then no withheld
+block at all.
+
+And **an arm that collapsed two refusals into one reason SURVIVED**, because the case was not in
+my table: a draft that runs on without me in it is not a draft that is over, and a reader told
+the wrong one waits for a turn that is never coming. Added; 15/15 after.
+
+### COST, MEASURED
+
+    compute_draft_board alone      0.37s warm   (7.5s on the first call in a process)
+    build_snapshot (board + layer) 1.78-1.91s
+    GET /league/{id}/draft-room    10.0s cold, then ~2s
+
+Which is why the board is NOT built in `from_snapshot`: every room shares that call, and the
+Roster, Matchup and League rooms make no draft claim. `from_snapshot` writes `draft_board: None`
+with a reason beside it so `page_contract` has a producer to check against -- the ratchet that
+caught `#381`'s `starters` gap -- and the Draft Room's route fills it.
+
+**VERIFICATION.** 17 tests, mutation **15/15 fired, 0 survived**, including the base-layer
+swap, the mode silently becoming `auto`, the merger mutated before a refusal, a planted survival
+percentage, and an unpriced option costed at zero.

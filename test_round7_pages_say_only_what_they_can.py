@@ -71,6 +71,12 @@ def _pages():
     lgu = _load("r7_league", R7 / "build_league.py")
     for label, fixture in (("league", lgu.LOUD), ("league_nogames", lgu.QUIET)):
         out[label] = lgu.build(json.loads(pathlib.Path(fixture).read_text()))
+    # `#397`. Both branches: most leagues are not drafting most of the year, so the no-board
+    # page is the state the owner sees for months and is the one most likely to render a
+    # blank where a reason belongs.
+    drf = _load("r7_draft", R7 / "build_draft.py")
+    for label, fixture in (("draft", drf.LOUD), ("draft_none", drf.QUIET)):
+        out[label] = drf.build(json.loads(pathlib.Path(fixture).read_text()))
     return out
 
 
@@ -1261,3 +1267,145 @@ class ARecordHasTHREEStatesOnThePageNotTwo(unittest.TestCase):
         spelled = self.lgu.record_text(mine)
         self.assertIn(f'<span class="myrec">{spelled}</span>', self.page)
         self.assertIn(f'<td class="rec">{spelled}</td>', self._row_for(mine["team"]))
+
+
+class TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld(unittest.TestCase):
+    """`#397` — the fourth room, and the one the owner's standing rule was written about.
+
+    The rule asks for "clean who, why, and other valid options, at what cost ... not taking the
+    engine's #1 isn't inherently wrong". **The engine already computes that last clause**:
+    `pick_synthesis.NECESSITY_BASELINE` is 50.0 under the comment `"close call" / multiple
+    legitimate paths`, and `_necessity_label` bands it as CLOSE CALL. So unlike the Matchup
+    room, which has to say the clause in prose beside a list of costs, this page PLACES a
+    measured verdict per candidate (`#338`).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.drf = _load("r7_draft_t", R7 / "build_draft.py")
+        cls.fx = json.loads(pathlib.Path(cls.drf.LOUD).read_text())
+        cls.page = cls.drf.build(cls.fx)
+        cls.none_fx = json.loads(pathlib.Path(cls.drf.QUIET).read_text())
+        cls.none = cls.drf.build(cls.none_fx)
+        cls.board = cls.fx["draft_board"]
+
+    # ---- the non-negotiable --------------------------------------------------------------
+    def test_the_page_says_WHEN_the_picks_were_pulled(self):
+        """`app.py:5500` records the cost of not saying it: "Opening a draft already in round 4
+        showed round 1, with every drafted player still on the board as a candidate ... Nothing
+        said the picks had not been pulled; the board said the opposite." A stale draft board is
+        worse than no draft board, because it offers players who are gone."""
+        self.assertIn("picks made,", self.page)
+        self.assertRegex(self.page, r"pulled \d+[ms] ago")
+
+    def test_the_age_is_the_PRODUCERS_not_the_renders(self):
+        """`#338`, and this one shipped a visible defect before it was caught: the builder
+        called `age_seconds(pulled_at)` itself, and against the fixture's fixed clock the page
+        rendered **"pulled 535339m ago"** -- a year, on picks ninety seconds old."""
+        import ast
+        src = pathlib.Path(R7 / "build_draft.py").read_text()
+        called = {n.func.attr for n in ast.walk(ast.parse(src))
+                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+        self.assertNotIn("age_seconds", called,
+                         "the page derives the age again; it is the producer's measurement")
+        self.assertIsNotNone(self.board.get("picks_age_seconds"),
+                             "the producer no longer measures the age")
+
+    def test_picks_with_no_age_say_so_rather_than_rendering_nothing(self):
+        page = self.drf.build(dict(self.fx, draft_board=dict(self.board,
+                                                             picks_age_seconds=None)))
+        self.assertIn('class="absent"', page.split('class="cage"')[1][:400])
+        self.assertNotIn("pulled  ago", page)
+
+    # ---- the withholding rule ------------------------------------------------------------
+    def test_no_withheld_quantity_reaches_the_page(self):
+        """`pick_synthesis.withheld_fields()` currently holds `survival_probability`,
+        `opportunity_cost` and `expected_value_of_waiting`: the estimate "lost to a constant
+        predictor on two independent arms". The rule is that such a quantity must not reach a
+        person "as itself or as a delta of itself", and four surfaces have already leaked the
+        family -- one printed the deltas directly beneath the block saying it was withheld."""
+        self.drf.assert_no_withheld_quantity_is_on_the_page(self.page, self.board)
+        self.drf.assert_no_withheld_quantity_is_on_the_page(self.none, None)
+
+    def test_the_page_names_what_it_withholds_in_the_ENGINES_words(self):
+        """`WITHHELD_REASON` exists so four surfaces do not keep hand-copied sentences that go
+        stale the day `SURVIVAL_IS_CALIBRATED` flips (`#126`).
+
+        BOTH STATES ASSERT SOMETHING. The first draft skipped when nothing was withheld, and
+        `skip_gates` was right to fire on it: a skip is a test that does not run, and the
+        calibrated case has a real claim available -- there is then no block at all, because a
+        page explaining an omission it is not making would be prose about nothing (`#389`).
+        """
+        import pick_synthesis as ps
+        fields = ps.withheld_fields()
+        if not fields:
+            self.assertNotIn('class="wheld"', self.page,
+                             "survival is calibrated and the page still says it is withheld")
+            return
+        self.assertIn(esc_text(ps.WITHHELD_REASON), self.page)
+        for field in fields:
+            self.assertIn(field, self.page, "the page hides a field without naming it")
+
+    def test_the_withheld_block_is_absent_from_a_page_with_no_board(self):
+        """`#389`'s lesson, applied before it could repeat: prose describing a surface that is
+        not rendered. There are no candidates to withhold anything about."""
+        self.assertNotIn('class="wheld"', self.none)
+        self.assertNotIn('class="dfoot"', self.none)
+
+    # ---- the owner's rule ----------------------------------------------------------------
+    def test_every_option_carries_the_ENGINES_OWN_verdict_verbatim(self):
+        labels = {c["necessity_label"] for c in self.board["candidates"]}
+        self.assertGreater(len(labels), 1,
+                           "this fixture's candidates all share one label, so the page cannot "
+                           "demonstrate that the engine distinguishes them")
+        shown = set(re.findall(r'<td class="overdict">([^<]*)</td>', self.page))
+        self.assertTrue(shown <= labels, f"the page invented a verdict: {shown - labels}")
+        self.assertIn(self.board["candidates"][0]["necessity_label"], self.page)
+
+    def test_the_page_shows_a_HANDFUL_of_options_not_the_whole_board(self):
+        """"I dont need all the variables, i dont need every everything." Forty-seven priced
+        candidates; the rule asks for other valid OPTIONS, not for the board."""
+        rows = re.findall(r'<td class="ocost">', self.page)
+        self.assertEqual(self.drf.ALTERNATIVES, len(rows))
+        self.assertGreater(len(self.board["candidates"]), len(rows) * 3,
+                           "the fixture is too small to show that the page narrows")
+
+    def test_a_cost_is_a_difference_in_the_value_the_board_RANKS_by(self):
+        cands = self.board["candidates"]
+        leader, second = cands[0], cands[1]
+        want = leader["team_acquisition_value"] - second["team_acquisition_value"]
+        self.assertAlmostEqual(want, self.drf.cost_of(leader, second), places=9)
+        self.assertIn(f'{want:.1f}', self.page)
+
+    def test_an_unpriced_option_has_NO_cost_rather_than_a_cost_of_zero(self):
+        """`#346`: an unpriced player is not worth zero. Costed at 0 he would read as the
+        cheapest option on the page -- free, and therefore the obvious alternative."""
+        leader = dict(self.board["candidates"][0])
+        self.assertIsNone(self.drf.cost_of(leader, {"team_acquisition_value": None}))
+        rigged = [leader] + [dict(c, team_acquisition_value=None)
+                             for c in self.board["candidates"][1:3]]
+        page = self.drf.build(dict(self.fx, draft_board=dict(self.board, candidates=rigged)))
+        cells = re.findall(r'<td class="ocost">(.*?)</td>', page, flags=re.S)
+        self.assertTrue(all('class="absent"' in c for c in cells), cells)
+        self.assertNotIn(">0.0<", page)
+
+    # ---- absences ------------------------------------------------------------------------
+    def test_no_board_renders_the_PRODUCERS_reason_not_an_invented_one(self):
+        why = self.none_fx["draft_board_why"]
+        self.assertTrue(why)
+        self.assertIn(esc_text(why), self.none)
+
+    def test_a_short_pick_order_is_stated_rather_than_silently_used(self):
+        """`#396`'s third state. Some drafter maps to no roster, so every wait on the page is
+        shorter than the real one, and a board that used it silently would be confidently
+        wrong about whose turn comes when."""
+        caveat = "3 of this draft's 12 drafters map to no roster in this league"
+        page = self.drf.build(dict(self.fx, draft_board=dict(self.board, order_caveat=caveat)))
+        self.assertIn(caveat, page)
+        self.assertNotIn(caveat, self.page, "the clean fixture carries a caveat")
+
+
+def esc_text(value: str) -> str:
+    """The builder's own escaping, so a comparison is against what it actually emits."""
+    import html as _html
+    return _html.escape(value, quote=False).replace("&#x27;", "'")

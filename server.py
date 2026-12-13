@@ -142,6 +142,7 @@ LAND = _load("r7_landing_server", R7 / "build_landing.py")
 ROOM = _load("r7_roster_server", R7 / "build_roster.py")
 MUP = _load("r7_matchup_server", R7 / "build_matchup.py")
 LGU = _load("r7_league_server", R7 / "build_league.py")
+DRF = _load("r7_draft_server", R7 / "build_draft.py")
 
 
 #: WHAT THIS SERVER WRITES -- the ONE HOME (`#126`), and `#392` is why it exists.
@@ -437,7 +438,7 @@ async def index(request):
 #: does nothing (`#365`). Derived from the builder's own tuple MINUS the ones this server now
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
-SERVED_ROOMS = ("Roster", "Matchup", "League")
+SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room")
 UNBUILT_ROOMS = tuple(label for _icon, label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
@@ -477,7 +478,11 @@ def _render(fx, report, build=None) -> HTMLResponse:
 
 
 def _fx_for_league(request):
-    """`(fx, report, None)` once a league's snapshot is priced, or `(None, None, response)`.
+    """`(fx, report, None, snap)` once a league's snapshot is priced, or `(None, None, response, None)`.
+
+    `#397`: THE SNAPSHOT COMES BACK TOO. The Draft Room prices a board from the raw snapshot,
+    and the alternative was reading the same file a second time in that route -- a second read
+    is a second chance to disagree with the first about what this league is.
 
     EXTRACTED, not copied. `#126`: this was the body of `league`, and the Roster room needs the
     identical sequence -- warm the engine, find the snapshot, read it, price it under the lock
@@ -496,19 +501,19 @@ def _fx_for_league(request):
             # remedy is this server's OWN form. `/add` has written that exact file since it
             # landed, so the sentence was both false and the most expensive place to be false.
             f'<p class="dim">{how_to_add_html("this league")}</p>'
-            '<p><a href="/">back</a></p>')), status_code=404)
+            '<p><a href="/">back</a></p>')), status_code=404), None
     if not ENGINE.warm:
         return None, None, HTMLResponse(_shell("Engine cold", (
             "<h1>Engine did not warm</h1>"
             f'<p class="bad">{html.escape(ENGINE.warm_error or "unknown")}</p>')),
-            status_code=503)
+            status_code=503), None
     try:
         snap = json.loads(path.read_text())
     except (json.JSONDecodeError, OSError) as exc:
         return None, None, HTMLResponse(_shell("Unreadable snapshot", (
             f"<h1>Snapshot unreadable</h1><p class=\"bad\">{html.escape(str(exc))}</p>"
             '<p class="dim">Re-sync in app.py; a corrupt cache is a cache miss, not data '
-            "loss.</p>")), status_code=500)
+            "loss.</p>")), status_code=500), None
     # Priced under the lock, because `set_league_format` mutates the shared merger.
     with ENGINE._price_lock:
         ENGINE.busy = f"pricing {league_id}"
@@ -524,7 +529,7 @@ def _fx_for_league(request):
             raise
         finally:
             ENGINE.busy = None
-    return fx, report, None
+    return fx, report, None, snap
 
 
 def _room_href(league_id):
@@ -540,7 +545,7 @@ def _room_href(league_id):
 
 
 async def league(request):
-    fx, report, refusal = _fx_for_league(request)
+    fx, report, refusal, snap = _fx_for_league(request)
     if refusal is not None:
         return refusal
     href = _room_href(request.path_params["league_id"])
@@ -555,7 +560,7 @@ async def roster(request):
     failed read must look the same in every room, or a reader learns the shape of one page's
     warning and misses another's.
     """
-    fx, report, refusal = _fx_for_league(request)
+    fx, report, refusal, snap = _fx_for_league(request)
     if refusal is not None:
         return refusal
     href = _room_href(request.path_params["league_id"])
@@ -566,7 +571,7 @@ async def roster(request):
 async def matchup(request):
     """`#383`. Same fx as the dashboard and the roster -- the opponent is resolved and priced in
     `from_snapshot`, so this route builds a page and derives nothing."""
-    fx, report, refusal = _fx_for_league(request)
+    fx, report, refusal, snap = _fx_for_league(request)
     if refusal is not None:
         return refusal
     href = _room_href(request.path_params["league_id"])
@@ -583,12 +588,42 @@ async def league_room(request):
     Same fx again. `standings_from` resolved the table, the ranks and which row is the owner's,
     so this route builds a page and derives nothing (`#338`).
     """
-    fx, report, refusal = _fx_for_league(request)
+    fx, report, refusal, snap = _fx_for_league(request)
     if refusal is not None:
         return refusal
     href = _room_href(request.path_params["league_id"])
     return _render(fx, report,
                    build=lambda f: LGU.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def draft_room(request):
+    """`#397`, the fourth room, and the only one that prices a board.
+
+    THE BOARD IS BUILT HERE AND NOWHERE ELSE. `from_snapshot` writes `draft_board: None` with
+    a reason beside it, so every room's reads are answered and `page_contract` has a producer
+    to check against -- but it does not PRICE one, because a board build is about two seconds
+    warm and the Roster, Matchup and League rooms make no draft claim. This route fills the
+    key it was handed empty.
+
+    UNDER THE SAME LOCK, for the same reason `_fx_for_league` takes it: `set_league_format`
+    mutates the shared merger, and `draft_board_from` calls it.
+    """
+    fx, report, refusal, snap = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    with ENGINE._price_lock:
+        ENGINE.busy = f"pricing a draft board for {request.path_params['league_id']}"
+        try:
+            board, why = ls.draft_board_from(
+                snap, ENGINE.players_db, ENGINE.merger,
+                owner_id=(request.query_params.get("owner")
+                          or ls.load_identity().get("user_id")))
+        finally:
+            ENGINE.busy = None
+    fx = dict(fx, draft_board=board, draft_board_why=why or fx.get("draft_board_why"))
+    href = _room_href(request.path_params["league_id"])
+    return _render(fx, report,
+                   build=lambda f: DRF.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
 
 
 async def fixture(request):
@@ -977,6 +1012,7 @@ app = Starlette(
         Route("/league/{league_id}/roster", roster),
         Route("/league/{league_id}/matchup", matchup),
         Route("/league/{league_id}/league", league_room),
+        Route("/league/{league_id}/draft-room", draft_room),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),
