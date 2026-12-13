@@ -138,9 +138,37 @@ def load_role_providers(available: "tuple[str, ...] | list[str] | None" = None) 
     the user's own decision and this is not the place to quietly overrule it. `available` only
     fills the gaps.
     """
-    saved = _load_raw().get("providers", {})
+    saved = _saved_providers()
     fallback = default_role_providers(available)
     return {role: saved.get(role, fallback[role]) for role in ROLES}
+
+
+def _saved_providers() -> dict:
+    """Where a saved per-chair provider choice lives. One home (`#126`): `role_provider_sources`
+    asks the same question and must not learn the answer's shape a second time."""
+    return _load_raw().get("providers", {})
+
+
+#: What `role_provider_sources` returns, as words rather than a bool, because a bool at a call
+#: site reads as "is it saved?" and the question a surface asks is "whose decision was this?".
+CHOSEN, DEALT = "chosen", "dealt"
+
+
+def role_provider_sources() -> dict[str, str]:
+    """Per chair: CHOSEN if a saved choice decided it, DEALT if the round-robin filled the gap.
+
+    `load_role_providers` merges those two into one provider id, and they are NOT the same fact.
+    A chair the user picked needs no explanation; a chair this dealt arbitrarily needs
+    ASSIGNMENT_RULE beside it, because a provider shown with no reason reads as a recommendation
+    -- which is the exact claim that constant exists to deny. The merge is what made it
+    impossible for any surface to tell them apart, so the distinction is PRODUCED here rather
+    than reconstructed at the page (`#338`).
+
+    Returned alongside `load_role_providers` rather than changing its shape: eight callers read
+    that dict and none of them is asking this question.
+    """
+    saved = _saved_providers()
+    return {role: (CHOSEN if role in saved else DEALT) for role in ROLES}
 
 
 @store_io.atomic(lambda *a, **k: CONFIG_PATH)

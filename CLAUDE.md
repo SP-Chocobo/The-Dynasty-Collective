@@ -100,10 +100,18 @@ and if that date is older than your work, re-measure rather than trusting it.
 - Chromium is pre-provisioned at `/opt/pw-browsers/chromium`. Do NOT run `playwright install`.
 - Closing a register item has a procedure: `.claude/skills/close-register-item`.
 - Before any probe, ablation or measurement: `.claude/skills/engine-measurement`.
-- Eleven ratchets fail loudly on regression: `assertion_floors`, `boundary_census`,
+- **TWELVE** gates fail loudly on regression: `assertion_floors`, `boundary_census`,
   `skip_gates`, `suite_reach`, `api_surface`, `doc_index`, `prose_names`, `state_vocabulary`,
-  `register_index`, `invariant_registry`, `page_contract`. Run each with `--check`; a bare run
-  also checks, deliberately (`#355`).
+  `register_index`, `invariant_registry`, `page_contract` -- and **`render_trace`**. Run each
+  with `--check`; a bare run also checks, deliberately (`#355`).
+  This line said ELEVEN and omitted `render_trace` until `#402`, which is how a session runs all
+  eleven green, gets a clean fast tier, and is then failed by a twelfth it had never heard of.
+  `render_trace` is the one that catches a change to `app.py`'s RENDER PATH: it replays the
+  script against a recording stand-in for Streamlit and diffs the call sequence, so it is also
+  the only gate that tells you WHERE a UI change landed. Regenerate with
+  `python3 render_trace.py --write` when the change was intended, and read the diff first --
+  `#402`'s was six added captions and zero removals, which is the evidence the change did one
+  thing.
 
 ## The owner's standing rule for every surface
 

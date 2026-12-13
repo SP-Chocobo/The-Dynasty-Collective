@@ -125,6 +125,35 @@ class BotConfigTests(unittest.TestCase):
         bc.reset_role_names()
         self.assertEqual(bc.load_role_names()["beat"], bc.ROLE_INFO["beat"]["default_name"])
 
+    # -- whose decision each chair's provider was (`#402`) ------------------------------------
+
+    def test_a_chair_nobody_chose_reports_dealt_and_a_chosen_one_reports_chosen(self):
+        """`load_role_providers` merges a saved choice with a round-robin fallback and returns
+        one id, so the surface could not tell whether a provider was the user's decision or
+        this app's arbitrary one. They are different facts and only one of them needs
+        ASSIGNMENT_RULE printed beside it."""
+        self.assertEqual({r: bc.DEALT for r in bc.ROLES}, bc.role_provider_sources())
+        bc.set_role_provider("beat", "openai")
+        sources = bc.role_provider_sources()
+        self.assertEqual(bc.CHOSEN, sources["beat"])
+        self.assertEqual([bc.DEALT] * 3, [sources[r] for r in bc.ROLES if r != "beat"])
+
+    def test_the_sources_cover_exactly_the_chairs(self):
+        self.assertEqual(set(bc.ROLES), set(bc.role_provider_sources()))
+
+    def test_a_chair_reported_chosen_really_carries_what_was_saved(self):
+        """The two functions describe the same merge from opposite sides, so they can disagree.
+        If they ever do, the page labels a dealt provider as the user's own choice -- which is
+        precisely the claim ASSIGNMENT_RULE exists to avoid making."""
+        bc.set_role_provider("contrarian", "gemini")
+        providers, sources = bc.load_role_providers(), bc.role_provider_sources()
+        self.assertEqual(bc.CHOSEN, sources["contrarian"])
+        self.assertEqual("gemini", providers["contrarian"])
+        for role in bc.ROLES:
+            if sources[role] == bc.DEALT:
+                self.assertEqual(bc.DEFAULT_ROLE_PROVIDERS[role], providers[role],
+                                 f"{role} is reported DEALT but does not hold the dealt value")
+
     # -- role models --------------------------------------------------------------------------
 
     def test_no_models_saved_defaults_to_empty_string_for_every_role(self):
@@ -184,6 +213,56 @@ class BotConfigTests(unittest.TestCase):
         ok = bc.set_moderator_personality("")
         self.assertTrue(ok)
         self.assertEqual(bc.load_moderator_personality(), "")
+
+
+
+class ThePageCarriesTheRuleAndDoesNotRestateIt(unittest.TestCase):
+    """`#402`. ASSIGNMENT_RULE denies a claim: that the round-robin order means something. Two
+    comments pointed readers at it and no surface printed it, so the chairs rendered as a bare
+    "Provider - Model" and the silence made the assignment look deliberate.
+
+    Read through `ui_source`, never by opening `app.py` -- `#390` is the test that did the
+    latter and would have gone on passing after the code it policed moved out of that file.
+    """
+
+    NEEDLE = "role_provider_sources"
+
+    def _tree(self):
+        import ast
+
+        import ui_source
+        return ast.parse(ui_source.unit_containing(self.NEEDLE))
+
+    def test_the_page_prints_the_rule_from_its_one_home(self):
+        import ast
+        reads = [n for n in ast.walk(self._tree())
+                 if isinstance(n, ast.Attribute) and n.attr == "ASSIGNMENT_RULE"]
+        self.assertTrue(reads, "the page never reads bot_config.ASSIGNMENT_RULE, so the chairs "
+                               "are shown with no statement that the order is arbitrary")
+
+    def test_the_page_never_says_the_rule_in_its_own_words(self):
+        """A second copy is how the two drift until the page denies a claim the constant no
+        longer makes (`#126`). Asked of string LITERALS in code, not of prose anywhere."""
+        import ast
+        opening = bc.ASSIGNMENT_RULE.split(".")[0][:34]
+        copies = [n.value for n in ast.walk(self._tree())
+                  if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                  and opening in n.value]
+        self.assertEqual([], copies, "the rule is retyped on the page; it has one home")
+
+    def test_the_page_asks_the_producer_which_chairs_were_dealt(self):
+        """`#338`: the render layer computes nothing. The page must not re-derive dealt-ness by
+        reading the saved config itself, which is the second implementation of a merge."""
+        import ast
+        tree = self._tree()
+        calls = [n for n in ast.walk(tree)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                 and n.func.attr == self.NEEDLE]
+        self.assertTrue(calls, f"the page never calls {self.NEEDLE}")
+        self.assertTrue([n for n in ast.walk(tree)
+                         if isinstance(n, ast.Attribute) and n.attr == "DEALT"],
+                        "the page never compares against bot_config.DEALT, so it is deciding "
+                        "for itself what counts as dealt")
 
 
 if __name__ == "__main__":

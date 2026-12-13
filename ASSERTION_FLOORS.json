@@ -3735,14 +3735,20 @@
       }
     },
     "test_bot_config.py": {
-      "test_methods": 27,
+      "test_methods": 33,
       "asserts": {
-        "assertEqual": 34,
+        "assertEqual": 42,
         "assertFalse": 6,
         "assertNotIn": 2,
-        "assertTrue": 1
+        "assertTrue": 4
       },
       "by_method": {
+        "BotConfigTests.test_a_chair_nobody_chose_reports_dealt_and_a_chosen_one_reports_chosen": {
+          "assertEqual": 3
+        },
+        "BotConfigTests.test_a_chair_reported_chosen_really_carries_what_was_saved": {
+          "assertEqual": 3
+        },
         "BotConfigTests.test_a_saved_choice_still_wins_even_when_its_key_is_missing": {
           "assertEqual": 2
         },
@@ -3827,8 +3833,20 @@
           "assertEqual": 1,
           "assertNotIn": 2
         },
+        "BotConfigTests.test_the_sources_cover_exactly_the_chairs": {
+          "assertEqual": 1
+        },
         "BotConfigTests.test_two_keys_deal_across_both_rather_than_stranding_a_chair": {
           "assertEqual": 1
+        },
+        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_asks_the_producer_which_chairs_were_dealt": {
+          "assertTrue": 2
+        },
+        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_never_says_the_rule_in_its_own_words": {
+          "assertEqual": 1
+        },
+        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_prints_the_rule_from_its_one_home": {
+          "assertTrue": 1
         }
       },
       "disabled": {

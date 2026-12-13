@@ -2611,6 +2611,26 @@ with st.sidebar:
         else:
             st.caption(f"{_voices} distinct voices across the four chairs.")
 
+        # `#402`. Each chair below shows a bare "Provider • Model", and a value shown with no
+        # reason reads as a recommendation -- which is the exact claim ASSIGNMENT_RULE exists to
+        # deny. It is placed ONLY where a chair was DEALT: a chair the user picked needs no
+        # explanation from us, and `load_role_providers` alone cannot tell the two apart, which
+        # is why `role_provider_sources` produces the distinction instead of this page guessing
+        # at it (`#338`). One statement covers however many were dealt rather than repeating
+        # under each -- the owner's rule is clean dissemination, not everything that fits.
+        _assignment_sources = bot_config.role_provider_sources()
+        _dealt_chairs = [bot_config.ROLE_INFO[_r]["label"] for _r in bot_config.ROLES
+                         if _assignment_sources[_r] == bot_config.DEALT]
+        if _dealt_chairs:
+            # Naming them is only informative when it DISTINGUISHES. With every chair dealt --
+            # the state a user is in before they configure anything -- the list is four labels
+            # restating what the rule's own first clause already says, which is the "everything
+            # that fits" the owner ruled against. Named only when some chairs were chosen and
+            # some were not, where the rule alone would otherwise overclaim.
+            _which = ("" if len(_dealt_chairs) == len(bot_config.ROLES)
+                      else f"Assigned by default: {', '.join(_dealt_chairs)}. ")
+            st.caption(f"{_which}{bot_config.ASSIGNMENT_RULE}")
+
         for _role in bot_config.ROLES:
             _info = bot_config.ROLE_INFO[_role]
             _toggle_key = f"show_bot_config_{_role}"

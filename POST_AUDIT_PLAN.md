@@ -24477,3 +24477,101 @@ added with no glyph, the active tab losing the gradient, every tab taking it, `G
 `GOLD_DEFS` back to a bare `<defs>`, `GOLD_DEFS` emitted twice, and the glyph wearing an unstyled
 class. All twelve committed pages were regenerated and
 `PagesRebuildIdentically` holds.
+
+## `#402` THE SENTENCE THAT DENIES A CLAIM WAS NEVER PRINTED, SO THE CLAIM STOOD
+
+`bot_config.ASSIGNMENT_RULE` exists to deny something:
+
+> "Chairs are dealt round-robin across whichever providers you have a key for, in declaration
+> order. That order is ARBITRARY and is not a claim that any family suits any chair better --
+> nothing here has measured that. With one key, all four chairs run on it."
+
+Two comments point a reader at it — one in `app.py`, one in a test's assertion message — and
+**no surface has ever printed it.** The bot panel renders each chair as a bare
+`Provider • Model`. A value shown with no reason reads as a recommendation, so the silence made
+an openly arbitrary assignment look like a considered one: exactly the claim the constant was
+written to refuse. `#400` found it as the second of two AST-scan orphans and left it open.
+
+### THE PRODUCER IS WHY NO SURFACE COULD HAVE DONE BETTER
+
+This is not a page that forgot to print something. `load_role_providers` merges a saved choice
+with a round-robin fallback and returns one provider id per chair:
+
+```python
+    saved = _saved_providers()
+    fallback = default_role_providers(available)
+    return {role: saved.get(role, fallback[role]) for role in ROLES}
+```
+
+After that merge, "the user picked Gemini for the Contrarian" and "we dealt Gemini to the
+Contrarian because it was third in an arbitrary list" are the same value. They are not the same
+fact, and only one of them needs the rule beside it. No page could tell them apart without
+reimplementing the merge, which is the second source of truth `#126` forbids and the derivation
+`#338` keeps off the render layer.
+
+So the distinction is PRODUCED: `role_provider_sources()` reports `CHOSEN` or `DEALT` per chair,
+returned alongside `load_role_providers` rather than changing its shape, which eight callers
+read. `_saved_providers()` was extracted so both functions ask where a saved choice lives in one
+place rather than two.
+
+Words, not a bool: at a call site a bool reads as "is it saved?", and the question a surface is
+asking is "whose decision was this?".
+
+### WHERE IT IS PLACED, AND THE HALF THAT IS LEFT OUT
+
+One caption above the chair list, shown only when at least one chair was dealt — a chair the
+user picked needs no explanation from us. The chairs are NAMED only when naming distinguishes:
+
+```
+  4 of 4 dealt   Chairs are dealt round-robin across whichever providers you have a key for...
+  2 of 4 dealt   Assigned by default: Quant / VORP Specialist, Beat / News Tracker. Chairs are...
+```
+
+With every chair dealt — the state a user is in before configuring anything — the list would be
+four labels restating what the rule's own first clause already says. That is the "as much as you
+can fit" the owner ruled against, so it is dropped. With some chosen and some dealt, the rule
+alone would overclaim, so the names go back.
+
+### WHAT THIS DOES NOT REACH
+
+**The served app has no chair surface.** `server.py`'s landing page shows MODEL PROVIDERS — which
+keys are configured — and never shows which chair runs on which. Bot configuration is
+Streamlit-only, so this fix lands in `app.py`, the secondary interface. Stated plainly rather
+than left for a reader to discover: the owner's primary surface is unchanged by this item, and
+whether the chair panel should be served at all is not a question this closes.
+
+### AND A TWELFTH GATE NOBODY HAD WRITTEN DOWN
+
+Eleven ratchets passed and the fast tier then failed on `test_render_trace`: `app.py`'s recorded
+render trace was stale. `CLAUDE.md` said "Eleven ratchets fail loudly on regression" and listed
+exactly eleven; `render_trace` takes the same `--check`, fails the same way, and was not among
+them. So a session can run every documented gate green, get a clean tier, and be stopped by one
+it has never heard of. Corrected to TWELVE, with what it is for.
+
+It earned the mention twice over, because its diff is the best evidence in this item that the
+change does one thing:
+
+```
+  +[🏈 Matchup]             st.caption(str[long])
+  +[🔧 Roster Maintenance]  st.caption(str[long])
+  +[📋 Draft Room · Live]   st.caption(str[long])
+  +[📋 Draft Room · Mock]   st.caption(str[long])
+  +[👥 League]              st.caption(str[long])
+  +[🔌 Import Audit]        st.caption(str[long])
+```
+
+862 -> 868 calls: one caption in each of the six passes that render the bot panel, **zero
+removals and zero reorderings**. A green suite cannot say that; this can, which is the argument
+`render_trace`'s own docstring makes for existing.
+
+### VERIFICATION
+
+6 tests, mutation **8/8 fired, 0 survived** — every chair reporting `CHOSEN`, every chair
+reporting `DEALT`, a chair missing from the report, the saved choices read from the wrong key,
+the page dropping the rule, the page restating the rule in its own words, the page deciding
+dealt-ness itself, and the page no longer comparing against the produced word.
+
+The surface arms read `app.py` through `ui_source.unit_containing`, never by opening the file:
+`#390` is the test that did the latter and would have gone on passing after the code it policed
+moved out of that file. The "own words" arm asks about string LITERALS in code rather than about
+prose anywhere, which is the distinction eight earlier guards were defeated for missing.
