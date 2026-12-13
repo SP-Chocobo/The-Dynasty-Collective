@@ -34,10 +34,54 @@ class _Merger:
         self.freshest_date, self.staleness_days = "2026-11-01", 3
         self.free_agents_freshest_date, self.free_agents_staleness_days = "2026-10-30", 5
         self.trade_values_freshest_date, self.trade_values_staleness_days = "2026-10-28", 7
+        #: `#413`: the external rows the manifest now asks a merger for. Returned EMPTY by
+        #: default so these tests keep measuring exactly what they were written to measure --
+        #: which rows a given set of FLAGS produces -- and the external rows, which are behind no
+        #: flag at all, do not have to be subtracted from every assertion here.
+        #:
+        #: The attribute exists rather than being absent: the manifest calls it unconditionally,
+        #: so a stub without it is a stub that cannot stand in, and `AttributeError` on eleven
+        #: tests is how that was found. `test_the_external_rows_come_through_the_merger` below
+        #: covers the non-empty case, with its own stub.
+        self._external_entries = kw.get("external", [])
+
+    def external_freshness_entries(self, now=None):
+        return list(self._external_entries)
 
 
 def _labels(entries):
     return [label for label, _, _ in entries]
+
+
+class TheExternalRowsComeThroughTheMerger(unittest.TestCase):
+    """`#413`. The manifest gained rows for the external valuation sources, and it gets them by
+    ASKING THE MERGER rather than by importing the data layer -- which this module may not do
+    (see `ItCanBeImportedWithoutTheUI`). These tests pin that route, with a stub, so the design
+    reason survives a refactor that would otherwise reach for an import."""
+
+    def test_whatever_the_merger_returns_reaches_the_manifest(self):
+        given = [("DynastyProcess", "2026-08-14", 121), ("FantasyPros — not loaded", None, None)]
+        labels = _labels(freshness.build_freshness_manifest({}, _Merger(external=given)))
+        self.assertIn("DynastyProcess", labels)
+        self.assertIn("FantasyPros — not loaded", labels)
+
+    def test_the_external_rows_sort_with_every_other_row_not_after_them(self):
+        """A 400-day external source must appear as the OLDEST input, not tucked below the
+        vendor rows -- the manifest's sort is what makes the grade read the worst source."""
+        given = [("Ancient", "2025-01-01", 400)]
+        entries = freshness.build_freshness_manifest({}, _Merger(loaded=True, external=given))
+        ages = [days for _l, _a, days in entries if days is not None]
+        self.assertEqual(sorted(ages), ages, "the manifest is no longer sorted by age")
+        self.assertEqual(400, max(ages))
+
+    def test_a_merger_that_cannot_answer_is_a_failure_not_a_silence(self):
+        """No `getattr(merger, ..., [])` fallback. A merger that cannot report its external
+        sources is a broken stand-in, and the manifest saying nothing about three sources that
+        price every player is the exact defect `#413` closed."""
+        class Mute(_Merger):
+            external_freshness_entries = None
+        with self.assertRaises(TypeError):
+            freshness.build_freshness_manifest({}, Mute())
 
 
 class ItCanBeImportedWithoutTheUI(unittest.TestCase):

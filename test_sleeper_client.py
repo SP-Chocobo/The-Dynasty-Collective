@@ -385,6 +385,14 @@ class TheManifestActuallyAppendsThePlayersRowTests(unittest.TestCase):
         """
         is_loaded = is_free_agents_loaded = is_trade_values_loaded = False
 
+        #: `#413`: the manifest now asks a merger for its external valuation sources' ages.
+        #: Empty here, so this test keeps isolating the two rows `#118` and MANDATE 2.1(c)
+        #: added -- those are unconditional, and so are the external rows, so leaving them in
+        #: would make this assert about five rows instead of two.
+        @staticmethod
+        def external_freshness_entries(now=None):
+            return []
+
     def test_the_players_entry_reaches_the_manifest(self):
         entries = freshness.build_freshness_manifest({}, self._NothingLoaded())
         labels = [label for label, _, _ in entries]

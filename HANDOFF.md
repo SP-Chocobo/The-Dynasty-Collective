@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#414`, 2026-12-13
+## WHERE THINGS STAND — as of `#415`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -157,38 +157,24 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    widened by `#412`; decide whether held files want a real store before the Prytaneum port
    makes resolving them possible on the server.
 
-7. **`#413` FOUR SOURCES PRICE EVERY PLAYER AND NO SURFACE REPORTS THEIR AGE.** Scoped and
-   measured 2026-12-13, not built. `freshness.build_freshness_manifest` is the one home for "how
-   old is each source"; it emits six rows and omits every external valuation source. Those
-   sources are pricing right now:
+7. ~~**`#413` SOURCES PRICE EVERY PLAYER AND NO SURFACE REPORTS THEIR AGE.**~~ **FIXED.**
+   `build_freshness_manifest` now carries a row for each of the three external sources that move
+   the composite, via `DataMerger.external_freshness_entries(now=None)`. It is a METHOD because
+   `freshness` may not import the data layer (its own docstring: `ItCanBeImportedWithoutTheUI`
+   fails "if streamlit, app or even data_merger ends up loaded") and already holds a merger; it
+   reads the LOADED frame rather than the disk, so a corrupt export reports absent, which is what
+   it is to the composite.
 
-   | source | file | as of | days | weight | recency | effective |
-   |---|---|---|---|---|---|---|
-   | dynastyprocess | players.csv | 2026-08-14 | 121 | 1.0 | 0.2471 | 0.2471 |
-   | fantasypros | dynasty_ppr_rankings.csv | 2026-08-20 | 115 | 1.0 | 0.2649 | 0.2649 |
-   | keeptradecut | dynasty_superflex_halfppr.csv | 2026-08-20 | 115 | 0.7 | 0.2649 | 0.1854 |
-   | *draftsharks, which DOES have a row* | | 2026-08-25 | 110 | 1.3 | 0.2806 | 0.3648 |
+   **WHAT IT NOW SHOWS, and why it mattered:** DynastyProcess 121d, FantasyPros 115d,
+   KeepTradeCut 115d — all OLDER than the Draft Sharks row that was the only one visible.
+   `worst_days` moved 115 → 121. **`#415` is the reason this was urgent**: that staleness is what
+   fails `#377`, and refreshing Draft Sharks alone will no longer make the page read fresh.
 
-   The page tells the owner Draft Sharks is 110 days old and says nothing about the three
-   sources that make up the rest of the composite — which are 5 to 11 days OLDER.
-   **`#415` makes this urgent**: that staleness is what fails `#377`, and it keeps worsening.
-
-   Row set = exactly `data_merger.external_upload_targets()`'s three. The other four loaded
-   files move nothing in the composite and must NOT get a row (a freshness row implies the age
-   has a consequence). Two are excluded by `_EXTERNAL_PERCENTILE_RULES`'s own comment; the two
-   IDP ones are excluded by `data/baseline/external/espn/ATTRIBUTION.md` — "never read as a
-   dynasty valuation" — which is why they looked like a gap and are not one.
-
-   Build it as `data_merger.external_freshness_entries(now=None)`, following
-   `sleeper_client.players_freshness_entry`'s precedent: the module that owns the data owns its
-   row, shape `(label, as_of|None, days|None)`, absent carries its reason after an em dash
-   (`front_page.split_reason` parses it back out), unconditional rows per the `#118` trend, and
-   **it takes `now`** so the test can pin the clock. Also collapse `app.py`'s TWO copies of the
-   source-label map (`app.py:3278`, three entries; `app.py:3496`, five) — the `#411` family.
-
-   Downstream, measured not assumed: `compose_unsynced` grades on the oldest source, so
-   `worst_days` moves 115 → 121 and the grade stays "Stale" (110, 115 and 121 are all Stale).
-   No verdict changes on that commit. It DOES force recapturing two fixtures — see `#414`.
+   **THE REMEDY IS STILL THE OWNER'S.** Nothing here refreshes a source. The three exports are
+   committed baselines dated 2026-08-14 and 2026-08-20, and `/external-source` (`#412`) is the
+   route that replaces one — but the fresher CSV has to come from the owner's own accounts. Until
+   then `#377` keeps failing and the separation keeps eroding; that is now VISIBLE on the page
+   rather than only in a suite result.
 
 8. ~~**`#414` A FROZEN PAGE STATES AN AGE AND NEVER SAYS WHEN IT MEASURED IT.**~~ **FIXED**.
    `ui_explore/round3/front_empty.html` said 71d/76d/"Aging"; the same code over the same

@@ -37,6 +37,14 @@ class _NothingLoaded:
 
     is_loaded = is_free_agents_loaded = is_trade_values_loaded = False
 
+    #: `#413`: the manifest now asks a merger for its external valuation sources' ages. Empty
+    #: here, because this module is about the SEASON-SUMS row and the external rows are behind
+    #: no flag -- leaving them in would make "only the unconditional rows" mean five instead of
+    #: two, and the docstring above would stop being true of its own stand-in.
+    @staticmethod
+    def external_freshness_entries(now=None):
+        return []
+
 def _coverage(answered, failed=(), requested=18, error=None):
     return {"season": "2026", "season_type": "regular", "weeks_requested": requested,
             "weeks_answered": list(answered), "weeks_failed": list(failed),

@@ -3,7 +3,7 @@
   "action_cost": "Until then the board cannot price to your league's rules: the player universe and the league-scored projections both arrive with the sync.",
   "captured_on": "2026-12-13",
   "grade": "Stale",
-  "grade_basis": "measured -- recency_grade over the oldest LOADED source (115d)",
+  "grade_basis": "measured -- recency_grade over the oldest LOADED source (121d)",
   "have": [
     {
       "as_of": "2026-08-25",
@@ -16,6 +16,24 @@
       "basis": "measured -- read off the file on disk, as-of 2026-08-20",
       "days": 115,
       "label": "Draft Sharks Trade Value Chart"
+    },
+    {
+      "as_of": "2026-08-20",
+      "basis": "measured -- read off the file on disk, as-of 2026-08-20",
+      "days": 115,
+      "label": "FantasyPros"
+    },
+    {
+      "as_of": "2026-08-20",
+      "basis": "measured -- read off the file on disk, as-of 2026-08-20",
+      "days": 115,
+      "label": "KeepTradeCut"
+    },
+    {
+      "as_of": "2026-08-14",
+      "basis": "measured -- read off the file on disk, as-of 2026-08-14",
+      "days": 121,
+      "label": "DynastyProcess"
     }
   ],
   "on_sync": [
@@ -30,5 +48,5 @@
   ],
   "state": "no_league_synced",
   "state_basis": "measured -- DataMerger loaded from disk with an empty snapshot, the same call app.py makes above its only st.stop()",
-  "worst_days": 115
+  "worst_days": 121
 }

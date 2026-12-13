@@ -102,6 +102,13 @@ class ConfigAgeIsReportedAtTheRightResolutionTests(unittest.TestCase):
         class _NothingLoaded:
             is_loaded = is_free_agents_loaded = is_trade_values_loaded = False
 
+            #: `#413`: the manifest now asks a merger for its external valuation sources' ages.
+            #: Empty here, so this test keeps isolating the rows it was written about -- those
+            #: are behind `is_*_loaded` flags and the external rows are behind none.
+            @staticmethod
+            def external_freshness_entries(now=None):
+                return []
+
         eleven_hours_ago = time.time() - 11 * 3600
         entries = freshness.build_freshness_manifest(
             {"synced_at": eleven_hours_ago}, _NothingLoaded())

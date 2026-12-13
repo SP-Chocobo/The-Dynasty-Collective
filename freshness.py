@@ -76,5 +76,20 @@ def build_freshness_manifest(snapshot: dict, merger: DataMerger) -> list[tuple[s
     # the players row above is: an input that is silently missing looks exactly like one that is
     # fine. sleeper_client owns what each state means.
     entries.append(sleeper_client.season_projection_freshness_entry(snapshot))
+    # `#413`: THE SOURCES THAT PRICE EVERY PLAYER AND HAD NO ROW HERE. Draft Sharks has had one
+    # since this function existed; DynastyProcess, FantasyPros and KeepTradeCut feed
+    # `composite_player_score` alongside it and were invisible -- 115 to 121 days old when this
+    # was written, past two half-lives, contributing at roughly a quarter of their nominal
+    # weight. A page reporting one source's age and not the others' invites exactly the wrong
+    # conclusion: that the others are fresher. They are older.
+    #
+    # ASKED OF THE MERGER, not imported. This module must not pull the data layer in -- see its
+    # own docstring and `test_freshness.ItCanBeImportedWithoutTheUI`, which fails if even
+    # `data_merger` ends up loaded -- and it already holds a merger it asks `is_loaded` and
+    # `freshest_date` of. The merger answers from the frame it LOADED rather than from the disk,
+    # which is also the stronger measurement: a corrupt export that `load_external_values`
+    # skipped reports as absent, which is what it is to the composite (`#222`).
+    entries.extend(merger.external_freshness_entries())
+
     entries.sort(key=lambda e: (e[2] is None, e[2]))
     return entries

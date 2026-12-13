@@ -25718,3 +25718,131 @@ before asserting, because a builder change without regenerating tells a page gua
 The gate asks nothing about how old a page is. It asks only whether a page that states an age
 also states when, and whether a stated capture date agrees with the ages it dates -- both
 derivable, so neither can go stale the way the number it guards did.
+
+---
+
+## `#413` THREE SOURCES PRICE EVERY PLAYER AND NO SURFACE REPORTED THEIR AGE
+
+`freshness.build_freshness_manifest` is the ONE home for "how old is each source". It emitted six
+rows and omitted every external valuation source. Those sources feed `composite_player_score`
+alongside Draft Sharks, and when this was written:
+
+| source | file | as of | days | weight | recency | effective |
+|---|---|---|---|---|---|---|
+| dynastyprocess | players.csv | 2026-08-14 | 121 | 1.0 | 0.2471 | 0.2471 |
+| fantasypros | dynasty_ppr_rankings.csv | 2026-08-20 | 115 | 1.0 | 0.2649 | 0.2649 |
+| keeptradecut | dynasty_superflex_halfppr.csv | 2026-08-20 | 115 | 0.7 | 0.2649 | 0.1854 |
+| *draftsharks — which DID have a row* | | 2026-08-25 | 110 | 1.3 | 0.2806 | 0.3648 |
+
+`COMPOSITE_RECENCY_HALFLIFE_DAYS` is 60, so every source in the blend is past two half-lives. The
+page told the owner Draft Sharks was 110 days old and said **nothing** about the three making up
+the rest — all of them OLDER. A reader seeing one source's age and not the others' draws the
+wrong conclusion, which is `#366` pointed the other way: not a surface showing what no producer
+fills, but a producer filling what no surface shows.
+
+**`#415` IS WHY THIS WAS NOT COSMETIC.** That entry established that this exact staleness is what
+fails `#377`: a planted AI claim is always dated today while the structured baseline decays, so
+the separation the engine delivers erodes daily. The owner could not see the cause because no
+page reported it.
+
+### EXACTLY THE SOURCES THAT MOVE A NUMBER
+
+Derived from `external_upload_targets()` — i.e. from `_EXTERNAL_PERCENTILE_RULES`, the one home
+for what feeds the composite. The other four loaded exports get NO row, because a freshness row
+implies the age has a consequence:
+
+- `dynastyprocess/picks.csv`, `fantasypros/best_ball_rankings.csv` — excluded by that table's own
+  comment ("a season-long list and a picks-only list have no business feeding a PLAYER dynasty
+  composite").
+- `espn/idp_redraft_rankings.csv`, `fantasypros/idp_redraft_rankings.csv` — NOT named in that
+  comment, which looked like a gap. CHECKED:
+  `data/baseline/external/espn/ATTRIBUTION.md` states it outright — "A SEASON-LONG draft-prep
+  list ... same posture as FantasyPros' own idp_redraft_rankings.csv and best_ball_rankings.csv
+  — **never read as a dynasty valuation**." Deliberate, documented one directory over rather
+  than in the rules comment, and they ARE consumed, by `term_lifetimes` for `analyst_avg` and
+  `injury_flag`. Not an item; recorded so the next reader does not re-open it.
+
+### WHERE IT LIVES, AND WHY IT IS A METHOD
+
+`DataMerger.external_freshness_entries(now=None)`. Two constraints decided that, and the first
+was found by READING rather than by a failure:
+
+**`freshness` may not import the data layer.** Its own docstring says
+`test_freshness.ItCanBeImportedWithoutTheUI` imports it in a subprocess and fails "if
+`streamlit`, `app` or **even `data_merger`** ends up loaded" — which is why `DataMerger` is
+deferred under `TYPE_CHECKING` there for the annotation alone. A top-level import would have
+broken that contract. But the function already RECEIVES a merger, and already asks it
+`is_loaded`, `freshest_date` and four more. So it asks it one more thing.
+
+**It reads `self.external_values`, not the disk, and that is the stronger measurement (`#222`).**
+`load_external_values` silently skips a file it cannot parse, so a corrupt export reports here as
+absent — which is exactly what it is to the composite — where a filesystem check would call it
+present.
+
+Row shape and absence follow `sleeper_client.players_freshness_entry`: None for both date and
+days, never a 0 and never omitted, reason after an em dash where `front_page.split_reason` looks
+for it. Unconditional rows, per the `#118` / MANDATE-2.1(c) trend — an input that is silently
+missing looks exactly like one that is fine. Three states: not loaded, loaded but undated, dated.
+
+**`now` IS A PARAMETER**, like `players_freshness_entry`'s, and `#414` is why: the entire output
+is a difference against today, so a test that cannot pin the clock is a test that rots. Every one
+of these tests pins it.
+
+### WHAT CHANGED DOWNSTREAM, MEASURED
+
+The manifest goes from 6 rows to 7 in the live context and from 4 to 7 in the unsynced one.
+`compose_unsynced` grades on the oldest loaded source, so `worst_days` moved **115 → 121** as
+DynastyProcess became visible for the first time. The grade stays "Stale" — 110, 115 and 121 are
+all Stale — so no verdict changed on this commit. What it DOES mean is that refreshing Draft
+Sharks alone would no longer make the page read fresh, which is the point.
+
+`empty_fixture.json` was recaptured (5 dated rows now, was 2) and `front_empty.html` rebuilt.
+`#414`'s gate holds: all five dated rows agree with the one `captured_on`.
+
+### WHAT A GUARD CAUGHT
+
+**FOUR STUB MERGERS ACROSS FOUR MODULES failed with `AttributeError`**, sixteen tests in all, the
+moment the manifest asked a merger for something new. That is the real cost of widening the
+merger's contract, and it is worth stating because the first failure looked like one stub's
+problem: every module that isolates "which rows a given set of flags produces" builds its OWN
+stand-in (`#332`'s each-fixture-its-own-builder, one layer up), so the contract has as many
+implementations as there are tests about it. Each returns empty, which keeps those tests
+measuring the rows they were written about — the external rows are behind no flag, so leaving
+them in would have made assertions about five rows where two were meant.
+
+**AND THE FOURTH WAS FOUND BY THE FULL SUITE AFTER A GREEN FAST TIER**, which is this repo's own
+rule about subsets demonstrated live rather than recited. `test_freshness` (11 tests),
+`test_league_config` and `test_sleeper_client` (3) all sit in the fast tier and failed there.
+`test_a_partial_season_is_not_a_season` does NOT, so the fast tier came back green on 3421 tests
+with a fifth stub still broken, and the full suite returned two errors beyond `#377`. The commit
+was already made at that point; the gates, the fast tier and 8/8 mutation had all passed.
+
+The sweep afterwards was for a SIXTH rather than a fix for the fifth: every caller of
+`build_freshness_manifest` in the tree now passes either a real `DataMerger` or one of the four
+stubs, and `ui_explore/capture_empty_fixture.py` passes a real one. There is no sixth. The fix was to give the stub the method, returning
+empty by default so those tests keep measuring what they were written to measure — which rows a
+given set of FLAGS produces, where the external rows are behind no flag. **Not** a
+`getattr(merger, ..., [])` fallback in the manifest: a merger that cannot report its external
+sources is a broken stand-in, and the manifest quietly saying nothing about three sources that
+price every player is the defect this item closed. A test asserts that absence is a `TypeError`
+rather than a silence.
+
+### VERIFICATION
+
+Ten tests on the producer plus three on the route through the merger, and four stubs taught the
+contract. Mutation **8/8 fired, 0 survived**, first pass — including the two arms that matter most: the manifest no longer asking
+for the rows, and `freshness` importing the data layer instead of asking.
+
+**ONE OF MY OWN TESTS WAS WRONG IN A WAY WORTH RECORDING.** The test asserting `freshness` does
+not import `data_merger` walked EVERY ast node and failed — on
+`if TYPE_CHECKING: from data_merger import DataMerger`, which is the very deferral the contract
+requires and which never runs. "Top-level import" means literally in `tree.body`; it now walks
+that, and asserts `sleeper_client` IS found so the scan cannot pass by finding nothing.
+
+**AND A DRAFTING ERROR CAUGHT BEFORE ANY CODE LANDED.** The tests were first written against
+`DataMerger(baseline_dir=...)` to get a merger with no external data. That parameter does not
+redirect the external pool — `external_dir` does — so such a merger quietly loads the REAL
+baseline and the absent branch is never entered. A probe showed the "empty" merger returning the
+same three dated rows as the real one. Found by running the logic before applying it, which is
+also how the empty-frame `KeyError` was found: `external_values` has no `source_file` column at
+all when nothing loaded, so the filter needs the `if not frame.empty` guard it has.

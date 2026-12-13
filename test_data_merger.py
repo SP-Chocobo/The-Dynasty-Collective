@@ -1,7 +1,9 @@
 import shutil
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
+from typing import Optional
 
 import pandas as pd
 
@@ -969,6 +971,151 @@ class FantasyProsAgeFieldAvailabilityTests(unittest.TestCase):
             self.skipTest("no committed FantasyPros IDP baseline to check")
         df = pd.read_csv(path)
         self.assertNotIn("age", df.columns)
+
+
+class ExternalSourceFreshnessTests(unittest.TestCase):
+    """`#413`: the three sources that move the composite, each reporting its own age.
+
+    EVERY TEST PINS `now`. The whole output is a difference against today, so a test that let
+    the real clock in would assert today's numbers and be wrong tomorrow by construction --
+    `#414`, and `#305` before it. The method takes `now` for exactly this.
+
+    MERGERS ARE BUILT WITH `external_dir=`, not `baseline_dir=`. Found the hard way while
+    drafting: `baseline_dir` does not redirect the external pool, so a "merger with no external
+    data" built that way quietly loads the REAL baseline and the absent branch is never entered.
+    That is `#332`'s each-builder-its-own-fixture problem wearing a constructor argument.
+    """
+
+    PINNED = date(2026, 12, 13)
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def _merger_with(self, body: Optional[str]):
+        """A merger over a temp external pool, with every target file written as `body`, or
+        over an EMPTY pool when `body` is None."""
+        if body is not None:
+            for source, filename in dm.external_upload_targets().items():
+                p = self.tmp / source / filename
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(body)
+        return dm.DataMerger(external_dir=self.tmp)
+
+    def test_a_row_is_produced_for_every_source_that_moves_the_composite(self):
+        """Derived from `external_upload_targets`, which derives from the percentile rules. A
+        source that feeds the composite and has no row here is invisible on every surface."""
+        rows = self._merger_with(None).external_freshness_entries(now=self.PINNED)
+        names = sorted(row[0].partition(" — ")[0] for row in rows)
+        self.assertEqual(sorted(dm.external_source_label(s)
+                                for s in dm.external_upload_targets()), names)
+
+    def test_no_row_is_produced_for_a_source_that_moves_nothing(self):
+        """The other direction, and the one that matters: `espn` and the IDP/best-ball exports
+        LOAD but feed no percentile rule, so an age for them would imply a consequence they do
+        not have."""
+        rows = dm.DataMerger().external_freshness_entries(now=self.PINNED)
+        names = {row[0].partition(" — ")[0] for row in rows}
+        self.assertNotIn("ESPN", names)
+        self.assertEqual(len(dm.external_upload_targets()), len(rows))
+
+    def test_a_dated_export_reports_its_own_age_against_the_given_clock(self):
+        rows = self._merger_with("name,source_date\nA,2026-08-20\n").external_freshness_entries(
+            now=self.PINNED)
+        for label, as_of, days in rows:
+            with self.subTest(label=label):
+                self.assertEqual("2026-08-20", as_of)
+                self.assertEqual(115, days)
+
+    def test_the_clock_is_the_only_thing_that_moves_a_dated_row(self):
+        """The same file read on two days gives two ages and ONE as-of date. This is `#414`'s
+        whole finding stated as a property of the producer."""
+        merger = self._merger_with("name,source_date\nA,2026-08-20\n")
+        early = dict((r[0], r) for r in merger.external_freshness_entries(now=date(2026, 9, 1)))
+        late = dict((r[0], r) for r in merger.external_freshness_entries(now=date(2026, 12, 13)))
+        for label in early:
+            with self.subTest(label=label):
+                self.assertEqual(early[label][1], late[label][1], "the as-of date moved")
+                self.assertEqual(12, early[label][2])
+                self.assertEqual(115, late[label][2])
+
+    def test_a_source_that_is_not_loaded_is_absent_with_its_reason_never_a_zero(self):
+        """`#187`. A source contributing nothing is not "0 days old". The reason names the FILE,
+        because that is what a person has to go and get."""
+        for label, as_of, days in self._merger_with(None).external_freshness_entries():
+            with self.subTest(label=label):
+                self.assertIsNone(as_of)
+                self.assertIsNone(days)
+                self.assertIn("is not loaded", label)
+                self.assertIn("nothing from this source reaches the composite", label)
+
+    def test_an_undated_export_says_what_that_costs_it(self):
+        """Not merely that it is undated: an undated source loses every precedence tie, which is
+        the consequence a reader needs in order to act."""
+        for label, as_of, days in self._merger_with(
+                "name,value\nA,100\n").external_freshness_entries():
+            with self.subTest(label=label):
+                self.assertIsNone(as_of)
+                self.assertIsNone(days)
+                self.assertIn("no source_date", label)
+                self.assertIn("precedence tie", label)
+
+    def test_the_freshest_row_wins_when_an_export_carries_several_dates(self):
+        """Matching `freshest_date` for the Draft Sharks pools: a file is as fresh as its newest
+        row, not as its first."""
+        rows = self._merger_with(
+            "name,source_date\nA,2026-01-01\nB,2026-08-20\nC,2026-05-05\n"
+        ).external_freshness_entries(now=self.PINNED)
+        for label, as_of, _days in rows:
+            with self.subTest(label=label):
+                self.assertEqual("2026-08-20", as_of)
+
+    def test_the_reason_survives_front_pages_own_parser(self):
+        """The reason goes after an em dash because `front_page.split_reason` partitions on one
+        to show the name and the reason in different places. Asserted THROUGH that function
+        rather than against the convention."""
+        import front_page
+        for label, _as_of, _days in self._merger_with(None).external_freshness_entries():
+            name, reason = front_page.split_reason(label)
+            with self.subTest(label=label):
+                self.assertNotEqual(name, reason, "the em dash did not split name from reason")
+                self.assertIn(name, dm.EXTERNAL_SOURCE_LABELS.values())
+
+    def test_the_manifest_carries_these_rows(self):
+        """The point of the item. `build_freshness_manifest` is the ONE home for source age and
+        these were missing from it, while Draft Sharks -- older than none of them -- had a row."""
+        import freshness
+        labels = [row[0] for row in freshness.build_freshness_manifest({}, dm.DataMerger())]
+        for source in dm.external_upload_targets():
+            expected = dm.external_source_label(source)
+            with self.subTest(source=source):
+                self.assertTrue(any(l.startswith(expected) for l in labels),
+                                f"{expected} has no row in the freshness manifest")
+
+    def test_the_manifest_still_imports_without_the_data_layer(self):
+        """`freshness`'s own docstring: `ItCanBeImportedWithoutTheUI` fails "if streamlit, app or
+        even data_merger ends up loaded". That is WHY these rows are a method asked of the merger
+        the function already holds, rather than a module function it would have to import.
+        Asserted here as well, structurally, so the reason for the design cannot be refactored
+        away without something failing -- `test_freshness` checks the consequence in a
+        subprocess, and this checks the cause in the source.
+        """
+        import ast
+        tree = ast.parse(Path("freshness.py").read_text())
+        # `tree.body` ONLY -- not `ast.walk`. A first version walked every node and failed on
+        # `if TYPE_CHECKING: from data_merger import DataMerger`, which is the very deferral this
+        # contract requires: that import never runs. "Top-level import" means literally in the
+        # module body, and an annotation-only import is the correct way to have the name without
+        # the module.
+        imported = set()
+        for node in tree.body:
+            if isinstance(node, ast.Import):
+                imported |= {alias.name.split(".")[0] for alias in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                imported.add(node.module.split(".")[0])
+        self.assertIn("sleeper_client", imported, "the scan found no imports at all")
+        self.assertNotIn("data_merger", imported,
+                         "freshness imports data_merger, which breaks the no-data-layer "
+                         "contract its own docstring and ItCanBeImportedWithoutTheUI hold it to")
 
 
 if __name__ == "__main__":

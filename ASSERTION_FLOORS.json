@@ -5361,22 +5361,22 @@
       }
     },
     "test_data_merger.py": {
-      "test_methods": 79,
+      "test_methods": 89,
       "asserts": {
         "assertAlmostEqual": 8,
-        "assertEqual": 90,
+        "assertEqual": 98,
         "assertFalse": 1,
         "assertGreater": 5,
         "assertGreaterEqual": 1,
-        "assertIn": 7,
+        "assertIn": 13,
         "assertIsInstance": 1,
-        "assertIsNone": 1,
+        "assertIsNone": 5,
         "assertIsNotNone": 15,
         "assertLess": 1,
         "assertLessEqual": 1,
-        "assertNotEqual": 5,
-        "assertNotIn": 4,
-        "assertTrue": 11
+        "assertNotEqual": 6,
+        "assertNotIn": 6,
+        "assertTrue": 12
       },
       "by_method": {
         "AliasSaveLoadRemoveTests.test_dataMerger_picks_up_a_removed_alias_on_reload": {
@@ -5477,6 +5477,41 @@
         "EspnIdpRowRegexTests.test_matches_space_separated_status_flag": {
           "assertEqual": 2,
           "assertIsNotNone": 1
+        },
+        "ExternalSourceFreshnessTests.test_a_dated_export_reports_its_own_age_against_the_given_clock": {
+          "assertEqual": 2
+        },
+        "ExternalSourceFreshnessTests.test_a_row_is_produced_for_every_source_that_moves_the_composite": {
+          "assertEqual": 1
+        },
+        "ExternalSourceFreshnessTests.test_a_source_that_is_not_loaded_is_absent_with_its_reason_never_a_zero": {
+          "assertIn": 2,
+          "assertIsNone": 2
+        },
+        "ExternalSourceFreshnessTests.test_an_undated_export_says_what_that_costs_it": {
+          "assertIn": 2,
+          "assertIsNone": 2
+        },
+        "ExternalSourceFreshnessTests.test_no_row_is_produced_for_a_source_that_moves_nothing": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "ExternalSourceFreshnessTests.test_the_clock_is_the_only_thing_that_moves_a_dated_row": {
+          "assertEqual": 3
+        },
+        "ExternalSourceFreshnessTests.test_the_freshest_row_wins_when_an_export_carries_several_dates": {
+          "assertEqual": 1
+        },
+        "ExternalSourceFreshnessTests.test_the_manifest_carries_these_rows": {
+          "assertTrue": 1
+        },
+        "ExternalSourceFreshnessTests.test_the_manifest_still_imports_without_the_data_layer": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ExternalSourceFreshnessTests.test_the_reason_survives_front_pages_own_parser": {
+          "assertIn": 1,
+          "assertNotEqual": 1
         },
         "ExternalUploadTargetsTests.test_bot_research_is_excluded_since_its_not_a_file_upload": {
           "assertNotIn": 1
@@ -8909,12 +8944,13 @@
       }
     },
     "test_freshness.py": {
-      "test_methods": 11,
+      "test_methods": 14,
       "asserts": {
-        "assertEqual": 9,
-        "assertIn": 3,
+        "assertEqual": 11,
+        "assertIn": 5,
         "assertIsNone": 1,
-        "assertNotIn": 5
+        "assertNotIn": 5,
+        "assertRaises": 1
       },
       "by_method": {
         "EachRowIsBehindItsOwnCondition.test_a_synced_at_adds_the_league_row_and_describes_its_age": {
@@ -8942,6 +8978,15 @@
         },
         "TheEmptySnapshotCaseTheFrontPageNeeds.test_no_vendor_row_appears_when_nothing_is_loaded": {
           "assertNotIn": 1
+        },
+        "TheExternalRowsComeThroughTheMerger.test_a_merger_that_cannot_answer_is_a_failure_not_a_silence": {
+          "assertRaises": 1
+        },
+        "TheExternalRowsComeThroughTheMerger.test_the_external_rows_sort_with_every_other_row_not_after_them": {
+          "assertEqual": 2
+        },
+        "TheExternalRowsComeThroughTheMerger.test_whatever_the_merger_returns_reaches_the_manifest": {
+          "assertIn": 2
         },
         "TheOrderingIsTheWholePointOfTheSort.test_an_undated_row_sorts_last": {
           "assertEqual": 1,

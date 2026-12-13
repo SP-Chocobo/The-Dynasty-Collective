@@ -63,7 +63,7 @@ import difflib
 import json
 import re
 import unicodedata
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
@@ -2828,6 +2828,76 @@ class DataMerger:
             n for n in self.external_values["source_name"].dropna().unique()
             if n in capable_source_names
         )
+
+    def external_freshness_entries(
+        self, now: Optional[date] = None,
+    ) -> list[tuple[str, Optional[str], Optional[int]]]:
+        """One `build_freshness_manifest` row per external source that MOVES THE COMPOSITE.
+
+        WHY THIS EXISTS (`#413`). `freshness.build_freshness_manifest` is the one home for "how
+        old is each source", and it listed six rows while omitting every external valuation
+        source. Those sources price every player: when this was written they were 115 to 121 days
+        old, past two half-lives, contributing at roughly a quarter of their nominal weight --
+        and the page reported Draft Sharks at 110 days and said nothing about the three making up
+        the rest of the blend, all of them OLDER. A reader seeing one source's age and not the
+        others' draws the wrong conclusion, which is the `#366` family pointed the other way.
+
+        `#415` is why that is not cosmetic: this staleness is what fails `#377`, and it worsens
+        every day nothing reports it.
+
+        EXACTLY THE SOURCES THAT MOVE A NUMBER, from `external_upload_targets` -- i.e. from
+        `_EXTERNAL_PERCENTILE_RULES`, the one home for what feeds the composite. The other four
+        loaded exports must NOT get a row, because a freshness row implies the age has a
+        consequence: `dynastyprocess/picks.csv` and `fantasypros/best_ball_rankings.csv` are
+        excluded by that table's own comment, and the two IDP exports by
+        `data/baseline/external/espn/ATTRIBUTION.md` ("never read as a dynasty valuation").
+
+        A METHOD, AND IT READS `self.external_values` RATHER THAN THE DISK. `freshness` cannot
+        import this module -- its own docstring says `test_freshness.ItCanBeImportedWithoutTheUI`
+        fails "if `streamlit`, `app` or even `data_merger` ends up loaded" -- and it already holds
+        a merger it asks `is_loaded` and `freshest_date` of. Reading the LOADED frame is also the
+        stronger measurement (`#222`): `load_external_values` silently skips a file it cannot
+        parse, so a corrupt export reports here as absent, which is what it is to the composite,
+        where checking the filesystem would call it present.
+
+        Row shape and absence are `sleeper_client.players_freshness_entry`'s: None for both date
+        and days, never a 0 and never omitted, with the reason after an em dash where
+        `front_page.split_reason` looks for it. Unconditional rows, per the `#118` /
+        MANDATE-2.1(c) trend -- an input that is silently missing looks exactly like one that is
+        fine.
+
+        `now` IS A PARAMETER, like `players_freshness_entry`'s, and `#414` is why: this whole
+        output is a difference against today, so a test that cannot pin the clock is a test that
+        rots.
+        """
+        today = now or datetime.now().date()
+        frame = self.external_values
+        entries: list[tuple[str, Optional[str], Optional[int]]] = []
+        for source, filename in sorted(external_upload_targets().items()):
+            label = external_source_label(source)
+            rows = (frame[(frame["source_name"] == source) & (frame["source_file"] == filename)]
+                    if not frame.empty else frame)
+            if rows.empty:
+                entries.append((
+                    f"{label} — {filename} is not loaded, so nothing from this source reaches "
+                    "the composite", None, None))
+                continue
+            dated = rows["source_date"].dropna() if "source_date" in rows.columns else []
+            as_of = max((str(d) for d in dated), default=None)
+            if not as_of:
+                entries.append((
+                    f"{label} — its export carries no source_date, so it loses every precedence "
+                    "tie rather than winning one on a filesystem timestamp", None, None))
+                continue
+            try:
+                age = (today - datetime.fromisoformat(as_of).date()).days
+            except ValueError:
+                entries.append((
+                    f"{label} — its source_date is not a date this can read ({as_of})",
+                    None, None))
+                continue
+            entries.append((label, as_of, age))
+        return entries
 
     def external_player_values(self, player_full_name: str, position: Optional[str] = None,
                                 team: Optional[str] = None) -> list[dict]:
