@@ -5217,27 +5217,23 @@
     "test_credentials.py": {
       "test_methods": 9,
       "asserts": {
-        "assertEqual": 9,
-        "assertIsNotNone": 1,
-        "assertTrue": 1
+        "assertEqual": 7,
+        "assertIn": 1,
+        "assertNotIn": 1,
+        "assertTrue": 3
       },
       "by_method": {
-        "EveryProviderTableAgreesWithTheRegistry.test_the_alias_table_covers_exactly_the_registered_providers": {
-          "assertEqual": 1
+        "EveryProviderDeclaresItsOwnCredentialFacts.test_each_provider_declares_an_env_var_and_aliases_and_a_prefix": {
+          "assertIn": 1,
+          "assertTrue": 2
         },
-        "EveryProviderTableAgreesWithTheRegistry.test_the_bare_token_sniffer_covers_exactly_the_registered_providers": {
-          "assertEqual": 1
+        "EveryProviderDeclaresItsOwnCredentialFacts.test_no_two_providers_claim_the_same_spelling": {
+          "assertNotIn": 1
         },
-        "EveryProviderTableAgreesWithTheRegistry.test_the_env_var_table_covers_exactly_the_registered_providers": {
-          "assertEqual": 1
-        },
-        "EveryProviderTableAgreesWithTheRegistry.test_the_missing_keys_panel_names_no_provider_the_registry_does_not": {
-          "assertEqual": 2
-        },
-        "EveryProviderTableAgreesWithTheRegistry.test_the_registry_is_not_empty": {
+        "EveryProviderDeclaresItsOwnCredentialFacts.test_the_registry_is_not_empty": {
           "assertTrue": 1
         },
-        "EveryProviderTableAgreesWithTheRegistry.test_the_session_defaults_cover_exactly_the_registered_providers": {
+        "TheCredentialLayerNamesNoProvider.test_no_ui_code_literal_spells_a_provider_credential": {
           "assertEqual": 1
         },
         "TheSnifferMustTryTheLongestPrefixFirst.test_a_labelled_key_beats_any_sniffing": {
@@ -5247,6 +5243,12 @@
           "assertEqual": 1
         },
         "TheSnifferMustTryTheLongestPrefixFirst.test_an_anthropic_token_is_not_filed_as_chatgpts": {
+          "assertEqual": 1
+        },
+        "TheSnifferMustTryTheLongestPrefixFirst.test_every_registered_provider_can_be_recognised_unlabelled": {
+          "assertEqual": 1
+        },
+        "TheSnifferMustTryTheLongestPrefixFirst.test_the_order_is_prefix_LENGTH_and_not_a_name_that_happens_to_sort_right": {
           "assertEqual": 1
         }
       },

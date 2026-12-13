@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#406`, 2026-12-13
+## WHERE THINGS STAND — as of `#407`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and FOUR of the five in-league ROOMS are
@@ -54,7 +54,7 @@ now served**, so the nav is no longer five dead tabs.
 | `#382`/`#405` the duplicate quiet fixture | **COLLAPSED** — one home at `seats/seat11.json` |
 | `#406` `#348` undercounted; nothing tested the credential layer | **GUARDED** — drift now fails by name |
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
-| `#348` provider tables in `app.py` — **FIVE, not three** | **GUARDED at `#406`**, collapse still open |
+| `#348` provider tables in `app.py` — **NINE, not three** | **CLOSED at `#407`** — all nine derive from the registry |
 | the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
@@ -120,16 +120,13 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    BACK rather than comparing a pair. Nothing is owed here. Kept in this list only so the next
    reader does not re-derive the chain: `#404` retired round 6, which freed `#405` to collapse.
 
-5. **`#348`'s COLLAPSE IS THE LARGEST THING STILL OPEN, AND IT IS NOW SAFE TO ATTEMPT.**
-   `#406` measured five provider-hardcoded sites in `app.py` (not three), wrote the first tests
-   any of them have ever had, and pinned the trap: the bare-token sniffer must try `sk-ant-`
-   before `sk-`, because every Anthropic key is also OpenAI-shaped. Deriving that loop from
-   `providers.ids()` without preserving longest-prefix-first files a pasted Anthropic key as
-   ChatGPT's, silently. The repair is to put `env_var` and the accepted `.env` spellings on the
-   `Provider` dataclass and derive all five sites from the registry; `test_credentials.py` is
-   what makes that verifiable.
+5. **`#348` IS CLOSED** (`#407`). All NINE provider-hardcoded regions in `app.py` -- not the
+   three it recorded, nor the five `#406` found -- now derive from the provider registry, which
+   gained `env_var`, `credential_aliases` and `key_prefix`. Registering Kimi K2 or Grok is one
+   `providers.register(...)` call. The render trace is byte-identical across all six passes,
+   with one region the replay cannot reach (the paste-credentials branch), noted at `#407`.
 
-5. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
+6. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
    Home and the section heads should follow the rooms to tribal glyphs. Measured before
    answering: `tribal_glyphs.GLYPHS` holds **5** marks, one per room, and `build_landing.ICONS`
    holds **13** distinct stroked symbols (archive, chart, check, crown, disk, gear, layers,

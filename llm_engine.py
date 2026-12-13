@@ -613,18 +613,24 @@ def _call_openai(system_prompt: str, user_prompt: str, api_key: Optional[str] = 
 providers.register(providers.Provider(
     id="claude", label="Claude", call=_call_claude, is_configured=is_claude_configured,
     key_field="anthropic", list_models=list_claude_models,
+    env_var="ANTHROPIC_API_KEY", key_prefix="sk-ant-",
+    credential_aliases=("ANTHROPIC_API_KEY", "ANTHROPIC", "CLAUDE_API_KEY", "CLAUDE"),
     suggested_models=("claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5"),
     reports_completion=True, reports_usage=True, reports_model=True, reports_sources=True,
 ))
 providers.register(providers.Provider(
     id="gemini", label="Gemini", call=_call_gemini, is_configured=is_gemini_configured,
     key_field="gemini", list_models=list_gemini_models,
+    env_var="GEMINI_API_KEY", key_prefix="AIza",
+    credential_aliases=("GEMINI_API_KEY", "GEMINI", "GOOGLE_API_KEY", "GOOGLE"),
     suggested_models=("gemini-2.0-flash", "gemini-2.0-pro"),
     reports_completion=True, reports_usage=True, reports_model=True, reports_sources=True,
 ))
 providers.register(providers.Provider(
     id="openai", label="ChatGPT", call=_call_openai, is_configured=is_openai_configured,
     key_field="openai", list_models=list_openai_models,
+    env_var="OPENAI_API_KEY", key_prefix="sk-",
+    credential_aliases=("OPENAI_API_KEY", "OPENAI", "CHATGPT_API_KEY", "CHATGPT", "GPT"),
     suggested_models=("gpt-4o", "gpt-4.5-mini", "o3"),
     reports_completion=True, reports_usage=True, reports_model=True, reports_sources=True,
 ))

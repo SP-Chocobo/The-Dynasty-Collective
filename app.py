@@ -767,11 +767,23 @@ def save_last_username(username: str) -> None:
 
 
 ENV_PATH = Path(".env")
-ENV_VAR_FOR_OVERRIDE = {
-    "anthropic_api_key_override": "ANTHROPIC_API_KEY",
-    "gemini_api_key_override": "GEMINI_API_KEY",
-    "openai_api_key_override": "OPENAI_API_KEY",
-}
+def _override_field(provider_id: str) -> str:
+    """The session-state key a provider's pasted key lands in.
+
+    ONE HOME for this name (`#126`). It was spelled out in five separate tables below until
+    `#407`, and `api_key_for` already builds it this way, so the shape had six homes and the
+    registry reached none of them.
+    """
+    return f"{providers.get(provider_id).key_field}_api_key_override"
+
+
+#: `#407`, closing `#348`. Every table on this page that was keyed to claude/gemini/openai is
+#: now DERIVED from the provider registry, so registering Kimi K2 or Grok takes one
+#: `providers.register(...)` call and no edit here. The registry is populated at `llm_engine`'s
+#: import (line ~59), which is why these may be built at module level at all -- `providers`
+#: alone is EMPTY and every one of these would be `{}`.
+ENV_VAR_FOR_OVERRIDE = {_override_field(pid): providers.get(pid).env_var
+                        for pid in providers.ids()}
 
 
 def save_parsed_keys_to_env(overrides: dict[str, str]) -> None:
@@ -827,9 +839,7 @@ for key, default in {
     # immediately for this session and also get written into .env (see
     # save_parsed_keys_to_env), so they're picked up automatically on the next launch too.
     # A blank string means "not set here", falling back to whatever .env already had.
-    "anthropic_api_key_override": "",
-    "gemini_api_key_override": "",
-    "openai_api_key_override": "",
+    **{_override_field(pid): "" for pid in providers.ids()},
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
@@ -1048,9 +1058,9 @@ IS_PROVIDER_CONFIGURED = {pid: providers.get(pid).is_configured for pid in provi
 
 
 CREDENTIAL_FIELD_ALIASES = {
-    "anthropic_api_key_override": ("ANTHROPIC_API_KEY", "ANTHROPIC", "CLAUDE_API_KEY", "CLAUDE"),
-    "gemini_api_key_override": ("GEMINI_API_KEY", "GEMINI", "GOOGLE_API_KEY", "GOOGLE"),
-    "openai_api_key_override": ("OPENAI_API_KEY", "OPENAI", "CHATGPT_API_KEY", "CHATGPT", "GPT"),
+    **{_override_field(pid): providers.get(pid).credential_aliases for pid in providers.ids()},
+    # Sleeper's, not a model provider's: it rides this table because the paste box takes one
+    # blob, and it has no `Provider` to declare it.
     "username": ("SLEEPER_USERNAME", "SLEEPER", "USERNAME"),
 }
 
@@ -1059,9 +1069,13 @@ def parse_credentials_blob(text: str) -> dict[str, str]:
     """Pull API keys and a Sleeper username out of a pasted/uploaded blob — a real .env file
     (KEY=value lines) works directly since it's the same format .env.example already uses;
     a looser "label: value" style also works. Falls back to sniffing bare, unlabeled key
-    values by their provider-specific prefix (sk-ant-, AIza..., sk-...) for a blob that's
-    just a few pasted strings with no labels at all. Only returns what it actually found —
-    never guesses or fabricates a field.
+    values by the `key_prefix` each provider DECLARES, for a blob that's just a few pasted
+    strings with no labels at all. Only returns what it actually found — never guesses or
+    fabricates a field.
+
+    `#407` stopped this docstring naming the three prefixes it used to list: they move with the
+    registry now, and a sentence naming them would be the first thing to go stale when a fourth
+    provider registers.
     """
     found: dict[str, str] = {}
     unlabeled_tokens: list[str] = []
@@ -1088,13 +1102,19 @@ def parse_credentials_blob(text: str) -> dict[str, str]:
         else:
             unlabeled_tokens.append(value)
 
+    # LONGEST PREFIX FIRST, and that is not a tidy-up -- it is the whole correctness of this
+    # loop. Every Anthropic key ("sk-ant-") is also OpenAI-shaped ("sk-"), so whichever is
+    # tested first wins. The hardcoded version happened to list them in the right order;
+    # `providers.ids()` offers no order at all, so sorting is what replaces that luck.
+    # `test_credentials` pins the behaviour rather than this line.
+    _by_prefix = sorted(((providers.get(pid).key_prefix, _override_field(pid))
+                         for pid in providers.ids() if providers.get(pid).key_prefix),
+                        key=lambda pair: len(pair[0]), reverse=True)
     for token in unlabeled_tokens:
-        if token.startswith("sk-ant-") and "anthropic_api_key_override" not in found:
-            found["anthropic_api_key_override"] = token
-        elif token.startswith("AIza") and "gemini_api_key_override" not in found:
-            found["gemini_api_key_override"] = token
-        elif token.startswith("sk-") and "openai_api_key_override" not in found:
-            found["openai_api_key_override"] = token
+        for prefix, field in _by_prefix:
+            if token.startswith(prefix) and field not in found:
+                found[field] = token
+                break
 
     return found
 
@@ -2417,11 +2437,11 @@ with st.sidebar:
         creds_text = st.text_area(
             "Paste keys (one per line)",
             key="creds_paste_box",
-            placeholder=(
-                "ANTHROPIC_API_KEY=sk-ant-...\n"
-                "GEMINI_API_KEY=...\n"
-                "OPENAI_API_KEY=...\n"
-                "SLEEPER_USERNAME=yourname"
+            # `#407`: the hint listed three env vars by hand, so a registered provider was
+            # absent from the one place telling the user what to paste.
+            placeholder="\n".join(
+                [f"{providers.get(pid).env_var}={providers.get(pid).key_prefix or ''}..."
+                 for pid in providers.ids()] + ["SLEEPER_USERNAME=yourname"]
             ),
             height=120,
         )
@@ -2449,12 +2469,15 @@ with st.sidebar:
                         st.session_state[field] = value
                     save_parsed_keys_to_env(key_updates)
 
+                # `#407`. These labels were "Anthropic"/"Gemini"/"OpenAI" -- VENDOR names, in
+                # the one spot on the page that used them. `providers.labels()` is
+                # Claude/Gemini/ChatGPT and is what every other surface shows,
+                # `bot_config.PROVIDER_LABELS` included. So this now reads "Found: Claude" where
+                # it read "Found: Anthropic": a deliberate, visible change that removes an
+                # inconsistency rather than adding one.
                 found = [
-                    label for field, label in (
-                        ("anthropic_api_key_override", "Anthropic"),
-                        ("gemini_api_key_override", "Gemini"),
-                        ("openai_api_key_override", "OpenAI"),
-                    ) if field in parsed
+                    providers.get(pid).label for pid in providers.ids()
+                    if _override_field(pid) in parsed
                 ]
                 if "username" in parsed:
                     found.append("Sleeper username")
@@ -3564,11 +3587,13 @@ with st.sidebar:
             st.caption(f"via {bot_config.PROVIDER_LABELS[_provider]}")
 
         missing_keys = [
-            (var, provider) for var, provider, ok in (
-                ("ANTHROPIC_API_KEY", "claude", llm_engine.is_claude_configured(api_key_for("anthropic"))),
-                ("GEMINI_API_KEY", "gemini", llm_engine.is_gemini_configured(api_key_for("gemini"))),
-                ("OPENAI_API_KEY", "openai", llm_engine.is_openai_configured(api_key_for("openai"))),
-            ) if not ok and _roles_using[provider]
+            # `#407`. This called three `is_*_configured` functions BY NAME while the loop five
+            # lines above already asked the registry the same question -- the right answer and
+            # the wrong one, adjacent in one block. It now asks each `Provider` its own, so a
+            # registered Grok is visible to it.
+            (providers.get(pid).env_var, pid) for pid in providers.ids()
+            if not IS_PROVIDER_CONFIGURED[pid](api_key_for(PROVIDER_KEY_FIELD[pid]))
+            and _roles_using[pid]
         ]
         if missing_keys:
             affected = ", ".join(f"{var} (needed for {'/'.join(_roles_using[provider])})" for var, provider in missing_keys)
@@ -5323,10 +5348,7 @@ elif main_view == DRAFT_VIEW:
                         with mock_chip_col:
                             render_debate_chip(screen_context.build_draft_room_context(mock_snap), key="mock_draft")
                         if mock_debate_clicked:
-                            mock_debate_api_keys = {
-                                "claude": api_key_for("anthropic"), "gemini": api_key_for("gemini"),
-                                "openai": api_key_for("openai"),
-                            }
+                            mock_debate_api_keys = {pid: api_key_for(PROVIDER_KEY_FIELD[pid]) for pid in providers.ids()}
                             # These three chairs had NO provider override path at all -- neither
                             # Draft Room call site passed role_providers, so they ran on
                             # pick_debate's hardcoded default. With only a Gemini key that meant
@@ -5861,10 +5883,7 @@ elif main_view == DRAFT_VIEW:
                                 with chip_col:
                                     render_debate_chip(screen_context.build_draft_room_context(snap), key="draft_room")
                                 if run_debate_clicked:
-                                    debate_api_keys = {
-                                        "claude": api_key_for("anthropic"), "gemini": api_key_for("gemini"),
-                                        "openai": api_key_for("openai"),
-                                    }
+                                    debate_api_keys = {pid: api_key_for(PROVIDER_KEY_FIELD[pid]) for pid in providers.ids()}
                                     # See the Mock Draft call site above for why this argument
                                     # exists: without it these three chairs cannot be pointed at
                                     # a provider the user actually has a key for.
@@ -7030,7 +7049,7 @@ with st.container(key="debate_dock"):
     role_models = bot_config.load_role_models()
     moderator_personality_key = bot_config.load_moderator_personality()
     moderator_personality = bot_config.MODERATOR_PERSONALITIES.get(moderator_personality_key)
-    api_keys = {"claude": api_key_for("anthropic"), "gemini": api_key_for("gemini"), "openai": api_key_for("openai")}
+    api_keys = {pid: api_key_for(PROVIDER_KEY_FIELD[pid]) for pid in providers.ids()}
     PERSONA_DOTS = {"quant": "🟢", "beat": "🟡", "contrarian": "🟣", "moderator": "🔴"}
     # A plain follow-up defaults to the Moderator alone once a debate has already run in this
     # chat -- not every next message deserves the whole panel reconvened, same as not every

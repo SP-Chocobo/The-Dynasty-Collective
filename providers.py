@@ -87,6 +87,33 @@ class Provider:
     #: see bot_config's own note on why the per-role vendor picks were removed.
     suggested_models: tuple[str, ...] = ()
 
+    # -- how this provider's CREDENTIAL is recognised (`#407`, closing `#348`) -----------------
+    #
+    # These three were five hardcoded tables in `app.py` until `#407`. They are provider FACTS,
+    # so they belong beside `key_field` rather than in whatever surface happens to need them --
+    # the owner's rule is that registering Kimi K2 or Grok should take one `register()` call and
+    # not an edit to five places that the registry does not reach.
+    #
+    # Each defaults to empty rather than being required, so adding a field cannot break an
+    # existing registration -- and `test_credentials` fails by name if a REGISTERED provider
+    # leaves one blank, which is `#187`: the absence is allowed to exist, but not to be silent.
+
+    #: The canonical environment variable this key travels under, e.g. "ANTHROPIC_API_KEY".
+    #: Declared, not derived from `key_field`: "claude" is served by ANTHROPIC_API_KEY, and the
+    #: next provider may break the pattern again.
+    env_var: str = ""
+
+    #: Every spelling a pasted `.env` blob may use for this key, uppercased, including `env_var`
+    #: itself. Order does not matter; these are matched exactly against a line's label.
+    credential_aliases: tuple[str, ...] = ()
+
+    #: The literal prefix a bare, unlabelled key of this provider starts with, e.g. "sk-ant-".
+    #: ORDER MATTERS WHEREVER THIS IS USED and the registry does not impose one: every Anthropic
+    #: key ("sk-ant-") is also OpenAI-shaped ("sk-"), so a consumer must try the LONGEST prefix
+    #: first or file one provider's key as another's. `app.py` sorts by length for exactly this
+    #: reason and `test_credentials` pins the behaviour rather than the source order.
+    key_prefix: str = ""
+
     # -- what this provider's responses can actually report ------------------------------------
     #
     # Declared, not detected. A provider that reports none of these still works; it simply

@@ -24860,3 +24860,96 @@ that every comparison would otherwise pass on nothing.
 
 Read through `ui_source`, never by opening `app.py`: `#390` is the test that did the latter and
 would have gone on passing after the code it policed moved out of that file.
+
+## `#407` `#348` CLOSED — ADDING A PROVIDER NOW TAKES ONE `register()` CALL
+
+> api keys need to be agnostic, not tied to specific models, companies, etc. if i wanted to
+> integrate kimi k2 or grok, that should not fight the language used
+
+`#348` recorded THREE tables in `app.py` keyed to claude/gemini/openai. `#406` found FIVE and
+guarded them. **Scanning every spelling of every provider -- id, label, key_field, env var,
+each alias and each key prefix -- found NINE regions**, so `#406`'s count was low too, and the
+correction is recorded here rather than quietly absorbed:
+
+| region | what it hardcoded | first recorded by |
+|---|---|---|
+| `ENV_VAR_FOR_OVERRIDE` | override field -> env var | `#348` |
+| session-state defaults | one blank slot per override field | `#406` |
+| `CREDENTIAL_FIELD_ALIASES` | override field -> accepted spellings | `#348` |
+| the bare-token sniffer | key prefix -> override field | `#406` |
+| the paste-box placeholder | three env vars shown to the user | **`#407`** |
+| the "found these keys" list | three vendor labels | **`#407`** |
+| the missing-keys panel | three `is_*_configured` BY NAME | `#348` |
+| `mock_debate_api_keys` | `{"claude": api_key_for("anthropic"), ...}` | **`#407`** |
+| `debate_api_keys` and `api_keys` | the same dict, twice more | **`#407`** |
+
+The three `api_keys` dicts are the ones a grep for "tables" never finds, and they are the ones
+that decide which key reaches the engine.
+
+### WHAT MOVED INTO THE REGISTRY
+
+`Provider` gained three declared facts, each defaulting to empty so that adding a field cannot
+break an existing registration: `env_var`, `credential_aliases`, `key_prefix`. A REGISTERED
+provider leaving one blank is now a named test failure -- `#187`, with the absence allowed to
+exist but not to be silent. `env_var` is declared rather than derived from `key_field`, because
+"claude" is served by `ANTHROPIC_API_KEY` and the next provider may break the pattern again.
+
+`app.py` gained one helper, `_override_field(pid)`, because the name
+`f"{key_field}_api_key_override"` had six homes and the registry reached none of them.
+
+### THE TRAP, AND THE MUTATION THAT CAUGHT MY GUARD BEING WEAK
+
+Every Anthropic key (`sk-ant-`) is also OpenAI-shaped (`sk-`). The hardcoded loop was correct
+only because it listed them in the right order; `providers.ids()` offers no order, so the
+derived loop sorts by prefix length, longest first.
+
+`#406` had already pinned the behaviour -- an `sk-ant-` token must come back as Anthropic's --
+and that test was not enough. **A mutation replacing the length sort with a sort by FIELD NAME
+survived**, because `anthropic` happens to sort before `openai`, so the long prefix was still
+tried first. Correct today, by luck, and silently wrong the day a provider whose name sorts
+earlier declares a shorter prefix.
+
+Closed by exercising the page's own loop against a registry built to punish exactly that: `aaa`
+sorting first with the SHORT prefix, `zzz` sorting last with the long one. Only the registry is
+substituted; the code under test is the real one. 8/8 after.
+
+### THE RENDER TRACE IS UNCHANGED, AND THAT CLAIM HAS A LIMIT
+
+868 calls, byte-identical across all six passes. Nine regions rewritten and the replay cannot
+tell. That is the strongest evidence available that the collapse preserved behaviour, and it is
+`render_trace`'s stated purpose -- "a byte-identical trace is real evidence the refactor
+preserved behaviour; a green suite is not".
+
+**It does not cover everything, and saying otherwise would be the `#222` mistake.** The
+"found these keys" list sits inside the paste-credentials branch, which the replay never enters
+because nothing pastes a blob. That region's labels were changed deliberately: they read
+"Anthropic"/"Gemini"/"OpenAI", the only spot on the page using VENDOR names, while
+`providers.labels()` -- which `bot_config.PROVIDER_LABELS` already is -- gives
+Claude/Gemini/ChatGPT. So that confirmation now reads "Found: Claude" where it read "Found:
+Anthropic". A visible change, made to remove an inconsistency rather than to add one, and
+recorded here because the trace cannot vouch for it.
+
+### A DOCSTRING THAT THE REFACTOR ITSELF WOULD HAVE ROTTED
+
+`parse_credentials_blob`'s docstring said it sniffs "by their provider-specific prefix
+(sk-ant-, AIza..., sk-...)". Those three now come from the registry, so the sentence would have
+been the first thing wrong when a fourth provider registered -- `#398`'s family, authored by
+this very change, and the third time in four items that a cleanup nearly left a document naming
+what it had moved. It now names the field instead of the values.
+
+### WHAT IS NOT COLLAPSED
+
+One `api_key_for("anthropic")` remains, at `summarize_history`. It is not a table: it is a
+single call choosing one provider to summarise chat history with. Whether summarisation should
+be provider-agnostic is a real question and a different one; it is named here so the next
+reader knows it was seen rather than missed.
+
+### VERIFICATION
+
+9 tests, mutation **8/8 fired, 0 survived** -- a provider declaring no `env_var`, none declaring
+a `key_prefix`, an `env_var` missing from its own aliases, two providers claiming one spelling,
+a hardcoded table coming back, the sort losing `reverse=True`, the sort keyed on name instead of
+length, and the registry import dropped so every loop would otherwise run zero times.
+
+`assertion_floors` dropped and the drop is deliberate: `#406`'s six table-agreement methods are
+gone with the tables they described, replaced by nine that ask whether any came back.
