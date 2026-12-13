@@ -1063,6 +1063,64 @@ def panel(ic, title, body, anchor=""):
             f'</div><div class="pbody">{body}</div></section>')
 
 
+def upload_forms(leagues=()) -> str:
+    """The two upload forms for the data panel: provider files, and one external source.
+
+    NO TOKEN IS EMITTED HERE. `server._with_csrf` injects the hidden input into every
+    `<form ... method="post" ...>` on the way out, which is what lets this builder stay
+    server-agnostic and the committed page stay a standalone file.
+
+    `leagues` is `[(id, name)]` for the league select, and an EMPTY sequence is a real state
+    rather than a missing one: before a sync there are no leagues, and a Free Agent Finder export
+    uploaded then is reported as needing one rather than guessed at. So the select is omitted
+    entirely instead of being rendered empty and disabled.
+
+    The source list is DERIVED from `data_merger.external_upload_targets()`, which is already the
+    one home for which filename each source overwrites (`#126`). A page that listed the three
+    sources itself would be a second copy, and the one that matters: saving under any other name
+    double-counts that source in the composite instead of refreshing it.
+    """
+    import data_merger
+
+    targets = data_merger.external_upload_targets()
+    options = "".join(
+        f'<option value="{esc(s)}">{esc(data_merger.external_source_label(s))}'
+        f' &mdash; {esc(targets[s])}</option>' for s in sorted(targets))
+    league_field = ""
+    if leagues:
+        # SORTED BY NAME, not by the page's attention order. The league LIST is ordered by what
+        # needs attention first, which is information; a dropdown is not a priority list, and a
+        # person scanning it for one league expects a predictable order. Found by reading the
+        # rendered page -- the options came out seat02, seat04, seat05, seat01, ...
+        picks = "".join(f'<option value="{esc(i)}">{esc(n)}</option>'
+                        for i, n in sorted(leagues, key=lambda pair: str(pair[1]).lower()))
+        league_field = (
+            '<select name="league_id" aria-label="League for a roster-specific export">'
+            f'<option value="">not league-specific</option>{picks}</select>')
+    return f"""
+  <form class="field" method="post" action="/upload" enctype="multipart/form-data">
+    <input type="file" name="files" multiple
+           accept=".pdf,.csv,.json,.png,.jpg,.jpeg,.webp,.gif,.txt"
+           aria-label="Provider files to upload" required>
+    {league_field}
+    <button class="btn" type="submit">{icon('plus', 17)}Upload</button>
+  </form>
+  <p class="hint">Each file is routed by its own CONTENT, not its name: Dynasty Rankings and a
+     Trade Value Chart are keyed to a scoring format and go to the shared pool; a Free Agent
+     Finder export reads one league&rsquo;s roster and needs that league named above. Anything
+     unrecognised is kept as reference material rather than discarded. A PDF whose table reads
+     as dynasty while its own title says REDRAFT is <b>held, not imported</b> &mdash; this server
+     will not guess at that one, and says so per file.</p>
+  <form class="field" method="post" action="/external-source" enctype="multipart/form-data">
+    <select name="source" aria-label="Which external source to refresh">{options}</select>
+    <input type="file" name="file" accept=".csv" aria-label="Replacement CSV" required>
+    <button class="btn ghost" type="submit">{icon('refresh', 17)}Replace</button>
+  </form>
+  <p class="hint">Replaces that source&rsquo;s export outright, under the exact filename shown
+     &mdash; a fresher copy in the same column shape. Saved under any other name it would sit
+     beside the old one as a second opinion from the same source, counting twice.</p>"""
+
+
 def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
           link=seat_fragment, unbuilt=()) -> str:
     """`seat_pairs` is the in-memory form, for a server rendering live snapshots.
@@ -1149,7 +1207,8 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
   <p class="sub">What a resync refreshes, and how old each source is now.</p>
   {source_rows(fx['sources'])}
   <p class="hint" style="margin-top:15px">A source with no date is not loaded. It renders as an
-     em dash carrying its reason, never as a zero.</p>"""
+     em dash carrying its reason, never as a zero.</p>
+{upload_forms([(r["seat"], r["league"] or r["seat"]) for r in (attention + quiet + archived)])}"""
 
     quiet_note = ("These were checked and nothing came back. They are listed, not hidden &mdash; "
                   "a league missing from the page would read as an error, not as calm.")
@@ -1248,7 +1307,8 @@ def build_unsynced(fx, *, unbuilt=()) -> str:
   {source_rows(fx['sources'])}
   <p class="hint" style="margin-top:15px"><b>Until you sync,</b> the board cannot price to a
      league&rsquo;s scoring: the player universe and the league-scored projections both arrive
-     with the sync.</p>"""
+     with the sync.</p>
+{upload_forms()}"""
 
     return f"""{head('Connect Sleeper')}
 {topbar(None, uri, unbuilt=unbuilt)}

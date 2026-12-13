@@ -1,7 +1,7 @@
 """`#357`: milestone 1 -- the local server, on 127.0.0.1 only.
 
 IT WRITES. The line above said "the read-only server" until `#392`, three paragraphs over a
-body that `#387` had already corrected to say the opposite. See `WRITES` for the four routes.
+body that `#387` had already corrected to say the opposite. See `WRITES` for which routes.
 
 OWNER'S RULINGS THIS IMPLEMENTS (2026-11-08/09), recorded at `#354`:
 
@@ -24,12 +24,20 @@ writer ... `test_server.py` holds that property directly rather than trusting th
 Every clause of that was false, and it is restated rather than deleted because it licensed a
 practice (`#387`; diagnosed at `#373`).
 
-FOUR POST ROUTES, and what each one writes:
+THE POST ROUTES, and what each one writes. **This paragraph carries no count on purpose**
+(`#412`): it said "FOUR POST ROUTES" and two more arrived the same day a fifth room did, which
+is how a number in prose goes stale while `WRITES` -- the one home -- stays right. Count it
+from `WRITES` or from `writes_html`, never from here.
 
-    /discover   ->  live_source.save_identity      who you are
-    /archive    ->  live_source.save_archived      which leagues are hidden from the list
-    /add        ->  sleeper_client.sync_league     data/sleeper_snapshots/<id>_latest.json
-    /resync     ->  sleeper_client.sync_league     the SAME file `app.py` writes
+    /discover          ->  live_source.save_identity   who you are
+    /archive           ->  live_source.save_archived   which leagues are hidden from the list
+    /add               ->  sleeper_client.sync_league  data/sleeper_snapshots/<id>_latest.json
+    /resync            ->  sleeper_client.sync_league  the SAME file `app.py` writes
+    /upload            ->  upload_routing.apply        a provider file into its pool, or held
+    /external-source   ->  (a direct write)            one external source's tracked export
+
+ONLY `/add` AND `/resync` REACH SLEEPER. The other four touch local files only, which is why
+the sentence about network reach names them rather than counting routes.
 
 So the ONE PROCESS ruling three paragraphs above is not a note about performance: **this server
 is the second writer it warns about**, whenever `app.py` is running too.
@@ -82,9 +90,13 @@ from starlette.responses import (HTMLResponse, PlainTextResponse, RedirectRespon
                                  Response)
 from starlette.routing import Route
 
+import attachments
+import data_merger as dm
 import front_claims as fc
 import live_source as ls
 import page_assets as pa
+import upload_batches
+import upload_routing as ur
 
 ROOT = pathlib.Path(__file__).resolve().parent
 R7 = ROOT / "ui_explore" / "round7"
@@ -164,6 +176,9 @@ WRITES = {
     "/archive": ("live_source.save_archived", "which leagues are hidden from the list"),
     "/add": ("sleeper_client.sync_league", "data/sleeper_snapshots/<id>_latest.json"),
     "/resync": ("sleeper_client.sync_league", "the same file app.py writes"),
+    "/upload": ("upload_routing.apply", "a provider file into data/projections/<pool>"),
+    "/external-source": ("data_merger.external_upload_targets",
+                         "one source's tracked export under data/baseline/external"),
 }
 
 
@@ -631,9 +646,11 @@ async def import_audit(request):
     """`#409`, the fifth room — and the last of `build_landing.ROOMS` to be served.
 
     IT ASKS A DIFFERENT QUESTION FROM ITS STREAMLIT NAMESAKE, deliberately. That room runs six
-    live network probes behind a button; this server reaches Sleeper only on its four POST
-    routes (`WRITES`), so a GET that probed would be both slow and a second writer's kind of
-    surprise. `#408` measured the alternative instead: four of those six probes ask about
+    live network probes behind a button; this server reaches Sleeper only on `/add` and
+    `/resync`, so a GET that probed would be both slow and a second writer's kind of surprise.
+    NAMED RATHER THAN COUNTED (`#412`): this read "only on its four POST routes (`WRITES`)",
+    and `#412` added two POST routes that make no network call at all -- so the count went
+    stale AND the claim stopped being true of every route it pointed at. `#408` measured the alternative instead: four of those six probes ask about
     things `sync_league` already writes down, so this reports WHAT THE LAST IMPORT BROUGHT
     BACK, off the snapshot, with every gap naming its reason.
 
@@ -1023,6 +1040,164 @@ async def archive(request):
     return RedirectResponse("/", status_code=303)
 
 
+def _reprice_from_new_files(what: str) -> None:
+    """Tell the warm engine that the files underneath it changed, and record the write.
+
+    `ENGINE.merger` is None until `ensure_warm` builds it, and an upload must not pay a warm-up
+    it does not need: a COLD engine has no merger to refresh, and the one it builds on its next
+    warm reads the new files anyway. So the reload is conditional, and that is not an absence
+    being swallowed (`#187`) -- it is "there is nothing loaded yet to refresh".
+
+    FOUND BY A SMOKE TEST, not by a type: uploading to a server nobody had browsed yet raised
+    `AttributeError: 'NoneType' object has no attribute 'reload'` on the first file that reached
+    a pool. Every other writer here either warms first or touches no engine state.
+    """
+    if ENGINE.merger is not None:
+        ENGINE.merger.reload()
+    ENGINE.record_write(what)
+
+
+#: What each destination is CALLED on the receipt, and which of `_shell`'s own classes it
+#: wears. One home, so the page cannot grow a second vocabulary for the producer's states
+#: (`#368` is what happens when it does). No new stylesheet: `_shell` already ships
+#: `.ok/.warn/.bad/.dim` and a table, and an upload receipt is an instrument, not a page.
+UPLOAD_OUTCOMES = {
+    ur.POOL_SHARED: ("ok", "filed in the shared pool"),
+    ur.POOL_LEAGUE: ("ok", "filed in this league's own pool"),
+    ur.REFERENCE: ("dim", "kept as reference material"),
+    ur.HELD: ("warn", "HELD — not imported"),
+    ur.NEEDS_LEAGUE: ("bad", "not filed"),
+}
+
+
+def _upload_report_html(rows, pooled) -> str:
+    """One line per file: what happened to it, and the producer's OWN reason for it.
+
+    The page places `decision.reason` rather than composing its own sentence (`#338`). That is
+    not a style preference here: `upload_routing` is the only thing that knows why a file was
+    held or refused, and a receipt that paraphrased it would be a second home for the rule
+    (`#126`) -- the exact defect `#411` lifted out of `app.py`.
+    """
+    body = [f"<h1>{len(rows)} file(s) received</h1>"]
+    if pooled:
+        body.append(f'<p class="ok">{len(pooled)} went into a pool, so the engine reprices from '
+                    f"them now.</p>")
+    body.append("<table><tr><th>file</th><th>what happened</th><th>why</th></tr>")
+    for name, decision in rows:
+        cls, what = UPLOAD_OUTCOMES[decision.destination]
+        body.append(f'<tr><td><code>{html.escape(name)}</code></td>'
+                    f'<td class="{cls}">{html.escape(what)}</td>'
+                    f'<td class="dim">{html.escape(decision.reason)}</td></tr>')
+    body.append("</table>")
+    held = [n for n, d in rows if d.destination == ur.HELD]
+    if held:
+        # SAID OUT LOUD, because a held file is the one outcome a person has to act on and the
+        # one this server deliberately will not resolve for them.
+        body.append('<h2>what to do about a held file</h2>'
+                    f'<p class="dim">It is still in <code>{html.escape(str(ur.staging_dir()))}'
+                    "</code>, not deleted and not imported. This server does not ask a Moderator "
+                    "about it — no API keys are wired up here yet, and guessing is the one thing "
+                    "that must not happen to a redraft board. Resolve it in <code>app.py</code>, "
+                    "which has the keys, or re-export it from the dynasty tool.</p>")
+    body.append('<p><a href="/">back</a></p>')
+    return "".join(body)
+
+
+async def upload(request):
+    """Take provider files and put each where `upload_routing` says it goes.
+
+    THE DECISION IS NOT MADE HERE (`#411`). Every destination, and the reason for it, comes from
+    `upload_routing.decide`; this route stages the bytes, applies what the decision names, and
+    reports one line per file. `app.py`'s own uploader consumes the same producer, so the two
+    surfaces cannot disagree about where a file belongs.
+
+    IT DOES NOT ASK A MODERATOR, and that is the design rather than a shortfall. A PDF whose
+    table parses as Dynasty Rankings while its own first page says REDRAFT comes back HELD;
+    `app.py` offers that to the Moderator because it has keys wired up and this server does not.
+    A held file is REPORTED with its reason and left staged — never guessed, because a redraft
+    board silently merged into dynasty rankings is exactly the wrong signal.
+    """
+    ok, form = await _csrf_ok(request)
+    if not ok:
+        return _notice("Refused", "<h1>Refused</h1><p class=\"bad\">This form did not carry "
+                       "this server's token. Reload the page and try again.</p>", 403)
+    uploads = [f for f in form.getlist("files") if getattr(f, "filename", "")]
+    if not uploads:
+        return _notice("No file", '<h1>No file chosen</h1><p class="warn">Pick at least one '
+                       'file to upload.</p><p><a href="/">back</a></p>', 400)
+
+    league_id = str(form.get("league_id") or "").strip() or None
+    if league_id and league_id not in set(ls.available_snapshots()):
+        return _notice("Not on disk", f'<h1>No such league here</h1><p class="warn">'
+                       f'{html.escape(league_id)} has no snapshot, so a roster-specific export '
+                       f'could not be attached to it.</p><p><a href="/">back</a></p>', 404)
+
+    rows, pooled = [], []
+    for item in uploads:
+        data = await item.read()
+        # NO FILESYSTEM CALL IN THIS HANDLER (`#412`). `test_no_handler_writes_directly` forbids
+        # every write call in `server.py` so the one atomic mechanism cannot be bypassed, and
+        # the producers that own these files do the writing. `stage` also reduces the multipart
+        # filename to a basename, which is where that belongs: the name is attacker-controlled.
+        staged = ur.stage(str(item.filename), data)
+        name = staged.name
+        decision = ur.decide(staged, league_id=league_id)
+        if decision.lands_in_a_pool:
+            pooled.append(ur.pool_relpath(ur.apply(decision, staged)))
+        elif decision.destination == ur.REFERENCE:
+            ur.discard(staged)
+            attachments.save_attachment(name, data)
+        # HELD and NEEDS_LEAGUE leave the staged file exactly where it is. One is waiting for a
+        # judgment and the other for a league; deleting either would throw away an upload the
+        # owner just made, and neither is a failure to be cleaned up after.
+        rows.append((name, decision))
+
+    if pooled:
+        _reprice_from_new_files(f"/upload -- {len(pooled)} file(s) into a pool")
+        # The batch names ONLY what reached a pool: reference material does not feed precedence,
+        # so recording it would make the batch claim a scope it does not have.
+        upload_batches.record(name="uploaded from the server", files=pooled)
+    return _notice("Uploaded", _upload_report_html(rows, pooled))
+
+
+async def external_source(request):
+    """Replace one external valuation source's export with a fresher copy of the same shape.
+
+    IT OVERWRITES THE EXACT TRACKED FILENAME, which is why the source is chosen from a list
+    rather than typed. `load_external_values` never dedupes within a source, so a fresh file
+    saved under any other name would sit ALONGSIDE the baseline as a second, separately
+    percentiled (source, file) pair — double-counting that source's opinion in the composite
+    instead of refreshing it. `data_merger.external_upload_targets` is the one home for which
+    filename that is, and `external_export_is_usable` for what makes a file acceptable.
+    """
+    ok, form = await _csrf_ok(request)
+    if not ok:
+        return _notice("Refused", "<h1>Refused</h1><p class=\"bad\">This form did not carry "
+                       "this server's token. Reload the page and try again.</p>", 403)
+    targets = dm.external_upload_targets()
+    source = str(form.get("source") or "").strip()
+    if source not in targets:
+        listed = ", ".join(f"<code>{html.escape(s)}</code>" for s in sorted(targets))
+        return _notice("Unknown source", f'<h1>Not a source this app reads</h1>'
+                       f'<p class="warn">{html.escape(source) or "Nothing"} is not one of '
+                       f'{listed}.</p><p><a href="/">back</a></p>', 400)
+    item = form.get("file")
+    if not getattr(item, "filename", ""):
+        return _notice("No file", '<h1>No file chosen</h1><p class="warn">Pick a CSV to replace '
+                       'this source&rsquo;s export.</p><p><a href="/">back</a></p>', 400)
+    raw = await item.read()
+    usable, why = dm.external_export_is_usable(raw)
+    if not usable:
+        return _notice("Not that export", f'<h1>That file was not saved</h1>'
+                       f'<p class="bad">{html.escape(why)}</p>'
+                       f'<p class="dim">The baseline export for this source is '
+                       f'<code>{html.escape(targets[source])}</code>, and a replacement needs '
+                       f'the same column shape.</p><p><a href="/">back</a></p>', 400)
+    dm.replace_external_export(source, raw)
+    _reprice_from_new_files(f"/external-source -- {source}/{targets[source]} ({why})")
+    return RedirectResponse("/", status_code=303)
+
+
 app = Starlette(
     routes=[
         Route("/", landing),
@@ -1031,6 +1206,8 @@ app = Starlette(
         Route("/add", add, methods=["POST"]),
         Route("/resync", resync, methods=["POST"]),
         Route("/archive", archive, methods=["POST"]),
+        Route("/upload", upload, methods=["POST"]),
+        Route("/external-source", external_source, methods=["POST"]),
         Route("/status", status),
         Route("/health", health),
         Route("/league/{league_id}", league),

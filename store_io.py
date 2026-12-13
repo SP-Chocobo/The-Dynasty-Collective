@@ -262,6 +262,27 @@ def write(path: Path, data: Any) -> bool:
         return True
 
 
+def _replace_via_sibling(path: Path, write_payload) -> None:
+    """THE atomic replace: a sibling temp file, then `os.replace`. One home, by force.
+
+    `test_the_temp_file_is_written_in_the_same_directory_as_its_target` asserts that EXACTLY ONE
+    function in this module calls `os.replace(`, because `os.replace` is only atomic within one
+    filesystem and a second copy of the mechanism is a second place that rule has to hold with
+    only one of them checked. `#412` added `replace_bytes_atomically` by COPYING this body, and
+    that guard caught it the same run -- after the commit message for it had already claimed the
+    two "share the body rather than each spelling it". They do now.
+
+    `write_payload` puts the content in the temp file, which is the only thing that differs
+    between the text and bytes callers. Taking a callable rather than a mode flag keeps
+    `write_text`'s own encoding behaviour exactly as it was: encoding the text here to reuse the
+    bytes path would quietly change what every store on disk is written with.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
+    write_payload(tmp)
+    os.replace(tmp, path)
+
+
 def replace_atomically(path: Path, text: str) -> None:
     """Replace `path` with `text` so no reader ever sees a prefix. NO STORE SEMANTICS.
 
@@ -284,10 +305,22 @@ def replace_atomically(path: Path, text: str) -> None:
     and routing it through `write`'s `json.dumps(indent=2)` would inflate it by ~30% for a file
     no person reads.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
-    tmp.write_text(text)
-    os.replace(tmp, path)
+    _replace_via_sibling(path, lambda tmp: tmp.write_text(text))
+
+
+def replace_bytes_atomically(path: Path, data: bytes) -> None:
+    """`replace_atomically` for content that is BYTES rather than text.
+
+    Added at `#412` for an uploaded file, which is bytes by nature: the server accepts a
+    provider's CSV export and cannot assume its encoding, and decoding it only to re-encode
+    would corrupt a latin-1 export to make a type signature fit.
+
+    Same mechanism, same guarantee, same deliberate lack of store semantics -- see
+    `replace_atomically`'s docstring for why atomicity is published separately from the rest.
+    The two share the sibling-temp-then-`os.replace` body rather than each spelling it, because
+    that body IS the guarantee and a second copy of it is a second thing to get subtly wrong.
+    """
+    _replace_via_sibling(path, lambda tmp: tmp.write_bytes(data))
 
 
 def _write_unlocked(path: Path, data: Any) -> None:

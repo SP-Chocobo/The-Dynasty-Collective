@@ -63,6 +63,7 @@ from attachments import ATTACHMENTS_DIR, list_attachments, save_attachment, set_
 from data_merger import (
     EXTERNAL_VALUES_DIR, GLOBAL_PROJECTIONS_DIR, PROJECTIONS_DIR, DataMerger, external_upload_targets,
     horizon_gap_lines, recency_grade, remove_alias, save_alias,
+    EXTERNAL_SOURCE_LABELS, external_source_label, external_export_is_usable,
 )
 from depth_chart import depth_value_label, positional_depth
 from freshness import build_freshness_manifest
@@ -3275,7 +3276,6 @@ with st.sidebar:
     # copy that would double-count it. ESPN isn't offered here: its baseline export is
     # redraft-scope and deliberately excluded from the composite already (same reasoning as
     # FantasyPros' best_ball_rankings.csv), so there's nothing for an upload to feed.
-    _EXT_SOURCE_LABELS = {"dynastyprocess": "DynastyProcess", "fantasypros": "FantasyPros", "keeptradecut": "KeepTradeCut"}
     with st.expander("🔄 External Valuation Sources", expanded=False, key="sb_group_external"):
         st.caption(
             "DynastyProcess, FantasyPros, and KeepTradeCut all ship a committed baseline export "
@@ -3286,28 +3286,29 @@ with st.sidebar:
         _ext_targets = external_upload_targets()
         _ext_source = st.selectbox(
             "Source", options=list(_ext_targets.keys()),
-            format_func=lambda s: _EXT_SOURCE_LABELS.get(s, s.title()), key="ext_source_pick",
+            format_func=external_source_label, key="ext_source_pick",
         )
         _ext_filename = _ext_targets[_ext_source]
         _ext_file = st.file_uploader(
-            f"{_EXT_SOURCE_LABELS.get(_ext_source, _ext_source)} CSV", type=["csv"], key="ext_source_upload",
+            f"{external_source_label(_ext_source)} CSV", type=["csv"], key="ext_source_upload",
             help=f"Must have the same columns as the baseline export (saved as {_ext_filename}) -- "
             "at minimum a 'name' column, since that's all load_external_values assumes universally.",
         )
         if _ext_file is not None and st.button("Update this source", key="ext_source_apply"):
-            try:
-                _ext_df = pd.read_csv(_ext_file)
-            except Exception as exc:
-                notify("error", f"Couldn't read that as a CSV: {exc}")
+            # `#412`: WHAT MAKES A FILE ACCEPTABLE IS NOT DECIDED HERE ANY MORE. This block read
+            # the CSV and checked for a `name` column itself, so the served route could not ask
+            # the same question without a second copy of it (`#126`/`#411`). The producer answers
+            # and carries its own reason; this places it.
+            _ext_ok, _ext_why = external_export_is_usable(_ext_file.getvalue())
+            if not _ext_ok:
+                notify("error", f"{external_source_label(_ext_source)} not updated — {_ext_why}.")
             else:
-                if "name" not in _ext_df.columns:
-                    notify("error", f"That file has no 'name' column — doesn't look like a {_EXT_SOURCE_LABELS.get(_ext_source, _ext_source)} export.")
-                else:
-                    dest_dir = EXTERNAL_VALUES_DIR / _ext_source
-                    dest_dir.mkdir(parents=True, exist_ok=True)
-                    (dest_dir / _ext_filename).write_bytes(_ext_file.getvalue())
-                    st.session_state.data_merger.reload()
-                    notify("success", f"Updated {_EXT_SOURCE_LABELS.get(_ext_source, _ext_source)}'s data — the composite score will use it from here on.")
+                dest_dir = EXTERNAL_VALUES_DIR / _ext_source
+                dest_dir.mkdir(parents=True, exist_ok=True)
+                (dest_dir / _ext_filename).write_bytes(_ext_file.getvalue())
+                st.session_state.data_merger.reload()
+                notify("success", f"Updated {external_source_label(_ext_source)}'s data ({_ext_why}) — "
+                                  "the composite score will use it from here on.")
 
     if st.session_state.leagues:
         with st.expander("⚙️ League Controls", expanded=False, key="sb_group_league"):
@@ -3492,10 +3493,9 @@ with st.sidebar:
         # Draft Sharks status above covers only that one vendor -- the composite score draws on up
         # to 4 more (see COMPOSITE_SOURCE_WEIGHTS), so this line is the only place their load state
         # is visible at all rather than something a user has to trust is working silently.
-        SOURCE_DISPLAY_NAMES = {
-            "dynastyprocess": "DynastyProcess", "fantasypros": "FantasyPros",
-            "keeptradecut": "KeepTradeCut", "espn": "ESPN", "bot_research": "Bot Research",
-        }
+        # `#412`: ONE HOME. This page held this map twice -- three entries beside the upload
+        # picker and five here -- and `data_merger.EXTERNAL_SOURCE_LABELS` is now the only one.
+        SOURCE_DISPLAY_NAMES = EXTERNAL_SOURCE_LABELS
         # composite_capable_source_names() (not just every source_name present in
         # external_values) -- confirmed live, ESPN's only baseline file is redraft-scope and
         # structurally excluded from the composite entirely, yet this line used to count it as

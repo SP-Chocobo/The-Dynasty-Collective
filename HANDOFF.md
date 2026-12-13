@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#411`, 2026-12-13
+## WHERE THINGS STAND — as of `#412`, 2026-12-13
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -143,30 +143,95 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    `providers.register(...)` call. The render trace is byte-identical across all six passes,
    with one region the replay cannot reach (the paste-credentials branch), noted at `#407`.
 
-6. **SERVE DATA UPLOADS — `#412`, AND IT IS THE NEXT THING TO BUILD.** The owner picked it
-   from a picker of what `app.py` still holds exclusively. `#411` did the half that had to come
-   first: `upload_routing.decide()` names one of five destinations with its reason and
-   `apply()` moves only what a decision named, so the server does not need a second copy of the
-   routing rule. What is left is the ROUTE, in the shape of the four that exist
-   (`server.WRITES`), plus the page.
+6. ~~**SERVE DATA UPLOADS.**~~ **BUILT AND SERVED** (`#412`). `/upload` and `/external-source`
+   are live on the landing page's data panel — NOT a sixth room, because `tribal_glyphs.GLYPHS`
+   has exactly five keys and both `glyph()` and `assert_legible_sizes` fail on a sixth, which
+   makes a new room an art commission rather than a wiring job. Both routes consume `#411`'s
+   producer, so Streamlit and the server cannot disagree about where a file belongs. A HELD file
+   is reported with its reason and left staged; this server does not ask a Moderator and says so
+   on the page.
 
-   **SCOPE IT FROM THE MEASUREMENT AT `#411`, NOT FROM THE PICKER'S DESCRIPTION**, which was
-   wrong about one of the two sections:
-   - `🔄 External Valuation Sources` — 33 non-comment lines, **zero** LLM, zero network. A CSV
-     overwrites the EXACT tracked filename `data_merger.external_upload_targets()` names, or it
-     sits alongside the baseline as a second separately-percentiled pair and double-counts that
-     source. Straight port.
-   - `📊 Data Uploads` — 300 non-comment lines, **14** of them LLM-touching, 17 on session
-     state. The deterministic destinations land through `upload_routing`. `HELD` must be
-     REPORTED with its reason, not guessed and not sent to a Moderator: keys are a later port,
-     and a redraft board silently imported as dynasty data is the exact wrong signal the state
-     exists to prevent.
+   **STILL OPEN from this port:** a held file on the Streamlit side lives in
+   `st.session_state["pending_uploads"]`, so it does not survive an `app.py` restart, and the
+   served side leaves it in `data/projections/_staging` with no record of why. Neither is
+   widened by `#412`; decide whether held files want a real store before the Prytaneum port
+   makes resolving them possible on the server.
 
-   A held file currently lives in `st.session_state["pending_uploads"]`, so it does not survive
-   an `app.py` restart. Pre-existing; decide whether the server's version needs a real store
-   before copying that shape.
+7. **`#413` FOUR SOURCES PRICE EVERY PLAYER AND NO SURFACE REPORTS THEIR AGE.** Scoped and
+   measured 2026-12-13, not built. `freshness.build_freshness_manifest` is the one home for "how
+   old is each source"; it emits six rows and omits every external valuation source. Those
+   sources are pricing right now:
 
-7. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
+   | source | file | as of | days | weight | recency | effective |
+   |---|---|---|---|---|---|---|
+   | dynastyprocess | players.csv | 2026-08-14 | 121 | 1.0 | 0.2471 | 0.2471 |
+   | fantasypros | dynasty_ppr_rankings.csv | 2026-08-20 | 115 | 1.0 | 0.2649 | 0.2649 |
+   | keeptradecut | dynasty_superflex_halfppr.csv | 2026-08-20 | 115 | 0.7 | 0.2649 | 0.1854 |
+   | *draftsharks, which DOES have a row* | | 2026-08-25 | 110 | 1.3 | 0.2806 | 0.3648 |
+
+   The page tells the owner Draft Sharks is 110 days old and says nothing about the three
+   sources that make up the rest of the composite — which are 5 to 11 days OLDER.
+   **`#415` makes this urgent**: that staleness is what fails `#377`, and it keeps worsening.
+
+   Row set = exactly `data_merger.external_upload_targets()`'s three. The other four loaded
+   files move nothing in the composite and must NOT get a row (a freshness row implies the age
+   has a consequence). Two are excluded by `_EXTERNAL_PERCENTILE_RULES`'s own comment; the two
+   IDP ones are excluded by `data/baseline/external/espn/ATTRIBUTION.md` — "never read as a
+   dynasty valuation" — which is why they looked like a gap and are not one.
+
+   Build it as `data_merger.external_freshness_entries(now=None)`, following
+   `sleeper_client.players_freshness_entry`'s precedent: the module that owns the data owns its
+   row, shape `(label, as_of|None, days|None)`, absent carries its reason after an em dash
+   (`front_page.split_reason` parses it back out), unconditional rows per the `#118` trend, and
+   **it takes `now`** so the test can pin the clock. Also collapse `app.py`'s TWO copies of the
+   source-label map (`app.py:3278`, three entries; `app.py:3496`, five) — the `#411` family.
+
+   Downstream, measured not assumed: `compose_unsynced` grades on the oldest source, so
+   `worst_days` moves 115 → 121 and the grade stays "Stale" (110, 115 and 121 are all Stale).
+   No verdict changes on that commit. It DOES force recapturing two fixtures — see `#414`.
+
+8. **`#414` A FROZEN PAGE STATES AN AGE AND NEVER SAYS WHEN IT MEASURED IT.** Scoped 2026-12-13,
+   not built. For any fixture row carrying both `as_of` and `days`, `as_of + days` is the date
+   the pair implies "today" was. Exactly two tracked fixtures carry such pairs:
+
+       ui_explore/empty_fixture.json           implies 2026-11-04 (= its own commit e454460)
+       ui_explore/round7/landing_fixture.json  implies 2026-11-08 (= the round7 build 37cbea3)
+
+   Both implied dates match those files' git dates exactly, so the mechanism is arithmetic, not
+   a guess. `empty_fixture` is 39 days stale and **crossed a grade band**: regenerated today it
+   reads 110d/115d/"Stale" where it says 71d/76d/"Aging". `ui_explore/round3/front_empty.html`
+   renders those stale figures and carries **no build date anywhere**.
+
+   NOTHING FAILED, and cannot: `test_front_pages_match_their_builders` asserts the page matches
+   what its builder produces FROM that fixture, so the two stale artifacts agree and the
+   consistency test is green. Two artifacts rotting together is what a consistency test cannot
+   see. `test_front_page.py` is fine — it tests `compose_unsynced` on synthetic rows.
+
+   NOT AFFECTED: the live server, which derives chrome in both landing branches (`#363`, `#370`
+   are this same family already fixed). No live page shows a stale grade — say so when writing
+   the entry, or it reads as an app defect and is not one.
+   NOT IN THIS CLASS, with reasons: `audit_fixture.age_seconds=540.05` and
+   `draft_fixture.picks_age_seconds=100.35` (minute-scale, express no grade, "9 minutes old"
+   stays coherent); `players.N.age` (a player's age in years); `evidence/**/mean_age`.
+
+   REPAIR, chosen after rejecting three others. Recapturing rots again tomorrow. A recency bound
+   is a hand-picked constant (`#56`). Retiring round3 was MEASURED AND REJECTED — round6 had 0
+   imports and 0 path loads, round3 has five live references and `#334` moved its composition
+   into production. So: **a frozen page may state an age only if it also states when that age
+   was measured** — "71d, measured 2026-11-04" is permanently true and historical rather than
+   false. The as-of dates already on the page stay; they are facts. The gate is derivable: for
+   every row of `test_front_pages_match_their_builders.PAGES`, a page displaying an age must
+   display its fixture's implied capture date. No constant, no threshold, no upkeep.
+
+   SECOND DEFECT, SAME FILE: `ui_explore/capture_empty_fixture.py` `main()` uses `have` and
+   `on_sync` at lines 50-55 and binds neither (they are `fx["have"]`/`fx["on_sync"]`; not module
+   globals). AST-verified and reproduced by running it to a scratchpad path: it writes the
+   fixture, prints state and grade, then raises `NameError` and exits 1. **A generator that
+   crashes every run is plausibly why the fixture was never recaptured.** Its docstring is stale
+   too ("the manifest returns four rows"; "76 days is Aging"). This is why `#414` must land
+   before `#413`: `#413` forces a recapture that currently cannot complete.
+
+9. **THE OTHER HALF OF `#401` IS AN ART COMMISSION, NOT A WIRING JOB.** The owner asked whether
    Home and the section heads should follow the rooms to tribal glyphs. Measured before
    answering: `tribal_glyphs.GLYPHS` holds **5** marks, one per room, and `build_landing.ICONS`
    holds **13** distinct stroked symbols (archive, chart, check, crown, disk, gear, layers,
@@ -176,6 +241,25 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    `#401` and visible in the module's own warning.
 
 ## LATER — RECORDED, NOT URGENT
+
+- **`assert_no_class_is_already_claimed` has FIVE copies with FIVE distinct behaviours**, one per
+  round7 page builder (`build_audit`, `build_draft`, `build_league`, `build_matchup`,
+  `build_roster`). Compared with docstrings stripped, no two are the same: `build_audit`'s --
+  which I wrote at `#409` -- is lowercase-only and does not strip CSS comments, while the other
+  four match uppercase classes, strip comments, and also scan
+  `design_system.position_pill_css_block() + root_css_block()`.
+
+  **I suspected that made the audit page less protected, and MEASURED IT TO BE VACUOUS.** Those
+  two design-system blocks define **zero** `.class` selectors -- they are custom-property and
+  element rules -- so the extra check the other four perform currently finds nothing by
+  construction. No page clashes today either: the audit sheet's classes are all `a`-prefixed
+  (`aage`, `abody`, `adetail`, `agone`, `ahead`, `alist`, `aname`, `anocap`, `anone`, `anowhy`,
+  `aok`, `apart`, `apip`, `arow`, `asub`, `aud`, `awhy`) and intersect neither the shared sheet
+  nor the design system.
+
+  So this is a `#126` tidy, not a defect: one guard, five spellings, differing in strictness for
+  no reason anybody chose. Collapsing it to one home would make the strictest behaviour apply
+  everywhere -- worth doing when a sixth page is built, not before.
 
 From three cold audits run 2026-12-08. None of these block anything; they are here so they are
 not rediscovered.

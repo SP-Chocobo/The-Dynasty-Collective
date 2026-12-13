@@ -25417,3 +25417,192 @@ raised to 5000 so the term becomes reachable, dropping it produces **139 failure
 control arm with the threshold raised and the factor KEPT passes, proving the raise is not what
 fails it. The term is guarded wherever it can bite; `bot_research`'s 1-row pool is the only
 component in production where it does, and it is what turns 0.5 into the 0.025 the test compares.
+
+---
+
+## `#412` THE SERVER TAKES FILES NOW, AND HOLDS THE ONE IT MUST NOT GUESS AT
+
+The owner's pick, from a picker of what `app.py` still held exclusively: **"Data Uploads"**.
+`#411` lifted the routing rule out of the render path; this serves it. Two POST routes, in the
+shape of the four that existed, and the Streamlit section is now a thin consumer of the same
+producer rather than the home of the rule.
+
+### WHERE IT LIVES, AND WHY IT IS NOT A SIXTH ROOM
+
+Measured before building, because a sixth room is blocked by two deliberate gates:
+`tribal_glyphs.GLYPHS` has exactly five keys, `glyph()` does `GLYPHS[name]` (a **KeyError** --
+the `#401` failure), and `assert_legible_sizes` hard-fails on `len(GLYPHS) != 5` with the message
+"expected one glyph per room". So a sixth tab requires DRAWING a sixth tribal mark, which is the
+art commission the owner deferred.
+
+It belongs on the LANDING page regardless: the shared pool is keyed to a scoring format and the
+external sources are entirely global, so most of this surface is not per-league. The landing page
+already carried the READ half -- a Data sources panel captioned "What a resync refreshes, and how
+old each source is now" -- and the upload is the action that panel was missing.
+
+### THE TWO ROUTES
+
+| route | what it does | reaches Sleeper |
+|---|---|---|
+| `/upload` | every file routed by its own CONTENT through `upload_routing` | no |
+| `/external-source` | one source's export replaced under its EXACT tracked filename | no |
+
+`/upload` reports **one line per file**, each carrying the producer's own reason, and files
+behave differently by destination: pooled files move, reference material becomes an attachment,
+and **HELD and NEEDS_LEAGUE files are left staged** -- one is waiting for a judgment and the
+other for a league, and deleting either would throw away an upload the owner just made.
+
+**IT DOES NOT ASK A MODERATOR, AND SAYS SO ON THE PAGE.** A PDF whose table parses as Dynasty
+Rankings while its own first page says REDRAFT comes back HELD. `app.py` offers that to the
+Moderator because it has keys wired up; this server does not, so it reports the contradiction,
+names where the file is, and tells the owner to resolve it in `app.py` or re-export. Guessing is
+the one thing that must not happen to a redraft board.
+
+`/external-source` overwrites the exact filename `external_upload_targets` names, which is why
+the source is picked from a list rather than typed: `load_external_values` never dedupes within
+a source, so a refresh saved under its own name becomes a SECOND separately-percentiled
+(source, file) pair and counts that source twice instead of refreshing it.
+
+### WHAT MOVED OUT OF THE RENDER LAYER (the `#411` family, second section)
+
+- `external_export_is_usable(raw) -> (ok, reason)`. `app.py` did `pd.read_csv` and
+  `if "name" not in df.columns` inline in the sidebar. The bar is deliberately ONE column,
+  because that is the only thing `load_external_values` assumes universally; checking more here
+  would invent a schema the loader does not require.
+- `EXTERNAL_SOURCE_LABELS` / `external_source_label`. `app.py` held this map **twice, with
+  different contents** -- three entries beside the upload picker and five beside a per-source
+  table. Both were in the render layer. One home now, and both call sites read it.
+
+### THE PROSE COUNT, AND THE TWO SITES THAT CHANGED MEANING
+
+`writes_html()` derives its count from `WRITES`, and `test_WRITES_names_exactly_this_modules_POST_routes`
+holds the routes and the dict together -- so the STRUCTURE was guarded and failed loudly when a
+route arrived without its entry. The NUMBER in prose was not. "four POST routes" appeared six
+times, and **checking each one rather than bumping them all** found three categories:
+
+- **Present-tense counts** (`CLAUDE.md`, `server.py`'s docstring): now carry no number at all and
+  point at `WRITES`. A count in prose beside a derived count is slack.
+- **A claim that changed meaning** (`server.py:634`): "this server reaches Sleeper only on its
+  four POST routes" -- the new routes make no network call, so the count went stale AND the claim
+  stopped being true of every route it pointed at. It now NAMES `/add` and `/resync`.
+- **Historical statements** (`server.py:746`, `:1080`): both record what `#392` FOUND
+  ("the banner said read-only while four POST routes wrote"). Four was correct then. **Changing
+  these would make them wrong**, so they are untouched -- a number inside a record of the past is
+  not a stale number.
+
+### WHAT READING THE RENDERED PAGE FOUND, AS USUAL
+
+Two things no gate flagged, both found by looking at the emitted markup:
+
+- **The league picker came out in attention order** -- `seat02, seat04, seat05, seat01, ...`.
+  That ordering is information in the league LIST (what needs attention first) and noise in a
+  dropdown, where a person scanning for one league expects a predictable order. Sorted by name.
+- **The `or` divider was a lie.** Copied from the add/discover pair, where it genuinely means
+  "either of these gets you a league". These two forms are different ACTIONS, not two routes to
+  one outcome. Removed; the hint paragraphs already separate them. `.or` is still emitted by the
+  pair it belongs to, so it did not become dead CSS (`#374`).
+
+### WHAT THE GATES AND A SMOKE TEST CAUGHT
+
+- **A smoke test caught a crash no type would have.** Uploading to a server nobody had browsed
+  yet raised `AttributeError: 'NoneType' object has no attribute 'reload'` -- `ENGINE.merger` is
+  None until `ensure_warm` builds it. The reload is now conditional, and deliberately does not
+  warm: a cold engine has no merger to refresh and the one it builds next reads the new files
+  anyway.
+- **`boundary_census` caught the two new reaches** and, in doing so, caught a tightening `#411`
+  owed. `data_merger.load_projection_file` sat at ceiling 1 with the hull reaching it ZERO times
+  -- `#411` took that call away with the lift and left the ceiling where it was. This file's own
+  rule says a ceiling is tightened in the commit that earns it; `#411` did not. The entry is
+  deleted rather than zeroed, so a reappearance reads as NEW REACH.
+- **`test_doc_index` caught the module count a THIRD time**, 193 -> 194. Three times in two days,
+  each time within hours of the line being written, by the session that wrote it.
+
+### VERIFICATION
+
+19 tests, against real PDFs built the same way `#411`'s are, for the same reason: three of the
+five destinations are reachable only through a real PDF. Mutation **15 arms, 0 surviving at the end** -- 12 on the routes, caught first pass,
+plus 3 on `stage`/`discard` after the traversal guard was relocated. One arm DID survive
+first time; see below, because why it survived matters more than that it did.
+
+**THE TESTS REDIRECT EVERY WRITE PATH, AND THAT IS NOT HOUSEKEEPING.** `/external-source`
+overwrites the exact filenames of COMMITTED baseline exports, and this repo's mandated staging is
+`git add -A`. A test that forgot to redirect would overwrite a tracked baseline with fixture
+bytes and the next commit would carry it. So `test_the_committed_baseline_exports_are_untouched`
+reads the real files by CONTENT after the routes have run, rather than trusting the redirect.
+
+**TWO OF MY OWN ASSERTIONS WERE WRONG, AND ONE IS THE HOUSE STYLE AGAIN.** The first asserted the
+unescaped `no 'name' column` against a page that escapes apostrophes -- a correct page failing a
+careless test. The second asserted the old phrasing was absent from a docstring **whose
+correction note quotes it on purpose**: a removal note names what it removed, so the assertion
+fires on the CORRECTED file. `#399` recorded that exact shape and it has now happened again. The
+guard is scoped to the claim -- everything before the correction marker -- rather than to the
+whole docstring.
+
+### THE GUARD THAT CAUGHT A NON-ATOMIC WRITE, AND THE ARBITRARY FILE WRITE BEHIND IT
+
+**`test_no_handler_writes_directly` fired on five calls**, and it was right about all of them. It
+forbids `write_text`, `write_bytes`, `write`, `mkdir`, `unlink`, `open`, `os.replace`,
+`json.dump` and `store_io.write`/`mutate` ANYWHERE in `server.py`, read from the AST rather than
+from text (`#387` made it parse, after the substring version fired on prose). The first version
+of these routes wrote with `dest.write_bytes(raw)`.
+
+That is not a style violation. **A plain `write_bytes` over a tracked baseline export leaves a
+TRUNCATED file if the process dies mid-write**, and the composite then reprices every player
+against half a CSV, silently. Every other write in this server goes through
+`store_io.replace_atomically` for exactly that reason.
+
+The repair moved every filesystem call out of the handlers and into the producers that own those
+files -- which is `#411`'s design applied one layer further:
+
+    store_io.replace_bytes_atomically   the same sibling-temp-then-os.replace, for bytes
+    upload_routing.stage / discard      a staged upload, owned by the module that routes it
+    data_merger.replace_external_export the export, under the target filename, atomically
+
+`replace_atomically` takes TEXT on purpose (its docstring says so), and an uploaded export is
+bytes whose encoding the server cannot assume -- decoding it only to re-encode would corrupt a
+latin-1 export to satisfy a type.
+
+**AND A THIRD GUARD CAUGHT THE FIRST ATTEMPT AT THAT.** The sentence above originally continued
+"So the bytes sibling shares the body rather than spelling it again: that body IS the
+guarantee" -- and it did not. I copied the four lines.
+`test_the_temp_file_is_written_in_the_same_directory_as_its_target` asserts that **exactly one**
+function in `store_io` contains `os.replace(`, because `os.replace` is atomic only within one
+filesystem and a second copy is a second place that rule must hold with only one of them
+checked. It failed on the same run, against a claim already written down. Both now call one
+`_replace_via_sibling`, which takes a `write_payload` callable rather than a mode flag -- so
+`write_text`'s own encoding behaviour is untouched, where encoding the text to reuse the bytes
+path would have quietly changed what every store on disk is written with.
+
+Three guards fired on this one item, each one right: the direct-write ban, the single-replace
+rule, and the module-count ratchet. None of them is a formality and none was routed around.
+
+**AND IT UNCOVERED AN ARBITRARY FILE WRITE.** Moving staging into `upload_routing.stage` meant
+reducing the multipart filename to a basename, and the obvious question is whether that matters.
+Measured against Starlette's own parser: **the hostile names arrive intact** --
+`../../escaped.csv`, `/etc/escaped.csv` and `a/b/c.csv` all reach the handler exactly as sent,
+with no sanitisation anywhere in the stack. Without the reduction:
+
+    staging / "../../escaped.csv"   ->  resolves OUTSIDE the projections tree
+    staging / "/etc/escaped.csv"    ->  pathlib DISCARDS the left side entirely
+
+and the second one **actually wrote `/etc/escaped.csv`** when probed, because this container runs
+as root. A file the probe then had to delete. So the upload route, as first written, would write
+an attacker-named file anywhere the process could reach.
+
+**THE FIRST TEST FOR IT SURVIVED ITS OWN MUTATION, AND THE REASON IS THE USEFUL PART.** The test
+POSTed hostile filenames through the real route and asserted nothing appeared at the escaped
+paths. Removing the basename reduction left it GREEN. The escape happened -- and then `apply()`
+moved the escaped file into the pool, so by the time the assertion looked at the escaped path
+there was nothing there. **The route could not observe its own vulnerability**, because the next
+step in the same request erased the evidence. Relocated to a unit test of `stage` itself, where
+the guard lives, and it now catches the removal. Three arms on that function, all caught.
+
+That is a new member of the `#352` family: not a mutation that failed to apply, and not one that
+survived a weak assertion, but one whose EFFECT was undone within the same operation the test
+was watching.
+
+**A GUARD FOR A FAILURE THAT WOULD LOOK LIKE A SERVER BUG.** `_with_csrf` injects its hidden
+input by REGEX, and these are the first forms on the page to carry `enctype`. Had the pattern
+missed them the markup would render perfectly and every upload would 403. Counted rather than
+spot-checked -- one token per POST form, on both landing pages, 4 and 4 -- and mutation-checked
+by narrowing the regex to `method="post">`, which the guard caught.

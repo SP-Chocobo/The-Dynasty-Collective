@@ -272,6 +272,53 @@ class DecideReadsAndApplyWritesTests(unittest.TestCase):
         self.assertTrue(self.staged.exists())
 
 
+class StagingAnUploadedFileTests(unittest.TestCase):
+    """`#412`: a multipart filename is whatever the client sends, and `stage` is the only thing
+    standing between it and the filesystem.
+
+    TESTED HERE, NOT AT THE ROUTE, and the reason is worth recording. A first version of this
+    lived in `test_server_uploads` and POSTed hostile filenames through the real route -- and it
+    SURVIVED the mutation that removed the protection. The escape happened, and then `apply()`
+    moved the escaped file into the pool, so by the time the assertion looked for it at the
+    escaped path there was nothing there. The route could not observe its own vulnerability;
+    the function that holds the guard can.
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self._saved = data_merger.PROJECTIONS_DIR
+        data_merger.PROJECTIONS_DIR = self.tmp / "projections"
+
+    def tearDown(self):
+        data_merger.PROJECTIONS_DIR = self._saved
+
+    def test_a_staged_file_always_lands_inside_the_staging_directory(self):
+        """The hostile names arrive INTACT -- verified against Starlette's own parser, which does
+        not sanitise them -- so this is the only place they are stopped. `/etc/...` is in the set
+        because `Path(a) / "/abs"` discards the left side entirely, and this container runs as
+        root: without the basename reduction that write succeeds."""
+        staging = upload_routing.staging_dir().resolve()
+        for hostile in ("../../escaped.csv", "/etc/escaped.csv", "../escaped.csv",
+                        "a/b/escaped.csv", "..\\escaped.csv"):
+            with self.subTest(filename=hostile):
+                landed = upload_routing.stage(hostile, b"name,rank\nA,1\n").resolve()
+                self.assertEqual(staging, landed.parent,
+                                 f"{hostile!r} staged to {landed}, outside {staging}")
+                self.assertTrue(landed.exists())
+
+    def test_staging_keeps_an_ordinary_name_exactly(self):
+        """The reduction must not mangle a normal filename -- a guard that broke the common case
+        to stop the hostile one would be traded, not won."""
+        landed = upload_routing.stage("Dynasty Rankings (PPR).pdf", b"%PDF-1.4")
+        self.assertEqual("Dynasty Rankings (PPR).pdf", landed.name)
+
+    def test_discard_removes_a_staged_file(self):
+        landed = upload_routing.stage("gone.csv", b"name\nA\n")
+        self.assertTrue(landed.exists())
+        upload_routing.discard(landed)
+        self.assertFalse(landed.exists())
+
+
 class ResolvingAHeldFileTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

@@ -54,10 +54,20 @@ the players payload it is handed.
 a process). `from_snapshot` writes `draft_board: None` with a reason and does NOT build one --
 every room shares that call and the other three make no draft claim.
 
-**AND IT WRITES.** Four POST routes change files on disk -- `server.WRITES` is the one home for
-which and what -- so it is a SECOND WRITER whenever `app.py` is running too. Every write is
+**AND IT WRITES.** `server.WRITES` is the one home for which routes and what -- **ask it rather
+than reading a number here**, because this line said "Four POST routes" and `#412` made it six
+the same day. So the server is a SECOND WRITER whenever `app.py` is running too. Every write is
 atomic, so there is no torn file; the risk is a lost sync. The claim that it was read-only had
 TEN homes and `#387` corrected one; `#392` collapsed the rest.
+
+**`/upload` AND `/external-source` TAKE FILES** (`#412`), and the two are not alike. The upload
+routes every file by its own CONTENT through `upload_routing` -- the producer `#411` lifted out
+of `app.py` -- and a PDF whose table reads as dynasty while its title says REDRAFT is **HELD,
+reported, and not imported**: this server has no API keys to ask a Moderator with, and guessing
+is the one thing that must not happen there. `/external-source` overwrites the EXACT filename
+`data_merger.external_upload_targets` names, because `load_external_values` never dedupes within
+a source: saved under any other name a refresh becomes a second opinion from the same source,
+counted twice.
 
 **Adding a room: read `#381` first.** It built the gates that make one safe to add, and four of
 its defects passed every green gate and were found only by rendering the page. Across `#381`,
@@ -77,7 +87,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 193 modules, ~3.5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 194 modules, ~3.5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -100,8 +110,8 @@ three, while both grew about 2% per measurement. This line said "~2s" for months
 of a figure `suite_taxonomy` had already retired as stale -- which made a four-minute gate read
 as a formality. The module count is checked against `suite_taxonomy.tier_census()` by a test, and
 `#406` is what that test caught: adding one module made the stated 191 wrong the same day. **It
-then caught the same thing again at `#411`**, one module later -- 192 wrong within hours of being
-written, by the session that wrote it. That is the ratchet working, and it is the argument for
+then caught the same thing again at `#411` and again at `#412`** -- 192 and then 193 wrong within
+hours of being written, by the session that wrote them, three times in two days. That is the ratchet working, and it is the argument for
 asking `tier_census()` rather than reading this number: the figure here is a measurement with a
 date, not a fact. If that date is older than your work, re-measure.
 

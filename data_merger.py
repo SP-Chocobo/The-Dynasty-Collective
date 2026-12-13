@@ -152,6 +152,27 @@ _EXTERNAL_PERCENTILE_RULES: dict[tuple[str, str], tuple[str, bool]] = {
 }
 
 
+#: What each external source is CALLED when a surface names it. `app.py` held TWO copies of
+#: this -- one with three entries beside its upload picker, another with five beside a per-source
+#: table -- both inside the render layer, which is `#411`'s defect in the second upload section.
+#: Keyed by the same canonical names `_EXTERNAL_PERCENTILE_RULES` and `source_policy` use, and
+#: broader than `external_upload_targets` on purpose: a source can be worth NAMING (espn,
+#: bot_research) without being a file a person uploads.
+EXTERNAL_SOURCE_LABELS: dict[str, str] = {
+    "dynastyprocess": "DynastyProcess",
+    "fantasypros": "FantasyPros",
+    "keeptradecut": "KeepTradeCut",
+    "espn": "ESPN",
+    "bot_research": "Bot Research",
+}
+
+
+def external_source_label(source: str) -> str:
+    """A source's display name, falling back to its own key rather than to a blank. A new source
+    reads as its key here, which is ugly and TRUE; a blank would have a page naming nothing."""
+    return EXTERNAL_SOURCE_LABELS.get(source, source)
+
+
 def external_upload_targets() -> dict[str, str]:
     """{source_name: expected_filename} for every external source the composite actually
     reads from a file (see _EXTERNAL_PERCENTILE_RULES) -- derived from that single source of
@@ -163,6 +184,61 @@ def external_upload_targets() -> dict[str, str]:
     of just refreshing it. bot_research is excluded -- it's not a file upload; see
     bot_research.py's add_finding/add_comparison for how it gets new data instead."""
     return {source: filename for (source, filename) in _EXTERNAL_PERCENTILE_RULES if source != "bot_research"}
+
+
+def external_export_is_usable(raw: bytes) -> tuple[bool, str]:
+    """Whether `raw` can stand in for an external source's export, and if not, WHY.
+
+    Returns a REASON rather than a bare False (`#187`): the only thing a person can do about a
+    rejected upload is fix the file, and they cannot do that from "it did not work".
+
+    THE BAR IS DELIBERATELY ONE COLUMN. `load_external_values` assumes exactly one thing about
+    every source's shape -- that there is a `name` to normalise -- and each source's real column
+    set is whatever its own export carries (see each ATTRIBUTION.md). Checking more here would be
+    this function inventing a schema the loader does not require, and would reject a legitimately
+    reshaped export from the vendor.
+
+    Lifted out of `app.py`'s sidebar at `#412` for the reason `#411` lifted the routing rule: a
+    second surface cannot accept one of these files without either importing Streamlit or
+    copying the rule, and a copied rule is the defect family this register keeps closing
+    (`#126`).
+    """
+    import io
+
+    if not raw:
+        return False, "the file is empty"
+    try:
+        frame = pd.read_csv(io.BytesIO(raw))
+    except Exception as exc:
+        return False, f"it did not parse as a CSV: {exc}"
+    if "name" not in frame.columns:
+        got = ", ".join(str(c) for c in list(frame.columns)[:8]) or "no columns at all"
+        return False, (f"it has no 'name' column, which is the one column every external source "
+                       f"must carry; its columns are: {got}")
+    if frame.empty:
+        return False, "it parsed, and has a 'name' column, but carries no rows"
+    return True, f"{len(frame)} row(s) with a 'name' column"
+
+
+def replace_external_export(source: str, raw: bytes) -> Path:
+    """Replace `source`'s export with `raw`, under the EXACT filename the composite reads.
+
+    Returns where it landed. Raises `KeyError` for a source with no upload target, which is a
+    caller bug: the source list is derived from `external_upload_targets` precisely so a surface
+    cannot offer one that does not exist.
+
+    ATOMIC, VIA `store_io` (`#412`). A plain `write_bytes` here would leave a TRUNCATED baseline
+    export if the process died mid-write, and the composite would then read a half file and
+    silently reprice every player against it. `test_no_handler_writes_directly` is what caught
+    the first version of this: it forbids a server handler from writing at all, so the write
+    belongs behind the one mechanism that guarantees no reader sees a prefix.
+    """
+    import store_io
+
+    filename = external_upload_targets()[source]
+    dest = EXTERNAL_VALUES_DIR / source / filename
+    store_io.replace_bytes_atomically(dest, raw)
+    return dest
 
 
 def _recency_weight(source_date: Optional[str]) -> float:

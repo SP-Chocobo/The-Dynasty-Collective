@@ -139,6 +139,30 @@ def staging_dir() -> Path:
     return data_merger.PROJECTIONS_DIR / "_staging"
 
 
+def stage(filename: str, data: bytes) -> Path:
+    """Put an uploaded file where its kind can be sniffed, and return where it went.
+
+    A SURFACE DOES NOT TOUCH THE FILESYSTEM ITSELF (`#412`). `server.py` is held to that by
+    `test_no_handler_writes_directly`, which forbids every write call in a handler so the one
+    atomic-write mechanism cannot be bypassed -- and staging an upload is the server's only
+    reason to write at all. The name is reduced to its basename here rather than at the call
+    site: a multipart filename is attacker-controlled, and `../` in it would otherwise choose
+    the directory.
+    """
+    directory = staging_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    landed = directory / Path(str(filename)).name
+    landed.write_bytes(data)
+    return landed
+
+
+def discard(path: Path) -> None:
+    """Drop a staged file whose decision needs it no longer. Never used on a HELD or
+    NEEDS_LEAGUE file: those are waiting for something, and deleting them destroys what they
+    are waiting for."""
+    Path(path).unlink(missing_ok=True)
+
+
 def destination_dir(decision: UploadDecision) -> Optional[Path]:
     """The directory a decision names, or None when it names no pool. None is a real answer
     here -- REFERENCE, HELD and NEEDS_LEAGUE all legitimately have no pool -- so callers test

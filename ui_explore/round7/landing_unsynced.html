@@ -433,7 +433,29 @@ a{color:inherit}
   <div class="srow"><span>Draft Sharks Dynasty Rankings</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Draft Sharks Trade Value Chart</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Sleeper player database</span><span class="sage"><code>2026-09-07</code> &middot; <b>62</b>d</span></div><div class="srow"><span>Draft Sharks Free Agent Finder</span><span class="sage"><span class="absent" tabindex="0" title="not loaded, so it has no date and no age to report">&mdash;</span></span></div>
   <p class="hint" style="margin-top:15px"><b>Until you sync,</b> the board cannot price to a
      league&rsquo;s scoring: the player universe and the league-scored projections both arrive
-     with the sync.</p></div></section>
+     with the sync.</p>
+
+  <form class="field" method="post" action="/upload" enctype="multipart/form-data">
+    <input type="file" name="files" multiple
+           accept=".pdf,.csv,.json,.png,.jpg,.jpeg,.webp,.gif,.txt"
+           aria-label="Provider files to upload" required>
+    
+    <button class="btn" type="submit"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8M8 12h8"/></svg>Upload</button>
+  </form>
+  <p class="hint">Each file is routed by its own CONTENT, not its name: Dynasty Rankings and a
+     Trade Value Chart are keyed to a scoring format and go to the shared pool; a Free Agent
+     Finder export reads one league&rsquo;s roster and needs that league named above. Anything
+     unrecognised is kept as reference material rather than discarded. A PDF whose table reads
+     as dynasty while its own title says REDRAFT is <b>held, not imported</b> &mdash; this server
+     will not guess at that one, and says so per file.</p>
+  <form class="field" method="post" action="/external-source" enctype="multipart/form-data">
+    <select name="source" aria-label="Which external source to refresh"><option value="dynastyprocess">DynastyProcess &mdash; players.csv</option><option value="fantasypros">FantasyPros &mdash; dynasty_ppr_rankings.csv</option><option value="keeptradecut">KeepTradeCut &mdash; dynasty_superflex_halfppr.csv</option></select>
+    <input type="file" name="file" accept=".csv" aria-label="Replacement CSV" required>
+    <button class="btn ghost" type="submit"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Replace</button>
+  </form>
+  <p class="hint">Replaces that source&rsquo;s export outright, under the exact filename shown
+     &mdash; a fresher copy in the same column shape. Saved under any other name it would sit
+     beside the old one as a second opinion from the same source, counting twice.</p></div></section>
     </div>
   </div>
 

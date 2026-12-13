@@ -90,8 +90,21 @@ CENSUS: dict[str, int] = {
     "data_merger.DataMerger": 3,
     "data_merger.save_alias": 1,
     "data_merger.remove_alias": 1,
-    "data_merger.load_projection_file": 1,
+    # 1 -> GONE at `#412`, and the tightening belongs here rather than to the commit that
+    # earned it. `#411` lifted the upload routing into `upload_routing`, which took the hull's
+    # only `load_projection_file` call with it -- and left this ceiling at 1. A ceiling above
+    # the measured reach is slack the hull can re-widen into without this file saying a word,
+    # which is the rule stated at the top of this table and which `#411` did not follow. The
+    # entry is deleted rather than set to 0 so a reappearance reads as NEW REACH.
     "data_merger.external_upload_targets": 1,
+    # `#412`: TWO NEW REACHES, and both are the hull asking a question it used to answer itself.
+    # `external_export_is_usable` was `pd.read_csv` plus `if "name" not in df.columns` inline in
+    # the sidebar; `external_source_label` was a dict literal, held TWICE with different
+    # contents. Both moved to the data layer so the SERVER's upload routes could ask the same
+    # question without a second copy (`#126`/`#411`), which is the direction this census exists
+    # to encourage -- the reach count rises because the duplication fell.
+    "data_merger.external_export_is_usable": 1,
+    "data_merger.external_source_label": 3,
     "data_merger.recency_grade": 1,
     "data_merger.horizon_gap_lines": 1,
     "league_format.get_format_override": 2,

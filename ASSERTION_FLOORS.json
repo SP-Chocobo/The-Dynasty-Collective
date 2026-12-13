@@ -17875,6 +17875,97 @@
         "early_returns": 0
       }
     },
+    "test_server_uploads.py": {
+      "test_methods": 19,
+      "asserts": {
+        "assertEqual": 17,
+        "assertFalse": 4,
+        "assertGreaterEqual": 1,
+        "assertIn": 20,
+        "assertNotIn": 3,
+        "assertTrue": 2
+      },
+      "by_method": {
+        "ServedUploadRouteTests.test_a_csv_without_a_name_column_is_refused_with_the_producers_reason": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "ServedUploadRouteTests.test_a_dynasty_rankings_pdf_lands_in_the_shared_pool": {
+          "assertEqual": 2
+        },
+        "ServedUploadRouteTests.test_a_free_agent_export_with_no_league_is_reported_not_filed": {
+          "assertEqual": 2,
+          "assertFalse": 1,
+          "assertIn": 2
+        },
+        "ServedUploadRouteTests.test_a_good_export_is_saved_under_the_TARGET_filename_not_the_uploaded_one": {
+          "assertEqual": 2,
+          "assertNotIn": 1
+        },
+        "ServedUploadRouteTests.test_a_redraft_titled_board_is_HELD_and_never_imported": {
+          "assertEqual": 2,
+          "assertFalse": 1,
+          "assertIn": 2
+        },
+        "ServedUploadRouteTests.test_an_unknown_source_is_refused_by_name": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "ServedUploadRouteTests.test_an_unrecognised_file_is_kept_as_reference_material": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "ServedUploadRouteTests.test_an_upload_with_no_file_is_refused_rather_than_reported_as_done": {
+          "assertEqual": 1
+        },
+        "ServedUploadRouteTests.test_neither_route_accepts_a_form_without_this_servers_token": {
+          "assertEqual": 1
+        },
+        "ServedUploadRouteTests.test_one_post_can_carry_several_files_and_each_gets_its_own_verdict": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "ServedUploadRouteTests.test_only_pooled_files_are_recorded_in_an_upload_batch": {
+          "assertFalse": 2,
+          "assertTrue": 1
+        },
+        "ServedUploadRouteTests.test_the_committed_baseline_exports_are_untouched": {
+          "assertEqual": 1
+        },
+        "ServedUploadRouteTests.test_the_held_report_says_what_to_do_and_why_nobody_was_asked": {
+          "assertIn": 2
+        },
+        "ServedUploadRouteTests.test_the_page_prints_the_producers_own_reason_for_each_file": {
+          "assertIn": 1
+        },
+        "TheServerDeclaresWhatItWritesTests.test_both_new_routes_are_named_in_WRITES": {
+          "assertIn": 1
+        },
+        "TheServerDeclaresWhatItWritesTests.test_every_destination_the_producer_can_name_has_a_receipt_label": {
+          "assertEqual": 1
+        },
+        "TheServerDeclaresWhatItWritesTests.test_every_post_form_on_the_landing_pages_carries_a_token": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1,
+          "assertIn": 1
+        },
+        "TheServerDeclaresWhatItWritesTests.test_the_module_docstring_carries_no_count_of_its_post_routes": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheServerDeclaresWhatItWritesTests.test_the_sleeper_reach_claim_names_routes_rather_than_counting_them": {
+          "assertIn": 3,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_shared_season_projections.py": {
       "test_methods": 17,
       "asserts": {
@@ -20928,10 +21019,10 @@
       }
     },
     "test_upload_routing.py": {
-      "test_methods": 32,
+      "test_methods": 35,
       "asserts": {
-        "assertEqual": 27,
-        "assertFalse": 4,
+        "assertEqual": 29,
+        "assertFalse": 5,
         "assertGreater": 1,
         "assertIn": 18,
         "assertIsNone": 5,
@@ -20939,7 +21030,7 @@
         "assertNotEqual": 1,
         "assertNotIn": 13,
         "assertRaises": 5,
-        "assertTrue": 8
+        "assertTrue": 10
       },
       "by_method": {
         "ADecisionCannotExistWithoutItsReasonTests.test_a_blank_reason_is_refused": {
@@ -21039,6 +21130,17 @@
         "RoutingVocabularyHasOneHomeTests.test_the_pool_relpath_spelling_lives_only_in_the_producer": {
           "assertNotIn": 1,
           "assertTrue": 1
+        },
+        "StagingAnUploadedFileTests.test_a_staged_file_always_lands_inside_the_staging_directory": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "StagingAnUploadedFileTests.test_discard_removes_a_staged_file": {
+          "assertFalse": 1,
+          "assertTrue": 1
+        },
+        "StagingAnUploadedFileTests.test_staging_keeps_an_ordinary_name_exactly": {
+          "assertEqual": 1
         },
         "TheRenderLayerNoLongerDecidesTests.test_the_page_does_not_spell_a_destination_in_its_own_words": {
           "assertNotIn": 3
