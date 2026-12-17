@@ -46,7 +46,6 @@ import lineup_readiness
 import pick_debate
 import pick_synthesis
 import corpus_state
-import panel_independence
 import pinned_messages
 import provider_meter
 import providers
@@ -2598,49 +2597,23 @@ with st.sidebar:
         elif not any(st.session_state.get(f"available_models_{p}") for p in _bots_configured):
             st.caption("No models fetched yet — use 🔑 Connections & Models above to see what each key can call.")
 
-        # How many genuinely different models are in the room. This is the one fact about a
-        # panel that the round-robin assignment makes easy to get wrong: with a single key all
-        # four chairs are dealt to the same provider, and "the Contrarian didn't dispute it" then
-        # means one model declined to argue with itself. Shown here rather than only at the
-        # verdict, because THIS is the screen where it can be changed.
-        _voices = panel_independence.distinct_voices(
-            bot_config.ROLES, _role_providers_cfg, _role_models_cfg)
-        _dissent_note = panel_independence.note(
-            "moderator", "contrarian", _role_providers_cfg, _role_models_cfg,
-            labels={r: bot_config.ROLE_INFO[r]["label"] for r in bot_config.ROLES})
-        if _voices == 1:
-            st.caption(
-                f"⚠️ All four chairs are the same model — **1 distinct voice**. The panel still "
-                f"runs, and its reasoning is still worth reading, but agreement between chairs "
-                f"is not corroboration here: it is one model answering four times. A second "
-                f"provider key is what makes dissent mean something."
-            )
-        elif _dissent_note:
-            # Named specifically because these two are the pair whose disagreement the whole
-            # design leans on -- the Moderator writes the verdict, the Contrarian is the check.
-            st.caption(f"⚠️ {_dissent_note}")
+        # `#416`: THE WHOLE PICTURE IS COMPOSED ONCE, in `bot_config.routing_table`. This block
+        # used to decide, inline, which of three independence captions a reader sees and whether
+        # to name the dealt chairs -- fifteen lines of RULE, not layout, that the served surface
+        # would have had to spell a second time (`#126`). The rules themselves are unchanged and
+        # their reasoning moved with them; this places the result (`#338`).
+        #
+        # The independence caption is the one fact the round-robin makes easy to get wrong: with
+        # a single key all four chairs are dealt to the same provider, and "the Contrarian didn't
+        # dispute it" then means one model declined to argue with itself. Shown HERE rather than
+        # only at the verdict because this is the screen where it can be changed.
+        _routing = bot_config.routing_table(_bots_configured)
+        if _routing["voices_state"] == bot_config.VOICES_PLURAL:
+            st.caption(_routing["voices_note"])
         else:
-            st.caption(f"{_voices} distinct voices across the four chairs.")
-
-        # `#402`. Each chair below shows a bare "Provider • Model", and a value shown with no
-        # reason reads as a recommendation -- which is the exact claim ASSIGNMENT_RULE exists to
-        # deny. It is placed ONLY where a chair was DEALT: a chair the user picked needs no
-        # explanation from us, and `load_role_providers` alone cannot tell the two apart, which
-        # is why `role_provider_sources` produces the distinction instead of this page guessing
-        # at it (`#338`). One statement covers however many were dealt rather than repeating
-        # under each -- the owner's rule is clean dissemination, not everything that fits.
-        _assignment_sources = bot_config.role_provider_sources()
-        _dealt_chairs = [bot_config.ROLE_INFO[_r]["label"] for _r in bot_config.ROLES
-                         if _assignment_sources[_r] == bot_config.DEALT]
-        if _dealt_chairs:
-            # Naming them is only informative when it DISTINGUISHES. With every chair dealt --
-            # the state a user is in before they configure anything -- the list is four labels
-            # restating what the rule's own first clause already says, which is the "everything
-            # that fits" the owner ruled against. Named only when some chairs were chosen and
-            # some were not, where the rule alone would otherwise overclaim.
-            _which = ("" if len(_dealt_chairs) == len(bot_config.ROLES)
-                      else f"Assigned by default: {', '.join(_dealt_chairs)}. ")
-            st.caption(f"{_which}{bot_config.ASSIGNMENT_RULE}")
+            st.caption(f"⚠️ {_routing['voices_note']}")
+        if _routing["dealt_note"]:
+            st.caption(_routing["dealt_note"])
 
         for _role in bot_config.ROLES:
             _info = bot_config.ROLE_INFO[_role]

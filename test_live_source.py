@@ -2422,12 +2422,51 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
             self.assertIn(route, body, f"{route} writes and /debug does not name it")
         self.assertIn(str(len(self.server.WRITES)), body)
 
+    def _doc_route_table(self):
+        """The docstring's own route table, as `{route: line}`.
+
+        Asked of the TABLE, not of the whole docstring, and `#418` is why. The docstring also
+        carries correction PROSE that quotes route names on purpose -- this repo corrects in full
+        rather than editing quietly -- so a substring scan over the whole text is satisfied by a
+        retraction mentioning a route whose table row is gone. Mutation proved it: deleting the
+        `/routing` row and then the `/external-source` row both SURVIVED the old scan, because the
+        paragraph explaining those very corrections names them.
+        """
+        rows = {}
+        for line in (self.server.__doc__ or "").split("\n"):
+            if line.startswith("    /") and "->" in line:
+                rows[line.split("->")[0].strip()] = line
+        return rows
+
     def test_the_docstring_and_the_map_name_the_same_routes(self):
         """`#387`'s guard checks the docstring against the routes; this checks it against
         `WRITES`, so the prose cannot drift from the home it quotes."""
-        doc = self.server.__doc__ or ""
-        for route in self.server.WRITES:
-            self.assertIn(route, doc)
+        rows = self._doc_route_table()
+        self.assertGreaterEqual(len(rows), 4,
+                                f"only {len(rows)} rows parsed out of the docstring's route "
+                                f"table; this test is reading nothing and would pass on anything")
+        self.assertEqual(set(self.server.WRITES), set(rows),
+                         "the docstring's route table and `server.WRITES` name different routes")
+
+    def test_each_docstring_row_names_the_producer_WRITES_RECORDS(self):
+        """`#418`. Naming the route is not saying what it writes, and the docstring's own heading
+        promises "what each one writes".
+
+        `/external-source`'s row said "(a direct write)" -- true before `#412` moved every
+        filesystem call out of every handler, false after -- and when that was corrected by hand
+        to name `replace_external_export`, it DISAGREED with `WRITES`, which still said
+        `external_upload_targets`. That function picks the destination FILENAME and writes
+        nothing, while the column is defined as "what the write goes through". `WRITES` was the
+        wrong one, and every surface renders from it, so `/debug` and `/status` both told the
+        owner this route writes through a lookup. One home only works if something checks that
+        the copies quote it (`#126`).
+        """
+        rows = self._doc_route_table()
+        for route, (goes_through, _changes) in self.server.WRITES.items():
+            with self.subTest(route=route):
+                self.assertIn(goes_through, rows[route],
+                              f"{route}'s row does not name {goes_through}, which is what "
+                              f"`WRITES` says the write goes through")
 
 
 class EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose(unittest.TestCase):

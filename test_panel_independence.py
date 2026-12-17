@@ -12,6 +12,7 @@ this app cannot tell -- the default ids are floating aliases. Not knowably disti
 same as distinct, and the standing rule (absence is not a value) decides which way it falls.
 """
 
+import pathlib
 import unittest
 from pathlib import Path
 
@@ -138,21 +139,66 @@ class TheNoteSpeaksOnlyWhenItMattersTests(unittest.TestCase):
 
 
 class ItReachesTheScreenWhereItCanBeActedOnTests(unittest.TestCase):
-    """A declaration nothing reads is worse than none -- it looks handled. Configure Bots is the
-    right consumer specifically because it is the screen where the routing can be CHANGED."""
+    """A declaration nothing reads is worse than none -- it looks handled. The right consumer is
+    the screen where the routing can be CHANGED, and as of `#416` there are TWO of them.
 
-    def test_the_config_screen_counts_the_panels_voices(self):
-        self.assertIn("panel_independence.distinct_voices(", _APP)
+    RE-POINTED AT `#416`. These three asserted that `app.py` itself called
+    `panel_independence.distinct_voices` and `note`, and carried the corroboration sentence,
+    because at the time the page did all three inline. `#416` moved them into
+    `bot_config.routing_table` so the served panel could not spell them a second time (`#126`),
+    and all three then failed -- along with
+    `test_ui_source.test_reading_through_ui_source_loses_none_of_it`, which collects every
+    `assertIn(..., _APP)` in the tree and reported these needles as stranded. **That is the whole
+    reason `test_ui_source` exists** (`#390`): a whole-codebase scanner has no subject, so no
+    "which modules does this touch" heuristic selects it, and the fast tier caught all four
+    sites after four targeted module runs came back green.
 
-    def test_the_config_screen_singles_out_the_moderator_contrarian_pair(self):
+    What they defend is unchanged -- the declaration reaches a screen where it can be acted on --
+    so it is asked of the producer that now composes it and of each consumer that places it,
+    rather than of one file that no longer holds it.
+    """
+
+    @staticmethod
+    def _producer():
+        import inspect
+
+        import bot_config
+        return inspect.getsource(bot_config.routing_table)
+
+    def test_the_producer_counts_the_panels_voices(self):
+        self.assertIn("panel_independence.distinct_voices(", self._producer())
+
+    def test_the_producer_singles_out_the_moderator_contrarian_pair(self):
         """The pair the whole design leans on: the Moderator writes the verdict and the
         Contrarian is the check on it."""
-        self.assertIn('panel_independence.note(\n            "moderator", "contrarian"', _APP)
+        self.assertIn('panel_independence.note(\n        "moderator", "contrarian"',
+                      self._producer())
 
     def test_the_one_voice_case_is_called_out_explicitly_rather_than_left_to_arithmetic(self):
         """"1 distinct voice" is a number a user can read past. What it MEANS to the thing they
-        are about to trust is the part that has to be in words."""
-        self.assertIn("is not corroboration here", _APP)
+        are about to trust is the part that has to be in words.
+
+        Asked of the VALUE, not the source. The sentence spans two concatenated literals inside
+        `routing_table`, so a source scan for it fails on code that produces it perfectly -- and
+        the value is what reaches a reader anyway, so this form also survives any rewrapping.
+        """
+        import bot_config
+        note = bot_config.routing_table(available=[bot_config.PROVIDERS[0]])["voices_note"]
+        self.assertIn("is not corroboration here", note)
+
+    def test_both_screens_place_it_so_the_lift_did_not_strand_the_declaration(self):
+        """THE HALF THE CLASS IS NAMED FOR, and the half a re-point could silently drop: a
+        producer composing a caption nothing shows is exactly the "looks handled" this class was
+        written against (`#366`). Asked of both consumers by the KEY they place, because the
+        caption's text is the producer's to choose and asserting it here would be a second copy
+        (`#126`). `_APP` is read through `ui_source`, never off disk (`#390`)."""
+        self.assertIn('_routing["voices_note"]'.replace('"', "'"),
+                      _APP.replace('"', "'"),
+                      "the Streamlit panel no longer places the independence caption")
+        served = (pathlib.Path(__file__).parent
+                  / "ui_explore/round7/build_landing.py").read_text()
+        self.assertIn("voices_note", served,
+                      "the served panel no longer places the independence caption")
 
 
 if __name__ == "__main__":

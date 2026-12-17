@@ -1618,6 +1618,100 @@ class TheDraftRoomPlacesTheEnginesVerdictAndWithholdsWhatIsWithheld(unittest.Tes
         self.assertNotIn(caveat, self.page, "the clean fixture carries a caveat")
 
 
+class TheConnectionsPanelNamesWhatAReaderCanActuallySet(unittest.TestCase):
+    """`#417` and `#416`, which are one defect at two sites: a panel naming things by a spelling
+    nobody outside the code can act on, and a chair state styled as an approval it did not earn.
+
+    NEITHER WAS FOUND BY A GATE. Both came from reading the rendered page, which is now sixteen
+    of sixteen for the rooms and holds for the panels too.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.page = _pages()["landing"]
+        cls.landing = _load("r7_landing", R7 / "build_landing.py")
+
+    def _one_provider_table(self):
+        """One key configured, no saved choice: every chair is DEALT and every chair is
+        reachable, which is the state the three-way distinction has to survive."""
+        import bot_config
+        import providers
+        table = bot_config.routing_table([providers.ids()[0]])
+        dealt = [c for c in table["chairs"] if c["source"] == "dealt"]
+        self.assertEqual(len(table["chairs"]), len(dealt),
+                         "no chair was dealt, so this fixture cannot show the middle state")
+        return table
+
+    def test_every_provider_is_named_by_the_variable_a_person_can_export(self):
+        """`#417`. `key_field` is `anthropic` and nothing accepts it: you cannot export it, and
+        `save_parsed_keys_to_env` writes `ANTHROPIC_API_KEY`. The panel printed the former while
+        `app.py`'s own key-entry help built its example from the latter -- two surfaces naming one
+        credential differently, and this was the one a reader could not act on."""
+        import providers
+        self.assertTrue(providers.ids(), "no provider is registered, so this proves nothing")
+        for pid in providers.ids():
+            p = providers.get(pid)
+            if not p.env_var:
+                continue
+            with self.subTest(provider=pid):
+                self.assertIn(f'<code class="ckey">{p.env_var}</code>', self.page)
+                self.assertNotIn(f'<code class="ckey">{p.key_field}</code>', self.page,
+                                 f"{pid} is named by its key_field, which nothing accepts")
+
+    def test_a_dealt_chair_does_not_wear_the_tick_a_chosen_chair_wears(self):
+        """`#416`, found by reading the page: a dealt chair first came out in `cstate on`, the
+        same green check a CONFIGURED CREDENTIAL wears -- directly above `ASSIGNMENT_RULE`, whose
+        whole job is to say the assignment is arbitrary and "not a claim that any family suits any
+        chair better". That is `#368` in CSS: the state crossed the boundary and its meaning did
+        not. All three states are asserted by count, so collapsing any two fails here."""
+        table = self._one_provider_table()
+        n = len(table["chairs"])
+        dealt = self.landing.routing_rows(table)
+        self.assertEqual(0, dealt.count("cstate on"),
+                         "a dealt chair wears the tick that means the owner chose it")
+        self.assertEqual(0, dealt.count("cstate no"),
+                         "a reachable chair is shown as having no key")
+
+        chosen = self.landing.routing_rows(
+            dict(table, chairs=[dict(c, source="chosen") for c in table["chairs"]]))
+        self.assertEqual(n, chosen.count("cstate on"),
+                         "a chosen chair does not wear the tick, so the distinction is lost the "
+                         "other way and nothing on the page says the owner decided it")
+
+        unreachable = self.landing.routing_rows(
+            dict(table, chairs=[dict(c, reachable=False) for c in table["chairs"]]))
+        self.assertEqual(n, unreachable.count("cstate no"))
+        self.assertEqual(0, unreachable.count("cstate on"))
+
+    def test_the_rule_and_the_independence_caption_are_both_on_the_page(self):
+        """`#402` reopened at a second consumer. The served panel has to print both producer
+        notes, or the chairs render as a bare "Provider - Model" on THIS surface while the
+        Streamlit one is honest -- the exact silence `#402` closed.
+
+        Asked as a RELATION -- exactly one of the three captions the producer can emit is on the
+        page -- rather than against the caption for one `available` set. The first draft asserted
+        the one-provider caption and passed only because the fixture happens to configure exactly
+        one credential; it stated no such dependency, so a second credential in the fixture would
+        have failed it for a reason the message could not explain. This form needs no copy of the
+        page's credential-to-provider crossing, and it fails on BOTH sides: a page printing none
+        of them, and a page printing a second hardcoded one.
+        """
+        import bot_config
+        import providers
+        ids = list(providers.ids())
+        captions = {bot_config.routing_table(av)["voices_note"]
+                    for av in (ids[:1], ids[:2], ids)}
+        self.assertEqual(3, len(captions), "the producer no longer distinguishes three states, "
+                                           "so this test cannot tell them apart either")
+        present = sorted(c for c in captions if esc_text(c) in self.page)
+        self.assertEqual(1, len(present),
+                         f"the page carries {len(present)} of the three independence captions, "
+                         f"not exactly one: {present}")
+        self.assertIn(esc_text(bot_config.ASSIGNMENT_RULE), self.page,
+                      "the rule itself is not on the served panel, so the chairs are shown with "
+                      "no statement that the order is arbitrary (`#402`)")
+
+
 def esc_text(value: str) -> str:
     """The builder's own escaping, so a comparison is against what it actually emits."""
     import html as _html

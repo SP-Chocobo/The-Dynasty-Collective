@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#415`, 2026-12-13 (items `#411`-`#415` all pushed)
+## WHERE THINGS STAND — as of `#418`, 2026-12-17 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -64,10 +64,16 @@ server. `#411` is the first one and the pattern for the rest.
 | `#408` the fifth room, scoped from the producer's inputs | **MEASURED** — 4 of 6 probes already on disk |
 | `#409` **THE FIFTH ROOM** | **BUILT AND SERVED** — all five rooms, `UNBUILT_ROOMS` empty |
 | `#410` the sync stopped discarding the players payload | **CLOSED** — the audit answers that row now |
-| the five rooms | **Roster, Matchup, League and Draft Room SERVED.** Import Audit unbuilt |
-| the owner's four-part rule | **ALL FOUR SERVED** at `#385`. What remains is breadth |
+| the five rooms | **ALL FIVE SERVED** (`#409`). This row said "Import Audit unbuilt" while the `#409` row two lines up said the opposite — corrected 2026-12-17 |
+| the owner's four-part rule | **ALL FOUR SERVED** at `#385`. **Breadth is DONE too** (`#409`) |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
 | delete-local-data | deliberately disabled; needs the owner present |
+| `#416` **ROLES & ROUTING SERVED**, rule collapsed to one home | **DONE** — `render_trace` unchanged (868 calls) across the collapse |
+| `#417` the panel named credentials by a spelling nothing accepts | **FIXED** — `env_var`, not `key_field` |
+| key ENTRY in the server | **NOT PORTED, owner's ruling 2026-12-17.** Keys stay in the environment |
+| the league DELETE in the server | **NOT PORTED, owner's ruling 2026-12-17.** Dry-run producer offered, unbuilt |
+| `#418` `server.WRITES` named a function that writes nothing | **CORRECTED** — found by a mutation that SURVIVED |
+| the second element of each `WRITES` value ("what it changes") | **UNAUDITED** — no test reads it; `/debug`, `/status` and the banner do |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
@@ -87,7 +93,8 @@ dynamically-chosen player. **`#415` measured that and it is wrong** — a source
 reads nothing about the component list. The real mechanism is that
 `bot_research.add_finding` stamps `datetime.now()`, so a planted claim is always fresh while the
 structured baseline decays. The separation was 28x on fresh data, hit the test's 10x threshold
-at **89.13 days**, is **7.4x** today, and reaches 1x at about a year.
+at **89.13 days**, was **7.4x** on 2026-12-13 and is **7.1x** on 2026-12-17, and reaches 1x at about a year. The
+figure moves every day the baseline is not refreshed; re-measure rather than quoting it.
 
 **So the test is RIGHT and must not be repaired.** It is reporting a real erosion of a
 safety property. Refreshing the baseline (`#413`) is the remedy; deciding how a research claim
@@ -211,7 +218,7 @@ mis-scoped port twice. `code` is non-comment, non-blank lines; `LLM` counts line
 | 🗂 Boards stored for this league | 119 | 83 | 0 | 3 | 0 | 0 |
 | ⚙️ League Controls | 147 | 102 | 0 | 18 | 0 | 0 |
 | 🔑 Connections & Models | 154 | 137 | 3 | 20 | 2 | 5 |
-| 🤖 Roles & Routing | 309 | 218 | 7 | 11 | 0 | 4 |
+| 🤖 Roles & Routing | 309 | 218 | 7 | 11 | 0 | 4 | ← **ROUTING PORTED at `#416`**; see below |
 | 🗣️ Debate (+ what changed) | 71 | 38 | 0 | 0 | 0 | 0 |
 | The Prytaneum (+ full evidence) | 429 | 307 | 11 | 30 | 0 | 6 |
 | ✏️ Change a previous pick | 836 | 549 | 6 | 51 | 1 | 6 |
@@ -229,6 +236,14 @@ READ FROM THE TABLE RATHER THAN FROM INTUITION:
   the portable remainder is the FORMAT OVERRIDE and the REORDERING. Deleting a league from an
   HTTP request is the owner's call to make explicitly, and `#391` — where the League room erased
   a league over a field it never displayed — is why that is not pedantry.
+- **Roles & Routing: the ROUTING half is ported (`#416`), the row above is its PRE-port
+  measurement.** What moved was the rule, not the panel: which of three independence captions
+  applies, whether naming the dealt chairs informs, and which chairs count as dealt — now
+  `bot_config.routing_table`, placed by both consumers. What is still Streamlit-only here is
+  the per-chair MODEL CANDIDATE LIST, which is a live per-provider lookup `app.py` performs and
+  never persists; `routing_table` reports that absence with its reason (`model_basis`) rather
+  than offering an empty picker (`#187`). Its 4 `keys` lines are the ones that stay: the owner
+  ruled on 2026-12-17 that key entry remains in the environment.
 - **The Prytaneum cannot go first.** Its 11 LLM lines and 6 key lines need Connections & Models
   (keys) and Roles & Routing (which model answers for which chair) in place — 355 lines of code
   between them — and a debate is a minutes-long multi-provider call, which is the same shape

@@ -82,6 +82,7 @@ import front_claims as fc
 # So this builder names no provider anywhere. It asks the registry for labels and credential
 # names, which is how a provider registered tomorrow appears here with no edit to this file --
 # and how I learned that openai's real label is "ChatGPT", which I would not have typed.
+import bot_config
 import llm_engine  # noqa: F401  -- imported for its registration side effect, not its API
 import providers
 # ONE HOME (`#126`) for the shared render vocabulary. The escaper, the absence grammar, the
@@ -435,11 +436,24 @@ def provider_rows(configured_fields):
     happens to be set is a property of the environment, not of the registry. The identities
     come from `providers`, so this function contains no vendor name and cannot go stale.
 
-    The credential name shown is `key_field`, which the `Provider` docstring calls the ".env
-    vocabulary" and which is deliberately NOT the id. The full environment-variable spelling
-    is NOT reconstructed from it: that mapping lives in a hardcoded table in `app.py` that the
-    registry does not reach (`#348`), and guessing it here would be inventing a second home
-    for it (`#126`).
+    THE NAME SHOWN IS `env_var`, THE ONE A PERSON CAN ACTUALLY SET, and `#417` is the correction
+    that made it so. This said: "The credential name shown is `key_field` ... The full
+    environment-variable spelling is NOT reconstructed from it: that mapping lives in a hardcoded
+    table in `app.py` that the registry does not reach (`#348`), and guessing it here would be
+    inventing a second home for it (`#126`)."
+
+    **All three clauses were false by the time they were read.** `#407` closed `#348` by putting
+    `env_var` on the `Provider` registry, and `app.py:772` now DERIVES its table from
+    `providers.get(pid).env_var`. So the mapping does not live in `app.py`, the registry owns it,
+    and reading it here is not guessing -- it is reading the one home.
+
+    It mattered, not just read oddly. `key_field` is `anthropic`, and nothing accepts that: you
+    cannot export it, and `save_parsed_keys_to_env` writes `ANTHROPIC_API_KEY`. `app.py`'s own
+    key-entry help already builds its example from `env_var` (`app.py:2430`), so the two surfaces
+    named the same credential differently and this was the one a reader could not act on.
+
+    `key_field` is still what `configured_fields` is keyed by -- that is a different question
+    (which credential is SET) from what to call it, and the registry answers both.
     """
     ids = providers.ids()
     if not ids:
@@ -452,10 +466,16 @@ def provider_rows(configured_fields):
         on = p.key_field in configured_fields
         state = ("<span class='ok'>&#10003;</span> configured" if on
                  else "<span class='off'>&mdash;</span> not set")
+        # A provider may declare no environment variable at all (`Provider.env_var` defaults to
+        # ""), and that is an absence with a consequence -- there is no name to tell a reader to
+        # set -- so it says so rather than falling back to a name nothing accepts (`#187`).
+        shown = (f'<code class="ckey">{esc(p.env_var)}</code>' if p.env_var
+                 else absent("this provider declares no environment variable, so its key cannot "
+                             "be set that way"))
         out.append(f"""
     <div class="crow">
       <span class="cname">{esc(p.label)}</span>
-      <code class="ckey">{esc(p.key_field)}</code>
+      {shown}
       <span class="cstate {'on' if on else 'no'}">{state}</span>
     </div>""")
     return "".join(out)
@@ -1063,6 +1083,79 @@ def panel(ic, title, body, anchor=""):
             f'</div><div class="pbody">{body}</div></section>')
 
 
+def routing_rows(table) -> str:
+    """Which provider answers for each chair, from `bot_config.routing_table` (`#416`).
+
+    PLACES, DOES NOT DECIDE. Every judgement here -- how many distinct voices there are, which
+    of three independence captions applies, whether naming the dealt chairs tells a reader
+    anything -- is the producer's, because each is a RULE and `app.py` used to spell all of them
+    inline (`#338`, `#126`). This function chooses markup and nothing else.
+
+    Reuses the provider panel's own `crow`/`cname`/`ckey`/`cstate` shape: a chair row is the same
+    three columns as a credential row -- a name, a machine-readable value, a state -- so it needs
+    no class of its own and cannot clash with one.
+    """
+    if not table["chairs"]:
+        return f'<p class="hint">{absent("no chair is registered, so there is nothing to route")}</p>'
+    rows = []
+    for chair in table["chairs"]:
+        # THE MODEL IS AN ABSENCE WITH A CONSEQUENCE WHEN UNSET, not a blank: an empty model runs
+        # the provider's own default, which is a different fact from a chair pinned to one.
+        model = (f'<code class="ckey">{esc(chair["model"])}</code>' if chair["model"]
+                 else absent("no model pinned, so this chair runs the provider's own default"))
+        # THREE STATES, AND THE MIDDLE ONE IS NOT A TICK. Found by reading the rendered page: a
+        # dealt chair first came out in `cstate on`, the same green check a configured credential
+        # wears -- and `ASSIGNMENT_RULE`, printed directly below it, exists to say that assignment
+        # is ARBITRARY and "not a claim that any family suits any chair better". Styling it as
+        # approval contradicts the sentence it sits beside, which is `#368` in CSS: the state
+        # crossed the boundary and its meaning did not.
+        #
+        #   chosen, reachable   -> `on`    the owner decided this; a tick is honest
+        #   dealt, reachable    -> neutral we dealt it; `dealt_note` says why, and that is all
+        #   not reachable       -> `no`    there is no key for it, so the chair cannot answer
+        if not chair["reachable"]:
+            state, cls = "no key for this provider", "no"
+        elif chair["source"] == "dealt":
+            state, cls = "dealt", ""
+        else:
+            state, cls = "chosen", "on"
+        rows.append(f"""
+    <div class="crow">
+      <span class="cname">{esc(chair['label'])}</span>
+      <span class="ckey">{esc(chair['provider_label'])} &middot; {model}</span>
+      <span class="cstate {cls}">{esc(state)}</span>
+    </div>""")
+    return "".join(rows)
+
+
+def routing_form(table) -> str:
+    """One chair at a time, deliberately.
+
+    Four chairs times three fields is twelve inputs in a rail panel, and the owner's standing
+    rule is clean dissemination over everything that fits. Changing a chair is also a task rather
+    than a glance, so the form asks WHICH chair and then the two things about it -- three fields,
+    not twelve. The table above is the glance.
+
+    No token is emitted here; `server._with_csrf` injects it into every POST form on the way out.
+    """
+    chairs = "".join(f'<option value="{esc(c["role"])}">{esc(c["label"])}</option>'
+                     for c in table["chairs"])
+    seen, provider_opts = set(), []
+    for c in table["chairs"]:
+        if c["provider"] and c["provider"] not in seen:
+            seen.add(c["provider"])
+            provider_opts.append(
+                f'<option value="{esc(c["provider"])}">{esc(c["provider_label"])}</option>')
+    return f"""
+  <form class="field" method="post" action="/routing">
+    <select name="role" aria-label="Which chair to change">{chairs}</select>
+    <select name="provider" aria-label="Which provider answers for it">{"".join(provider_opts)}</select>
+    <input type="text" name="model" placeholder="model (optional)" aria-label="Model for this chair">
+    <button class="btn ghost" type="submit">{icon('swap', 17)}Assign</button>
+  </form>
+  <p class="hint">{esc(table['model_basis'])}</p>"""
+
+
 def measured_on(fx) -> str:
     """When the ages in `fx["sources"]` were measured, or that they are current.
 
@@ -1167,6 +1260,12 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
     uri = banner_data_uri()
 
     configured = set(fx.get("configured_credentials") or [])
+    # `#416`: the routing picture, composed by `bot_config` and placed below. The two
+    # vocabularies have to be crossed here and only here: `configured_credentials` is a list of
+    # `key_field`s (what a credential is called) and `routing_table` wants provider IDS (who
+    # answers), and the registry is the one thing that knows both.
+    routing = bot_config.routing_table(
+        [pid for pid in providers.ids() if providers.get(pid).key_field in configured])
     n_prov = len(providers.ids())
     n_on = sum(1 for pid in providers.ids() if providers.get(pid).key_field in configured)
     dated = [s["days"] for s in fx["sources"] if s["days"] is not None]
@@ -1224,7 +1323,13 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
   {provider_rows(configured)}
   <p class="hint" style="margin-top:15px">Keys are read from the environment or pasted as a
      <code>.env</code> block. This page never shows a key&rsquo;s value, only whether one is
-     set, and the name beside each is the credential it travels under.</p>"""
+     set &mdash; and the name beside each is the environment variable to set it under.</p>
+  <div class="sechead" style="margin:17px 0 2px">{icon('swap', 17)}
+    <p class="eyebrow">Who answers for each chair</p><span class="rule"></span></div>
+  {routing_rows(routing)}
+  <p class="hint" style="margin-top:12px">{esc(routing['voices_note'])}</p>
+  {f'<p class="hint">{esc(routing["dealt_note"])}</p>' if routing['dealt_note'] else ''}
+  {routing_form(routing)}"""
 
     data_body = f"""
   <p class="sub">What a resync refreshes, and how old each source is now.</p>

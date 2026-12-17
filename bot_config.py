@@ -171,6 +171,105 @@ def role_provider_sources() -> dict[str, str]:
     return {role: (CHOSEN if role in saved else DEALT) for role in ROLES}
 
 
+#: The three shapes a panel's independence can take, named so a surface can style them without
+#: re-deriving which one it is looking at (`#338`). `alone` is the one that matters: it is not a
+#: warning about configuration, it is a statement that agreement between chairs is not evidence.
+VOICES_ALONE, VOICES_PAIRED, VOICES_PLURAL = "alone", "paired", "plural"
+
+
+def routing_table(available: "tuple[str, ...] | list[str] | None" = None) -> dict:
+    """The whole chair-routing picture, composed ONCE for every surface that shows it.
+
+    WHY THIS EXISTS (`#416`). Every part of this was already a producer -- the loaders and
+    setters here, `role_provider_sources` from `#402`, `panel_independence.distinct_voices` and
+    `.note` -- and nothing composed them. `app.py` assembled the picture inline, across fifteen
+    lines that decide which caption a reader sees, and the served surface would have needed the
+    same fifteen. A second copy of "when do we name the dealt chairs" is the drift class this
+    register keeps closing (`#126`), so the composition is here and a page places it (`#338`).
+
+    `available` is the providers this machine can actually reach, which the caller measures from
+    the environment -- `live_source.live_chrome` does it through the registry's own
+    `is_configured`, and `app.py` through `api_key_for`. Passed IN rather than measured here
+    because a key check is a credential question and this module answers a routing one.
+
+    THE MODEL CANDIDATE LIST IS DELIBERATELY NOT HERE. Discovery is a live network call per
+    provider and its result lives only in `app.py`'s session state
+    (`available_models_{provider}`, written once and never persisted), so a surface without that
+    cache has no list and must say so rather than show an empty picker (`#187`). `model_basis`
+    carries that sentence, and it is the same sentence whoever asks.
+    """
+    import panel_independence
+
+    role_providers = load_role_providers(available)
+    role_models = load_role_models()
+    role_names = load_role_names()
+    sources = role_provider_sources()
+
+    chairs = []
+    for role in ROLES:
+        provider = role_providers.get(role)
+        chairs.append({
+            "role": role,
+            "label": ROLE_INFO[role]["label"],
+            "description": ROLE_INFO[role]["description"],
+            "name": role_names.get(role) or ROLE_INFO[role]["default_name"],
+            "provider": provider,
+            "provider_label": PROVIDER_LABELS.get(provider, provider),
+            #: None, not "" -- a chair with no model pinned runs the provider's own default, and
+            #: that is a different fact from a chair pinned to a model (`#187`).
+            "model": role_models.get(role) or None,
+            "source": sources.get(role),
+            "reachable": provider in (available or PROVIDERS),
+        })
+
+    voices = panel_independence.distinct_voices(ROLES, role_providers, role_models)
+    dissent = panel_independence.note(
+        "moderator", "contrarian", role_providers, role_models,
+        labels={r: ROLE_INFO[r]["label"] for r in ROLES})
+
+    # THE THREE-WAY CAPTION, moved here whole. Its ORDER is the content: one voice is reported
+    # before any pairwise note, because "the panel is one model answering four times" subsumes
+    # anything a pair of chairs could say about each other.
+    if voices == 1:
+        voices_state, voices_note = VOICES_ALONE, (
+            "All four chairs are the same model — 1 distinct voice. The panel still runs, and "
+            "its reasoning is still worth reading, but agreement between chairs is not "
+            "corroboration here: it is one model answering four times. A second provider key is "
+            "what makes dissent mean something.")
+    elif dissent:
+        voices_state, voices_note = VOICES_PAIRED, dissent
+    else:
+        voices_state, voices_note = VOICES_PLURAL, (
+            f"{voices} distinct voices across the four chairs.")
+
+    # NAMED ONLY WHEN IT DISTINGUISHES. With every chair dealt -- the state before anything is
+    # configured -- listing four labels restates the rule's own first clause, which is the
+    # "everything that fits" the owner ruled against. Kept as the producer's decision rather
+    # than each page's, because it IS a rule and not a layout preference.
+    dealt = [ROLE_INFO[r]["label"] for r in ROLES if sources.get(r) == DEALT]
+    if not dealt:
+        dealt_note = None
+    elif len(dealt) == len(ROLES):
+        dealt_note = ASSIGNMENT_RULE
+    else:
+        dealt_note = f"Assigned by default: {', '.join(dealt)}. {ASSIGNMENT_RULE}"
+
+    return {
+        "chairs": chairs,
+        "distinct_voices": voices,
+        "voices_state": voices_state,
+        "voices_note": voices_note,
+        "dealt_labels": dealt,
+        "dealt_note": dealt_note,
+        "assignment_rule": ASSIGNMENT_RULE,
+        "available": list(available) if available is not None else None,
+        "model_basis": (
+            "A chair's model is whatever is saved for it; an empty one runs that provider's own "
+            "default. The list of models a key can call comes from a live lookup per provider, "
+            "which only app.py performs and does not keep, so no candidate list is offered here."
+        ),
+    }
+
 @store_io.atomic(lambda *a, **k: CONFIG_PATH)
 def set_role_provider(role: str, provider: str) -> bool:
     if role not in ROLES or provider not in PROVIDERS:

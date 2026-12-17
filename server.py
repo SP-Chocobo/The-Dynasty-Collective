@@ -34,10 +34,18 @@ from `WRITES` or from `writes_html`, never from here.
     /add               ->  sleeper_client.sync_league  data/sleeper_snapshots/<id>_latest.json
     /resync            ->  sleeper_client.sync_league  the SAME file `app.py` writes
     /upload            ->  upload_routing.apply        a provider file into its pool, or held
-    /external-source   ->  (a direct write)            one external source's tracked export
+    /external-source   ->  data_merger.replace_external_export   one source's tracked export
+    /routing           ->  bot_config.set_role_provider          which provider answers one chair
 
-ONLY `/add` AND `/resync` REACH SLEEPER. The other four touch local files only, which is why
-the sentence about network reach names them rather than counting routes.
+ONLY `/add` AND `/resync` REACH SLEEPER. Every other route touches local files only, which is
+why the sentence about network reach NAMES the two rather than counting the rest.
+
+Two corrections here, both found by the suite after `#416` added `/routing` and neither caught
+by a gate. This list omitted `/routing` -- which two tests in `test_live_source` do enforce --
+and the line above it said "The other four", a COUNT, four lines under the paragraph that says
+it carries no count on purpose. It is now a derivation. `/external-source` also said
+"(a direct write)", which `#412` had already made false when it moved every filesystem call out
+of every handler; the producer is named instead.
 
 So the ONE PROCESS ruling three paragraphs above is not a note about performance: **this server
 is the second writer it warns about**, whenever `app.py` is running too.
@@ -91,6 +99,7 @@ from starlette.responses import (HTMLResponse, PlainTextResponse, RedirectRespon
 from starlette.routing import Route
 
 import attachments
+import bot_config
 import data_merger as dm
 import front_claims as fc
 import live_source as ls
@@ -177,8 +186,15 @@ WRITES = {
     "/add": ("sleeper_client.sync_league", "data/sleeper_snapshots/<id>_latest.json"),
     "/resync": ("sleeper_client.sync_league", "the same file app.py writes"),
     "/upload": ("upload_routing.apply", "a provider file into data/projections/<pool>"),
-    "/external-source": ("data_merger.external_upload_targets",
+    #: `#418`: this said `data_merger.external_upload_targets`, which NAMES the destination file
+    #: and writes nothing. The column is "what the write goes through" (see above), and the write
+    #: goes through `replace_external_export` -- which consults `external_upload_targets` for the
+    #: filename and then calls `store_io.replace_bytes_atomically`. Every surface renders FROM
+    #: this map, so `/debug` and `/status` both told the owner that this route writes through a
+    #: lookup. Found by mutating the docstring guard, which SURVIVED: see `#418`.
+    "/external-source": ("data_merger.replace_external_export",
                          "one source's tracked export under data/baseline/external"),
+    "/routing": ("bot_config.set_role_provider", "which provider answers for one chair"),
 }
 
 
@@ -1198,6 +1214,56 @@ async def external_source(request):
     return RedirectResponse("/", status_code=303)
 
 
+async def routing(request):
+    """Point one chair at one provider, and optionally pin a model for it.
+
+    NO CREDENTIAL CROSSES THIS ROUTE, by the owner's ruling (2026-12-17). Key ENTRY stays in the
+    environment: `GOLDWYRM_HOST` is overridable for the cloudflared case, so "loopback only" is a
+    default and not an invariant, and a key posted here would travel through whatever that
+    override reaches. This route reads and writes `bot_config` only -- which model answers for
+    which chair is configuration, not a secret -- and the page beside it shows which credentials
+    are SET without ever naming a value, which the registry already answers from the environment.
+
+    ONE CHAIR PER REQUEST, because the form asks for one (see `build_landing.routing_form`): four
+    chairs times three fields is twelve inputs in a rail panel, and the owner's standing rule is
+    clean dissemination over everything that fits.
+    """
+    ok, form = await _csrf_ok(request)
+    if not ok:
+        return _notice("Refused", "<h1>Refused</h1><p class=\"bad\">This form did not carry "
+                       "this server's token. Reload the page and try again.</p>", 403)
+    role = str(form.get("role") or "").strip()
+    provider = str(form.get("provider") or "").strip()
+    if role not in bot_config.ROLES:
+        return _notice("Unknown chair", f'<h1>Not a chair</h1><p class="warn">'
+                       f'{html.escape(role) or "Nothing"} is not one of '
+                       f'{", ".join("<code>%s</code>" % r for r in bot_config.ROLES)}.</p>'
+                       f'<p><a href="/">back</a></p>', 400)
+    if provider not in bot_config.PROVIDERS:
+        return _notice("Unknown provider", f'<h1>Not a registered provider</h1>'
+                       f'<p class="warn">{html.escape(provider) or "Nothing"} is not registered. '
+                       f'The registry lists '
+                       f'{", ".join("<code>%s</code>" % p for p in bot_config.PROVIDERS)}.</p>'
+                       f'<p><a href="/">back</a></p>', 400)
+
+    # The model is OPTIONAL and an empty one is meaningful: it clears any pin, so the chair runs
+    # the provider's own default. `set_role_model` stores the empty string and
+    # `load_role_models` reads it back as absent, so "" is not a silent no-op.
+    model = str(form.get("model") or "").strip()
+    saved = bot_config.set_role_provider(role, provider)
+    saved = bot_config.set_role_model(role, model) and saved
+    if not saved:
+        # REPORTED, not redirected. A redirect to a page still showing the old chair would read
+        # as "it did not take" at best and be silently wrong at worst -- the same reason
+        # `/archive` reports a failed write rather than bouncing.
+        return _notice("Could not save", '<h1>The chair did not change</h1>'
+                       '<p class="bad">Nothing was written. <code>data/</code> may not be '
+                       'writable.</p><p><a href="/">back</a></p>', 500)
+    label = bot_config.ROLE_INFO[role]["label"]
+    ENGINE.record_write(f"/routing -- {label} -> {bot_config.PROVIDER_LABELS.get(provider, provider)}")
+    return RedirectResponse("/", status_code=303)
+
+
 app = Starlette(
     routes=[
         Route("/", landing),
@@ -1208,6 +1274,7 @@ app = Starlette(
         Route("/archive", archive, methods=["POST"]),
         Route("/upload", upload, methods=["POST"]),
         Route("/external-source", external_source, methods=["POST"]),
+        Route("/routing", routing, methods=["POST"]),
         Route("/status", status),
         Route("/health", health),
         Route("/league/{league_id}", league),

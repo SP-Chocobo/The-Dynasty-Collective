@@ -391,22 +391,55 @@ a{color:inherit}
   
     <div class="crow">
       <span class="cname">Claude</span>
-      <code class="ckey">anthropic</code>
+      <code class="ckey">ANTHROPIC_API_KEY</code>
       <span class="cstate on"><span class='ok'>&#10003;</span> configured</span>
     </div>
     <div class="crow">
       <span class="cname">Gemini</span>
-      <code class="ckey">gemini</code>
+      <code class="ckey">GEMINI_API_KEY</code>
       <span class="cstate no"><span class='off'>&mdash;</span> not set</span>
     </div>
     <div class="crow">
       <span class="cname">ChatGPT</span>
-      <code class="ckey">openai</code>
+      <code class="ckey">OPENAI_API_KEY</code>
       <span class="cstate no"><span class='off'>&mdash;</span> not set</span>
     </div>
   <p class="hint" style="margin-top:15px">Keys are read from the environment or pasted as a
      <code>.env</code> block. This page never shows a key&rsquo;s value, only whether one is
-     set, and the name beside each is the credential it travels under.</p></div></section>
+     set &mdash; and the name beside each is the environment variable to set it under.</p>
+  <div class="sechead" style="margin:17px 0 2px"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
+    <p class="eyebrow">Who answers for each chair</p><span class="rule"></span></div>
+  
+    <div class="crow">
+      <span class="cname">Quant / VORP Specialist</span>
+      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="cstate ">dealt</span>
+    </div>
+    <div class="crow">
+      <span class="cname">Beat / News Tracker</span>
+      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="cstate ">dealt</span>
+    </div>
+    <div class="crow">
+      <span class="cname">Contrarian / Risk Analyst</span>
+      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="cstate ">dealt</span>
+    </div>
+    <div class="crow">
+      <span class="cname">Moderator / Executive Synthesizer</span>
+      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="cstate ">dealt</span>
+    </div>
+  <p class="hint" style="margin-top:12px">All four chairs are the same model — 1 distinct voice. The panel still runs, and its reasoning is still worth reading, but agreement between chairs is not corroboration here: it is one model answering four times. A second provider key is what makes dissent mean something.</p>
+  <p class="hint">Chairs are dealt round-robin across whichever providers you have a key for, in declaration order. That order is ARBITRARY and is not a claim that any family suits any chair better -- nothing here has measured that. With one key, all four chairs run on it.</p>
+  
+  <form class="field" method="post" action="/routing">
+    <select name="role" aria-label="Which chair to change"><option value="quant">Quant / VORP Specialist</option><option value="beat">Beat / News Tracker</option><option value="contrarian">Contrarian / Risk Analyst</option><option value="moderator">Moderator / Executive Synthesizer</option></select>
+    <select name="provider" aria-label="Which provider answers for it"><option value="claude">Claude</option></select>
+    <input type="text" name="model" placeholder="model (optional)" aria-label="Model for this chair">
+    <button class="btn ghost" type="submit"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Assign</button>
+  </form>
+  <p class="hint">A chair's model is whatever is saved for it; an empty one runs that provider's own default. The list of models a key can call comes from a live lookup per provider, which only app.py performs and does not keep, so no candidate list is offered here.</p></div></section>
       <section class="panel" id="ondisk"><div class="phead"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 9 1.3 9 3s-4 3-9 3-9-1.3-9-3 4-3 9-3M3 6v12c0 1.7 4 3 9 3s9-1.3 9-3V6M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg><h2>On disk</h2></div><div class="pbody">
   <p class="sub">What a resync refreshes, and how old each source is now.</p>
   <div class="srow"><span>Draft Sharks Dynasty Rankings</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Draft Sharks Trade Value Chart</span><span class="sage"><code>2026-11-05</code> &middot; <b>3</b>d</span></div><div class="srow"><span>Sleeper player database</span><span class="sage"><code>2026-09-07</code> &middot; <b>62</b>d</span></div><div class="srow"><span>Draft Sharks Free Agent Finder</span><span class="sage"><span class="absent" tabindex="0" title="not loaded, so it has no date and no age to report">&mdash;</span></span></div>

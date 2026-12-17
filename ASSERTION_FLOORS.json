@@ -3735,12 +3735,17 @@
       }
     },
     "test_bot_config.py": {
-      "test_methods": 33,
+      "test_methods": 44,
       "asserts": {
-        "assertEqual": 42,
-        "assertFalse": 6,
-        "assertNotIn": 2,
-        "assertTrue": 4
+        "assertEqual": 56,
+        "assertFalse": 7,
+        "assertGreater": 1,
+        "assertGreaterEqual": 1,
+        "assertIn": 7,
+        "assertIsNone": 3,
+        "assertNotEqual": 1,
+        "assertNotIn": 4,
+        "assertTrue": 7
       },
       "by_method": {
         "BotConfigTests.test_a_chair_nobody_chose_reports_dealt_and_a_chosen_one_reports_chosen": {
@@ -3839,14 +3844,61 @@
         "BotConfigTests.test_two_keys_deal_across_both_rather_than_stranding_a_chair": {
           "assertEqual": 1
         },
-        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_asks_the_producer_which_chairs_were_dealt": {
+        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_dealt_note_carries_the_rule_on_every_branch_that_has_one": {
+          "assertEqual": 4,
+          "assertIn": 2,
+          "assertIsNone": 1,
+          "assertNotEqual": 1,
           "assertTrue": 2
+        },
+        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_asks_the_producer_and_re_derives_nothing": {
+          "assertEqual": 1,
+          "assertTrue": 1
         },
         "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_never_says_the_rule_in_its_own_words": {
           "assertEqual": 1
         },
-        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_prints_the_rule_from_its_one_home": {
+        "ThePageCarriesTheRuleAndDoesNotRestateIt.test_the_page_places_the_rule_rather_than_fetching_the_constant": {
           "assertTrue": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_a_chair_pointed_at_a_provider_with_no_key_is_marked_unreachable": {
+          "assertFalse": 1,
+          "assertGreaterEqual": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_a_chair_the_owner_picked_is_chosen_and_the_rest_stay_dealt": {
+          "assertEqual": 2
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_a_single_key_is_one_voice_and_says_agreement_is_not_corroboration": {
+          "assertEqual": 3,
+          "assertIn": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_an_unpinned_model_is_None_rather_than_blank": {
+          "assertEqual": 1,
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_every_chair_appears_exactly_once": {
+          "assertEqual": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_it_explains_why_it_offers_no_model_candidates": {
+          "assertIn": 2
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_it_reads_no_credential": {
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_several_keys_report_a_count_rather_than_a_warning": {
+          "assertEqual": 1,
+          "assertGreater": 1,
+          "assertIn": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_the_dealt_chairs_are_named_only_when_naming_them_distinguishes": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheRoutingTableComposesWhatEveryPageUsedToTests.test_with_no_chair_dealt_there_is_no_note_at_all": {
+          "assertIsNone": 1
         }
       },
       "disabled": {
@@ -11086,13 +11138,13 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 194,
+      "test_methods": 195,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 124,
+        "assertEqual": 125,
         "assertFalse": 8,
         "assertGreater": 2,
-        "assertGreaterEqual": 5,
+        "assertGreaterEqual": 6,
         "assertIn": 112,
         "assertIs": 9,
         "assertIsInstance": 5,
@@ -11356,6 +11408,9 @@
           "assertIn": 2,
           "assertTrue": 1
         },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_each_docstring_row_names_the_producer_WRITES_RECORDS": {
+          "assertIn": 1
+        },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_no_page_sends_the_owner_to_app_py_for_something_THIS_server_does": {
           "assertIn": 1,
           "assertTrue": 1
@@ -11364,7 +11419,8 @@
           "assertNotIn": 1
         },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_the_docstring_and_the_map_name_the_same_routes": {
-          "assertIn": 1
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
         },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_the_status_row_COUNTS_writes_instead_of_asserting_none": {
           "assertIn": 1,
@@ -13337,12 +13393,12 @@
       }
     },
     "test_panel_independence.py": {
-      "test_methods": 20,
+      "test_methods": 21,
       "asserts": {
         "assertEqual": 10,
         "assertFalse": 3,
         "assertGreaterEqual": 1,
-        "assertIn": 6,
+        "assertIn": 8,
         "assertRaises": 1,
         "assertTrue": 4
       },
@@ -13359,13 +13415,16 @@
         "CountingVoicesTests.test_three_keys_give_at_least_as_many_voices_as_providers": {
           "assertGreaterEqual": 1
         },
-        "ItReachesTheScreenWhereItCanBeActedOnTests.test_the_config_screen_counts_the_panels_voices": {
-          "assertIn": 1
-        },
-        "ItReachesTheScreenWhereItCanBeActedOnTests.test_the_config_screen_singles_out_the_moderator_contrarian_pair": {
-          "assertIn": 1
+        "ItReachesTheScreenWhereItCanBeActedOnTests.test_both_screens_place_it_so_the_lift_did_not_strand_the_declaration": {
+          "assertIn": 2
         },
         "ItReachesTheScreenWhereItCanBeActedOnTests.test_the_one_voice_case_is_called_out_explicitly_rather_than_left_to_arithmetic": {
+          "assertIn": 1
+        },
+        "ItReachesTheScreenWhereItCanBeActedOnTests.test_the_producer_counts_the_panels_voices": {
+          "assertIn": 1
+        },
+        "ItReachesTheScreenWhereItCanBeActedOnTests.test_the_producer_singles_out_the_moderator_contrarian_pair": {
           "assertIn": 1
         },
         "TheBarIsTheCallersTests.test_indeterminate_never_counts_under_either_bar": {
@@ -17098,24 +17157,24 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 100,
+      "test_methods": 103,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 32,
+        "assertEqual": 40,
         "assertFalse": 1,
         "assertGreater": 4,
         "assertGreaterEqual": 6,
-        "assertIn": 76,
+        "assertIn": 78,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
         "assertIsNotNone": 4,
         "assertLessEqual": 2,
         "assertNotEqual": 4,
-        "assertNotIn": 36,
+        "assertNotIn": 37,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 18,
+        "assertTrue": 19,
         "fail": 2
       },
       "by_method": {
@@ -17232,6 +17291,18 @@
         },
         "TheChromeIsIntact.test_the_dashboard_is_in_a_room_and_the_landing_page_is_not": {
           "assertIn": 3
+        },
+        "TheConnectionsPanelNamesWhatAReaderCanActuallySet.test_a_dealt_chair_does_not_wear_the_tick_a_chosen_chair_wears": {
+          "assertEqual": 5
+        },
+        "TheConnectionsPanelNamesWhatAReaderCanActuallySet.test_every_provider_is_named_by_the_variable_a_person_can_export": {
+          "assertIn": 1,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheConnectionsPanelNamesWhatAReaderCanActuallySet.test_the_rule_and_the_independence_caption_are_both_on_the_page": {
+          "assertEqual": 2,
+          "assertIn": 1
         },
         "TheDashboardComputesNothing.test_anything_that_is_not_a_RECORD_renders_as_an_absence": {
           "assertEqual": 1,

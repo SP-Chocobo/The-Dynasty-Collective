@@ -25846,3 +25846,278 @@ baseline and the absent branch is never entered. A probe showed the "empty" merg
 same three dated rows as the real one. Found by running the logic before applying it, which is
 also how the empty-frame `KeyError` was found: `external_values` has no `source_file` column at
 all when nothing loaded, so the filter needs the `if not frame.empty` guard it has.
+
+## `#416` ROLES & ROUTING IS SERVED, AND THE RULE THAT MAKES IT HONEST MOVED TO ONE HOME
+
+The owner's instruction (2026-12-17): *"proceed on these as recommended, then go back to flush
+out the defect work."* The recommendation it approves is the SPLIT — port Roles & Routing to the
+served surface, leave key ENTRY in the environment. Both halves of that are recorded below,
+because the half that was not built is a decision and not an omission.
+
+### WHAT ACTUALLY MOVED: A RULE, NOT A PANEL
+
+`app.py` already called producers for the parts that look like data — `load_role_providers`,
+`load_role_models`, `role_provider_sources` (`#402`), `panel_independence.distinct_voices`. What
+it did INLINE was the judgement on top of them, fifteen non-comment lines of it:
+
+| decided inline in `app.py` | what it is |
+|---|---|
+| which of three independence captions a reader sees | a rule about what corroboration means |
+| whether to name the dealt chairs or just state the rule | a rule about when a list informs |
+| which chairs count as dealt (`== DEALT` against the saved config) | a second implementation of a merge |
+
+A second surface would have had to spell all three again (`#126`), and the first of them is the
+one the round-robin makes easy to get wrong: with a single key all four chairs are dealt to the
+same provider, so "the Contrarian didn't dispute it" means one model declined to argue with
+itself. `bot_config.routing_table(available=None)` is now the one home for the whole picture —
+chairs, `distinct_voices`, `voices_state`, `voices_note`, `dealt_labels`, `dealt_note`,
+`assignment_rule`, `available`, `model_basis` — and both pages place its output (`#338`).
+
+**THE EVIDENCE THAT THE COLLAPSE CHANGED NOTHING IS `render_trace`:** `render trace unchanged
+(868 calls)` after `app.py` lost fifteen lines of rule and gained two placements. That gate
+replays the script against a recording stand-in and diffs the call sequence, so an identical
+trace is the strongest available statement that the Streamlit consumer still renders exactly what
+it rendered before. The dead `panel_independence` import came out with it.
+
+### THE SERVED HALF
+
+`routing_rows` and `routing_form` in `build_landing`, inside the existing Connections panel, plus
+a seventh POST route. Routes and `server.WRITES` agree at **seven each** — a test asserts it, and
+that test is the reason this item did not repeat `#412`'s count drift. The route refuses before
+it writes: 403 without a CSRF token, 400 on an unknown chair, 400 on an unknown provider, 303 and
+`source` flips `dealt -> chosen` on a good one, and an empty model clears a pin rather than
+storing `""` (`#187` — a cleared pin means "runs the provider's own default", which is a
+different fact from a pin). `landing.html` rebuilt to 216,045 bytes.
+
+### THE DEFECT NO GATE FOUND, FOUND BY READING THE PAGE
+
+A DEALT chair first rendered in `cstate on` — the same green ✓ a configured credential wears — a
+few pixels above `ASSIGNMENT_RULE`, whose entire job is to say the assignment is arbitrary and
+"not a claim that any family suits any chair better". The page contradicted, in CSS, the sentence
+printed directly below it. That is `#368` at the style layer: the state crossed the boundary and
+its MEANING did not. Three states now, and the middle one is deliberately not a tick:
+
+```
+chosen, reachable   -> cstate on    the owner decided this; a tick is honest
+dealt,  reachable   -> cstate       we dealt it; `dealt_note` says why, and that is all
+not reachable       -> cstate no    there is no key for it, so the chair cannot answer
+```
+
+All twelve gates were green across that defect. **That is seventeen** found only by rendering,
+against sixteen for the five rooms.
+
+### THREE `#402` GUARDS FAILED, AND THEY WERE RIGHT TO
+
+`test_bot_config.ThePageCarriesTheRuleAndDoesNotRestateIt` asked whether `app.py` CALLED
+`role_provider_sources` and compared against `DEALT`, because at `#402` the page did both. After
+the collapse all three failed with `no UI module contains 'role_provider_sources'` — a guard
+noticing that its SUBJECT had moved, which is the `#390` family seen from the other side rather
+than a test to delete. What they defend is unchanged and is still asserted: the rule has one
+home, every consumer places it, no consumer re-derives dealt-ness. What changed is where each
+claim is asked. The page is now asked for a PLACEMENT (`dealt_note`) and for the absence of
+`role_provider_sources`/`DEALT`; the rule's ARRIVAL is asked of the producer by VALUE, because an
+AST check that the note mentions the constant would pass on a note that formatted it away.
+
+### VERIFICATION
+
+Thirteen tests across the producer, the two consumers and the route. Mutation **14/14 caught,
+0 survived — but not on the first pass, and the first pass is the part worth recording.**
+
+```
+SURVIVED  the dealt note drops the rule          <- first pass
+CAUGHT    the SOME-dealt note drops the rule     <- after the fix
+CAUGHT    the SOME-dealt note stops naming the chairs
+CAUGHT    the ALL-dealt note drops the rule
+CAUGHT    a chair with no saved choice reads as chosen
+CAUGHT    the page stops placing dealt_note
+CAUGHT    the page re-derives dealt-ness
+CAUGHT    the producer reads the environment
+CAUGHT    provider_rows names the key_field again
+CAUGHT    a dealt chair wears the tick (THE ORIGINAL DEFECT)
+CAUGHT    a chosen chair loses the tick
+CAUGHT    the served panel drops the independence caption
+CAUGHT    the served panel drops the rule
+CAUGHT    voices collapses to two states
+CAUGHT    routing_table loses its docstring (the test's own strip assertion)
+```
+
+**`dealt_note` HAS THREE BRANCHES AND THE TEST REACHED ONE.** It is bare `ASSIGNMENT_RULE` when
+every chair is dealt, the rule PREFIXED BY THE LABELS when only some are, and `None` when none
+are. The only state reachable without writing a saved choice is the first, so the test asserted
+one value against it and a mutation deleting the rule from the some-dealt branch survived — the
+branch a reader reaches by configuring a second key, i.e. by doing the thing the panel asks for.
+The test now walks all three, writing a saved choice to a throwaway `CONFIG_PATH`, and asserts
+the saved choice TOOK (`len(dealt_labels) == len(ROLES) - 1`) so it cannot silently fall back to
+measuring the all-dealt branch three times.
+
+**A SECOND TEST OF MINE PASSED FOR A REASON IT NEVER STATED.** The served-panel caption test
+asserted the one-provider `voices_note` against the built page, and passed only because
+`landing_fixture.json` happens to declare exactly one `configured_credentials` entry
+(`['anthropic']`, the `key_field` of `providers.ids()[0]`). It stated no such dependency, so a
+second credential in the fixture would have failed it with a message that could not explain why.
+Restated as a RELATION — exactly one of the three captions the producer can emit is on the page —
+which needs no copy of the page's credential-to-provider crossing and fails on both sides: a page
+printing none of them, and a page printing a second hardcoded one.
+
+**AND `skip_gates` CAUGHT A SKIP I WROTE.** `test_a_chair_pointed_at_a_provider_with_no_key_is_
+marked_unreachable` called `self.skipTest` when fewer than two providers are registered. Three
+are, so it could never fire — but a registry that shrank to one would have silently stopped
+running the test while still reporting green. It declines loudly now, with `assertGreaterEqual`
+and a reason. Nothing hears a skip (`#187`).
+
+### THEN THE FAST TIER FAILED SIX, AND FIVE WERE THE SAME RE-POINTING AT A SECOND SITE
+
+All twelve gates were green, `test_bot_config`, `test_round7_pages...`, `test_live_source` and
+`test_panel_independence` had been run as modules, and mutation was 14/14. The fast tier then
+returned **six failures, none of them `#377`**:
+
+| failure | cause |
+|---|---|
+| `test_live_source` ×2 — `/routing` not in the docstring | a route added without its row |
+| `test_panel_independence.ItReachesTheScreenWhereItCanBeActedOn` ×3 | the `#402` re-pointing, at a second site |
+| `test_ui_source.test_reading_through_ui_source_loses_none_of_it` | a CONSEQUENCE of those three |
+
+**The five are one cause.** `ItReachesTheScreenWhereItCanBeActedOnTests` asserted that `app.py`
+itself called `panel_independence.distinct_voices` and `.note`, and carried the corroboration
+sentence — the same shape as the three `bot_config` guards above, at a module I did not think to
+look at because its NAME is about `panel_independence` rather than about routing. `test_ui_source`
+then failed derivatively: it collects every `assertIn(..., _APP)` in the tree and checks the
+needle still exists behind `ui_source`, so three stranded needles became a fourth failure.
+
+**THAT IS THE THIRD TIME IN TWO SESSIONS THE FAST TIER CAUGHT WHAT TARGETED RUNS MISSED**, after
+`#386` (40 hand-picked modules) and `#390` (20), and the mechanism is the one `#390` recorded:
+`test_ui_source` is a whole-codebase scanner, it has no subject, and no "which modules does this
+touch" heuristic will ever select it. Four targeted module runs came back green over all six.
+
+The re-pointing is the same as above and for the same reason — asked of the producer that now
+composes these, and of each consumer that places them. One assertion had to move from the SOURCE
+to the VALUE: "is not corroboration here" spans two concatenated literals inside `routing_table`,
+so a source scan fails on code that produces the sentence perfectly, and the value is what reaches
+a reader anyway. A new test holds the half the class is named for and a re-point could silently
+drop: **both** screens place the caption, asserted by the KEY each places rather than by the
+caption's text, which is the producer's to choose (`#126`). A producer composing a caption nothing
+shows is the "looks handled" that class was written against (`#366`). Mutation on the re-pointed
+set: **5/5 caught** — each screen dropping the caption, the producer dropping either
+`panel_independence` call, and the one-voice caption losing what agreement means.
+
+### WHAT IS NOT PORTED, AND WHY — BOTH ARE THE OWNER'S RULING, NOT A SHORTFALL
+
+**Key ENTRY stays in the environment.** Recommended and approved. `app.py` has no authentication
+and no notion of who is asking, and `GOLDWYRM_HOST` is overridable (documented at
+`server.py:107`), so loopback is a DEFAULT and not an invariant: porting entry would replace a
+safe mechanism — `.env`, gitignored, environment-only — with a weaker one reachable over a
+socket. The landing panel already reports per-credential status without ever holding a value, and
+`routing_table` is asserted to read no credential at all: `available` is passed IN by a caller
+that measured the environment, so this module answers a routing question and never a credential
+one. **That test had to become structural**, because the function's own prose names
+`is_configured` to say WHO measures the environment and a substring scan over
+`inspect.getsource` therefore fired on the corrected file — `#399`'s shape for the third time in
+two days. It strips the docstring via AST and ASSERTS the strip happened, so a silent no-op
+cannot leave it passing for the wrong reason.
+
+**The league DELETE is not ported.** Recommended against and approved. It cannot be called from
+the server as written (it reaches `st.session_state.sleeper_client.cache_dir`), it is the one
+irreversible action in the tree (`shutil.rmtree` plus six purges), and `#391` is the precedent for
+what an irreversible action over a field no surface displays costs. A dry-run producer was offered
+as a middle path and is NOT part of what the owner approved — it remains open and unbuilt.
+
+Still exclusively in Streamlit after this item: key entry, The Prytaneum, draft history and
+"change a previous pick", the Decision Log, and parts of League Controls.
+
+
+## `#417` A DOCSTRING EXPLAINED ITSELF BY A CONSTRAINT `#407` HAD ALREADY REMOVED
+
+`build_landing.provider_rows` printed each provider's `key_field` and said why:
+
+> "The credential name shown is `key_field` ... The full environment-variable spelling is NOT
+> reconstructed from it: that mapping lives in a hardcoded table in `app.py` that the registry
+> does not reach (`#348`), and guessing it here would be inventing a second home for it (`#126`)."
+
+**All three clauses were false by the time anyone read them.** `#407` closed `#348` by putting
+`env_var` on the `Provider` registry. The mapping does not live in `app.py`; `app.py:772` DERIVES
+its table from `providers.get(pid).env_var`. The registry owns it, so reading it in the builder is
+not guessing — it is reading the one home. This is `#399`'s family again: a reason that outlived
+the absence it explained, and this time the reason was arguing for a defect.
+
+### IT MATTERED, IT DID NOT MERELY READ ODDLY
+
+| shown | what it is | can a reader act on it |
+|---|---|---|
+| `anthropic` | `key_field`, an internal registry key | **no** — nothing accepts it |
+| `ANTHROPIC_API_KEY` | `env_var`, what `save_parsed_keys_to_env` writes | yes |
+
+`app.py`'s own key-entry help already builds its example from `env_var` (`app.py:2430`), so the
+two surfaces named one credential differently and the served one named it in the spelling a
+reader cannot export. Now `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY`, with an
+explicit absence-with-reason for a provider that declares no variable at all (`Provider.env_var`
+defaults to `""`), rather than falling back to a name nothing accepts (`#187`). `key_field`
+remains what `configured_fields` is keyed by — which credential is SET is a different question
+from what to call it, and the registry answers both.
+
+### VERIFICATION
+
+**No test pinned this**, which is why the docstring could argue for the wrong value unchallenged;
+`test_providers` asserts the `app.py` derivation and nothing asserted the page. One now does, over
+every registered provider: the page contains `<code class="ckey">{env_var}</code>` and does NOT
+contain the `key_field` spelling. Mutation: restoring `esc(p.key_field)` is CAUGHT, on two
+providers independently. The docstring now carries the superseded claim verbatim with the
+correction beside it rather than being quietly edited.
+
+
+## `#418` THE ONE HOME FOR WHAT THIS SERVER WRITES NAMED A FUNCTION THAT WRITES NOTHING
+
+Found by mutating a guard and watching it SURVIVE, which is the only reason it was found at all.
+
+### THE GUARD THAT COULD NOT FAIL FOR THE THING IT CHECKED
+
+`test_live_source` has two guards that the module docstring names every POST route. Both were a
+substring scan over the WHOLE docstring. Deleting `/routing`'s row from the route table and then
+`/external-source`'s row both **survived**:
+
+```
+SURVIVED the server docstring drops /routing
+SURVIVED the server docstring drops /external-source
+```
+
+The cause is this repo's own house style turned against itself for the FOURTH time in two days
+(`#399`, then twice inside `#412`, now here): a correction paragraph quotes what it corrects —
+deliberately, because claims are restated rather than edited away — so the scan is satisfied by
+the retraction while the table row it describes is gone. Both guards now read the TABLE, parsed
+from the docstring as the rows beginning `    /` and containing `->`, with a non-vacuity floor.
+
+### AND THE CORRECTION EXPOSED A DISAGREEMENT WITH `WRITES` ITSELF
+
+`/external-source`'s row said `(a direct write)`. That was true when written and **false after
+`#412`**, which moved every filesystem call out of every handler. Correcting it by hand to name
+`data_merger.replace_external_export` then disagreed with `server.WRITES`, which said
+`data_merger.external_upload_targets`. The map's own comment defines the column:
+
+> Each value is `(what the write goes through, what it changes)`.
+
+| function | what it does |
+|---|---|
+| `external_upload_targets()` | returns `{source: filename}`. **Writes nothing.** |
+| `replace_external_export(source, raw)` | reads that filename, then `store_io.replace_bytes_atomically` |
+
+So `WRITES` was the wrong one, and `WRITES` is the ONE HOME that every surface renders from:
+`/debug` and `/status` both told the owner that `/external-source` writes through a filename
+lookup. Six of seven entries named the writer and the seventh named a lookup, in the map built at
+`#392` precisely so this class of claim would have a single place to be right.
+
+**`#126` ONLY WORKS IF SOMETHING CHECKS THAT THE COPIES QUOTE THE HOME.** A test now asserts each
+docstring row names the producer `WRITES` records for that route — which is the hand-check that
+found this, made automatic. Three more corrections landed in the same paragraph: it omitted
+`/routing` entirely, and four lines under the sentence saying it carries no count on purpose
+(`#412`) it said "The other four touch local files only" — a count, already wrong. It derives now.
+
+### VERIFICATION
+
+Mutation **5/5 caught, including both arms that survived before**: either row deleted, the row
+naming the lookup again, `WRITES` naming the lookup again, and a row whose producer is replaced by
+"(a direct write)" — the exact stale text this item removed.
+
+**What this does NOT fix:** nothing audits the SECOND element of each `WRITES` value, the
+"what it changes" prose. It is checked by no test and read by `/debug`, `/status` and the startup
+banner. Left open deliberately rather than guessed at — the prose is a claim about effects on
+disk, and asserting it would need a fixture per route that observes what each one actually
+touches. That is a real item, not a formality, and it is unbuilt.
