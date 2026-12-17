@@ -264,11 +264,23 @@ a{color:inherit}
 .pill{display:inline-flex;align-items:center;padding:0 8px;height:21px;border-radius:3px;
   font:600 .75rem/1 var(--mono);letter-spacing:.06em}
 /* Emitted beside `.ckey` and `.cstate`, which are both declared; this one never was. */
-.cname{color:var(--ink);font-size:.88rem}
-.crow{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;
+/* `#421`: THE NAME COLUMN YIELDS, THE ANSWER COLUMN DOES NOT. This was
+   `auto 1fr auto`, so column 1 took its content's full width and column 2 took the remainder --
+   and "Moderator / Executive Synthesizer", the longest chair label, left 15px for a value
+   needing 44. The provider rendered as a stacked "C...". It is the chair whose provider matters
+   most, since the Moderator writes the verdict, on a panel whose whole job is to say who answers
+   for each chair. Now the NAME takes the remainder and wraps at its own " / "; the value is
+   sized to its content and never truncates. */
+.cname{color:var(--ink);font-size:.88rem;min-width:0}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:11px;align-items:center;
   padding:11px 0;border-bottom:1px solid var(--line);font-size:.88rem}
 .crow:last-of-type{border-bottom:0}
-.ckey{font:400 .76rem/1 var(--mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+/* `white-space:nowrap` is what makes the ellipsis REACHABLE. Without it `text-overflow` is inert
+   -- the text wraps and is then clipped by `overflow:hidden`, which is what produced three
+   stacked lines rather than one ellipsis. A declaration that cannot take effect is `#374`'s
+   family: style that reads as a decision and is not one. */
+.ckey{font:400 .76rem/1 var(--mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
 .cstate{font:400 .8rem/1 var(--mono);white-space:nowrap}
 .cstate.on{color:var(--status-ok)}
 .cstate.no{color:var(--dim)}

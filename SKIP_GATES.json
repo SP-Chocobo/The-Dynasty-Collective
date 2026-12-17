@@ -1,6 +1,6 @@
 {
   "_comment": "Registered skip GATES per test module -- see skip_gates.py. A gate is a place the suite is allowed to decline to prove something. GROWTH is the regression: a new gate must be registered here, in the same commit, with the reason in the commit message. Shrinkage is free. Regenerate with `python3 skip_gates.py --write`.",
-  "total": 47,
+  "total": 48,
   "modules": {
     "test_216_displacement.py": 1,
     "test_216_room_integrity.py": 3,
@@ -28,6 +28,7 @@
     "test_report_fields_mean_their_names.py": 1,
     "test_resume_join.py": 1,
     "test_risk_adj_absence.py": 2,
+    "test_round7_pages_say_only_what_they_can.py": 1,
     "test_snapshot_identity_boundary.py": 1
   }
 }

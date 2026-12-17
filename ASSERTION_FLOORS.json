@@ -17189,12 +17189,12 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 103,
+      "test_methods": 105,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 40,
+        "assertEqual": 42,
         "assertFalse": 1,
-        "assertGreater": 4,
+        "assertGreater": 5,
         "assertGreaterEqual": 6,
         "assertIn": 78,
         "assertIs": 2,
@@ -17266,6 +17266,13 @@
         },
         "EveryModuleInRound7IsReachedBySomething.test_the_register_holds_no_stale_entry": {
           "assertIn": 2
+        },
+        "NoPageCLIPSAFactItChoseToShow.test_no_element_clips_its_own_content": {
+          "assertEqual": 1
+        },
+        "NoPageCLIPSAFactItChoseToShow.test_the_probe_actually_walked_the_pages": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
         "NoPythonValueEscapesItsFormatter.test_absences_are_labelled_and_never_bare": {
           "assertIn": 1
@@ -17576,7 +17583,7 @@
         }
       },
       "disabled": {
-        "skip_decorators": 0,
+        "skip_decorators": 2,
         "expected_failures": 0,
         "skipTest_calls": 0,
         "early_returns": 0

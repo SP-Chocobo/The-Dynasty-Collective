@@ -26313,3 +26313,93 @@ stops being empty, so it cannot pass by its premise quietly going away.
 **The phrase list is not exhaustive.** `MISSING_ROOM_CLAIMS` holds every spelling that was
 actually in the tree, not every way English can say a room is missing. No such list exists. The
 derived half — the room names and the count — is the part that cannot be worded around.
+
+## `#421` THE PANEL THAT EXISTS TO SAY WHO ANSWERS FOR EACH CHAIR CLIPPED THE ANSWER TO "C…"
+
+The eighteenth defect found only by rendering a page, and the first one this repo can now catch
+with a test, because it is the first test here that measures GEOMETRY rather than markup.
+
+### WHAT A READER SAW
+
+`#416`'s chair panel renders four rows of `name | provider · model | state`. Three were fine. The
+fourth — **Moderator / Executive Synthesizer**, the longest label — came out like this:
+
+```
+Moderator / Executive Synthesizer   C…
+                                     ·        dealt
+                                     —
+```
+
+Measured, and viewport-independent because the sidebar is a fixed 304px:
+
+| chair | label | value box | value needs | lines |
+|---|---|---|---|---|
+| Quant / VORP Specialist | 159px | 84px | 84px | 1 |
+| Beat / News Tracker | 135px | 108px | 108px | 1 |
+| Contrarian / Risk Analyst | 164px | 80px | 80px | 1 |
+| **Moderator / Executive Synthesizer** | **229px** | **15px** | **44px** | **3** |
+
+It is the worst chair for this to happen to. The Moderator writes the verdict, so which model
+answers for it is the single most load-bearing fact on the panel — and the panel's entire job is
+to state exactly that.
+
+### TWO CSS DEFECTS, FOUR LINES APART
+
+```css
+.crow{display:grid;grid-template-columns:auto 1fr auto; ...}
+.ckey{... overflow:hidden;text-overflow:ellipsis}
+```
+
+1. **Column one was `auto`, column two was `1fr`.** `auto` means "as wide as your content", so the
+   longest label took 229px and the value column got the REMAINDER — 15px. The name column was
+   allowed to starve the answer column. It is `minmax(0,1fr) auto auto` now: the NAME takes the
+   remainder and wraps at its own " / ", and the value is sized to its content.
+2. **`text-overflow:ellipsis` WITHOUT `white-space:nowrap` IS INERT.** The text wrapped instead,
+   and `overflow:hidden` then clipped the wrapped lines — which is how one value became three
+   stacked fragments rather than one ellipsis. A declaration that cannot take effect is `#374`'s
+   family: style that reads as a decision and is not one.
+
+**The nowrap is not belt-and-braces, and it was measured rather than assumed.** Lengthening a
+pinned model to 58 characters: with nowrap the value stays on ONE line, cut at 243px of the 439 it
+needs, with an ellipsis; without it, two lines, and `overflow:hidden` deletes the second with
+nothing to mark the loss. It turns a silent truncation into a visible one — `#187` at the style
+layer.
+
+### THE GUARD, AND WHY ITS RULE IS DERIVED
+
+`CLAUDE.md` says every defect found since `#362` was found by looking at a rendered page, and that
+4,600 tests found none of them. This one was no different: the markup was correct, every emitted
+class was styled (`#374` holds), the page contract held, **all twelve gates were green**.
+
+So the rule had to be about geometry, and it had to not be a list of places to check:
+
+> An element whose content is wider than its box is a defect **only where the box actually
+> clips** — `overflow-x` of hidden, clip, auto or scroll.
+
+That distinction is an OBSERVATION, measured before the rule was written, not an excuse carved
+for the exceptions. The same landing page has five elements wider than their boxes at
+`overflow-x: visible` — the room nav, the header, a section rule, the crest, a form — and nothing
+is lost in any of them; the content simply paints past the padding box. Only `.ckey` had
+`overflow:hidden`, and only `.ckey` lost anything.
+
+All eight rendered pages are clean under the rule. It treats an honest ellipsis as a defect too,
+deliberately: on these panels the clipped value IS the answer, so the ellipsis protects the reader
+while the test tells the developer.
+
+### VERIFICATION
+
+Mutation on the geometry guard: restoring `auto 1fr auto` is **CAUGHT**, with the failure naming
+the page and the clipped text.
+
+**The second arm SURVIVED and that is the correct result, not a gap.** Removing `white-space:
+nowrap` alone clips nothing, because with the grid fixed the value column is sized to its content
+and there is nothing left to wrap. The nowrap only becomes observable once a value is long enough
+to overflow a correctly-sized column, which is the 58-character probe above. Recorded rather than
+patched over with a contrived arm.
+
+### THE CSS IS SHARED BY EVERY ROUND-7 PAGE
+
+A one-line grid change regenerated **all fourteen** committed HTML files.
+`PagesRebuildIdentically` caught it when only the two landing pages had been rebuilt — `#332`
+working exactly as intended, and a reminder that `build_landing.css()` is the stylesheet for the
+dashboard and all five rooms, not just the landing page.

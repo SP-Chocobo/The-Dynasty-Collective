@@ -198,3 +198,11 @@ place the engine's own word, it should, rather than restate the rule (`#338`).
 read `#381`, `#383`, `#389`, `#397` and `#409` -- between them, SIXTEEN defects passed every
 green gate and were found only by rendering the page. That ratio has not improved with
 practice, which is the argument for looking every time rather than for looking once.
+
+**AND IT HOLDS FOR PANELS, NOT JUST ROOMS**: `#416` and `#421` each added one, so the tally
+across all surfaces is EIGHTEEN. `#421` is the first of them a test can now catch --
+`NoPageCLIPSAFactItChoseToShow` renders all eight committed pages and fails on content wider
+than a box that CLIPS it (`overflow-x` hidden/clip/auto/scroll), which is the distinction that
+separates a lost value from the five places this page paints past a padding box harmlessly.
+It is a start, not a replacement: it measures geometry, and says nothing about whether the page
+is worth reading.

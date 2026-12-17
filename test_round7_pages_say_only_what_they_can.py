@@ -1712,6 +1712,106 @@ class TheConnectionsPanelNamesWhatAReaderCanActuallySet(unittest.TestCase):
                       "no statement that the order is arbitrary (`#402`)")
 
 
+def _has_browser() -> bool:
+    """Both halves. `playwright` importable is not the same question as a browser existing, and
+    this container has had each without the other (`#299`)."""
+    import browser_binary
+    if not browser_binary.find_chromium():
+        return False
+    try:
+        import playwright  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+@unittest.skipUnless(_has_browser(), "no chromium: a page cannot be RENDERED to measure it")
+class NoPageCLIPSAFactItChoseToShow(unittest.TestCase):
+    """`#421`, and it is the first test in this repo that measures GEOMETRY rather than markup.
+
+    `CLAUDE.md` says every defect found since `#362` was found by looking at a rendered page and
+    that 4,600 tests found none of them. This one was no different: `routing_rows` emitted
+    correct markup, every class it uses was styled, the page contract held, all twelve gates were
+    green -- and "Moderator / Executive Synthesizer", the longest chair label, starved the value
+    column beside it down to 15px for a value needing 44. "Claude - --" wrapped to three lines
+    and was clipped to a stacked "C...". The chair whose provider matters most, because the
+    Moderator writes the verdict, on a panel whose only job is to say who answers for each chair.
+
+    THE RULE IS DERIVED, NOT A LIST OF PLACES TO CHECK. An element whose content is wider than
+    its box is only a DEFECT where the box actually clips -- `overflow-x` of hidden, clip, auto or
+    scroll. The same page has five elements wider than their boxes at `overflow-x: visible`: the
+    room nav, the header, a section rule, the crest and a form. Nothing is lost in those; the
+    content simply paints past the padding box, which is ordinary. Measured before this rule was
+    written, so the distinction is an observation rather than an excuse for the exceptions.
+
+    IT TREATS AN HONEST ELLIPSIS AS A DEFECT TOO, deliberately. Measured by lengthening a pinned
+    model to 58 characters: with `white-space:nowrap` the value stays on ONE line and is cut at
+    243px of the 439 it needs, with an ellipsis to say so; without it, it wraps to two lines and
+    `overflow:hidden` deletes the second with nothing to mark the loss. The nowrap is therefore
+    doing real work -- it turns a silent truncation into a visible one, which is `#187` at the
+    style layer -- and a page in that state would still FAIL here, because on these panels the
+    clipped value IS the answer the panel exists to give. The ellipsis protects the reader; this
+    test tells the developer. No committed page is in that state: all eight are clean.
+
+    THE CSS IS SHARED BY EVERY ROUND-7 PAGE. The one-line grid change that fixed this
+    regenerated all FOURTEEN committed files, which `PagesRebuildIdentically` caught when only
+    the two landing pages had been rebuilt.
+    """
+
+    PAGES = ("landing", "landing_unsynced", "roster", "matchup", "league", "draft", "audit",
+             "dashboard")
+
+    PROBE = """() => {
+        const out = [];
+        document.querySelectorAll('*').forEach(e => {
+          const st = getComputedStyle(e);
+          if (!['hidden', 'clip', 'auto', 'scroll'].includes(st.overflowX)) return;
+          if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) {
+            out.push(`${e.tagName}.${e.className}`.slice(0, 60) +
+                     ` needs ${e.scrollWidth} has ${e.clientWidth}: "` +
+                     e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 40) + '"');
+          }
+        });
+        return [...new Set(out)];
+    }"""
+
+    @classmethod
+    def setUpClass(cls):
+        import browser_binary
+        from playwright.sync_api import sync_playwright
+        cls.found = {}
+        cls.counted = 0
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
+                                         args=["--no-sandbox"])
+            page = browser.new_page(viewport={"width": 1280, "height": 1000})
+            for name in cls.PAGES:
+                path = R7 / f"{name}.html"
+                if not path.exists():
+                    cls.found[name] = [f"{path} does not exist"]
+                    continue
+                page.goto(f"file://{path}")
+                cls.found[name] = page.evaluate(cls.PROBE)
+                cls.counted += page.evaluate("() => document.querySelectorAll('*').length")
+            browser.close()
+
+    def test_the_probe_actually_walked_the_pages(self):
+        """Non-vacuity: a probe that matched nothing would make the check below pass on anything,
+        which is how a rendering test goes quietly green (`#299` skipped six and reported OK)."""
+        self.assertEqual(sorted(self.PAGES), sorted(self.found),
+                         "a page was not loaded at all")
+        self.assertGreater(self.counted, 1000,
+                           f"only {self.counted} elements across {len(self.PAGES)} pages; the "
+                           f"probe is reading empty documents")
+
+    def test_no_element_clips_its_own_content(self):
+        for name in self.PAGES:
+            with self.subTest(page=name):
+                self.assertEqual([], self.found[name],
+                                 f"{name}.html clips content it chose to show; the box hides "
+                                 f"what overflows it, so a reader loses the value entirely")
+
+
 def esc_text(value: str) -> str:
     """The builder's own escaping, so a comparison is against what it actually emits."""
     import html as _html
