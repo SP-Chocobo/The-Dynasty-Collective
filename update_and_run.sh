@@ -48,7 +48,9 @@ fi
 # STARTS THE WEB SERVER, which is the app. This script used to end at `streamlit run app.py`
 # and kept ending there for a month after the web front end became the thing in use, so the one
 # launcher a returning user reaches for started the wrong program. `--streamlit` gets the old
-# interface, which still holds the rooms the web server has not been given yet.
+# interface, which still holds the surfaces the web server has not been given: key entry, The
+# Prytaneum, draft history, the Decision Log and parts of League Controls. NOT rooms -- all five
+# rooms have been served since `#409`, and this line said "rooms" until `#420`.
 if [ "${1:-}" = "--streamlit" ]; then
     echo "Starting the old Streamlit interface..."
     streamlit run app.py

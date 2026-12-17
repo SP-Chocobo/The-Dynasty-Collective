@@ -28,9 +28,15 @@ moved out one at a time. What that means for a change you are about to make:
 - Do NOT write a second implementation for the server. One producer, two consumers, until the
   Streamlit consumer is deleted.
 - `app.py` holds no ROOM the server lacks (`#409`). What it still holds EXCLUSIVELY is
-  Connections & Models (API keys + chair routing), The Prytaneum (the four-chair debate),
-  Data Uploads / External Valuation Sources, draft history + "change a previous pick", the
-  Decision Log, and parts of League Controls. The owner chose Data Uploads to go first.
+  **API KEY ENTRY** (the owner ruled on 2026-12-17 that it stays in the environment), The
+  Prytaneum (the four-chair debate), draft history + "change a previous pick", the Decision Log,
+  and parts of League Controls (format override, reordering, the delete).
+
+  **THIS LIST WAS STALE AND `#420` CORRECTED IT.** It also named "Data Uploads / External
+  Valuation Sources" and the "chair routing" half of Connections & Models -- both SERVED, by
+  `#412` and `#416`, by the sessions that then left this line alone. An inventory of what has
+  not been ported is exactly the document that goes stale on the day something is ported, which
+  is why `#420` made the ROOM half of this claim derive from `server.UNBUILT_ROOMS` instead.
 
 `server.py` has been the thing in use since 2026-11-09. **README.md predates it and still tells
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup

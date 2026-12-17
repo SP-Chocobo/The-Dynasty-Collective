@@ -6,7 +6,9 @@
 # `streamlit run app.py`, and kept ending there for a month after the web front end
 # became the thing actually in use -- so the one launcher a returning user would reach
 # for started the wrong program. Pass -Streamlit for the old interface, which still
-# holds the rooms the web server has not been given yet.
+# holds the surfaces the web server has not been given: key entry, The Prytaneum, draft
+# history, the Decision Log and parts of League Controls. NOT rooms -- all five rooms have
+# been served since `#409`, and this line said "rooms" until `#420`.
 #
 # Your own data (data/, .env) is never touched by this - it is all gitignored, so
 # pulling new code never overwrites your leagues, your identity file, or your keys.

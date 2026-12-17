@@ -7,20 +7,23 @@
 Or double-click `start.bat` (Windows) / run `./update_and_run.sh`, which pull, install and
 launch the same thing.
 
-**`server.py` is the app in use.** It serves your league list, each league's dashboard, and four
-in-league rooms: **Roster** (what you hold, what it is worth, where the engine says you are
+**`server.py` is the app in use.** It serves your league list, each league's dashboard, and all
+five in-league rooms: **Roster** (what you hold, what it is worth, where the engine says you are
 thin), **Matchup** (your roster against this week's opponent, plus what each bench option would
 cost you against the best legal lineup), **League** (every team's real record, and where a
 record and the points behind it disagree -- 8th by wins, 1st by points scored) and **Draft
-Room** (who to take, what the engine calls the pick, and what each other valid option costs).
-Only Import Audit is not built there yet, and the nav shows it greyed rather than offering a tab
-that does nothing.
+Room** (who to take, what the engine calls the pick, and what each other valid option costs),
+and **Import Audit** (what your last import actually brought back, every gap naming its reason).
+
+Every tab in the nav is a live link. This said "Only Import Audit is not built there yet, and the
+nav shows it greyed" -- true until `#409` built it, and false from that commit on (`#420`).
 
 The Draft Room reads the draft your last sync captured, and says on the page how old those
 picks are. If that age looks wrong, resync -- a board built on stale picks offers players who
 are already gone.
 
-    streamlit run app.py     # the OLDER interface, and still the only home of Import Audit
+    streamlit run app.py     # the RETIRED interface -- key entry, The Prytaneum, draft
+                             # history, the Decision Log, parts of League Controls
 
 **EVERYTHING BELOW THIS BLOCK PREDATES `server.py`.** The Setup and Project-layout sections name
 `streamlit run app.py` as the way in, and following them is how a month went by on the wrong
@@ -29,9 +32,11 @@ command.
 
 ### One caution, and it is real
 
-Do not sync in both at once. Both processes write
-`data/sleeper_snapshots/<league>_latest.json`, and the server's `/add` and `/resync` routes are
-writers despite a docstring that claimed otherwise for months (`#387`). Every write is atomic,
+Do not sync in both at once. Both processes write into `data/sleeper_snapshots/` -- two files
+per sync, `<league>_latest.json` and a timestamped sibling -- and the server's `/add` and
+`/resync` routes are writers despite a docstring that claimed otherwise for months (`#387`).
+They are not the only ones: ask `server.WRITES` for the current list rather than this sentence
+(`#392`), and `server.REACHES_SLEEPER` for which routes call out (`#419`). Every write is atomic,
 so there is no corrupted file -- the risk is a **lost sync**, where one process replaces the
 other's snapshot. Ten timestamped snapshots per league are kept, so it is recoverable. Reading
 in both at the same time is fine.

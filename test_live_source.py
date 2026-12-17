@@ -1638,8 +1638,17 @@ class TheLauncherStartsTheAppThatIsActuallyInUse(unittest.TestCase):
                           f"{name} does not start the web server")
 
     def test_streamlit_is_behind_a_flag_and_not_the_default(self):
-        """The old interface still holds the rooms the web server has not been given, so it is
-        kept -- but a user who asks for nothing gets the app they actually use."""
+        """The old interface is kept because it still holds surfaces the server has not been
+        given -- key entry, The Prytaneum, draft history, the Decision Log, parts of League
+        Controls -- but a user who asks for nothing gets the app they actually use.
+
+        THE REASON, NOT THE ASSERTIONS, WAS WRONG (`#420`). This said "still holds the ROOMS the
+        web server has not been given", false from `#409` on, when the fifth room landed and
+        `UNBUILT_ROOMS` went empty. The assertions below were never affected, which is why
+        nothing failed for eight days -- `#399`'s family: a reason outliving what it explained,
+        and the worst place for one is a test, where it is read as the justification for a rule.
+        `test_no_document_claims_the_server_is_missing_a_room` now derives that half.
+        """
         for name in self.LAUNCHERS:
             text = (ROOT / name).read_text()
             self.assertIn("streamlit run app.py", text,
@@ -2595,6 +2604,115 @@ class WhatEachRouteTOUCHESIsDerivedAndNotRemembered(unittest.TestCase):
                          f"_write_snapshot now makes {len(writes)} atomic writes, so the `/add` "
                          f"and `/resync` claims in WRITES need rewording to match")
         self.assertIn("two files", self.server.WRITES["/add"][1])
+
+
+class NoDocumentClaimsTheServerIsMissingARoom(unittest.TestCase):
+    """`#420`. "The old interface still holds the rooms the web server has not been given" was
+    true until `#409` landed the fifth room and `UNBUILT_ROOMS` went empty. It then sat FALSE in
+    five places for eight days: `README.md` twice, both launchers, and the stated reason of a
+    test in this file. Nothing failed, because none of it was derived from anything.
+
+    That is `#392`'s shape with a different sentence -- a claim with many homes and no owner --
+    crossed with `#399`'s -- a reason outliving what it explained. The worst of the five was the
+    test docstring, where a false reason reads as the justification for a rule that is itself
+    still correct.
+
+    These derive the ROOM half from `server.UNBUILT_ROOMS` and `SERVED_ROOMS`, so a room that
+    becomes unserved, or one that is added, fails here rather than ageing quietly into the
+    document a returning owner reads first.
+    """
+
+    DOCS = ("README.md", "CLAUDE.md", "HANDOFF.md",
+            "update_and_run.sh", "update_and_run.ps1", "start.bat", "test_live_source.py")
+
+    #: Phrases that ASSERT a room is missing from the server. Not an exhaustive list of ways to
+    #: say it -- no such list exists -- but every spelling that was actually in the tree.
+    MISSING_ROOM_CLAIMS = (
+        "rooms the web server has not been given",
+        "not built there yet",
+        "only home of import audit",
+        "the nav shows it greyed",
+        "four in-league rooms",
+    )
+
+    @staticmethod
+    def _unquoted(text):
+        """The document with double-quoted spans removed.
+
+        This repo CORRECTS IN FULL rather than editing quietly, so every one of the five fixes
+        quotes the false sentence it replaces -- and a bare scan is then satisfied by the
+        retraction, which is exactly how `#418`'s two docstring guards came to survive mutation.
+        Quoting is the marker of a correction here, so stripping quoted spans is the scope.
+        """
+        import re
+        # TWO DEFECTS WERE FOUND IN THIS ONE FUNCTION, and both are recorded at `#420` because
+        # the shape recurs. (1) `"""` is THREE quotes: the pairing regex consumed two as an empty
+        # span and left the third to pair with the opening quote of whatever the docstring quotes,
+        # shifting every later pair. Removing `"""` first fixes that. (2) Even then, one stray
+        # quote anywhere offsets EVERY later pair in the file -- delimiters get stripped and the
+        # quoted text survives -- so this fired on its own class docstring. Pairing is therefore
+        # done PER PARAGRAPH, which bounds any offset to the paragraph that caused it. Every
+        # correction in this repo keeps its quoted claim inside one paragraph, so nothing
+        # legitimate spans the boundary.
+        paragraphs = re.split(r"\n\s*\n", text.replace('"""', ""))
+        return "\n\n".join(re.sub(r'"[^"]*"', " ", p) for p in paragraphs)
+
+    def test_the_stripping_leaves_a_document_to_scan(self):
+        """Non-vacuity. A rule that ate the whole file would make every check below pass."""
+        for name in self.DOCS:
+            text = (ROOT / name).read_text()
+            with self.subTest(doc=name):
+                self.assertGreater(len(self._unquoted(text)), 0.5 * len(text),
+                                   f"{name}: quote-stripping removed over half the file, so the "
+                                   f"scan below is reading a fragment")
+
+    def test_no_document_claims_the_server_is_missing_a_room(self):
+        """Only meaningful while `UNBUILT_ROOMS` is empty, and it is asserted to be, so this
+        cannot pass by the precondition quietly going away.
+
+        THE OTHER DIRECTION IS NOT GUARDED: if a room became unserved, nothing here would require
+        a document to SAY so. Checking that would mean reading an unbuilt-room claim out of prose
+        and matching it to the set, which this does not attempt. Stated rather than implied.
+        """
+        import server
+        self.assertEqual(set(), set(server.UNBUILT_ROOMS),
+                         "a room is unserved again, so these documents may legitimately say so "
+                         "and this test needs rewriting rather than satisfying")
+        for name in self.DOCS:
+            body = self._unquoted((ROOT / name).read_text()).lower()
+            for claim in self.MISSING_ROOM_CLAIMS:
+                with self.subTest(doc=name, claim=claim):
+                    self.assertNotIn(claim, body,
+                                     f"{name} says a room is missing from the server, and "
+                                     f"UNBUILT_ROOMS is empty")
+
+    def test_the_readme_names_every_room_the_server_actually_serves(self):
+        """The positive half. The count and the names both derive from `SERVED_ROOMS`, so adding
+        a sixth room fails here instead of leaving the README quietly describing five."""
+        import server
+        words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
+        # QUOTE-STRIPPED, like the negative half, and for the third time in this one item the
+        # reason is the house style: the opening block's own correction quotes "Only Import Audit
+        # is not built there yet", so deleting the live mention of that room left the NAME in the
+        # retraction and this check passed on a README that no longer listed it.
+        readme = self._unquoted((ROOT / "README.md").read_text())
+        opening = readme.split("---")[0]
+        # THE LIST PARAGRAPH, not the whole opening block. Asked of the block, renaming a room in
+        # the list SURVIVED mutation: "Draft Room" is mentioned again two paragraphs down ("The
+        # Draft Room reads the draft your last sync captured"), so an incidental mention
+        # satisfied a check meant to be about the list. Whitespace is normalised because the
+        # names wrap -- the markup reads `**Draft\nRoom**`.
+        import re
+        paragraph = next((b for b in opening.split("\n\n") if "in-league rooms" in b), None)
+        self.assertIsNotNone(paragraph, "README's opening has no in-league-rooms paragraph")
+        flat = re.sub(r"\s+", " ", paragraph.replace("*", ""))
+        self.assertTrue(server.SERVED_ROOMS, "no room is served; this test reads nothing")
+        for room in server.SERVED_ROOMS:
+            with self.subTest(room=room):
+                self.assertIn(room, flat, f"README's room list never names {room!r}")
+        n = len(server.SERVED_ROOMS)
+        self.assertIn(f"{words[n]} in-league rooms", flat.lower(),
+                      f"README's opening does not say there are {words[n]} in-league rooms")
 
 
 class EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose(unittest.TestCase):

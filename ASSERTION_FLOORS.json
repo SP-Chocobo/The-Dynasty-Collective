@@ -11138,24 +11138,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 200,
+      "test_methods": 203,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 128,
+        "assertEqual": 129,
         "assertFalse": 8,
-        "assertGreater": 2,
+        "assertGreater": 3,
         "assertGreaterEqual": 8,
-        "assertIn": 114,
+        "assertIn": 116,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 14,
-        "assertIsNotNone": 7,
+        "assertIsNotNone": 8,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 40,
+        "assertNotIn": 41,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 23
+        "assertTrue": 24
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11373,6 +11373,18 @@
         "LeagueManagementIsAControlNotASetupStep.test_there_is_exactly_one_sync_body": {
           "assertIn": 1,
           "assertNotIn": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_no_document_claims_the_server_is_missing_a_room": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_readme_names_every_room_the_server_actually_serves": {
+          "assertIn": 2,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_stripping_leaves_a_document_to_scan": {
+          "assertGreater": 1
         },
         "NoPageClaimsAPositionTheLayoutCanTakeAway.test_no_served_page_says_on_the_left": {
           "assertNotIn": 1

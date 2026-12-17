@@ -26237,3 +26237,79 @@ prose — "who you are", "which leagues are hidden from the list" — and no tes
 describe the observed write. They were each CONFIRMED by the probe above, by hand, on this date.
 A standing guard would need the probe itself in the suite, redirecting every store per route;
 that is buildable and is not built. Recorded as open rather than implied to be covered.
+
+## `#420` "THE OLD INTERFACE STILL HOLDS THE ROOMS THE WEB SERVER HAS NOT BEEN GIVEN" — FALSE IN FIVE PLACES FOR EIGHT DAYS
+
+True until `#409` landed the fifth room and `UNBUILT_ROOMS` went empty. False from that commit on,
+and nothing failed, because not one of the five was derived from anything.
+
+| home | what it said | since |
+|---|---|---|
+| `README.md:10` | "and **four** in-league rooms" | `#409` |
+| `README.md:16` | "Only Import Audit is not built there yet, and the nav shows it greyed" | `#409` |
+| `README.md:23` | "the OLDER interface, and still the only home of Import Audit" | `#409` |
+| `update_and_run.sh:51` | "still holds the rooms the web server has not been given yet" | `#409` |
+| `update_and_run.ps1:9` | the same sentence | `#409` |
+| `test_live_source.py:1641` | the same sentence, **as a test's stated reason** | `#409` |
+
+This is `#392`'s shape — a claim with many homes and no owner — crossed with `#399`'s — a reason
+outliving what it explained. **The worst of the six is the test docstring**, because its
+ASSERTIONS were never wrong (Streamlit behind a flag, server by default) and a false reason there
+reads as the justification for a rule that is still correct. Nothing could fail.
+
+**AND THE SAME ROT REACHED `CLAUDE.md`'s INVENTORY.** Its list of what `app.py` still holds
+exclusively named "Data Uploads / External Valuation Sources" and the "chair routing" half of
+Connections & Models. Both were SERVED — by `#412` and `#416`, by the sessions that then left that
+line alone. An inventory of what has not been ported is precisely the document that goes stale on
+the day something is ported, which is the argument for deriving the room half rather than
+restating it. Corrected to: **API key entry** (the owner ruled on 2026-12-17 that it stays in the
+environment), The Prytaneum, draft history + "change a previous pick", the Decision Log, and parts
+of League Controls.
+
+README also gained the `#419` correction it needed on the way past: its caution said both
+processes write `<league>_latest.json`, singular, and named `/add` and `/resync` as the writers.
+It now points at `server.WRITES` and `server.REACHES_SLEEPER` rather than restating either.
+
+### VERIFICATION, AND THREE THINGS WENT WRONG IN THE GUARD ITSELF
+
+Mutation **10/10 caught, 0 survived — after two genuine survivors.** The guard derives the room
+half from `UNBUILT_ROOMS` and `SERVED_ROOMS`: no onboarding document may claim a room is missing
+while nothing is unbuilt, and README's list paragraph must name every served room and state their
+count in words.
+
+**(1) THE SCOPE PROBLEM, FOR THE THIRD TIME IN THREE ITEMS.** This repo corrects in full, so every
+one of the six fixes QUOTES the false sentence it replaces — and a bare scan is then satisfied by
+the retraction. `#418` lost two mutation arms to exactly this; here it bit twice more, once in
+each direction: the negative scan fired on its own class docstring, and the positive check passed
+on a README that had dropped Import Audit from the list because the name survived inside the
+quoted retraction. Quoting is the marker of a correction here, so quoted spans are the scope —
+in BOTH halves.
+
+**(2) QUOTE-PAIRING IS FRAGILE AND BROKE TWICE.** `"""` is three quotes: the pairing regex
+consumed two as an empty span and left the third to pair with whatever the docstring quotes,
+shifting every later pair. Removing `"""` first fixed that — and it still fired, because ONE
+stray quote anywhere in a 2,700-line file offsets every pair after it, stripping delimiters and
+leaving the quoted text. Diagnosed by printing the context rather than guessing: the word-map
+`{1: "one", 2: "two", ...}` came out as bare `one two three four five six seven`, which is what an
+offset looks like. Pairing is done PER PARAGRAPH now, which bounds any offset to the paragraph
+that caused it; every correction in this repo keeps its quoted claim inside one paragraph.
+
+**(3) AN INCIDENTAL MENTION SATISFIED A CHECK ABOUT A LIST.** Renaming the Draft Room in README's
+room list SURVIVED, because "Draft Room" appears again two paragraphs below ("The Draft Room reads
+the draft your last sync captured"). Asked of the whole opening block, the check could not tell a
+list entry from a passing reference. It reads the paragraph containing "in-league rooms", with
+whitespace normalised because the names wrap — the markup is `**Draft\nRoom**`.
+
+One arm of my own was bad rather than surviving, and is recorded so the count is honest: renaming
+`**Matchup**` to `**Matchupp**` leaves "Matchup" as a substring, so the test was right to pass.
+
+### WHAT IS NOT GUARDED
+
+**The other direction.** If a room became unserved, nothing here would require a document to SAY
+so — that would mean reading an unbuilt-room claim out of prose and matching it to the set, which
+this does not attempt. The precondition is asserted instead: the test fails if `UNBUILT_ROOMS`
+stops being empty, so it cannot pass by its premise quietly going away.
+
+**The phrase list is not exhaustive.** `MISSING_ROOM_CLAIMS` holds every spelling that was
+actually in the tree, not every way English can say a room is missing. No such list exists. The
+derived half — the room names and the count — is the part that cannot be worded around.
