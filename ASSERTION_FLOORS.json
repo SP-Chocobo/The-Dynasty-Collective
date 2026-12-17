@@ -11138,24 +11138,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 195,
+      "test_methods": 200,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 125,
+        "assertEqual": 128,
         "assertFalse": 8,
         "assertGreater": 2,
-        "assertGreaterEqual": 6,
-        "assertIn": 112,
+        "assertGreaterEqual": 8,
+        "assertIn": 114,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 14,
-        "assertIsNotNone": 6,
+        "assertIsNotNone": 7,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 38,
+        "assertNotIn": 40,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 22
+        "assertTrue": 23
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11836,6 +11836,26 @@
         "TheTwoPATHSToMyRecordAgreeOnEverySHAPE.test_the_games_played_sum_still_demands_ALL_THREE_fields": {
           "assertIn": 1,
           "assertNotIn": 1
+        },
+        "WhatEachRouteTOUCHESIsDerivedAndNotRemembered.test_REACHES_SLEEPER_is_what_the_handlers_actually_do": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1,
+          "assertTrue": 1
+        },
+        "WhatEachRouteTOUCHESIsDerivedAndNotRemembered.test_no_handler_claims_it_writes_nothing_while_WRITES_says_it_does": {
+          "assertGreaterEqual": 1,
+          "assertNotIn": 2
+        },
+        "WhatEachRouteTOUCHESIsDerivedAndNotRemembered.test_the_docstring_paragraph_names_exactly_those_routes": {
+          "assertEqual": 1,
+          "assertIsNotNone": 1
+        },
+        "WhatEachRouteTOUCHESIsDerivedAndNotRemembered.test_the_sync_claim_states_how_many_snapshot_files_a_sync_replaces": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "WhatEachRouteTOUCHESIsDerivedAndNotRemembered.test_the_upload_claim_names_the_ledger_it_actually_writes": {
+          "assertIn": 1
         }
       },
       "disabled": {

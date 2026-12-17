@@ -26121,3 +26121,119 @@ naming the lookup again, `WRITES` naming the lookup again, and a row whose produ
 banner. Left open deliberately rather than guessed at — the prose is a claim about effects on
 disk, and asserting it would need a fixture per route that observes what each one actually
 touches. That is a real item, not a formality, and it is unbuilt.
+
+## `#419` THE SERVER'S OWN DESCRIPTION OF WHAT IT TOUCHES WAS WRONG IN FOUR PLACES
+
+`#418` closed with this open, in its own words: the second element of each `WRITES` value, the
+"what it changes" prose, "is checked by no test and read by `/debug`, `/status` and the startup
+banner." This is that audit. It found more than prose.
+
+### THE METHOD: OBSERVE THE FILESYSTEM, DO NOT READ THE CODE
+
+`engine-measurement`'s rule — instrument the production quantity, never reconstruct it from
+downstream artifacts. There is no single chokepoint to spy on here (`upload_routing.apply`
+RENAMES, `ur.stage` calls `write_bytes`, everything else goes through `store_io`), so the probe
+snapshots every file in the repo, POSTs one route, and diffs. Repo-wide on purpose: a write that
+escapes a redirect then shows up as a write to the real tree rather than as a clean result, which
+is `#393`'s failure mode.
+
+| route | claim before | observed |
+|---|---|---|
+| `/archive` | which leagues are hidden | `archived_leagues.json` (+ its `.lock`) |
+| `/routing` | which provider answers for one chair | `bot_config.json` (+ its `.lock`) |
+| `/upload` | a provider file into `data/projections/<pool>` | the pooled CSV **and `_uploads.json`** |
+| `/external-source` | one source's tracked export | `external/dynastyprocess/players.csv` |
+| `/discover` | who you are | **502 — it reached the network** |
+
+### FINDING 1, AND IT IS NOT ABOUT WRITES: `/discover` REACHES SLEEPER
+
+The docstring said **"ONLY `/add` AND `/resync` REACH SLEEPER. Every other route touches local
+files only."** `/discover` calls `get_user` and then `get_user_leagues` — two calls — and the
+probe proved it by failing with 502 and a proxy log naming `api.sleeper.app:443`.
+
+**`#418` REWROTE THAT EXACT LINE HOURS EARLIER AND MADE IT WORSE.** It replaced a stale count
+("The other four touch local files only") with a derivation ("Every other route"), correcting a
+true defect in the same sentence while leaving the NAMES wrong — so the edit made a false claim
+more emphatic and read as a fix. Deriving the count did not help, because the error was never in
+the count. That is the lesson of this item: **a derivation is only as good as the thing it
+derives over.** `REACHES_SLEEPER` is now a constant that a test derives from the handlers' own
+call graphs, transitively within `server.py`, because `/add` and `/resync` reach Sleeper through
+`_sync_ids` rather than directly.
+
+It is not pedantry. These three are the routes that can hang, time out, or 502 on someone else's
+outage, and the ones a test must not exercise for real — `LeagueManagementIsAControlNotASetupStep`
+exists to stay on the near side of exactly that line, and its own docstring says so.
+
+### FINDING 2: A HANDLER DENIED THE WRITE ITS OWN MAP RECORDS
+
+`discover`'s docstring opened **"FIND, never import. One cheap call to Sleeper; nothing is
+written."** It calls `ls.save_identity` at `server.py:873`, and `WRITES` — 689 lines above — has
+always recorded `live_source.save_identity` as this route's write. Both halves of the summary
+were false, and the failure mode is worse than either being wrong alone: **each end looks
+corroborated from the other**. A reader at the handler sees a claim; a reader at the map sees a
+write; neither sees a contradiction without reading 689 lines. The true part of the sentence is
+kept — discovery does not IMPORT a league, which is the distinction it was reaching for.
+
+### FINDINGS 3 AND 4: TWO CLAIMS UNDERSTATED WHAT THEY TOUCH
+
+`/add` said `data/sleeper_snapshots/<id>_latest.json`, singular, and `/resync` said "the same
+file app.py writes". `_write_snapshot` makes **two** atomic writes — `_latest.json` and a
+timestamped sibling — and the timestamped one is *the very thing* the docstring cites three
+paragraphs below as what makes a lost sync recoverable rather than destructive. `sync_league`
+also reaches `get_season_projections_shared`, which caches to disk across every league. So a sync
+touches at least three paths and the surfaces the owner reads named one.
+
+`/upload` said "a provider file into `data/projections/<pool>`", wrong twice: **three of
+`upload_routing`'s five destinations have no pool** (REFERENCE, HELD, NEEDS_LEAGUE), and a HELD
+file is deliberately left in staging — the outcome `CLAUDE.md` singles out as the one that must
+not be guessed at. The route also records a batch through `upload_batches.record`, a second write
+the claim never mentioned.
+
+### WHAT IT RULES OUT
+
+- **`data/projections/_uploads.json` is not an untracked runtime store.** It appeared in the real
+  tree during the probe, which looks exactly like `#394`. It is gitignored at `.gitignore:11`, so
+  `#394`'s sweep did cover it. The leak was the PROBE's omission — it redirected five module
+  globals and not `upload_batches.BATCHES_PATH`. `test_server_uploads` redirects it at line 61
+  and leaves the tree clean, verified by running it and diffing. No defect here.
+- **The `.lock` siblings are not an unrecorded write class.** They are the lock files of the
+  stores already named, created beside them by the same mechanism, not separate state.
+
+### VERIFICATION
+
+Six guards, mutation **10/10 caught, 0 survived — after one genuine survivor was fixed.**
+
+```
+CAUGHT   REACHES_SLEEPER drops /discover
+CAUGHT   REACHES_SLEEPER gains a local route
+SURVIVED a local handler imports sleeper_client UNDER AN ALIAS   <- first pass
+CAUGHT   the same, after the derivation was hardened
+CAUGHT   a local handler imports it plainly
+CAUGHT   a local handler reaches it via from-import
+CAUGHT   the docstring paragraph names two routes again
+CAUGHT   a handler summary denies writing (the finding-2 defect)
+CAUGHT   the /upload claim drops the ledger
+CAUGHT   the /add claim goes back to one file
+CAUGHT   a sync stops writing the timestamped sibling
+```
+
+**THE SURVIVOR IS THE SAME MISTAKE THIS ITEM IS ABOUT.** The first derivation matched `ast.Name`
+and `ast.Attribute` spelled `sleeper_client`, so adding `import sleeper_client as _sc` to a local
+handler made it network-bound and the scan saw nothing — a guard against a stale claim, itself
+keyed on a spelling. It now matches the IMPORT (`ast.Import`, `ast.ImportFrom`), which no alias
+can dodge, and all three import shapes are arms.
+
+Two guards are derived rather than word-matched, which is what keeps them from rotting: the
+`/upload` claim must contain `str(upload_batches.BATCHES_PATH)`, so moving that store updates the
+check; and the `/add` claim's "two files" is pinned to the COUNT of atomic writes in
+`_write_snapshot`, so a third write fails the test instead of quietly making the prose wrong
+again. The route-naming guard reads the PARAGRAPH, not the docstring, for `#418`'s reason — the
+correction below it quotes the old wrong sentence deliberately.
+
+### WHAT IS STILL NOT CHECKED
+
+The remaining claims (`/archive`, `/discover`, `/routing`, `/external-source`) are semantic
+prose — "who you are", "which leagues are hidden from the list" — and no test asserts they
+describe the observed write. They were each CONFIRMED by the probe above, by hand, on this date.
+A standing guard would need the probe itself in the suite, redirecting every store per route;
+that is buildable and is not built. Recorded as open rather than implied to be covered.

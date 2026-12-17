@@ -102,11 +102,24 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-13 at `#411`, `__pycache__` cleared first: the fast tier is **3393 tests in
-218.0s**. The last full-suite measurement is **4916 in 1119.5s**, at `#410` the same day. Earlier
+Re-measured 2026-12-17 at `#418`, `__pycache__` cleared first: the fast tier is **3437 tests in
+247.6s** and the full suite is **5005 in 1414.7s**.
+
+**THE WALL CLOCK MOVED WITHOUT THE COUNT, FOR THE FIRST TIME IN THIS CHAIN.** The suite grew
+0.3% (4989 -> 5005) and got **25% SLOWER** (1128.5s -> 1414.7s); the fast tier grew 1.3% and got
+14% slower. Every earlier pair in this list moved together, so per-test cost had been flat or
+falling. Two readings fit and this session cannot separate them: container contention, or
+something genuinely slower. It is recorded rather than explained because the honest version is
+useful and a guess is not -- **re-measure before treating it as a trend, and do not set a
+`timeout` from the old figure.** The direction is the same in both tiers, which leans toward the
+machine rather than one slow test, but that is an inference and not a measurement.
+
+Before that, at `#411` on 2026-12-13: the fast tier was **3393 tests in 218.0s**, and the last
+full-suite measurement recorded here was **4916 in 1119.5s**, at `#410` the same day. Earlier
 that day, at `ec8b532`: 3347/206.1s and 4893/1147.2s; and on 2026-12-08: 3264/214.0s and
 4805/1161.2s. So the fast tier has sat at roughly 68% of the suite for 18% of the time across all
-three, while both grew about 2% per measurement. This line said "~2s" for months -- a descendant
+three, while both grew about 2% per measurement -- a ratio that still holds in 2026-12-17's
+pair (69% of the tests for 17% of the time) even though both totals jumped. This line said "~2s" for months -- a descendant
 of a figure `suite_taxonomy` had already retired as stale -- which made a four-minute gate read
 as a formality. The module count is checked against `suite_taxonomy.tier_census()` by a test, and
 `#406` is what that test caught: adding one module made the stated 191 wrong the same day. **It

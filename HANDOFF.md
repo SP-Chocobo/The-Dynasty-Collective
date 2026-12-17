@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#418`, 2026-12-17 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#419`, 2026-12-17 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -73,7 +73,9 @@ server. `#411` is the first one and the pattern for the rest.
 | key ENTRY in the server | **NOT PORTED, owner's ruling 2026-12-17.** Keys stay in the environment |
 | the league DELETE in the server | **NOT PORTED, owner's ruling 2026-12-17.** Dry-run producer offered, unbuilt |
 | `#418` `server.WRITES` named a function that writes nothing | **CORRECTED** — found by a mutation that SURVIVED |
-| the second element of each `WRITES` value ("what it changes") | **UNAUDITED** — no test reads it; `/debug`, `/status` and the banner do |
+| the second element of each `WRITES` value ("what it changes") | **AUDITED at `#419`** — three claims were wrong; four semantic ones confirmed by hand, not guarded |
+| `#419` `/discover` reaches Sleeper and the docstring said only two routes do | **CORRECTED** — `REACHES_SLEEPER` is derived now |
+| a standing probe that observes each route's write set in the suite | **UNBUILT** — would need every store redirected per route |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 

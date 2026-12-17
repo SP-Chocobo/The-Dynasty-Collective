@@ -37,8 +37,15 @@ from `WRITES` or from `writes_html`, never from here.
     /external-source   ->  data_merger.replace_external_export   one source's tracked export
     /routing           ->  bot_config.set_role_provider          which provider answers one chair
 
-ONLY `/add` AND `/resync` REACH SLEEPER. Every other route touches local files only, which is
-why the sentence about network reach NAMES the two rather than counting the rest.
+THREE ROUTES REACH SLEEPER -- `/add`, `/resync` AND `/discover` -- and `REACHES_SLEEPER` is the
+one home for which (`#419`). Every other route touches local files only.
+
+`#419` CORRECTED THIS SENTENCE. It said "ONLY `/add` AND `/resync` REACH SLEEPER", which was
+false: `/discover` makes TWO Sleeper calls, `get_user` then `get_user_leagues`. `#418` rewrote
+this very line hours earlier -- replacing a stale count, "The other four", with a derivation --
+and in doing so made a FALSE claim more emphatic while fixing a true defect beside it. Deriving
+the count did not help, because the error was in the NAMES. That is why the set is a constant a
+test derives from the handlers now, rather than a sentence.
 
 Two corrections here, both found by the suite after `#416` added `/routing` and neither caught
 by a gate. This list omitted `/routing` -- which two tests in `test_live_source` do enforce --
@@ -183,9 +190,26 @@ AUD = _load("r7_audit_server", R7 / "build_audit.py")
 WRITES = {
     "/discover": ("live_source.save_identity", "who you are"),
     "/archive": ("live_source.save_archived", "which leagues are hidden from the list"),
-    "/add": ("sleeper_client.sync_league", "data/sleeper_snapshots/<id>_latest.json"),
-    "/resync": ("sleeper_client.sync_league", "the same file app.py writes"),
-    "/upload": ("upload_routing.apply", "a provider file into data/projections/<pool>"),
+    #: `#419`: these two said "data/sleeper_snapshots/<id>_latest.json" and "the same file
+    #: app.py writes" -- SINGULAR, and understated. `_write_snapshot` replaces `_latest.json`
+    #: AND writes a timestamped sibling, which is the very thing the paragraph below cites as
+    #: what makes a lost sync recoverable; and `sync_league` reaches
+    #: `get_season_projections_shared`, which caches to disk across every league. So a sync
+    #: touches at least three paths and the owner's surfaces named one.
+    "/add": ("sleeper_client.sync_league",
+             "two files in data/sleeper_snapshots/ (<id>_latest.json and a timestamped sibling) "
+             "plus the shared season-projections cache"),
+    "/resync": ("sleeper_client.sync_league", "the same paths `/add` writes, and the same ones "
+                                              "`app.py` writes"),
+    #: `#419`: this said "a provider file into data/projections/<pool>", which is wrong twice.
+    #: THREE of `upload_routing`'s five destinations have no pool at all -- REFERENCE, HELD and
+    #: NEEDS_LEAGUE -- and a HELD file is deliberately left in staging, which is the outcome
+    #: `CLAUDE.md` singles out as the one that must not be guessed at. The route also records an
+    #: upload batch through `upload_batches.record`, a second write this never mentioned. Found
+    #: by OBSERVING the filesystem around each route rather than reading the code.
+    "/upload": ("upload_routing.apply",
+                "a provider file into data/projections/<pool> when its content names one, else "
+                "left in staging; plus a batch record in data/projections/_uploads.json"),
     #: `#418`: this said `data_merger.external_upload_targets`, which NAMES the destination file
     #: and writes nothing. The column is "what the write goes through" (see above), and the write
     #: goes through `replace_external_export` -- which consults `external_upload_targets` for the
@@ -196,6 +220,21 @@ WRITES = {
                          "one source's tracked export under data/baseline/external"),
     "/routing": ("bot_config.set_role_provider", "which provider answers for one chair"),
 }
+
+#: WHICH POST ROUTES REACH SLEEPER -- the one home (`#419`), for the same reason `WRITES` is one.
+#:
+#: A sentence in the docstring above carried this and was WRONG: it named two routes where there
+#: are three. `/discover` resolves a username through `get_user` and then lists that account's
+#: leagues through `get_user_leagues`, so it is network-bound exactly as `/add` and `/resync`
+#: are -- it just does not import anything, which is the distinction the old sentence was
+#: reaching for and conflated with not calling out at all.
+#:
+#: `test_live_source` DERIVES this set from the handlers' own call graphs and fails if it drifts,
+#: so adding a route that touches `sleeper_client` cannot leave this list behind. It matters
+#: beyond prose: these are the routes that can hang, time out or 502 on someone else's outage,
+#: and the ones a test must not exercise for real (`LeagueManagementIsAControlNotASetupStep`
+#: exists to stay on the near side of exactly that line).
+REACHES_SLEEPER = frozenset({"/add", "/discover", "/resync"})
 
 
 def how_to_add_html(what: str = "a league") -> str:
@@ -835,7 +874,14 @@ async def status(request):
 #: this is free. Doing it the other way round -- which is the order I did it in -- optimises the
 #: part that cannot be compressed.
 async def discover(request):
-    """FIND, never import. One cheap call to Sleeper; nothing is written.
+    """FIND, never import -- but it is two Sleeper calls and it DOES write (`#419`).
+
+    This said "One cheap call to Sleeper; nothing is written." Both halves were false. It calls
+    `get_user` and then `get_user_leagues`, and it calls `ls.save_identity` below -- which
+    `WRITES`, 689 lines above, has always recorded as this route's write. A handler contradicting
+    the one home is worse than either being wrong alone, because each looks corroborated from the
+    other end (`#126`). What the sentence was reaching for is true and is kept: discovery does not
+    IMPORT a league.
 
     Splitting discovery from the import is the whole point: a wrong username fails in a second
     instead of after a long silent POST, and you choose what to add rather than having ten

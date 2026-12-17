@@ -28,6 +28,8 @@ import re
 import tempfile
 import time
 import sys
+import ast
+import inspect
 import unittest
 
 import front_claims as fc
@@ -2467,6 +2469,132 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
                 self.assertIn(goes_through, rows[route],
                               f"{route}'s row does not name {goes_through}, which is what "
                               f"`WRITES` says the write goes through")
+
+
+class WhatEachRouteTOUCHESIsDerivedAndNotRemembered(unittest.TestCase):
+    """`#419`. Three surfaces -- `/debug`, `/status` and the startup banner -- render `WRITES`,
+    and nothing read its second element. A sweep that OBSERVED the filesystem around each local
+    route, rather than reading the code, found three claims wrong or incomplete and one sentence
+    outright false.
+
+    The sentence is the lesson. `#418` had rewritten that very line hours earlier, replacing a
+    stale COUNT with a derivation -- and left the NAMES wrong, making a false claim more
+    emphatic in the act of fixing a true defect beside it. So the network set is a constant these
+    tests derive from the handlers' own call graphs, the same shape `WRITES` already has.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import server
+        cls.server = server
+        cls.src = pathlib.Path(server.__file__).read_text()
+
+    def _handlers(self):
+        import re
+        return dict(re.findall(r'Route\("([^"]+)", (\w+), methods=\["POST"\]', self.src))
+
+    def _reaches_sleeper(self, name, fns, seen=()):
+        """Does this handler, or anything in `server.py` it calls, touch `sleeper_client`?
+
+        Transitive within this module only, which is what `/add` and `/resync` need: both reach
+        it through `_sync_ids` rather than directly.
+        """
+        if name in seen or name not in fns:
+            return False
+        node = fns[name]
+        for n in ast.walk(node):
+            # THE IMPORT, not just the name. A first version matched `ast.Name`/`ast.Attribute`
+            # spelled `sleeper_client`, and a mutation that added
+            # `import sleeper_client as _sc` to a local handler SURVIVED it -- the alias binds a
+            # different name, so the scan saw nothing while the handler had just become
+            # network-bound. Importing the module is sufficient evidence on its own; importing
+            # it unused would be dead code.
+            if isinstance(n, ast.Import):
+                if any(a.name == "sleeper_client" for a in n.names):
+                    return True
+            if isinstance(n, ast.ImportFrom) and n.module == "sleeper_client":
+                return True
+            if isinstance(n, ast.Name) and n.id == "sleeper_client":
+                return True
+            if isinstance(n, ast.Attribute) and getattr(n.value, "id", None) == "sleeper_client":
+                return True
+            if isinstance(n, ast.Call):
+                callee = getattr(n.func, "id", None)
+                if callee and callee != name and self._reaches_sleeper(
+                        callee, fns, tuple(seen) + (name,)):
+                    return True
+        return False
+
+    def test_REACHES_SLEEPER_is_what_the_handlers_actually_do(self):
+        tree = ast.parse(self.src)
+        fns = {n.name: n for n in tree.body
+               if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        handlers = self._handlers()
+        self.assertGreaterEqual(len(handlers), 4, "no POST routes parsed; this test reads nothing")
+        derived = {path for path, fn in handlers.items() if self._reaches_sleeper(fn, fns)}
+        self.assertEqual(derived, set(self.server.REACHES_SLEEPER),
+                         "REACHES_SLEEPER and the handlers disagree about which routes call out")
+        self.assertTrue(derived, "no route reaches Sleeper, which would mean this derivation is "
+                                 "matching nothing rather than that the server went offline")
+
+    def test_the_docstring_paragraph_names_exactly_those_routes(self):
+        """Asked of the PARAGRAPH, not the docstring (`#418`): the correction below it quotes the
+        old wrong sentence on purpose, so a whole-text scan is satisfied by the retraction."""
+        import re
+        doc = self.server.__doc__ or ""
+        para = next((b for b in doc.split("\n\n") if "REACH SLEEPER" in b), None)
+        self.assertIsNotNone(para, "no paragraph states which routes reach Sleeper")
+        named = set(re.findall(r"`(/[a-z-]+)`", para))
+        self.assertEqual(named, set(self.server.REACHES_SLEEPER),
+                         "the paragraph and REACHES_SLEEPER name different routes")
+
+    def test_no_handler_claims_it_writes_nothing_while_WRITES_says_it_does(self):
+        """THE `#419` DEFECT ITSELF. `discover`'s summary said "nothing is written" while
+        `WRITES`, 689 lines above, recorded `live_source.save_identity` as its write -- and the
+        code called it. Each end looked corroborated from the other (`#126`).
+
+        Asked of the FIRST PARAGRAPH of each docstring, which is where a summary claim lives.
+        The corrections that quote these sentences come after it, deliberately.
+        """
+        tree = ast.parse(self.src)
+        fns = {n.name: n for n in tree.body
+               if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        checked = 0
+        for path, handler in self._handlers().items():
+            doc = ast.get_docstring(fns[handler]) or ""
+            summary = doc.split("\n\n")[0].lower()
+            with self.subTest(route=path):
+                self.assertNotIn("nothing is written", summary,
+                                 f"{path} is in WRITES and its own summary denies writing")
+                self.assertNotIn("writes nothing", summary,
+                                 f"{path} is in WRITES and its own summary denies writing")
+            checked += 1
+        self.assertGreaterEqual(checked, 4, "no handler docstrings were read")
+
+    def test_the_upload_claim_names_the_ledger_it_actually_writes(self):
+        """`/upload` writes TWO things and named one. The second is derived from
+        `upload_batches` rather than retyped, so moving that store updates the check."""
+        import upload_batches
+        claim = self.server.WRITES["/upload"][1]
+        self.assertIn(str(upload_batches.BATCHES_PATH), claim,
+                      "the /upload claim does not name the batch ledger it records to")
+
+    def test_the_sync_claim_states_how_many_snapshot_files_a_sync_replaces(self):
+        """`/add` and `/resync` claimed ONE file. `_write_snapshot` replaces `_latest.json` and
+        writes a timestamped sibling -- the very thing the docstring cites as what makes a lost
+        sync recoverable. The COUNT is derived, so a third write fails this rather than quietly
+        making the prose wrong again."""
+        import sleeper_client
+        import textwrap
+        body = ast.parse(textwrap.dedent(
+            inspect.getsource(sleeper_client.SleeperClient._write_snapshot)))
+        writes = [n for n in ast.walk(body)
+                  if isinstance(n, ast.Call)
+                  and getattr(n.func, "attr", None) == "replace_atomically"]
+        self.assertEqual(2, len(writes),
+                         f"_write_snapshot now makes {len(writes)} atomic writes, so the `/add` "
+                         f"and `/resync` claims in WRITES need rewording to match")
+        self.assertIn("two files", self.server.WRITES["/add"][1])
 
 
 class EveryRuntimeStoreIsIgnoredOrTrackedOnPurpose(unittest.TestCase):
