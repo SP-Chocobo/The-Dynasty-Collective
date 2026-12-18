@@ -114,8 +114,11 @@ Re-measured 2026-12-17 at `#418`, `__pycache__` cleared first: the fast tier is 
 **THE WALL CLOCK MOVED WITHOUT THE COUNT, FOR THE FIRST TIME IN THIS CHAIN.** The suite grew
 0.3% (4989 -> 5005) and got **25% SLOWER** (1128.5s -> 1414.7s); the fast tier grew 1.3% and got
 14% slower. Every earlier pair in this list moved together, so per-test cost had been flat or
-falling. Two readings fit and this session cannot separate them: container contention, or
-something genuinely slower. It is recorded rather than explained because the honest version is
+falling. THREE readings fit and this session cannot separate them: container contention, a
+REPLACED CONTAINER (the kernel string changed from `6.18.44-fc-v2771` to `6.18.44-fc-v2836`
+mid-session, and `close-register-item`'s table already records one machine change worth 25% in
+the other direction), or something genuinely slower. The third candidate was missing from this
+paragraph when it was first written and is the one the budget table says to suspect first. It is recorded rather than explained because the honest version is
 useful and a guess is not -- **re-measure before treating it as a trend, and do not set a
 `timeout` from the old figure.** The direction is the same in both tiers, which leans toward the
 machine rather than one slow test, but that is an inference and not a measurement.

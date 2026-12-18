@@ -26633,3 +26633,73 @@ own `why`. It is noisy, and the count overstates the number of things wrong. Cha
 deciding how a report collapses failures that share a cause, which is a presentation question
 touching every surface that reads `Report.failures`. Left alone, with the measurement recorded,
 rather than half-done under this item's name.
+
+## `#425` SIX FULL SUITES IN ONE SESSION, AND A CANDIDATE I LEFT OUT OF MY OWN NOTE
+
+Routine upkeep the budget table asks for in its own words — "write the new one down with its
+commit" — plus a correction to a claim published hours earlier in this same session.
+
+### THE MEASUREMENTS
+
+Six full suites, `__pycache__` cleared before each (`#240`), each certifying one commit:
+
+| tests | seconds | per test | commit |
+|---|---|---|---|
+| 5005 | 1414.7 | 283ms | `3b03cc7` (`#416`) |
+| 5010 | 1430.4 | 285ms | `fcb80fc` (`#419`) |
+| 5013 | 1440.6 | 287ms | `ae0a990` (`#420`) |
+| 5015 | 1696.3 | 338ms | `f3b13f5` (`#421`) |
+| 5028 | 1631.2 | 324ms | `df6667b` (`#422`/`#423`) |
+| 5035 | 1670.0 | 332ms | `dc32c8e` (`#424`) |
+
+**The per-test cost moved 19% while the test count moved 0.6%.** Three rows cluster at
+283-287ms and three at 324-338ms. Whatever that is, it is not the suite growing, and the
+budget's own table already holds the same lesson from the other direction: the 2026-12-08 rows
+are 259ms because they ran on a FASTER MACHINE, and reading that as a repair is the mistake the
+table exists to prevent.
+
+### THE CLEANEST DATAPOINT IS THE FAST TIER, BECAUSE THE COUNT DID NOT MOVE AT ALL
+
+The full-suite rows each differ by a few tests. The fast tier gives a controlled pair:
+
+```
+3467 tests in 329.9s   (certifying `#424`)
+3467 tests in 294.3s   (certifying this item, hours later)
+```
+
+**Identical count, same day, 11% apart.** No test was added or removed between them; the only
+code change in between was documentation. So at least 11% of any wall-clock move here is the
+machine, not the tree — which is more than the "roughly 5% noise" the table's own 2026-11-08
+pair established, and is the measurement that makes the 283->338ms spread above readable as
+environment rather than regression. It does not prove the whole 19%, and that is not claimed.
+
+### THE CORRECTION
+
+`CLAUDE.md`'s measurement note, written earlier in this session, said:
+
+> Two readings fit and this session cannot separate them: container contention, or something
+> genuinely slower.
+
+**It left out the candidate the budget table says to suspect first.** The container was REPLACED
+during the session — the kernel string changed from `6.18.44-fc-v2771` to `6.18.44-fc-v2836`
+between turns. That is a third reading, and on this table's own evidence the likeliest one.
+The note now carries all three.
+
+What is NOT claimed: which runs landed on which machine. The kernel change was observed between
+turns, not per run, so the split is not attributable and the rows say so rather than guessing.
+
+### THE ONE HOME HELD, AND IS WORTH RESTATING
+
+`engine-measurement`'s runtime table deliberately does NOT carry a suite figure — it points at
+`close-register-item`, "which keeps it dated" — because `#182` found that exact figure stale in
+two places at once. That pointer still holds: the budget was updated where it lives, not copied.
+`CLAUDE.md` carries a figure too, but for a different quantity — the FAST TIER, and the ratio
+between the two — which is why it is not a second copy of this one.
+
+### WHAT WAS CHECKED AND LEFT ALONE
+
+The budget was **ten days stale** (4734 tests in 1223.7s, 2026-12-08) and that cost nothing,
+because the skill tells a reader to size timeouts from the WORST total in the table (1976.7s),
+not the latest. Today's worst, 1696.3s, sits inside it. A staleness its own discipline absorbs
+is worth recording as such rather than as a defect; the figure is updated because the skill asks
+for it, not because anything failed.

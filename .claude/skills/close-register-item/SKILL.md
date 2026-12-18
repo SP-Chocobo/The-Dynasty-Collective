@@ -88,9 +88,10 @@ $PY -m unittest $mods          # 54 modules, 1082 tests, 104 seconds
 That is the whole risk class for any `#137` extraction at one seventeenth of a full suite's cost.
 Grepping for the symbol you moved is NOT this check and is not a substitute for it.
 
-**Budget it from a measurement that carries its own date.** The last one: **4734 tests in
-1223.7s** at `b0bf74b` (2026-12-08), measured with `__pycache__` cleared first per `#240`.
-**Size a timeout from 1976.7s**, the worst total in the table, NOT from the latest.
+**Budget it from a measurement that carries its own date.** The last one: **5035 tests in
+1670.0s** at `dc32c8e` (2026-12-18), measured with `__pycache__` cleared first per `#240`.
+**Size a timeout from 1976.7s**, the worst total in the table, NOT from the latest -- today's
+worst, 1696.3s, is still inside it.
 
 **THE 2026-12-08 ROWS ARE ON A DIFFERENT CONTAINER AND IT IS FASTER.** 4734 tests in 1223.7s is
 290 MORE tests than `a8c80e8` in 241s LESS wall clock -- 259ms per test against 330ms. That is a
@@ -116,7 +117,28 @@ Fifteen measurements, which is far more useful than any one of them:
 | 4444 | 1465.0 | 330ms | `a8c80e8` (2026-11-08, `#339`) |
 | 4703 | 1168.4 | 248ms | `9da9f3a` (2026-12-08, `#378`) -- new container, see note |
 | 4723 | 1158.0 | 245ms | `0f8a126` (2026-12-08, `#351` closed) |
-| **4734** | **1223.7** | **259ms** | **`b0bf74b`** (2026-12-08, `#381` the Roster room) |
+| 4734 | 1223.7 | 259ms | `b0bf74b` (2026-12-08, `#381` the Roster room) |
+| 5005 | 1414.7 | 283ms | `3b03cc7` (2026-12-17, `#416`) -- see the same-day note |
+| 5010 | 1430.4 | 285ms | `fcb80fc` (2026-12-17, `#419`) |
+| 5013 | 1440.6 | 287ms | `ae0a990` (2026-12-17, `#420`) |
+| 5015 | 1696.3 | 338ms | `f3b13f5` (2026-12-17, `#421`) |
+| 5028 | 1631.2 | 324ms | `df6667b` (2026-12-18, `#422`/`#423`) |
+| **5035** | **1670.0** | **332ms** | **`dc32c8e`** (2026-12-18, `#424`) |
+
+**SIX OF THESE ROWS ARE ONE SESSION, AND THE PER-TEST COST MOVED 19% ACROSS THEM.** 283, 285,
+287, then 338, 324 and 332 ms, with the test count up 0.6% end to end (5005 -> 5035). Whatever that
+is, it is not the suite growing.
+
+**THE CONTAINER WAS REPLACED DURING THAT SESSION**, which is the first thing to suspect and the
+reason these rows say so. The kernel string changed from `6.18.44-fc-v2771` to `6.18.44-fc-v2836`
+between turns; the session could not tell which runs landed on which machine, so the split is
+NOT attributed here. What the rows establish is only the shape: three clustered at 283-287ms and
+three at 324-338ms, 30 tests apart. The 2026-12-08 note above is the same lesson from the
+other direction -- 4734 tests in 1223.7s was a FASTER machine, not a repair -- and reading either
+as a code change is the mistake this table exists to prevent.
+
+Also measured that session, for the ratio `CLAUDE.md` tracks: the fast tier ran **3467 tests in
+329.9s**, which is 69% of the suite's tests for 20% of its wall clock.
 
 **THE LAST TWO ROWS ARE THE SAME TREE AND THEY DISAGREE BY 5%.** 4430 tests in 1462.0s and 4431
 in 1538.5s, one test apart, on the same machine within the hour. The 1462.0s run was DISCARDED as

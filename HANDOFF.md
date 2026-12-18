@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#424`, 2026-12-18 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#425`, 2026-12-18 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -84,6 +84,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#423` `page_contract` tolerated a key and never said why | **FIXED** — `written_never_read` is `{key: why}`; `--write` cannot bless one |
 | `#424` a STARTUP league added before its draft painted WIRED WRONG | **FIXED** — a list returned empty is no longer a list that failed to arrive |
 | an unresolved owner reports SIX failures for ONE cause | **MEASURED, NOT CHANGED** (`#424`) — noisy, not false; collapsing them touches every surface |
+| `#425` the suite budget, re-measured | **6 full suites in one session**: 283→338ms per test on +0.6% tests; the container was REPLACED mid-session |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
