@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#421`, 2026-12-17 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#423`, 2026-12-18 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -80,6 +80,8 @@ server. `#411` is the first one and the pattern for the rest.
 | `CLAUDE.md`'s what-Streamlit-still-holds inventory | **CORRECTED at `#420`** — `#412` and `#416` had served two of its members |
 | `#421` the chair panel clipped its own answer to "C…" | **FIXED** — 18th defect found only by rendering |
 | geometry is now TESTED, not only looked at | `NoPageCLIPSAFactItChoseToShow` — 8 pages, clips only where a box clips |
+| `#422` a PRESEASON snapshot painted WIRED WRONG on every page | **FIXED** — `record` is out of `EXPECTS`; the absence carries its reason |
+| `#423` `page_contract` tolerated a key and never said why | **FIXED** — `written_never_read` is `{key: why}`; `--write` cannot bless one |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 

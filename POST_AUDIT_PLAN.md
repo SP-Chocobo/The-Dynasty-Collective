@@ -26403,3 +26403,153 @@ A one-line grid change regenerated **all fourteen** committed HTML files.
 `PagesRebuildIdentically` caught it when only the two landing pages had been rebuilt — `#332`
 working exactly as intended, and a reminder that `build_landing.css()` is the stylesheet for the
 dashboard and all five rooms, not just the landing page.
+
+## `#422` THE PRESEASON PAINTED "WIRED WRONG" ON EVERY PAGE, OVER A FIELD NO PAGE SHOWS
+
+`live_source.py` contradicted itself about whether a missing won-lost record is a defect, and
+the two halves sat three hundred lines apart in the same file.
+
+### MEASURED, NOT SUPPOSED
+
+A snapshot built in `sync_league`'s own shape, with and without `settings.wins/losses`:
+
+```
+WITH wins/losses
+    record field  : state='measured' value='6-3'
+    report verdict: every expected field arrived
+
+WITHOUT (Sleeper omitted them)
+    record field  : state='read_failed' value=None
+    report verdict: WIRED WRONG -- 1 expected field(s) did not arrive
+    failures      : ['record']
+```
+
+`server.py:539` reads exactly that `failures` tuple to paint the red banner on the page.
+
+### THE SELF-CONTRADICTION
+
+| site | what it says a missing record is |
+|---|---|
+| `EXPECTS["snapshot"]` (line 72) | a READ_FAILED — "a defect in the read, not an absence in the data" |
+| `standings_from` (line ~308) | "a snapshot taken before any game was scored, OR a capture that dropped the settings block, and this function cannot tell those apart" |
+
+**The first of those two causes is what every league looks like until week 1 scores.** So the
+banner was guaranteed to fire for part of every season, on a league with nothing wrong with it.
+
+And this file had already written the rule for deciding membership — `#383`, about the opponent
+field, in words that fit this exactly:
+
+> An opponent is LEGITIMATELY absent on a bye week and in the preseason — listing it there would
+> paint the banner on every bye and **teach the owner to ignore the one thing that must never be
+> ignored**.
+
+`record` was in the set that `opponent` was deliberately kept out of, for a reason that applies
+to it word for word. The sibling pin, `test_opponent_is_NOT_in_EXPECTS_so_a_bye_raises_no_banner`,
+has existed since `#383`; `#422` is its twin.
+
+**COMPOUNDING IT: NOTHING SHOWS THE FIELD.** `page_contract` lists `record` as
+WRITTEN-NEVER-READ — no served builder reads it — so the loudest alarm in the system was set to
+fire over a value the owner could not see either way. The League room shows records, including
+the owner's, but by a different path entirely (`league_standings` over per-roster wins/losses).
+
+### THE FIX, AND THE `#126` COLLAPSE IT NEEDED
+
+`record` is out of `EXPECTS`, so its absence is STRUCTURAL and carries its reason (`#187`)
+instead of raising an alarm. Writing that reason needed the sentence `standings_from` already
+owned, and a second copy is the drift this register keeps closing — so `NO_RECORD_MEANS` is now
+the one home and both consumers quote it. **`standings_from`'s rendered message is byte-identical
+to before**, verified against the literal, so no page changed.
+
+The payload still carries `record`. `#381`'s rule is that a payload key earns its place when a
+consumer appears, not that it is stripped the moment one leaves; the key is read by `app.py`'s
+retired round-3 front and by the fixture capture, and removing it would be a second change
+wearing this item's name.
+
+### VERIFICATION
+
+Six tests, mutation **6/6 caught, 0 survived, first pass.**
+
+```
+CAUGHT  record goes back into EXPECTS (the defect itself)   -> 3 tests fired
+CAUGHT  the absence loses its reason                        -> 2 fired
+CAUGHT  the clause is spelled a second time instead of quoted
+CAUGHT  an absent value is reported as measured             -> 3 fired
+CAUGHT  the banner is disarmed entirely                     -> the CONTROL fired, alone
+CAUGHT  the payload stops carrying the record
+```
+
+**THE CONTROL IS THE ARM THAT MATTERS.** `test_a_genuinely_owed_field_still_paints_it` builds a
+snapshot with no league name — a field that IS owed — and requires the banner. Without it, every
+other test here would pass just as well on a fix that disabled the banner outright instead of
+reclassifying one field, and nothing in the set could tell the two apart (`#352`).
+
+The one-home test counts the clause in the SOURCE rather than comparing two runtime strings,
+because two call sites that happen to produce the same text is exactly what a second copy looks
+like from the outside.
+
+## `#423` THE RATCHET THAT TOLERATES A KEY RECORDED WHAT, AND NEVER WHY
+
+Found by closing `#422`, which is the argument for it.
+
+`page_contract`'s baseline has two lists. `dead_reads` has always carried the `file:line` of
+every read, so a reader can see what each entry is about. `written_never_read` was a bare list
+of NAMES:
+
+```json
+"written_never_read": ["record"]
+```
+
+That is `#187`'s complaint — an absence recorded without its reason — turned on this repo's own
+baseline. A list of names cannot be audited. A reader finding `record` there learns that
+something is tolerated and nothing about why, so the only way to re-decide it is to re-derive
+the whole question.
+
+**`#422` IS WHAT THAT COST.** `record` sat on this list the entire time, and the fact that made
+it urgent — that `live_source` ALSO listed it in `EXPECTS["snapshot"]`, so a preseason snapshot
+raised the loudest alarm in the system over a field nothing displays — lived in a different file
+with nothing connecting the two. Either half alone looks survivable. Together they are a red
+banner on every page for part of every season. The tolerating list was the natural place for
+that connection and had nowhere to put it.
+
+### THE SHAPE, AND THE RATCHET ON TOP OF IT
+
+`written_never_read` is now `{key: why}`. Two mechanisms keep it honest:
+
+- **`--write` cannot bless a new entry.** It PRESERVES any reason already written and stamps
+  `NEEDS_REASON` — a `TODO` sentence — against anything new.
+- **`--check` refuses `NEEDS_REASON`, a blank, and the pre-`#423` bare-list form.** So
+  regenerating the baseline for an unrelated change cannot quietly admit a key, and cannot
+  quietly discard the explanations either, which is how a reasoned list decays back into a list
+  of names.
+
+The one entry is now explained in full, and `record`'s reason records exactly what `#422`
+established: it is carried for `app.py`'s retired round-3 front and the fixture capture, no
+SERVED page reads it, the League room shows records by a different path entirely, and `#381`'s
+rule is that a payload key earns its place when a consumer appears rather than being stripped
+when one leaves.
+
+### VERIFICATION
+
+Seven tests, mutation **9/9 caught, 0 survived.** Every test points the gate at a throwaway
+baseline, so none of them can touch the committed one — verified by diffing it afterwards, which
+is `#393`'s rule about tests leaving state in the working tree.
+
+```
+CAUGHT  check stops rejecting the TODO placeholder
+CAUGHT  check stops rejecting a blank reason
+CAUGHT  write discards the reason somebody wrote
+CAUGHT  write blesses a new key with a real-looking reason
+CAUGHT  the pre-#423 bare list is treated as explained
+CAUGHT  the committed reason is blanked / reduced to a name / reverted to TODO / reverted to a list
+```
+
+`test_check_ACCEPTS_a_real_reason` is the non-vacuity arm in the other direction: without it, a
+gate that refused everything would satisfy all three refusal tests and nothing in the set could
+tell the difference (`#352`).
+
+**ONE ARM OF MINE WAS BAD RATHER THAN SURVIVING, and the count above is after correcting it.**
+The first attempt at "the committed baseline loses its reason" renamed the reason's first word
+from `INTENDED` to `x`, which leaves a long sentence that does not start with `TODO` — so the
+test was right to pass. Replaced with four arms that actually remove the reason: blank it,
+reduce it to the key's own name, revert it to the placeholder, and revert the whole field to the
+bare list.

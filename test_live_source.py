@@ -1971,6 +1971,105 @@ class TheOpponentIsResolvedOrRefusedNeverGuessed(unittest.TestCase):
         self.assertNotIn("opponent", ls.EXPECTS["fixture"])
 
 
+class APRESEASONSnapshotIsNotAWiringError(unittest.TestCase):
+    """`#422`. `record` was in `EXPECTS["snapshot"]`, so a snapshot carrying no wins/losses was
+    a READ_FAILED and painted `WIRED WRONG -- 1 expected field(s) did not arrive: record` on
+    every page. Measured, not supposed.
+
+    THE MODULE CONTRADICTED ITSELF. `standings_from`, three hundred lines down, calls that same
+    state "a snapshot taken before any game was scored, OR a capture that dropped the settings
+    block, and this function cannot tell those apart" -- and reports it as a careful absence.
+    The first of those two causes is what EVERY league looks like until week 1 scores.
+
+    AND `#383` ALREADY WROTE THE TEST FOR MEMBERSHIP, about the opponent field, in words that
+    fit this exactly: a legitimately-absent field in that set "would paint the banner on every
+    bye and teach the owner to ignore the one thing that must never be ignored". The sibling
+    pin for `opponent` is `test_opponent_is_NOT_in_EXPECTS_so_a_bye_raises_no_banner`.
+
+    Compounding it: `page_contract` lists `record` as WRITTEN-NEVER-READ, so the loudest alarm
+    in the system fired over a value no surface displays. The payload still carries it -- the
+    key is read by `app.py`'s retired round-3 front and by the fixture capture, and `#381`'s
+    rule is that a payload key earns its place when a consumer appears, not that it is removed
+    the moment one leaves.
+    """
+
+    @staticmethod
+    def _report(settings):
+        snap = snapshot()
+        snap["rosters"][0]["settings"] = dict(settings)
+        return ls.from_snapshot(snap, PLAYERS, BYES, owner_id="u1")
+
+    def test_record_is_NOT_in_EXPECTS_so_a_preseason_snapshot_raises_no_banner(self):
+        """The design decision, pinned beside its sibling."""
+        self.assertNotIn("record", ls.EXPECTS["snapshot"])
+        self.assertNotIn("record", ls.EXPECTS["fixture"])
+
+    def test_a_snapshot_with_a_record_still_measures_it(self):
+        """Non-vacuity, and the half that must not regress: removing a field from `EXPECTS`
+        must not stop it being READ."""
+        fx, report = self._report({"wins": 6, "losses": 3})
+        field = report.by_name("record")
+        self.assertEqual(ls.MEASURED, field.state)
+        self.assertEqual("6-3", field.value)
+        self.assertEqual("6-3", fx.get("record"), "the payload stopped carrying the record")
+
+    def test_a_snapshot_without_one_is_a_structural_absence_carrying_its_reason(self):
+        """`#187`: not a 0, not a blank, and not a defect either. The reason names BOTH causes
+        because a snapshot cannot distinguish them."""
+        fx, report = self._report({})
+        field = report.by_name("record")
+        self.assertEqual(ls.STRUCTURAL, field.state,
+                         f"a preseason record is {field.state}, so it still raises an alarm")
+        self.assertIsNone(field.value)
+        self.assertIn("before the season scored a game", field.why)
+        self.assertIn("dropped the settings block", field.why)
+        self.assertIsNone(fx.get("record"))
+
+    def test_it_paints_no_banner(self):
+        """THE POINT OF THE ITEM, asked of the thing the owner actually sees. `Report.failures`
+        is what `server.py` reads to paint the red banner, so this is the end-to-end claim."""
+        _fx, report = self._report({})
+        self.assertEqual([], [f.name for f in report.failures],
+                         "a preseason snapshot still reports a wiring error")
+        self.assertEqual("every expected field arrived", report.verdict)
+
+    def test_a_genuinely_owed_field_still_paints_it(self):
+        """The control. If this passed too, the fix would have disarmed the banner rather than
+        reclassified one field, and nothing above could tell the difference (`#352`)."""
+        snap = snapshot()
+        snap["league"] = {"league_id": "118"}          # no name: league_name IS owed
+        _fx, report = ls.from_snapshot(snap, PLAYERS, BYES, owner_id="u1")
+        self.assertIn("league_name", [f.name for f in report.failures],
+                      "no field paints the banner any more, so the banner is now decorative")
+        self.assertIn("WIRED WRONG", report.verdict)
+
+    def test_what_a_missing_record_means_has_one_home(self):
+        """`#126`. The clause existed once, inside `standings_from`'s refusal. The field-level
+        absence needs the same sentence, and copying it is the drift this register keeps
+        closing, so both quote `NO_RECORD_MEANS`.
+
+        Counted in the SOURCE, because two call sites producing the same string at runtime is
+        exactly what a second copy looks like from the outside.
+        """
+        import pathlib
+        src = pathlib.Path(ls.__file__).read_text()
+        self.assertEqual(1, src.count("dropped the settings block Sleeper returns them in"),
+                         "the clause is spelled more than once; it has one home")
+        _fx, report = self._report({})
+        self.assertIn(ls.NO_RECORD_MEANS, report.by_name("record").why)
+        _res, why = ls.standings_from(snapshot_without_records(), {"roster_id": 1})
+        self.assertIn(ls.NO_RECORD_MEANS, why)
+
+
+def snapshot_without_records() -> dict:
+    """A snapshot whose rosters carry no settings at all -- the state `standings_from` refuses
+    a table for, and the one `#422` reclassified at the field level."""
+    snap = snapshot()
+    for roster in snap["rosters"]:
+        roster["settings"] = {}
+    return snap
+
+
 class TheServerDocstringDescribesTheServerThatExists(unittest.TestCase):
     """`#387` — `server.py` claimed "THIS SERVER WRITES NOTHING" while holding four POST routes.
 

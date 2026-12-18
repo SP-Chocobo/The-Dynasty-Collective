@@ -235,3 +235,104 @@ class ThePageContractFiresOnAKeyNoProducerWrites(unittest.TestCase):
         self.assertIn("bye_profile", page_contract.BY_CONTRACT)
         self.assertIn("thin_positions", page_contract.BY_CONTRACT)
         self.assertNotIn("bye_profile", self._survey()["dead_reads"])
+
+
+class ATOLERATEDENTRYHasToSayWhyItIsTolerated(unittest.TestCase):
+    """`#423`. `dead_reads` has always carried the file:line of every read, so a reader could
+    see what each entry was about. `written_never_read` was a bare list of NAMES: it recorded
+    WHAT without WHY, which is `#187`'s complaint about pages turned on this file's own baseline.
+
+    `#422` is what that cost. `record` sat on that list the whole time, and the fact that made
+    it urgent -- that `live_source` also listed it in `EXPECTS["snapshot"]`, so a preseason
+    snapshot raised the loudest alarm in the system over a field nothing displayed -- lived in a
+    different file with nothing connecting the two. A list of names cannot be audited; a list of
+    reasons can.
+    """
+
+    def _run(self, baseline: dict, argv):
+        """Point the gate at a throwaway baseline and run it, so nothing here can touch the
+        committed one."""
+        import json
+        import pathlib
+        import tempfile
+        import page_contract
+        tmp = pathlib.Path(tempfile.mkdtemp()) / "PAGE_CONTRACT.json"
+        tmp.write_text(json.dumps(baseline))
+        real = page_contract.BASELINE
+        page_contract.BASELINE = tmp
+        try:
+            code = page_contract.main(argv)
+        finally:
+            page_contract.BASELINE = real
+        return code, json.loads(tmp.read_text())
+
+    def test_write_stamps_a_placeholder_against_a_key_nobody_explained(self):
+        code, after = self._run({"dead_reads": {}, "written_never_read": {}}, ["--write"])
+        self.assertEqual(0, code)
+        self.assertTrue(after["written_never_read"],
+                        "nothing is written-never-read, so this test proves nothing -- it needs "
+                        "at least one entry to have a placeholder stamped against")
+        for key, why in after["written_never_read"].items():
+            with self.subTest(key=key):
+                self.assertEqual(page_contract_NEEDS_REASON(), why)
+
+    def test_check_REFUSES_a_placeholder(self):
+        """The ratchet. Regenerating must not be able to bless a new entry in silence."""
+        import page_contract
+        baseline = {"dead_reads": {},
+                    "written_never_read": {"record": page_contract.NEEDS_REASON}}
+        code, _ = self._run(baseline, ["--check"])
+        self.assertEqual(1, code, "an unexplained entry passed the check")
+
+    def test_check_REFUSES_an_empty_reason(self):
+        code, _ = self._run({"dead_reads": {}, "written_never_read": {"record": ""}}, ["--check"])
+        self.assertEqual(1, code, "a blank reason passed the check")
+
+    def test_check_ACCEPTS_a_real_reason(self):
+        """Non-vacuity in the other direction: if this failed too, the gate would be refusing
+        everything and the three tests above would prove nothing (`#352`)."""
+        import page_contract
+        baseline = {"dead_reads": {},
+                    "written_never_read": {k: "intended, and here is why"
+                                           for k in page_contract.survey()["written_never_read"]}}
+        code, _ = self._run(baseline, ["--check"])
+        self.assertEqual(0, code, "a fully explained baseline was refused")
+
+    def test_write_PRESERVES_a_reason_somebody_wrote(self):
+        """Regenerating for an unrelated change must not silently discard the explanations --
+        which is how a reasoned list decays back into a list of names."""
+        import page_contract
+        mine = "INTENDED -- a sentence a person wrote on purpose"
+        keys = page_contract.survey()["written_never_read"]
+        self.assertTrue(keys, "nothing is written-never-read; this test proves nothing")
+        baseline = {"dead_reads": {}, "written_never_read": {k: mine for k in keys}}
+        code, after = self._run(baseline, ["--write"])
+        self.assertEqual(0, code)
+        for k in keys:
+            with self.subTest(key=k):
+                self.assertEqual(mine, after["written_never_read"][k])
+
+    def test_it_migrates_the_bare_list_it_replaced(self):
+        """The pre-`#423` shape. A baseline still holding a list must not crash the gate, and
+        must not be read as 'explained' either -- the whole point is that a name is not a
+        reason, so the list form refuses until someone writes one."""
+        code, _ = self._run({"dead_reads": {}, "written_never_read": ["record"]}, ["--check"])
+        self.assertEqual(1, code, "the bare-list form was accepted as explained")
+
+    def test_the_committed_baseline_explains_every_entry_it_tolerates(self):
+        """The one that guards the real file."""
+        import json
+        import page_contract
+        kept = json.loads(page_contract.BASELINE.read_text())["written_never_read"]
+        self.assertIsInstance(kept, dict, "the committed baseline is still a bare list of names")
+        for key, why in kept.items():
+            with self.subTest(key=key):
+                self.assertTrue(why and not why.startswith("TODO"),
+                                f"{key} is tolerated with no reason")
+                self.assertGreater(len(why), 40,
+                                   f"{key}'s reason is too short to be one")
+
+
+def page_contract_NEEDS_REASON() -> str:
+    import page_contract
+    return page_contract.NEEDS_REASON

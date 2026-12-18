@@ -109,6 +109,30 @@ def survey() -> dict:
     }
 
 
+#: What `--write` records against a written-never-read key nobody has explained yet. `--check`
+#: REFUSES it, so regenerating the baseline cannot bless a new entry in silence (`#423`).
+NEEDS_REASON = "TODO -- say why this key is produced every request and shown nowhere"
+
+
+def _reasons(now: dict, was: dict) -> dict:
+    """The tolerated written-never-read keys, each carrying why it is tolerated.
+
+    `#423`. `dead_reads` has always carried the file:line of every read, so a reader could see
+    what it was about. `written_never_read` was a bare list of names: it recorded WHAT without
+    WHY, which is `#187`'s complaint about pages, applied to this file's own baseline. `#422`
+    is what showed it costs something -- `record` sat on that list through the whole item, and
+    the one fact that made it urgent (a producer poised to raise the loudest alarm in the system
+    over it) was nowhere near the place that tolerated it.
+
+    Existing reasons are PRESERVED across a regeneration; a key nobody has explained gets
+    `NEEDS_REASON`, which `--check` then rejects.
+    """
+    kept = was.get("written_never_read") or {}
+    if isinstance(kept, list):          # the pre-`#423` shape
+        kept = {k: "" for k in kept}
+    return {k: (kept.get(k) or NEEDS_REASON) for k in now["written_never_read"]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--write", action="store_true", help="record the current survey as baseline")
@@ -120,6 +144,11 @@ def main(argv=None) -> int:
     now = survey()
     if args.write:
         import store_io
+        try:
+            prior = json.loads(BASELINE.read_text())
+        except (OSError, json.JSONDecodeError):
+            prior = {}
+        now = dict(now, written_never_read=_reasons(now, prior))
         ok = store_io.write(BASELINE, now)
         print(f"{'wrote' if ok else 'FAILED TO WRITE'} {BASELINE.name} -- "
               f"{len(now['dead_reads'])} dead read(s), "
@@ -141,6 +170,22 @@ def main(argv=None) -> int:
         for k in new_unread:
             print(f"WRITTEN, NEVER READ: `{k}` is produced every request and no page shows it",
                   file=sys.stderr)
+        return 1
+
+    # `#423`: TOLERATED IS NOT THE SAME AS EXPLAINED. A key may sit on this list for a good
+    # reason -- a payload key whose consumer has not been built yet, or has been retired -- but
+    # the baseline has to SAY which, or the list decays into a set of names nobody can audit.
+    # Regenerating with --write stamps NEEDS_REASON against anything new, and this is where that
+    # comes due.
+    kept = was.get("written_never_read") or {}
+    unexplained = sorted(k for k, why in (kept.items() if isinstance(kept, dict) else [])
+                         if not why or why.startswith("TODO"))
+    if isinstance(kept, list):
+        unexplained = sorted(kept)
+    if unexplained:
+        for k in unexplained:
+            print(f"UNEXPLAINED: `{k}` is written and never read, and the baseline does not say "
+                  f"why that is intended -- edit {BASELINE.name}", file=sys.stderr)
         return 1
     print(f"page contract holds -- {len(now['dead_reads'])} known dead read(s), "
           f"{len(now['written_never_read'])} known written-never-read, no growth")

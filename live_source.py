@@ -69,10 +69,28 @@ NOT_COMPUTED = "not_computed"
 #: This table is the only thing that can tell the two apart, which is why it is data and not a
 #: series of conditionals: a reader can check it against Sleeper's API in one sitting.
 EXPECTS = {
-    "snapshot": frozenset({"league_name", "current_week", "record", "starters", "team",
+    #: `#422`: `record` IS NOT HERE, and the reason is this file's own ruling three hundred
+    #: lines down. `standings_from` calls a snapshot with no won-lost record "a snapshot taken
+    #: before any game was scored, OR a capture that dropped the settings block" -- the first of
+    #: which is LEGITIMATE and is what every league looks like until week 1 scores. `#383` wrote
+    #: the test for membership here, about the opponent field, in words that fit this exactly:
+    #: listing a legitimately-absent field "would paint the banner on every bye and teach the
+    #: owner to ignore the one thing that must never be ignored". It was in this set, so a
+    #: preseason snapshot produced `WIRED WRONG -- 1 expected field(s) did not arrive: record`
+    #: on every page -- measured, not supposed -- naming a field `page_contract` lists as
+    #: written-never-read, so no surface showed it either way.
+    "snapshot": frozenset({"league_name", "current_week", "starters", "team",
                            "roster", "roster_positions"}),
     "fixture": frozenset({"roster", "roster_positions"}),
 }
+
+#: WHAT A MISSING WON-LOST RECORD MEANS -- one home (`#126`), two consumers below. Before
+#: `#422` this clause existed once, inside `standings_from`'s refusal; the field-level absence
+#: needed the same sentence and copying it would have been the drift this register keeps
+#: closing. The two causes cannot be told apart from a snapshot, and saying so rather than
+#: picking the cheerful one is the whole point (`#187`).
+NO_RECORD_MEANS = ("either it was taken before the season scored a game, or the capture "
+                   "dropped the settings block Sleeper returns them in")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -327,8 +345,7 @@ def standings_from(snap: dict, mine: dict) -> tuple[list[dict] | None, str]:
     # record. See `league_standings.has_displayable_record`.
     if not any(league_standings.has_displayable_record(r) for r in rows):
         return None, (f"none of the {len(rows)} rosters in this snapshot reports a won-lost "
-                      "record \u2014 either it was taken before the season scored a game, or "
-                      "the capture dropped the settings block Sleeper returns them in. These "
+                      f"record \u2014 {NO_RECORD_MEANS}. These "
                       "are different facts and this read cannot tell them apart, so it reports "
                       "neither as a 0-0 standings table")
     my_id = (mine or {}).get("roster_id")
@@ -851,7 +868,9 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         _state_for("roster_positions", positions or None, kind),
         _state_for("starters", mine.get("starters") or None, kind),
         _state_for("record", f"{wins}-{losses}" if wins is not None and losses is not None
-                   else None, kind),
+                   else None, kind,
+                   f"this snapshot reports no won-lost record for your roster \u2014 "
+                   f"{NO_RECORD_MEANS}"),
         (Field("whose_roster", user.get("display_name") or mine.get("roster_id"), MEASURED)
          if not owner_unresolved
          else Field("whose_roster", None, READ_FAILED, owner_unresolved)),

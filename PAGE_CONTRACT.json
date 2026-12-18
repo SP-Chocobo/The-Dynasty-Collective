@@ -1,7 +1,7 @@
 {
   "_comment": "Keys the pages read vs keys the producers write. A DEAD READ is a page asking a question nothing answers -- `#366` shipped one for a month and 4,600 tests stayed green. Regenerate with --write only after deciding each new entry is intended.",
   "dead_reads": {},
-  "written_never_read": [
-    "record"
-  ]
+  "written_never_read": {
+    "record": "INTENDED (`#422`). My own team's won-lost record, carried for `app.py`'s retired round-3 front and for `ui_explore/capture_front_fixture`. No SERVED page reads it: the League room shows records, mine included, but by a different path entirely -- `league_standings` over each roster's own wins/losses. Kept because `#381`'s rule is that a payload key earns its place when a consumer appears, not that it is stripped the moment one leaves. `#422` is what this list cost while it carried no reason: `record` was also in `EXPECTS[\"snapshot\"]`, so a preseason snapshot raised WIRED WRONG on every page over a field nothing displayed, and the two facts sat in different files with nothing connecting them."
+  }
 }
