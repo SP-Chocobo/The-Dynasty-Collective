@@ -2070,6 +2070,93 @@ def snapshot_without_records() -> dict:
     return snap
 
 
+class APREDRAFTROSTERIsNotAWiringErrorEither(unittest.TestCase):
+    """`#424`, which is `#422` one field further in and with a sharper edge.
+
+    `record` was the field nothing showed. `roster` and `starters` are shown by every room, and
+    their empty state is the one a DYNASTY STARTUP is in on the day you add it -- which is
+    exactly when you open a draft tool. Measured before the fix:
+
+        RESOLVED owner, PRE-DRAFT empty roster   1 failure: ['roster']
+        RESOLVED owner, no lineup submitted      1 failure: ['starters']
+        RESOLVED owner, capture DROPPED the keys 2 failures: ['roster', 'starters']
+
+    The first two are legitimate; the third is a real read failure; all three arrived as
+    READ_FAILED and painted the red banner, because `mine.get(key) or None` cannot tell a list
+    Sleeper RETURNED EMPTY from one the capture LOST.
+
+    `#381` had already written the distinction, about this very field, for the payload: "`or
+    None`, NOT `or []`. An empty list asserts that a lineup was submitted and seats nobody; None
+    says no lineup has been submitted at all. Different facts, and `#187` forbids collapsing
+    them." The classification collapsed them anyway, four lines away.
+    """
+
+    def _report(self, **over):
+        snap = snapshot()
+        snap["rosters"][0].update(over)
+        return ls.from_snapshot(snap, PLAYERS, BYES, owner_id="u1")
+
+    def _drop(self, *keys):
+        snap = snapshot()
+        snap["rosters"][0] = {k: v for k, v in snap["rosters"][0].items() if k not in keys}
+        return ls.from_snapshot(snap, PLAYERS, BYES, owner_id="u1")
+
+    def test_a_full_roster_still_measures_both(self):
+        """Non-vacuity, and the half that must not regress."""
+        _fx, report = self._report()
+        for name in ("roster", "starters"):
+            with self.subTest(field=name):
+                self.assertEqual(ls.MEASURED, report.by_name(name).state)
+
+    def test_a_predraft_roster_is_a_structural_absence_carrying_its_reason(self):
+        _fx, report = self._report(players=[])
+        field = report.by_name("roster")
+        self.assertEqual(ls.STRUCTURAL, field.state,
+                         f"a pre-draft roster is {field.state}, so it still raises an alarm")
+        self.assertIn("startup league before its draft", field.why)
+        self.assertEqual([], [f.name for f in report.failures])
+
+    def test_an_unsubmitted_lineup_is_a_structural_absence_carrying_its_reason(self):
+        _fx, report = self._report(starters=[])
+        field = report.by_name("starters")
+        self.assertEqual(ls.STRUCTURAL, field.state)
+        self.assertIn("no lineup is seated", field.why)
+        self.assertEqual([], [f.name for f in report.failures])
+
+    def test_a_startup_league_before_its_draft_paints_no_banner(self):
+        """THE CASE THE ITEM IS ABOUT, end to end: both lists empty at once."""
+        _fx, report = self._report(players=[], starters=[])
+        self.assertEqual([], [f.name for f in report.failures],
+                         "a startup league added before its draft still reports a wiring error")
+        self.assertEqual("every expected field arrived", report.verdict)
+
+    def test_a_capture_THAT_LOST_THE_LIST_still_paints_it(self):
+        """THE CONTROL, and the whole reason this is not just a deletion from `EXPECTS`. A key
+        the capture dropped is a real defect and must stay loud -- without this arm, every test
+        above would pass just as well on a fix that stopped checking these fields at all."""
+        _fx, report = self._drop("players", "starters")
+        failed = [f.name for f in report.failures]
+        self.assertIn("roster", failed, "a dropped roster list no longer raises anything")
+        self.assertIn("starters", failed, "a dropped starters list no longer raises anything")
+        self.assertIn("WIRED WRONG", report.verdict)
+
+    def test_an_unresolved_owner_still_paints_it(self):
+        """The second control. The empty-list path must not swallow the case `#126`'s roster
+        resolution exists for -- an owner whose roster cannot be found at all."""
+        snap = snapshot()
+        _fx, report = ls.from_snapshot(snap, PLAYERS, BYES, owner_id="nobody")
+        self.assertIn("whose_roster", [f.name for f in report.failures])
+        self.assertIn("WIRED WRONG", report.verdict)
+
+    def test_both_fields_remain_in_EXPECTS(self):
+        """`#424` IS NOT `#422`'S FIX REPEATED, and this pins the difference. `record` left
+        `EXPECTS` because its absence is always legitimate. A roster list the capture LOST is
+        never legitimate, so these two stay owed -- what changed is that a list Sleeper returned
+        empty is no longer read as one that failed to arrive."""
+        self.assertIn("roster", ls.EXPECTS["snapshot"])
+        self.assertIn("starters", ls.EXPECTS["snapshot"])
+
+
 class TheServerDocstringDescribesTheServerThatExists(unittest.TestCase):
     """`#387` — `server.py` claimed "THIS SERVER WRITES NOTHING" while holding four POST routes.
 

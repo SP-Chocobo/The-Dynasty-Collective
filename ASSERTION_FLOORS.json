@@ -11138,14 +11138,14 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 209,
+      "test_methods": 216,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 136,
+        "assertEqual": 143,
         "assertFalse": 8,
         "assertGreater": 3,
         "assertGreaterEqual": 8,
-        "assertIn": 122,
+        "assertIn": 131,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 16,
@@ -11227,6 +11227,29 @@
         },
         "AMissedJoinIsAWiringErrorNotAnAbsence.test_the_depth_key_prefers_the_display_name": {
           "assertEqual": 1
+        },
+        "APREDRAFTROSTERIsNotAWiringErrorEither.test_a_capture_THAT_LOST_THE_LIST_still_paints_it": {
+          "assertIn": 3
+        },
+        "APREDRAFTROSTERIsNotAWiringErrorEither.test_a_full_roster_still_measures_both": {
+          "assertEqual": 1
+        },
+        "APREDRAFTROSTERIsNotAWiringErrorEither.test_a_predraft_roster_is_a_structural_absence_carrying_its_reason": {
+          "assertEqual": 2,
+          "assertIn": 1
+        },
+        "APREDRAFTROSTERIsNotAWiringErrorEither.test_a_startup_league_before_its_draft_paints_no_banner": {
+          "assertEqual": 2
+        },
+        "APREDRAFTROSTERIsNotAWiringErrorEither.test_an_unresolved_owner_still_paints_it": {
+          "assertIn": 2
+        },
+        "APREDRAFTROSTERIsNotAWiringErrorEither.test_an_unsubmitted_lineup_is_a_structural_absence_carrying_its_reason": {
+          "assertEqual": 2,
+          "assertIn": 1
+        },
+        "APREDRAFTROSTERIsNotAWiringErrorEither.test_both_fields_remain_in_EXPECTS": {
+          "assertIn": 2
         },
         "APRESEASONSnapshotIsNotAWiringError.test_a_genuinely_owed_field_still_paints_it": {
           "assertIn": 2

@@ -146,6 +146,40 @@ def _state_for(name: str, value: Any, kind: str, why_structural: str = "") -> Fi
     return Field(name, None, STRUCTURAL, why_structural or f"a {kind} source has no {name}")
 
 
+#: WHAT AN EMPTY LIST ON A RESOLVED ROSTER MEANS -- one home each (`#126`), used below.
+#: `#424`: these are the two states `#422` found at `record`, one field further in. A roster
+#: Sleeper RETURNED and left empty is a measured emptiness; a roster the capture LOST is a
+#: failed read. `mine.get(key) or None` collapsed them, so both arrived as READ_FAILED and
+#: painted the banner.
+NO_PLAYERS_MEANS = ("Sleeper returned this roster and its player list is empty -- a startup "
+                    "league before its draft, or a team that has dropped everyone. That is not "
+                    "the same as a capture that lost the list")
+NO_LINEUP_MEANS = ("Sleeper returned this roster and its starters list is empty, so no lineup "
+                   "is seated. That is not the same as a capture that lost the list")
+
+
+def _from_resolved_roster(name: str, mine: dict, key: str, kind: str, why_empty: str) -> Field:
+    """A list field of MY roster, classified by whether the capture carried it (`#424`).
+
+    Three outcomes, where `_state_for` alone could only give two:
+
+      * a non-empty list                        -> MEASURED
+      * the key is PRESENT and empty            -> STRUCTURAL, carrying `why_empty` (`#187`)
+      * the key is ABSENT, or no roster resolved -> whatever `_state_for` says, i.e. READ_FAILED
+        for anything in `EXPECTS`, which is right: the capture dropped something it owed.
+
+    The unresolved-owner case deliberately keeps the old answer. `whose_roster` is already a
+    READ_FAILED there and carries the real reason, so the banner still paints; see `#424`'s
+    entry for why the resulting SIX failures for one cause were measured and left alone.
+    """
+    if mine and key in mine:
+        value = mine.get(key)
+        if value:
+            return Field(name, value, MEASURED)
+        return Field(name, None, STRUCTURAL, why_empty)
+    return _state_for(name, None, kind)
+
+
 def roster_rows(player_ids: list[str], players_db: dict, byes: dict) -> list[dict]:
     """The row shape every solver here indexes directly, built once.
 
@@ -864,9 +898,9 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         _state_for("league_name", league.get("name"), kind),
         _state_for("current_week", nfl.get("week"), kind),
         _state_for("team", user.get("display_name"), kind),
-        _state_for("roster", mine.get("players") or None, kind),
+        _from_resolved_roster("roster", mine, "players", kind, NO_PLAYERS_MEANS),
         _state_for("roster_positions", positions or None, kind),
-        _state_for("starters", mine.get("starters") or None, kind),
+        _from_resolved_roster("starters", mine, "starters", kind, NO_LINEUP_MEANS),
         _state_for("record", f"{wins}-{losses}" if wins is not None and losses is not None
                    else None, kind,
                    f"this snapshot reports no won-lost record for your roster \u2014 "

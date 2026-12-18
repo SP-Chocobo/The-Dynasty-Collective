@@ -26553,3 +26553,83 @@ from `INTENDED` to `x`, which leaves a long sentence that does not start with `T
 test was right to pass. Replaced with four arms that actually remove the reason: blank it,
 reduce it to the key's own name, revert it to the placeholder, and revert the whole field to the
 bare list.
+
+## `#424` A DYNASTY STARTUP, ADDED BEFORE ITS DRAFT, PAINTED "WIRED WRONG" ON EVERY PAGE
+
+`#422` one field further in, and with a sharper edge. `record` was the field nothing showed.
+`roster` and `starters` are shown by every room — and their empty state is the one a startup
+league is in on the day you add it, which is **exactly when you open a draft tool**.
+
+### MEASURED, BEFORE AND AFTER
+
+```
+                                          before        after
+resolved owner, full roster               0 failures    0 failures
+RESOLVED owner, PRE-DRAFT empty roster    ['roster']    0            <- legitimate
+RESOLVED owner, no lineup submitted       ['starters']  0            <- legitimate
+RESOLVED owner, capture DROPPED the keys  2 failures    2 failures   <- the control
+owner UNRESOLVED                          6 failures    6 failures   <- the control
+```
+
+The first three were INDISTINGUISHABLE before, except by count: a list Sleeper returned empty
+and a list the capture lost both arrived as READ_FAILED, because `mine.get(key) or None` maps
+`[]` and a missing key onto the same `None`.
+
+### `#381` HAD ALREADY WRITTEN THE DISTINCTION, FOUR LINES AWAY
+
+About this very field, for the payload:
+
+> `or None`, NOT `or []`. An empty list asserts that a lineup was submitted and seats nobody;
+> None says no lineup has been submitted at all. Different facts, and `#187` forbids collapsing
+> them.
+
+The classification collapsed them anyway. That is this register's most common shape: the right
+rule written down beside code that does not follow it.
+
+### WHY THIS IS NOT `#422`'S FIX REPEATED
+
+`record` left `EXPECTS` because its absence is ALWAYS legitimate. A roster list the capture lost
+is NEVER legitimate, so `roster` and `starters` stay owed. What changed is one layer down:
+`_from_resolved_roster` gives three answers where `_state_for` could only give two.
+
+| state | classification |
+|---|---|
+| a non-empty list | MEASURED |
+| the key is PRESENT and empty | STRUCTURAL, carrying its reason (`#187`) |
+| the key is ABSENT, or no roster resolved | READ_FAILED — the capture dropped what it owed |
+
+A test pins that both fields REMAIN in `EXPECTS`, so a future session cannot "fix" this the way
+`#422` was fixed and call it the same thing.
+
+### VERIFICATION
+
+Seven tests, mutation **7/7 caught, 0 survived, first pass.**
+
+```
+CAUGHT  roster goes back to `or None` (the defect)
+CAUGHT  starters goes back to `or None`
+CAUGHT  a DROPPED key is treated as a legitimate emptiness   -> the control fired alone
+CAUGHT  an empty list is reported as measured
+CAUGHT  THE WRONG FIX: drop the fields from EXPECTS instead  -> BOTH controls fired
+CAUGHT  the pre-draft reason is emptied
+CAUGHT  the no-lineup reason is emptied
+```
+
+**The arm worth keeping is "THE WRONG FIX".** It applies `#422`'s remedy here — delete the
+fields from `EXPECTS` — and is caught by the dropped-capture control AND by the
+remain-in-EXPECTS pin. Without both, this item and a strictly worse change would look identical
+from the test suite (`#352`).
+
+### MEASURED AND DELIBERATELY NOT CHANGED
+
+**An unresolved owner produces SIX failures for ONE cause** — `team`, `roster`, `starters`,
+`whose_roster`, `structural_holes`, `bye_profile` — so the banner reads "6 expected field(s) did
+not arrive" when the single fact is that no roster in the league belongs to this user.
+`build_league`'s docstring already noted this shape at `#389`: "the same reason and read as four
+separate failures; it is one fact about one roster."
+
+It is not FALSE — six fields genuinely did not arrive, and each carries the real reason in its
+own `why`. It is noisy, and the count overstates the number of things wrong. Changing it means
+deciding how a report collapses failures that share a cause, which is a presentation question
+touching every surface that reads `Report.failures`. Left alone, with the measurement recorded,
+rather than half-done under this item's name.
