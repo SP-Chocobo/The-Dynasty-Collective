@@ -26703,3 +26703,96 @@ because the skill tells a reader to size timeouts from the WORST total in the ta
 not the latest. Today's worst, 1696.3s, sits inside it. A staleness its own discipline absorbs
 is worth recording as such rather than as a defect; the figure is updated because the skill asks
 for it, not because anything failed.
+
+## `#426` MEASURED AND REJECTED — SIX REASONS RENDER AS FRAGMENTS, AND TYPESETTING THEM IS WORSE
+
+The defect is real and is NOT fixed. The fix was built, the suite refused it, and the refusal
+was right. Recording both halves, because the next session will see the same six fragments and
+reach for the same remedy.
+
+### THE MEASUREMENT, WHICH STANDS
+
+On `audit_none` — the page a reader reaches when their league looks empty — the intro paragraph
+is sentence-cased and stopped, and the card below it, which is the page's ENTIRE answer, reads:
+
+> no snapshot has been synced for this league yet, so there is no import to audit
+
+Across all fourteen committed pages: **58 sentence-shaped paragraphs end with a terminator and
+SIX end bare.** All six are producer reasons placed as a block's whole content. `draft_none`'s
+even contains an internal sentence boundary, so it is unambiguously prose missing its full stop.
+
+### THE FIX THAT WAS BUILT
+
+`as_sentence` beside `absent` in the shared chrome: capitalise the first character if it is a
+lowercase letter, append a stop if there is none. Wired into five placements. It worked — 64
+terminated, 0 bare — and eight tests and 9/9 mutation held it.
+
+### WHY IT WAS REVERTED
+
+**The premise it rested on was false.** The entry for it said rewriting the strings at the
+source would "fix the page by breaking the tooltip, because the same string has to read
+correctly after an em dash". It does not. `absent()` renders
+`<span title="{reason}">&mdash;</span>` — the dash is the VISIBLE content and the reason lives
+in the `title`, where a capitalised, stopped sentence reads perfectly well. No site anywhere
+concatenates a reason after a visible dash. So the stated reason for fixing it in the render
+layer rather than at the producer was simply wrong, and it was wrong in the register entry
+before the suite caught it.
+
+**And three existing guards, in two families, refuse the transformation:**
+
+| guard | what it holds |
+|---|---|
+| `..._carries_the_PRODUCERS_reason_verbatim` (×4) | the page shows the producer's words, not an invented wording |
+| `test_no_python_repr_reaches_the_page` | the literal `None` never reaches a page |
+
+The second is the interesting one. Capitalising `"none of the 12 rosters..."` produces
+**"None of the 12 rosters..."**, and that guard is a substring scan that cannot tell the English
+word from a leaked Python repr — a scan that has caught real defects here (`#351`). Moving the
+capital to the producer does not help: the word is on the page either way.
+
+So the remedies left were to reword a producer's message to dodge a test, or to loosen a guard
+that works. **Both are worse than six missing full stops**, which lose no information and state
+nothing false. `CLAUDE.md`'s own rule — never weaken a test to make a ratchet green — settles it.
+
+### WHAT THE NEXT SESSION SHOULD KNOW
+
+The four verbatim guards are a coherent design and not an oversight: the producer owns the
+words, the page places them unchanged. Anything that changes a reason between the two has to
+answer them first. If this is ever worth doing, the honest route is to write the reasons AS
+SENTENCES at the producer — which is cheap, needs no helper, and keeps every guard — and to
+deal with the `None` collision on its own merits rather than as a side effect.
+
+`#427` came out of the same look at these strings and DID land.
+
+
+## `#427` A COPY ARGUED FOR IN FULL, AND HELD TO NOTHING
+
+`ui_explore/make_matchup_fixture.BYE_REASON` is a deliberate second copy of the string
+`live_source.opponent_from` returns for a bye. Its own comment says so and says why:
+
+> The reason a bye carries, WORD FOR WORD from `live_source.opponent_from`. Copied here rather
+> than paraphrased so the committed bye page shows the string the live path actually produces —
+> a fixture that invents a friendlier wording is a fixture that tests nothing about what the
+> owner will read.
+
+**The reasoning is right, the copy is justified, and nothing checked that it still matched.**
+Verified today: the two are byte-identical. Nothing would have said so tomorrow.
+
+### WHY THAT MATTERS MORE THAN AN ORDINARY SECOND COPY
+
+Reword the live reason and the fixture keeps the old text, the committed `matchup_bye.html`
+renders it, and **`PagesRebuildIdentically` stays green** — because the builder faithfully
+reproduces its own stale fixture. Every gate would pass while the page showed the owner a
+sentence the server no longer produces, which is precisely the failure the comment was written
+to prevent.
+
+`#126` does not forbid a second copy that is argued for. It forbids one that nothing holds to
+the original.
+
+### VERIFICATION
+
+Two tests, mutation **2/2 caught**: rewording the fixture's copy, and rewording the live reason.
+The second fires both tests, because the committed page is asserted to carry the live string too
+— byte-identical constants would prove nothing if the page had stopped placing it. That second
+test reads the page through `as_sentence` (`#426`), since the page now carries the typeset form
+of the same reason rather than the raw clause.

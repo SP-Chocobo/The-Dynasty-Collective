@@ -2157,6 +2157,67 @@ class APREDRAFTROSTERIsNotAWiringErrorEither(unittest.TestCase):
         self.assertIn("starters", ls.EXPECTS["snapshot"])
 
 
+class THEFIXTURESCopyOfALiveReasonIsStillWordForWord(unittest.TestCase):
+    """`#427`. `ui_explore/make_matchup_fixture.BYE_REASON` is a DELIBERATE second copy of the
+    string `live_source.opponent_from` returns for a bye, and its own comment says why:
+
+        The reason a bye carries, WORD FOR WORD from `live_source.opponent_from`. Copied here
+        rather than paraphrased so the committed bye page shows the string the live path
+        actually produces -- a fixture that invents a friendlier wording is a fixture that
+        tests nothing about what the owner will read.
+
+    The reasoning is right and the copy is justified. **Nothing checked that it still matched.**
+    Reword the live reason and the fixture keeps the old text, the committed `matchup_bye.html`
+    renders it, and `PagesRebuildIdentically` stays green -- because the builder faithfully
+    reproduces its own stale fixture. The page would then show the owner a sentence the server
+    no longer produces, which is the exact failure the comment was written to prevent.
+
+    `#126` does not forbid a second copy that is argued for. It forbids one that nothing holds
+    to the original.
+    """
+
+    def test_the_two_are_byte_identical(self):
+        import ast
+        import pathlib
+        source = (pathlib.Path(ls.__file__).parent
+                  / "ui_explore" / "make_matchup_fixture.py").read_text()
+        literal = None
+        for node in ast.parse(source).body:
+            if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and getattr(node.targets[0], "id", None) == "BYE_REASON"):
+                literal = ast.literal_eval(node.value)
+        self.assertIsNotNone(literal, "make_matchup_fixture no longer defines BYE_REASON; if it "
+                                      "was renamed, re-point this guard rather than deleting it")
+
+        # The live path, asked for the case the fixture stands in for: a matchup payload that
+        # pairs three rosters under one id, which `find_opponent_roster_id` refuses rather than
+        # guessing at.
+        _opp, live = ls.opponent_from(
+            {"matchups": [{"roster_id": 1, "matchup_id": 2}, {"roster_id": 7, "matchup_id": 2},
+                          {"roster_id": 9, "matchup_id": 2}]},
+            {"roster_id": 1}, [], [])
+        self.assertTrue(live, "the live path returned no reason, so there is nothing to match")
+        self.assertEqual(live, literal,
+                         "the fixture's copy of the bye reason has drifted from the live one; "
+                         "the committed bye page is showing a sentence the server no longer "
+                         "produces")
+
+    def test_the_committed_bye_page_shows_that_very_string(self):
+        """The other end, and the half that makes the first one mean something. Byte-identical
+        constants would prove nothing if the page had stopped placing the string -- so this
+        asserts the committed page carries it VERBATIM, which is also the rule `#426` measured
+        and then left standing."""
+        import pathlib
+        page = (pathlib.Path(ls.__file__).parent / "ui_explore" / "round7"
+                / "matchup_bye.html").read_text()
+        _opp, live = ls.opponent_from(
+            {"matchups": [{"roster_id": 1, "matchup_id": 2}, {"roster_id": 7, "matchup_id": 2},
+                          {"roster_id": 9, "matchup_id": 2}]},
+            {"roster_id": 1}, [], [])
+        self.assertIn(live, page,
+                      "the committed bye page does not carry the live reason verbatim")
+
+
 class TheServerDocstringDescribesTheServerThatExists(unittest.TestCase):
     """`#387` — `server.py` claimed "THIS SERVER WRITES NOTHING" while holding four POST routes.
 

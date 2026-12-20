@@ -11138,24 +11138,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 216,
+      "test_methods": 218,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 143,
+        "assertEqual": 144,
         "assertFalse": 8,
         "assertGreater": 3,
         "assertGreaterEqual": 8,
-        "assertIn": 131,
+        "assertIn": 132,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 16,
-        "assertIsNotNone": 8,
+        "assertIsNotNone": 9,
         "assertLess": 3,
         "assertNotEqual": 5,
         "assertNotIn": 43,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 24
+        "assertTrue": 25
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11513,6 +11513,14 @@
         "PricingKeepsTheCompanionFieldRule.test_the_name_comes_from_its_one_home": {
           "assertEqual": 2,
           "assertNotEqual": 1
+        },
+        "THEFIXTURESCopyOfALiveReasonIsStillWordForWord.test_the_committed_bye_page_shows_that_very_string": {
+          "assertIn": 1
+        },
+        "THEFIXTURESCopyOfALiveReasonIsStillWordForWord.test_the_two_are_byte_identical": {
+          "assertEqual": 1,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
         },
         "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_every_refusal_carries_a_DIFFERENT_reason": {
           "assertEqual": 1,
