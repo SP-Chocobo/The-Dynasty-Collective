@@ -2057,6 +2057,166 @@ class AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt(unittest.TestCase):
                 self.assertIn(esc_text(row["reason"]), page)
 
 
+class THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn(unittest.TestCase):
+    """`#436`. The Matchup footnote quoted two coverage numbers as LITERALS.
+
+        "Coverage is stated per side because they differ: comparing a 15-of-16 measurement
+         against a 13-of-16 one without saying so is how a total becomes a lie."
+
+    They were the loud fixture's numbers, printed directly beneath the two live counts the
+    columns derive. Measured: un-pricing three of my own players moved the columns to 10 of 16
+    and the paragraph did not move. On the owner's real league it would state two numbers that
+    are not theirs, under two that are.
+
+    AND IT CLAIMED TWO SIDES ON A PAGE WITH ONE. The bye page has no opponent, so "comparing X
+    against Y" described a comparison the page had not made -- `#399`'s shape.
+
+    AND THE BYE PAGE BURIED ITS OWN HEADLINE. `options_block` rendered above `body`, so a
+    reader met a table of costed alternatives before learning there was no game this week.
+
+    All three were found by rendering the page and looking at it. Every gate was green.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mup = _load("r7_matchup_foot", R7 / "build_matchup.py")
+
+    def _fresh(self, which):
+        return json.loads(pathlib.Path(getattr(self.mup, which)).read_text())
+
+    @staticmethod
+    def _coverage_pairs(page):
+        """`(priced, total)` for each column head, in page order."""
+        return re.findall(r'<b>(\d+)</b> of <b>(\d+)</b> priced', page)
+
+    @staticmethod
+    def _footnote(page):
+        return re.search(r'class="mfoot">(.*?)</p>', page, re.S).group(1)
+
+    def test_the_footnote_MOVES_when_the_coverage_it_describes_moves(self):
+        """The arm that fails on the old behaviour, and the only one that could have.
+        Everything else about that paragraph was true of the fixture it was written against."""
+        fx = self._fresh("LOUD")
+        before = self._coverage_pairs(self.mup.build(fx))
+        self.assertTrue(before, "no column states its coverage, so this proves nothing")
+
+        unpriced = 0
+        for row in fx["roster"]:
+            if unpriced < 3 and row.get("priced"):
+                row["priced"], row["value"] = False, None
+                unpriced += 1
+        self.assertEqual(3, unpriced, "the fixture had fewer than three priced players")
+
+        after_page = self.mup.build(fx)
+        after = self._coverage_pairs(after_page)
+        self.assertNotEqual(before, after, "un-pricing three players did not move the columns")
+        for priced, total in after:
+            with self.subTest(column=(priced, total)):
+                self.assertIn(f"<b>{priced}</b> of <b>{total}</b>", self._footnote(after_page),
+                              "the footnote states a coverage this page does not have")
+
+    def test_the_footnote_and_the_column_heads_cannot_disagree(self):
+        """`#126`. Both ask `coverage`; neither counts for itself."""
+        page = self.mup.build(self._fresh("LOUD"))
+        foot = self._footnote(page)
+        pairs = self._coverage_pairs(page)
+        self.assertEqual(2, len(pairs), "a two-sided page did not state two coverages")
+        for priced, total in pairs:
+            self.assertIn(f"<b>{priced}</b> of <b>{total}</b>", foot)
+
+    def test_the_footnote_ASKS_coverage_rather_than_counting_for_itself(self):
+        """`#126`, structurally. The behavioural arm above cannot catch this one.
+
+        A mutation that made `footnote` count `r["value"]` truthiness instead of `r["priced"]`
+        SURVIVED: on this fixture both give 13, so the page was byte-identical and every
+        behavioural assertion was right to pass. A second implementation that agrees today is
+        exactly what `#126` is about -- it does not announce itself until the day the two
+        answers differ, which here is the first player priced at zero.
+        """
+        import ast
+        tree = ast.parse((R7 / "build_matchup.py").read_text())
+        foot = next((n for n in ast.walk(tree)
+                     if isinstance(n, ast.FunctionDef) and n.name == "footnote"), None)
+        self.assertIsNotNone(foot, "build_matchup no longer defines `footnote`; re-point this "
+                                   "guard rather than deleting it")
+        calls = {n.func.id for n in ast.walk(foot)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        self.assertIn("coverage", calls,
+                      "the footnote no longer asks `coverage`; whatever it counts with is a "
+                      "second answer to a question the column heads already answer")
+        for counting in ("sum", "len"):
+            with self.subTest(builtin=counting):
+                self.assertNotIn(counting, calls,
+                                 f"the footnote calls {counting}() -- it is counting for "
+                                 "itself beside a function that already counts")
+
+    def test_no_coverage_number_is_a_LITERAL_in_CODE_THAT_PRINTS(self):
+        """The shape itself, not one instance of it. A page may place a count; it may not spell
+        one into prose, where nothing will ever move it again (`#414`).
+
+        DOCSTRINGS ARE STRIPPED FIRST, and the first version of this guard did not strip them
+        -- so it failed on `footnote`'s own docstring quoting the sentence it replaced. That
+        quotation is this repo's practice, not a defect: `close-register-item` says corrections
+        are restated in full rather than quietly edited. The rule is about code that PRINTS.
+        """
+        import ast
+        tree = ast.parse((R7 / "build_matchup.py").read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef,
+                                 ast.ClassDef)) and ast.get_docstring(node):
+                node.body = node.body[1:] or [ast.Pass()]
+        stripped = ast.unparse(ast.fix_missing_locations(tree))
+        self.assertNotIn("Counted, not derived", stripped,
+                         "docstrings were not stripped, so this guard is measuring prose it "
+                         "is not meant to measure")
+
+        for literal in ("15-of-16", "13-of-16"):
+            with self.subTest(literal=literal):
+                self.assertNotIn(literal, stripped,
+                                 f"{literal} is spelled into code that prints")
+        stray = re.findall(r'\b\d+ of \d+\b', stripped)
+        self.assertEqual([], stray, f"a coverage count is written into prose: {stray}")
+
+    def test_a_page_with_no_opponent_claims_no_second_side(self):
+        bye = self.mup.build(self._fresh("BYE"))
+        foot = self._footnote(bye)
+        self.assertIn("no second side", foot)
+        for two_sided in ("Both rosters", "either side", "against"):
+            with self.subTest(phrase=two_sided):
+                self.assertNotIn(two_sided, foot,
+                                 f"the bye page's footnote says {two_sided!r} with one side")
+
+    def test_the_bye_page_LEADS_with_the_absence(self):
+        """What a reader meets first. The costed options are still there and still useful --
+        they cost against your own best legal lineup, which a bye does not change -- but the
+        answer to "who am I playing" cannot come second to them."""
+        bye = self.mup.build(self._fresh("BYE"))
+        self.assertLess(bye.index('class="nobody"'), bye.index('class="opts"'),
+                        "the bye page renders its costed options above `No opponent this week`")
+
+    def test_the_two_sided_page_still_leads_with_the_options(self):
+        """The other half, and the reason this is not a blanket reordering. On a page that HAS
+        a matchup the pair is immediately below, and the options panel is the owner's own rule
+        rather than a buried state -- so that order is left exactly as it was."""
+        page = self.mup.build(self._fresh("LOUD"))
+        self.assertLess(page.index('class="opts"'), page.index('class="side ours"'))
+
+    def test_equal_coverage_is_not_reported_as_a_difference(self):
+        """The old sentence said the two "differ" unconditionally. Make them equal and the page
+        must stop claiming it."""
+        fx = self._fresh("LOUD")
+        mine = self.mup.coverage(fx["roster"])
+        theirs = self.mup.coverage(fx["opponent"]["roster"])
+        self.assertNotEqual(mine, theirs, "the fixture already matches; nothing to equalise")
+        for row in fx["opponent"]["roster"]:
+            row["priced"], row["value"] = True, 1.0
+        for row in fx["roster"]:
+            row["priced"], row["value"] = True, 1.0
+        foot = self._footnote(self.mup.build(fx))
+        self.assertIn("happen to match", foot,
+                      "both sides now have identical coverage and the page does not say so")
+
+
 def esc_text(value: str) -> str:
     """The builder's own escaping, so a comparison is against what it actually emits."""
     import html as _html

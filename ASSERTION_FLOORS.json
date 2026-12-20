@@ -17357,24 +17357,25 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 119,
+      "test_methods": 127,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 48,
+        "assertEqual": 51,
         "assertFalse": 3,
         "assertGreater": 7,
         "assertGreaterEqual": 6,
-        "assertIn": 88,
+        "assertIn": 93,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
-        "assertIsNotNone": 4,
+        "assertIsNotNone": 5,
+        "assertLess": 2,
         "assertLessEqual": 2,
-        "assertNotEqual": 4,
-        "assertNotIn": 42,
+        "assertNotEqual": 6,
+        "assertNotIn": 46,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 25,
+        "assertTrue": 26,
         "fail": 2
       },
       "by_method": {
@@ -17514,6 +17515,39 @@
         "PagesRebuildIdentically.test_every_committed_page_matches_its_builder": {
           "assertEqual": 1,
           "assertTrue": 1
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_a_page_with_no_opponent_claims_no_second_side": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_equal_coverage_is_not_reported_as_a_difference": {
+          "assertIn": 1,
+          "assertNotEqual": 1
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_no_coverage_number_is_a_LITERAL_in_CODE_THAT_PRINTS": {
+          "assertEqual": 1,
+          "assertNotIn": 2
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_the_bye_page_LEADS_with_the_absence": {
+          "assertLess": 1
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_the_footnote_ASKS_coverage_rather_than_counting_for_itself": {
+          "assertIn": 1,
+          "assertIsNotNone": 1,
+          "assertNotIn": 1
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_the_footnote_MOVES_when_the_coverage_it_describes_moves": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_the_footnote_and_the_column_heads_cannot_disagree": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_the_two_sided_page_still_leads_with_the_options": {
+          "assertLess": 1
         },
         "TheAuditRoomSaysWhyAndNotJustWhether.test_a_row_that_did_not_arrive_renders_no_measurement": {
           "assertEqual": 1,

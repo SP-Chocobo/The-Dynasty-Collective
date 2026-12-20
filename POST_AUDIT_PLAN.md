@@ -27558,3 +27558,82 @@ That arm is there because `#426` measured and REJECTED typesetting a producer's 
 page that normalised punctuation inside one would be doing exactly that under a different name.
 A rule about how a page spells its own words is not a licence to edit what a producer said.
 Mutation **3/3**, including an arm that normalises the reason, which the second test catches.
+
+---
+
+## `#436` THE MATCHUP FOOTNOTE STATED TWO NUMBERS THAT WERE NOT THE PAGE'S
+
+Found by rendering all fourteen committed pages and looking at them. Every gate was green and
+the full suite had passed over it since `#383`.
+
+The paragraph under the two roster columns read:
+
+> Coverage is stated per side because they differ: comparing a **15-of-16** measurement against
+> a **13-of-16** one without saying so is how a total becomes a lie.
+
+Directly above it the columns read **13 of 16 priced** and **15 of 16 priced**. The footnote's
+numbers are LITERALS that happened to be this fixture's. Measured:
+
+```
+                     columns derive          footnote prints
+as committed         13/16 and 15/16         15-of-16, 13-of-16
+un-price 3 of mine   10/16 and 15/16         15-of-16, 13-of-16   <- did not move
+```
+
+On the owner's real league that paragraph states two numbers that are not theirs, under two
+that are, in the same visual block, in the same units.
+
+### THE PAIR HAD THREE HOMES, AND MY OWN TEST FOUND THE OTHER TWO
+
+Writing a guard for "no coverage literal in this builder" failed on the **module docstring**
+(*"the two sides have DIFFERENT coverage -- 15 of 16 priced against 13 of 16"*) and on
+**`coverage`'s own docstring** (*"a reader can see that 15-of-16 and 13-of-16 are not the same
+measurement"*). The module docstring's version is a claim about this room's data and is frozen;
+both now state the rule without inventing numbers.
+
+### AND IT CLAIMED TWO SIDES ON A PAGE WITH ONE
+
+The same paragraph rendered unchanged on the BYE page, which has no opponent. It explained a
+comparison the page had not made — `#399`'s shape, a sentence outliving the thing it explains.
+The bye footnote now states one side's own coverage and says there is nothing to compare.
+
+### AND THE BYE PAGE BURIED ITS OWN HEADLINE
+
+`options_block` rendered above `body`, so a reader met a table of costed alternatives before
+learning there was no game. The absence now leads there. **The two-sided page is deliberately
+unchanged**: its pair is immediately below, and the options panel is the owner's own rule
+("other valid options, at what cost") rather than a buried state. A test pins both orders, so
+this is a decision about the bye page and not a drift in page layout.
+
+### A THIRD BAD ARM IN FOUR ITEMS — AND THIS ONE EXPOSED A REAL GAP
+
+An arm that made `footnote` count `r["value"]` truthiness instead of `r["priced"]` reported
+SURVIVED. Measured: on this fixture both give **13**, no player is priced at zero, the page was
+byte-identical, and every behavioural assertion was right to pass.
+
+`#432`'s survivor was a retargeting `sed` that matched nothing; `#434`'s removed two of three
+readers; this one produced identical output. **All three applied cleanly and compiled.**
+
+But unlike the first two, this one was worth having: a behavioural test CANNOT see a second
+implementation that agrees today, and a second implementation that agrees today is precisely
+what `#126` is about — it announces itself on the first player priced at zero and not before.
+So the arm earned a structural guard beside the behavioural ones: `footnote` must CALL
+`coverage`, and must not call `sum` or `len` itself.
+
+### VERIFICATION
+
+8 tests; mutation **6/6 arms fired** after that correction.
+
+| arm | |
+|---|---|
+| the footnote goes back to the frozen literals | 6 failing |
+| the footnote counts for itself instead of asking `coverage` | 2 |
+| the bye page claims a second side again | 1 |
+| the bye page buries its headline under the options again | 1 |
+| the two-sided page is reordered too | 1 |
+| equal coverage is reported as a difference | 1 |
+
+The literal guard strips docstrings by AST before scanning, because its first version failed on
+`footnote`'s own docstring quoting the sentence it replaced. That quotation is this repo's
+practice — `close-register-item` says corrections are restated in full, not quietly edited —
+so the rule is about code that PRINTS. The strip is asserted to have happened (`#416`).

@@ -20,10 +20,15 @@ So this page compares HOLDINGS, says so, and does not imply it has compared line
 
 NO TOTALS, for the same reason the Roster room has none: summing `value` across players whose
 `priced` flags differ adds measured numbers to stand-in zeros. Here it would be worse than on
-one roster, because the two sides have DIFFERENT coverage -- 15 of 16 priced against 13 of 16
--- so a single total per side would be a comparison between two different-sized measurements
-presented as one number. Each side states its own coverage instead, which is `#190`'s rule that
-`valued_count` travels with `count`.
+one roster, because the two sides can have DIFFERENT coverage -- so a single total per side
+would be a comparison between two different-sized measurements presented as one number. Each
+side states its own coverage instead, which is `#190`'s rule that `valued_count` travels with
+`count`.
+
+THE TWO NUMBERS ARE NOT WRITTEN DOWN ANYWHERE HERE (`#436`). This paragraph used to name them
+-- "15 of 16 priced against 13 of 16" -- and so did `coverage`'s docstring and the page's own
+footnote. Three homes for a pair that one fixture happened to have, and the footnote printed
+them at the owner beneath the two live counts. `footnote` asks `coverage`, like the columns do.
 """
 from __future__ import annotations
 
@@ -107,8 +112,11 @@ def assert_sheet_ships(page: str, sheet: str):
 
 def coverage(rows) -> tuple[int, int]:
     """`(priced, total)`. Counted, not derived: `#190`'s rule that a coverage count travels
-    beside the thing it qualifies, so a reader can see that 15-of-16 and 13-of-16 are not the
-    same measurement before comparing anything across them."""
+    beside the thing it qualifies, so a reader can see that two sides measured to different
+    depths are not the same measurement before comparing anything across them.
+
+    THE ONE HOME for the pair (`#126`). Both column heads and the page's footnote ask this, so
+    the sentence under the columns cannot disagree with the numbers in them."""
     rows = rows or []
     return sum(1 for r in rows if r.get("priced")), len(rows)
 
@@ -207,6 +215,40 @@ def options_block(fx) -> str:
             'what it costs, not a verdict.</p>' + body + extra + '</section>')
 
 
+def footnote(fx) -> str:
+    """Why coverage is stated per side, in THIS page's own numbers (`#436`).
+
+    IT USED TO QUOTE LITERALS. "comparing a 15-of-16 measurement against a 13-of-16 one" was
+    fixed prose that happened to be the loud fixture's numbers, printed directly beneath the
+    two live counts the columns derive. Measured: un-pricing three of my own players moved the
+    columns to 10 of 16 and this paragraph did not move. On the owner's real league it would
+    state two numbers that are not theirs, under two that are.
+
+    AND IT CLAIMED TWO SIDES ON A PAGE WITH ONE. The bye page has no opponent, so "comparing X
+    against Y" described a comparison the page had not made -- `#399`'s shape, a sentence
+    outliving the thing it explains.
+
+    `coverage` is the one home for the pair (`#126`): the columns ask it and so does this, so
+    the paragraph cannot disagree with the heads above it.
+    """
+    mine = coverage(fx.get("roster"))
+    opp = fx.get("opponent")
+    if not opp:
+        return ('<p class="mfoot">Your roster is priced in one pass: '
+                f'<b>{mine[0]}</b> of <b>{mine[1]}</b> have a price on file. With no opponent '
+                'this week there is no second side, so nothing is compared and no total is '
+                'struck here.</p>')
+    theirs = coverage(opp.get("roster"))
+    same = "" if mine != theirs else (
+        ' They happen to match this week, which is not something to rely on: the next sync '
+        'can move either one.')
+    return ('<p class="mfoot">Both rosters are priced in one pass with one contested set, so '
+            'the same player carries the same number on either side. Coverage is stated per '
+            f'side: <b>{mine[0]}</b> of <b>{mine[1]}</b> here against <b>{theirs[0]}</b> of '
+            f'<b>{theirs[1]}</b> there &mdash; comparing two measurements of different reach '
+            f'without saying so is how a total becomes a lie.{same}</p>')
+
+
 def no_opponent(why) -> str:
     """`#187`: the absence carries the reason the PRODUCER gave, never one invented here."""
     return f'''
@@ -276,6 +318,12 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
             f'{side_column("You", fx.get("team"), fx.get("roster"), "ours", league)}'
             f'{side_column("Opponent", opp.get("team"), opp.get("roster"), "theirs", league)}'
             f'</div>') if opp else no_opponent(why)
+    # WITH NO OPPONENT, THE ABSENCE LEADS (`#436`). Rendered, the bye page opened with a table
+    # of costed alternatives and said "No opponent this week" underneath it -- so a reader met
+    # the answer to "what else could I start" before the answer to "who am I playing". The
+    # normal page keeps options first: there the pair is right below, and the options panel is
+    # the owner's own rule ("other valid options, at what cost") rather than a buried state.
+    panels = f"{options_block(fx)}\n  {body}" if opp else f"{body}\n  {options_block(fx)}"
     # BOTH SIDES READ THE SAME LEAGUE, deliberately: they are in it together, so a difference
     # in group order between the two columns could only come from a bug.
     arm = (fx.get("_provenance") or {}).get("format")
@@ -287,12 +335,8 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     <p>{esc(fx.get("league_name")) if fx.get("league_name") else absent("this capture carries a league CONFIG but no league name")}</p>
     {f'<code class="arm">{esc(arm)}</code>' if arm else ''}
   </div>
-  {options_block(fx)}
-  {body}
-  <p class="mfoot">Both rosters are priced in one pass with one contested set, so the same
-    player carries the same number on either side. Coverage is stated per side because they
-    differ: comparing a 15-of-16 measurement against a 13-of-16 one without saying so is how a
-    total becomes a lie.</p>
+  {panels}
+  {footnote(fx)}
 </div>
 </body></html>"""
 
