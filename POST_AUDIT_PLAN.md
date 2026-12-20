@@ -27410,3 +27410,118 @@ Mutation **3/3 arms fired**, before and after routing through `ui_source`:
 The behavioural arm asserts, for each hostile name, that an UNGUARDED join escapes before
 asserting that `stage` does not — so an arm cannot pass because the name turned out to be
 harmless. Its sandbox redirects `PROJECTIONS_DIR`, which is only reliable since `#432`.
+
+---
+
+## `#434` SIX FAILURES FOR ONE CAUSE, AND THREE OF THEM NAMED THE WRONG ONE
+
+`#424` measured this and left it standing as its own item, correctly: changing it meant deciding
+how a report collapses failures that share a cause, which touches every surface that reads
+`Report.failures`.
+
+An unresolved owner — no roster in the league belongs to this user — produced **six** failures:
+
+```
+verdict: WIRED WRONG -- 6 expected field(s) did not arrive
+
+team               a snapshot source is expected to carry team and it did not arrive --
+                   this is a defect in the read, not an absence in the data
+roster             (the same sentence, for roster)
+starters           (the same sentence, for starters)
+whose_roster       no roster in this league belongs to 'me'
+structural_holes   no roster in this league belongs to 'me'
+bye_profile        no roster in this league belongs to 'me'
+
+6 failures, 4 distinct why strings
+```
+
+### THE PART `#424` DID NOT NAME, AND IT IS WORSE THAN THE COUNT
+
+**Three of the six state a cause that is false.** `team`, `roster` and `starters` came back
+through `_state_for`, whose generic sentence ends *"this is a defect in the read, not an absence
+in the data."* The read is fine. Those three rows sit directly above three rows carrying the
+true reason, and they contradict them. A reader who believes the first three goes looking for a
+bug that does not exist.
+
+So this was never only noise. It was a surface **asserting a wrong cause**, which is the thing
+this register exists to catch, and the count was the symptom that made it visible.
+
+### THE FIX
+
+`Field` gains `because` — the name of the field whose failure caused this one, `""` when the
+field IS its own cause. `failures_following_from(fields, root, root_why)` marks the fallout and
+**gives it the root's reason**, so every failing row carries the same true sentence. Only
+`READ_FAILED` fields are touched: a field that measured, or that is STRUCTURAL for its own
+stated reason, is not swept up because a neighbour failed.
+
+`Report` learns the difference: `root_failures` are the problems, `consequences_of(name)` is
+what followed. `verdict` counts problems.
+
+```
+verdict: WIRED WRONG -- 1 problem in the read, and 5 more fields could not be read because of it
+
+root failures (1):      whose_roster      no roster in this league belongs to 'me'
+followed from it (5):   team, roster, starters, structural_holes, bye_profile
+                        -- each carrying that same reason
+
+6 failures, 1 distinct why string
+```
+
+**Nothing is hidden.** All six are still reported, and a test asserts the SET of failures is
+unchanged — this item is about how they are counted and explained, not about which exist. On
+`/status` a row that merely followed says so, in its state cell, beside the same reason its
+cause carries.
+
+### AND THE BANNER HAD ITS OWN COPY OF THE SENTENCE
+
+`server._render` assembled `"WIRED WRONG — {n} expected field(s) did not arrive"` for the banner
+while asking `Report.verdict` for the `/status` heading and for `ENGINE.last_result`. One state,
+two wordings, nothing holding them together (`#126`). The banner now places the report's own
+sentence and names the ROOT causes with their reasons; the fields that merely followed are on
+`/status`, where there is room for them.
+
+### A GUARD CAUGHT ME QUIETLY WEAKENING THE PAGE
+
+The first version of the banner dropped *"These are NOT absences in your data; the read is at
+fault"* along with the count it was attached to — **with no argument for dropping it**.
+`test_a_failed_read_reaches_the_page_as_a_banner_not_an_em_dash` failed immediately. That
+sentence is the claim that sends a reader to the WIRING rather than to their league, which is
+the whole difference between `READ_FAILED` and a real absence, and it is as true of a roster
+that cannot be resolved as of a field that did not arrive. Restored, and the reason it is there
+is now written beside it.
+
+### `#431`'S DEFECT, CAUGHT BEFORE IT SHIPPED TWICE
+
+The first verdict read **"1 problem(s) in the read ... because of them"** — the number derived,
+the words beside it literals. The same shape as `"1 file are held back"` three items earlier in
+the same session. Seven count shapes are now exercised directly, because the snapshot can only
+produce one of them.
+
+### VERIFICATION
+
+8 tests; mutation **10/10 arms fired**.
+
+| arm | fired |
+|---|---|
+| the builder stops marking the consequences at all | 4 failing |
+| the marker sweeps up fields that did NOT fail | 1 |
+| the marker marks the ROOT as its own consequence | 5 |
+| the marker keeps the generic why instead of the real one | 2 |
+| `root_failures` stops distinguishing a cause from its fallout | 3 |
+| the verdict counts fields again | 3 |
+| the verdict's words stop agreeing with its numbers | 2 |
+| the banner assembles its own sentence again | 1 |
+| `as_rows` stops carrying `because` | 2 |
+| the status surface stops reading `because` | 1 |
+
+**THE LAST ARM FIRST REPORTED SURVIVED, AND IT WAS THE ARM THAT WAS WRONG.** `server.py` has
+THREE readers of the key and the arm removed two of them, so a reader still existed and the test
+was right to pass. The edit applied cleanly, compiled, and changed real code — it simply did not
+remove the thing the test asserts.
+
+That is the second time in two items that a "SURVIVED" was an arm's fault rather than a test's
+(`#432`'s was a retargeting `sed` that silently matched nothing). `#352` says a mutation that
+does not APPLY looks identical to one that survives; both of these applied. **An arm that
+applies but does not remove what the test checks looks identical too**, and no amount of
+asserting the edit landed will catch it. The only thing that does is reading the code for every
+site of the thing being removed before writing the arm.

@@ -537,12 +537,25 @@ def _render(fx, report, build=None) -> HTMLResponse:
         (build or (lambda f: DASH.build(f, home="/", unbuilt=UNBUILT_ROOMS)))(fx))
     ASSETS.update(found)
     if report.failures:
-        names = ", ".join(f.name for f in report.failures)
+        # `#434`: THE SENTENCE COMES FROM THE REPORT. This re-assembled a near-copy of
+        # `Report.verdict` -- the same state in two wordings, with nothing holding them
+        # together (`#126`) -- and it counted FIELDS, so one unresolved owner read as six
+        # problems. What is placed here is the headline plus the ROOT causes and their
+        # reasons; the fields that merely followed are on `/status`, where there is room.
+        causes = "; ".join(f"{f.name} &mdash; {html.escape(f.why)}"
+                           for f in report.root_failures)
         banner = (
             '<div style="background:#2a0f12;color:#ffb3b3;border-bottom:2px solid #ff6b6b;'
             'padding:12px 16px;font:600 14px/1.5 ui-monospace,Menlo,monospace">'
-            f"WIRED WRONG &mdash; {len(report.failures)} expected field(s) did not arrive: "
-            f"{html.escape(names)}. These are NOT absences in your data; the read is at fault. "
+            f"{html.escape(report.verdict)}. {causes}. "
+            # KEPT, and `test_a_failed_read_reaches_the_page_as_a_banner_not_an_em_dash`
+            # is why it is still here: the first version of `#434` dropped this sentence
+            # along with the count it was attached to, with no argument for dropping it.
+            # It is the claim that sends the reader to the WIRING rather than to their
+            # league -- the whole difference between READ_FAILED and a real absence -- and
+            # it is as true of a roster that cannot be resolved as of a field that did not
+            # arrive. A guard caught a quiet weakening, which is what it is for.
+            "These are NOT absences in your data; the read is at fault. "
             '<a href="/status" style="color:#fff">/status</a></div>')
         page = page.replace("<body>", "<body>" + banner, 1)
     return HTMLResponse(page)
@@ -833,11 +846,16 @@ async def status(request):
             continue
         age = ls.age_seconds(report.synced_at)
         cls = "bad" if report.failures else "ok"
+        # `#434`: a row that merely FOLLOWED from another failure says so, in the state cell,
+        # beside the same reason its cause carries. Six rows with one reason read as six
+        # problems; six rows where one is the problem and five say which problem read as one.
         rows = "".join(
             f'<tr><th>{html.escape(r["field"])}</th>'
-            f'<td class="{"bad" if r["state"] == ls.READ_FAILED else "dim"}">'
-            f'{html.escape(r["state"])}</td>'
-            f'<td class="dim">{html.escape(r["why"][:120])}</td></tr>'
+            f'<td class="{"bad" if r["state"] == ls.READ_FAILED and not r["because"] else "dim"}">'
+            f'{html.escape(r["state"])}'
+            + (f' <span class="dim">(follows {html.escape(r["because"])})</span>'
+               if r["because"] else "")
+            + f'</td><td class="dim">{html.escape(r["why"][:120])}</td></tr>'
             for r in report.as_rows())
         body.append(
             f'<h2>{html.escape(league_id)}</h2>'

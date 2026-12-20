@@ -11178,24 +11178,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 221,
+      "test_methods": 229,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 148,
+        "assertEqual": 163,
         "assertFalse": 8,
         "assertGreater": 3,
         "assertGreaterEqual": 8,
-        "assertIn": 134,
+        "assertIn": 141,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 16,
         "assertIsNotNone": 9,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 43,
+        "assertNotIn": 48,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 25
+        "assertTrue": 26
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11553,6 +11553,37 @@
         "PricingKeepsTheCompanionFieldRule.test_the_name_comes_from_its_one_home": {
           "assertEqual": 2,
           "assertNotEqual": 1
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_a_field_that_measured_is_not_swept_up_by_its_neighbours_failure": {
+          "assertEqual": 7
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_a_row_that_merely_followed_says_which_problem_it_followed": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_every_count_shape_reads_as_english": {
+          "assertEqual": 2,
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_no_row_states_a_cause_that_is_not_the_cause": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_one_of_them_is_the_problem_and_five_are_what_followed": {
+          "assertEqual": 2
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_the_banner_places_the_reports_sentence_rather_than_its_own": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_the_six_failures_are_still_all_reported": {
+          "assertEqual": 1
+        },
+        "SIXFailuresForONECauseIsONEProblem.test_the_verdict_counts_PROBLEMS_and_its_words_agree_with_its_numbers": {
+          "assertIn": 2,
+          "assertNotIn": 2
         },
         "THEFIXTURESCopyOfALiveReasonIsStillWordForWord.test_the_committed_bye_page_shows_that_very_string": {
           "assertIn": 1

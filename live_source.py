@@ -100,6 +100,10 @@ class Field:
     value: Any
     state: str
     why: str = ""
+    #: `#434`: the name of the field whose failure caused this one, or "" when this field IS
+    #: its own cause. Six fields failing for one reason is one problem, not six, and only the
+    #: builder that knows the reason can say which of them followed from which.
+    because: str = ""
 
     @property
     def loud(self) -> bool:
@@ -124,15 +128,47 @@ class Report:
         return tuple(f for f in self.fields if f.state == READ_FAILED)
 
     @property
+    def root_failures(self) -> tuple[Field, ...]:
+        """The failures that are their own cause -- the PROBLEMS, as opposed to their fallout.
+
+        `#434`. An unresolved owner failed six fields and the banner counted six problems. It
+        is one: `whose_roster` could not be resolved, and `team`, `roster`, `starters`,
+        `structural_holes` and `bye_profile` are what follows from that.
+        """
+        return tuple(f for f in self.failures if not f.because)
+
+    def consequences_of(self, name: str) -> tuple[Field, ...]:
+        """Every failure that followed from the named one, in field order."""
+        return tuple(f for f in self.failures if f.because == name)
+
+    @property
     def verdict(self) -> str:
-        if self.failures:
-            return f"WIRED WRONG -- {len(self.failures)} expected field(s) did not arrive"
-        return "every expected field arrived"
+        """The headline, counting PROBLEMS rather than fields (`#434`).
+
+        THE ONE HOME FOR THIS SENTENCE. `server.py` re-assembled a near-copy of it for the
+        WIRED WRONG banner while asking this property for the `/status` heading, so one state
+        had two wordings that nothing held together (`#126`). The banner now places this.
+        """
+        roots = self.root_failures
+        if not roots:
+            return "every expected field arrived"
+        # THE COUNT AND THE WORDS AROUND IT AGREE. A first version read "1 problem(s) ...
+        # because of them", which is the shape `#431` had already been corrected for in the
+        # same week: the number was derived and the words beside it were literals.
+        head = (f"WIRED WRONG -- {len(roots)} problem in the read" if len(roots) == 1
+                else f"WIRED WRONG -- {len(roots)} problems in the read")
+        followed = len(self.failures) - len(roots)
+        if followed:
+            head += (f", and {followed} more field could not be read because of it"
+                     if followed == 1 else
+                     f", and {followed} more fields could not be read because of "
+                     f"{'it' if len(roots) == 1 else 'them'}")
+        return head
 
     def as_rows(self) -> list[dict]:
         """Flat rows for the status surface. Data, never prose assembled here (`#338`)."""
         return [{"field": f.name, "state": f.state, "why": f.why,
-                 "present": f.value is not None} for f in self.fields]
+                 "because": f.because, "present": f.value is not None} for f in self.fields]
 
 
 def _state_for(name: str, value: Any, kind: str, why_structural: str = "") -> Field:
@@ -178,6 +214,34 @@ def _from_resolved_roster(name: str, mine: dict, key: str, kind: str, why_empty:
             return Field(name, value, MEASURED)
         return Field(name, None, STRUCTURAL, why_empty)
     return _state_for(name, None, kind)
+
+
+def failures_following_from(fields: list, root: str, root_why: str) -> list:
+    """Mark the failures that followed from ONE root failure, and give them its reason.
+
+    `#434`. An unresolved owner fails six fields. `whose_roster` is the problem; `team`,
+    `roster`, `starters`, `structural_holes` and `bye_profile` are what follows from it. Only
+    the builder that computed `owner_unresolved` knows that, so it says so here rather than
+    leaving a page to infer it from six separate rows (`#338`).
+
+    IT ALSO REPLACES THE REASON, and that is the half worth stating. Three of those six came
+    back through `_state_for`, whose generic sentence is "a snapshot source is expected to
+    carry team and it did not arrive -- **this is a defect in the read, not an absence in the
+    data**". For this cause that sentence is FALSE: the read is fine, no roster belongs to this
+    user. Three rows asserting a wrong cause, directly above three rows carrying the right one,
+    is worse than noise -- a reader who believes the first three goes looking for a bug that
+    does not exist.
+
+    Only READ_FAILED fields are touched. A field that legitimately measured, or that is
+    STRUCTURAL for its own stated reason, is not swept up because a neighbour failed.
+    """
+    out = []
+    for field in fields:
+        if field.name != root and field.state == READ_FAILED:
+            out.append(dataclasses.replace(field, why=root_why, because=root))
+        else:
+            out.append(field)
+    return out
 
 
 def roster_rows(player_ids: list[str], players_db: dict, byes: dict) -> list[dict]:
@@ -924,6 +988,11 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         (Field("draft", draft_info, MEASURED) if draft_info is not None
          else Field("draft", None, NOT_COMPUTED, draft_why)),
     ]
+    if owner_unresolved:
+        # `#434`: ONE PROBLEM, not six. Every other failure here is downstream of the roster
+        # that could not be resolved, and each now carries that reason rather than a generic
+        # "defect in the read" that is false for this cause.
+        fields = failures_following_from(fields, "whose_roster", owner_unresolved)
     report = Report(kind, str(league.get("league_id") or "?"), tuple(fields),
                     (snap or {}).get("synced_at"))
 

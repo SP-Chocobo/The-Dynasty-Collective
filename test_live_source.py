@@ -3510,3 +3510,141 @@ class WhatIsWaitingInSTAGINGReachesTheLandingPayload(unittest.TestCase):
             upload_routing.staged_rows = real
         self.assertEqual([], chrome["staged_uploads"])
         self.assertIn("sleeper", chrome, "the rest of the chrome was lost with it")
+
+
+class SIXFailuresForONECauseIsONEProblem(unittest.TestCase):
+    """`#434`, which `#424` measured and deliberately left standing as its own item.
+
+    An unresolved owner failed six fields -- `team`, `roster`, `starters`, `whose_roster`,
+    `structural_holes`, `bye_profile` -- and the banner read "6 expected field(s) did not
+    arrive". One fact is wrong: no roster in the league belongs to this user.
+
+    AND THREE OF THE SIX STATED A FALSE CAUSE. `team`, `roster` and `starters` came back
+    through `_state_for`, whose generic sentence is "a snapshot source is expected to carry
+    team and it did not arrive -- **this is a defect in the read, not an absence in the
+    data**". The read is fine. Three rows asserting a wrong cause, directly above three rows
+    carrying the right one, is worse than noise: a reader who believes the first three goes
+    looking for a bug that does not exist.
+    """
+
+    @staticmethod
+    def _unresolved():
+        """A league whose rosters all belong to somebody else."""
+        snap = {
+            "league": {"league_id": "L9", "name": "Dynasty Alpha",
+                       "roster_positions": ["QB", "RB", "WR", "BN"]},
+            "rosters": [{"roster_id": 1, "owner_id": "someone_else", "players": ["1", "2"],
+                         "starters": ["1"], "settings": {"wins": 1, "losses": 0}}],
+            "users": [{"user_id": "someone_else", "display_name": "Not You"}],
+            "nfl_state": {"week": 3}, "synced_at": 1.0,
+        }
+        return ls.from_snapshot(snap, {}, {}, owner_id="me")
+
+    def test_the_six_failures_are_still_all_reported(self):
+        """The collapse must not DELETE anything. Each field genuinely did not arrive, and a
+        report that hid five of them would be a worse lie than the count was."""
+        _fx, report = self._unresolved()
+        self.assertEqual(
+            {"team", "roster", "starters", "whose_roster", "structural_holes", "bye_profile"},
+            {f.name for f in report.failures},
+            "the set of failures changed; this item is about how they are COUNTED and "
+            "EXPLAINED, not about which of them exist")
+
+    def test_one_of_them_is_the_problem_and_five_are_what_followed(self):
+        _fx, report = self._unresolved()
+        self.assertEqual(["whose_roster"], [f.name for f in report.root_failures])
+        self.assertEqual(5, len(report.consequences_of("whose_roster")))
+
+    def test_no_row_states_a_cause_that_is_not_the_cause(self):
+        """The half that matters most. Every failing row now carries the SAME reason, which is
+        the true one -- so the six rows cannot contradict each other."""
+        _fx, report = self._unresolved()
+        whys = {f.why for f in report.failures}
+        self.assertEqual(1, len(whys), f"the six failures carry {len(whys)} different "
+                                       f"reasons for one cause: {sorted(whys)}")
+        self.assertIn("no roster in this league belongs to", whys.pop())
+        for field in report.failures:
+            with self.subTest(field=field.name):
+                self.assertNotIn("defect in the read", field.why,
+                                 "this row still claims the read is at fault")
+
+    def test_the_verdict_counts_PROBLEMS_and_its_words_agree_with_its_numbers(self):
+        """`#431`'s defect, guarded here before it could ship twice: a first version read
+        "1 problem(s) ... because of them"."""
+        _fx, report = self._unresolved()
+        self.assertIn("1 problem in the read", report.verdict)
+        self.assertIn("5 more fields could not be read because of it", report.verdict)
+        self.assertNotIn("(s)", report.verdict)
+        self.assertNotIn("6 expected field", report.verdict)
+
+    def test_every_count_shape_reads_as_english(self):
+        """Exercised directly, because the snapshot above can only produce one of them."""
+        def verdict(roots, followed):
+            fields = [ls.Field(f"r{i}", None, ls.READ_FAILED, "why") for i in range(roots)]
+            fields += [ls.Field(f"c{i}", None, ls.READ_FAILED, "why", because="r0")
+                       for i in range(followed)]
+            return ls.Report("snapshot", "L", tuple(fields)).verdict
+        self.assertEqual("every expected field arrived", verdict(0, 0))
+        self.assertEqual("WIRED WRONG -- 1 problem in the read", verdict(1, 0))
+        self.assertIn("1 more field could not be read because of it", verdict(1, 1))
+        self.assertIn("3 more fields could not be read because of them", verdict(2, 3))
+        for roots, followed in ((1, 0), (1, 1), (1, 5), (2, 0), (2, 3), (3, 1)):
+            with self.subTest(roots=roots, followed=followed):
+                self.assertNotIn("(s)", verdict(roots, followed))
+
+    def test_a_field_that_measured_is_not_swept_up_by_its_neighbours_failure(self):
+        """`failures_following_from` touches READ_FAILED only. A league_name that arrived, and
+        a field that is STRUCTURAL for its own stated reason, both keep what they had."""
+        fields = [ls.Field("league_name", "Alpha", ls.MEASURED),
+                  ls.Field("record", None, ls.STRUCTURAL, "no record before week 1"),
+                  ls.Field("whose_roster", None, ls.READ_FAILED, "nobody is you"),
+                  ls.Field("roster", None, ls.READ_FAILED, "a generic sentence")]
+        marked = {f.name: f for f in
+                  ls.failures_following_from(fields, "whose_roster", "nobody is you")}
+        self.assertEqual("Alpha", marked["league_name"].value)
+        self.assertEqual("", marked["league_name"].because)
+        self.assertEqual("no record before week 1", marked["record"].why)
+        self.assertEqual("", marked["record"].because)
+        self.assertEqual("", marked["whose_roster"].because, "the root was marked as its own "
+                                                             "consequence")
+        self.assertEqual("whose_roster", marked["roster"].because)
+        self.assertEqual("nobody is you", marked["roster"].why)
+
+    def test_the_banner_places_the_reports_sentence_rather_than_its_own(self):
+        """`#126`. `server._render` assembled a near-copy of `verdict` for the banner while
+        asking the property for the `/status` heading -- one state, two wordings, nothing
+        holding them together."""
+        import server
+        _fx, report = self._unresolved()
+        page = server._render(_fx, report).body.decode()
+        self.assertIn(report.verdict, page,
+                      "the banner does not carry the report's own verdict")
+        self.assertNotIn("expected field(s) did not arrive", page,
+                         "the banner is still assembling its own copy of the sentence")
+        self.assertIn("no roster in this league belongs to", page,
+                      "the banner names no cause, only a count")
+
+    def test_a_row_that_merely_followed_says_which_problem_it_followed(self):
+        """The `/status` half, both ends.
+
+        `as_rows` has to CARRY `because`, and the status surface has to READ it -- a payload
+        key nothing reads is what `page_contract` calls dead weight, and adding one while
+        claiming the surface is clearer would be the `#366` defect in miniature.
+        """
+        import ast
+        import pathlib
+        _fx, report = self._unresolved()
+        rows = {r["field"]: r for r in report.as_rows()}
+        self.assertEqual("", rows["whose_roster"]["because"], "the root is marked as its own "
+                                                              "consequence")
+        self.assertEqual("whose_roster", rows["roster"]["because"])
+
+        # The reader, found by parse rather than by substring -- this codebase names what it
+        # forbids in prose, and a docstring mentioning the key would satisfy a text scan
+        # (`#387`, and four more since).
+        source = (pathlib.Path(ls.__file__).parent / "server.py").read_text(encoding="utf-8")
+        reads = [n for n in ast.walk(ast.parse(source))
+                 if isinstance(n, ast.Subscript)
+                 and isinstance(n.slice, ast.Constant) and n.slice.value == "because"]
+        self.assertTrue(reads, "no surface reads the `because` key, so it is dead weight on "
+                               "every row of every report")
