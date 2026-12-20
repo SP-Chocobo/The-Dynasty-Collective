@@ -3456,3 +3456,57 @@ class TheBoardIsPricedTheWayTheOTHERRoomPricesIt(unittest.TestCase):
         self.assertIn("are all made", why)
         self.assertNotIn("not set on Sleeper's side", why,
                          "the summary is being passed where the raw draft belongs")
+
+
+class WhatIsWaitingInSTAGINGReachesTheLandingPayload(unittest.TestCase):
+    """`#431`. A held upload was reported exactly once -- in the response to the POST that
+    produced it -- and then existed only as bytes in a directory nothing read.
+
+    `apply()` moves a file out of staging only when its decision names a pool, so REFERENCE and
+    HELD files REMAIN. `upload_batches.record(files=pooled)` excludes held files by design, so
+    the batch history does not carry them either. Measured before building this: staging a
+    pooled rankings CSV emptied the directory, and the reference and held fixtures were still
+    sitting there afterwards with no surface mentioning them.
+    """
+
+    def setUp(self):
+        import tempfile
+        import data_merger
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self._saved = data_merger.PROJECTIONS_DIR
+        data_merger.PROJECTIONS_DIR = self.tmp / "projections"
+
+    def tearDown(self):
+        import data_merger
+        data_merger.PROJECTIONS_DIR = self._saved
+
+    def test_the_payload_carries_what_the_producer_says_is_there(self):
+        """Not a second reading of the directory: the producer's own rows, verbatim, which is
+        what keeps the page and the upload response from drifting (`#126`)."""
+        import upload_routing
+        upload_routing.stage("notes.txt", b"some notes\n")
+        rows = ls.live_chrome([], {})["staged_uploads"]
+        self.assertEqual(upload_routing.staged_rows(), rows)
+        self.assertEqual(["notes.txt"], [r["name"] for r in rows])
+
+    def test_an_empty_staging_directory_is_an_empty_list_not_a_missing_key(self):
+        """The page reads this key unconditionally. A key that appeared only when something was
+        waiting would make the common case a `KeyError` rather than a quiet panel."""
+        chrome = ls.live_chrome([], {})
+        self.assertIn("staged_uploads", chrome)
+        self.assertEqual([], chrome["staged_uploads"])
+
+    def test_a_staging_view_that_cannot_be_built_does_not_take_the_page_down(self):
+        """The branch `_staged_uploads` exists for, exercised rather than assumed (`#352`).
+        Its docstring argues that an empty list is defensible HERE because the only failures
+        that reach it break the whole projections tree -- that argument is about what is
+        REPORTED, and it still requires that the landing page render at all."""
+        import upload_routing
+        real = upload_routing.staged_rows
+        upload_routing.staged_rows = lambda: (_ for _ in ()).throw(OSError("no such directory"))
+        try:
+            chrome = ls.live_chrome([], {})
+        finally:
+            upload_routing.staged_rows = real
+        self.assertEqual([], chrome["staged_uploads"])
+        self.assertIn("sleeper", chrome, "the rest of the chrome was lost with it")

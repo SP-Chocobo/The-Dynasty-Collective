@@ -156,6 +156,42 @@ def stage(filename: str, data: bytes) -> Path:
     return landed
 
 
+def staged_rows() -> list[dict]:
+    """Every file still sitting in staging, each carrying the reason it is still there.
+
+    `#431`. `apply()` moves a file ONLY when its decision names a pool, so REFERENCE, HELD and
+    NEEDS_LEAGUE all stay behind -- OBSERVED, not assumed: a pooled rankings CSV left the
+    directory empty, while a reference file and a held PDF both remained. Nothing read this
+    directory, so a HELD file -- the one outcome this project refuses to guess at and the one a
+    person has to act on -- was reported once on the upload response and then existed only as
+    bytes on disk with its reason nowhere.
+
+    THE FILE IS THE RECORD (`#126`). The reason is re-derived by `decide()` rather than written
+    into a sidecar or a ledger, so there is no second copy to drift from the rule and no new
+    runtime store to decide about (`#394`). `decide` reads only the file, so it answers now what
+    it answered when the upload landed.
+
+    A file that cannot be decided at all is still REPORTED, with that as its reason: a staged
+    file nobody can explain is exactly what this list exists to surface (`#187`).
+    """
+    directory = staging_dir()
+    if not directory.exists():
+        return []
+    rows = []
+    for path in sorted(directory.iterdir()):
+        if not path.is_file():
+            continue
+        try:
+            decision = decide(path)
+            destination, reason = decision.destination, decision.reason
+        except Exception as exc:                       # noqa: BLE001 -- reported, never hidden
+            destination, reason = HELD, (
+                f"this file is in staging and cannot be read well enough to say why: "
+                f"{type(exc).__name__}")
+        rows.append({"name": path.name, "destination": destination, "reason": reason})
+    return rows
+
+
 def discard(path: Path) -> None:
     """Drop a staged file whose decision needs it no longer. Never used on a HELD or
     NEEDS_LEAGUE file: those are waiting for something, and deleting them destroys what they

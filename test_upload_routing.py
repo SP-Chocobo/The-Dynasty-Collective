@@ -471,5 +471,139 @@ class RoutingVocabularyHasOneHomeTests(unittest.TestCase):
                               "call it")
 
 
+class WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves(unittest.TestCase):
+    """`#431`. A held file is reported once, in the response to the upload that produced it, and
+    after that it exists only as bytes in a staging directory nothing else reads.
+
+    THE FILE IS THE RECORD. `staged_rows` re-runs `decide` on each staged file rather than
+    reading a sidecar written at upload time, and that is the design decision these tests
+    defend: a remembered reason is a second home for a fact the file already carries (`#126`),
+    and it is the one that goes stale -- a file whose contents changed, or a routing rule that
+    changed under it, would leave the note describing a judgement nobody would make today.
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self._saved = data_merger.PROJECTIONS_DIR
+        data_merger.PROJECTIONS_DIR = self.tmp / "projections"
+
+    def tearDown(self):
+        data_merger.PROJECTIONS_DIR = self._saved
+
+    def _held_pdf(self) -> bytes:
+        """A Draft Sharks RANKINGS table under a REDRAFT title: the one outcome this project
+        refuses to guess at, and the reason the panel exists at all."""
+        return minimal_pdf(["DRAFT SHARKS REDRAFT RANKINGS"] + RANKINGS_TABLE)
+
+    def test_an_empty_staging_directory_reports_nothing_rather_than_failing(self):
+        """Including the case where it has never been created. The common state of this
+        directory is ABSENT, so a reader that needed it to exist would raise on most machines
+        on most days."""
+        self.assertFalse(upload_routing.staging_dir().exists())
+        self.assertEqual([], upload_routing.staged_rows())
+        upload_routing.staging_dir().mkdir(parents=True)
+        self.assertEqual([], upload_routing.staged_rows())
+
+    def test_a_held_file_is_reported_with_the_SAME_reason_the_upload_gave(self):
+        """Not a paraphrase and not a stored copy: `decide`'s own sentence, which is what the
+        upload response printed, so the two surfaces cannot drift (`#126`)."""
+        staged = upload_routing.stage("ds_redraft.pdf", self._held_pdf())
+        at_upload = upload_routing.decide(staged)
+        self.assertEqual(upload_routing.HELD, at_upload.destination)
+
+        rows = upload_routing.staged_rows()
+        self.assertEqual(1, len(rows), f"one file is staged and {len(rows)} were reported")
+        self.assertEqual("ds_redraft.pdf", rows[0]["name"])
+        self.assertEqual(upload_routing.HELD, rows[0]["destination"])
+        self.assertEqual(at_upload.reason, rows[0]["reason"])
+
+    def test_the_reason_is_RE_DERIVED_so_a_changed_file_changes_its_answer(self):
+        """The claim the whole design rests on. If `staged_rows` ever reads a note written at
+        upload time instead of the file, this is what breaks: the same path, different bytes,
+        and the panel still reporting the old judgement.
+
+        Nothing in production replaces a staged file in place -- this writes one to OBSERVE the
+        re-derivation, because a cached reason and a derived one are identical until the
+        source moves under them."""
+        path = upload_routing.stage("maybe.pdf", self._held_pdf())
+        before = upload_routing.staged_rows()[0]
+        self.assertEqual(upload_routing.HELD, before["destination"])
+
+        path.write_bytes(minimal_pdf(["DRAFT SHARKS DYNASTY RANKINGS"] + RANKINGS_TABLE))
+        after = upload_routing.staged_rows()[0]
+        self.assertEqual("maybe.pdf", after["name"])
+        self.assertNotEqual(upload_routing.HELD, after["destination"],
+                            "the file no longer says REDRAFT and it is still reported as held, "
+                            "so this reason was remembered rather than re-derived")
+        self.assertNotEqual(before["reason"], after["reason"])
+
+    def test_a_file_that_cannot_be_PARSED_still_says_why_it_is_there(self):
+        """`#187`. A file that defeats every sniffer is the MOST interesting thing in this
+        directory, not the least -- dropping it would leave a person with bytes on disk and no
+        account of them.
+
+        IT IS REPORTED AS REFERENCE, NOT AS HELD, and that is `decide`'s judgement rather than
+        this function's. A first version of this test asserted HELD on the reasoning that an
+        unreadable file needs a person; production disagrees and is right: HELD means a file
+        whose own contents CONTRADICT each other, which needs a judgement nobody but the owner
+        can make, while a file nothing recognises is simply kept as reference material. The
+        distinction is on the upload panel in those words, and conflating the two here would
+        have made this test the thing that was wrong."""
+        upload_routing.stage("truncated.pdf", b"%PDF-1.4\nnot actually a pdf")
+        rows = upload_routing.staged_rows()
+        self.assertEqual(1, len(rows), "an unreadable file was dropped from the list")
+        self.assertEqual("truncated.pdf", rows[0]["name"])
+        self.assertTrue(rows[0]["reason"].strip(), "the row carries a blank reason")
+        self.assertIn("truncated.pdf", rows[0]["reason"],
+                      "the reason does not say which file it is about")
+
+    def test_a_file_that_makes_DECIDE_ITSELF_raise_is_reported_rather_than_lost(self):
+        """The branch that exists for the case `decide` does not handle. One unreadable entry
+        must not take the whole panel down with it, and it must not vanish quietly either --
+        both outcomes end with a person holding bytes nobody will account for.
+
+        `decide` is forced to raise here because nothing in the fixtures can make it: it absorbs
+        a broken PDF into REFERENCE (above). A defensive branch with no way to reach it is a
+        branch nobody has ever run (`#352`)."""
+        upload_routing.stage("fine.pdf", self._held_pdf())
+        real = upload_routing.decide
+
+        def boom(path):
+            if path.name == "fine.pdf":
+                raise RuntimeError("the disk went away")
+            return real(path)
+
+        upload_routing.decide = boom
+        try:
+            rows = upload_routing.staged_rows()
+        finally:
+            upload_routing.decide = real
+        self.assertEqual(1, len(rows), "the row was dropped when decide raised")
+        self.assertEqual(upload_routing.HELD, rows[0]["destination"],
+                         "a file nothing could read was reported as safe to import")
+        self.assertIn("RuntimeError", rows[0]["reason"],
+                      f"the reason does not name what went wrong: {rows[0]['reason']!r}")
+
+    def test_rows_arrive_in_a_stable_order_and_skip_what_is_not_a_file(self):
+        """A panel that reshuffled between refreshes would make a reader re-read it every time.
+        `iterdir` is arbitrary order; the sort is what makes the page stable."""
+        for name in ("c.pdf", "a.pdf", "b.pdf"):
+            upload_routing.stage(name, self._held_pdf())
+        (upload_routing.staging_dir() / "subdir").mkdir()
+        self.assertEqual(["a.pdf", "b.pdf", "c.pdf"],
+                         [r["name"] for r in upload_routing.staged_rows()])
+
+    def test_a_file_that_routes_cleanly_is_reported_as_waiting_not_as_held(self):
+        """Staging holds more than the held case: `apply` moves a POOLED file out and leaves
+        REFERENCE material behind, so a row has to be able to say something other than held or
+        the panel would mislabel every attachment sitting there."""
+        upload_routing.stage("notes.txt", b"just some notes\n")
+        rows = upload_routing.staged_rows()
+        self.assertEqual(1, len(rows))
+        self.assertNotEqual(upload_routing.HELD, rows[0]["destination"],
+                            "plain reference material is being reported as held")
+        self.assertTrue(rows[0]["reason"].strip())
+
+
 if __name__ == "__main__":
     unittest.main()

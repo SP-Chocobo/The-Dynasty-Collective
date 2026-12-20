@@ -1965,6 +1965,98 @@ class NoPageSCROLLSSidewaysOnAPhone(unittest.TestCase):
                          "are read on one")
 
 
+class AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt(unittest.TestCase):
+    """`#431`. The block that reports what is still sitting in staging.
+
+    IT PLACES, IT DOES NOT DECIDE (`#338`). Every name, destination and reason comes from
+    `upload_routing.staged_rows` by way of the payload. These tests hand it rows directly, so a
+    failure here is the PAGE's and not the producer's -- the producer has its own in
+    `test_upload_routing`.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.landing = _load("r7_landing", R7 / "build_landing.py")
+
+    @staticmethod
+    def _row(name="ds_redraft.pdf", destination="held", reason="because its own title disagrees"):
+        return {"name": name, "destination": destination, "reason": reason}
+
+    def test_an_empty_staging_directory_renders_NOTHING_not_an_empty_panel(self):
+        """The owner's rule, applied: "I dont need all the variables, i dont need every
+        everything." A panel reporting "0 files waiting" on every ordinary day is a panel a
+        reader learns to skip, and the one day it matters they skip it too."""
+        self.assertEqual("", self.landing.staged_block([]))
+        self.assertEqual("", self.landing.staged_block(None))
+
+    def test_the_reason_reaches_the_page_VERBATIM(self):
+        """The producer's sentence, not a paraphrase and not a summary of it. This is the whole
+        value of the panel: the file is still there BECAUSE of that sentence."""
+        reason = ("its table reads as a Dynasty Rankings export while its own first page says "
+                  "REDRAFT, so importing it would merge a redraft board into dynasty rankings")
+        html = self.landing.staged_block([self._row(reason=reason)])
+        self.assertIn(esc_text(reason), html)
+
+    def test_a_row_prints_its_state_ONCE(self):
+        """`#379`'s defect, which this block committed on its first render: the destination went
+        in the name column's neighbour AND in the state column, so every held row read
+        "held  held". Found by looking at it, like the other eighteen."""
+        html = self.landing.staged_block([self._row()])
+        self.assertEqual(1, html.count(">held<"),
+                         f"the word `held` is printed {html.count('>held<')} times for one row")
+
+    def test_the_count_and_the_words_around_it_AGREE(self):
+        """One file is not "1 file are held back", and one file does not "each say why below".
+        The first version derived the number and left the verb beside it a literal, which is the
+        `#126` shape in miniature -- two homes for one fact, and the copy was wrong."""
+        one_held = self.landing.staged_block([self._row()])
+        self.assertIn("1 file cannot be imported", one_held)
+        self.assertIn("It says why below.", one_held)
+        self.assertNotIn("Each says why below.", one_held)
+
+        mixed = self.landing.staged_block([self._row(), self._row("notes.txt", "reference", "r")])
+        self.assertIn("1 file is held back for other reasons", mixed)
+        self.assertNotIn("1 file are held back", mixed)
+        self.assertIn("Each says why below.", mixed)
+
+        two_held = self.landing.staged_block([self._row(), self._row("b.pdf")])
+        self.assertIn("2 files cannot be imported", two_held)
+        self.assertNotIn("2 files are held back for other reasons", two_held,
+                         "every row is held and the note still claims some are held for "
+                         "other reasons")
+
+    def test_a_directory_with_no_held_file_does_not_ASK_for_a_judgement(self):
+        """Reference material sitting in staging needs nobody. A note that demanded a decision
+        for it would train a reader to dismiss the note that matters."""
+        html = self.landing.staged_block([self._row("notes.txt", "reference", "kept as reference")])
+        self.assertNotIn("judgement", html)
+        self.assertIn("was uploaded and not imported", html)
+
+    def test_the_block_SPELLS_no_destination_of_its_own(self):
+        """`#338` again, and the trap this family keeps setting: a page that writes its own word
+        for a state is a second home for the producer's vocabulary, and it drifts. The page may
+        say `held`, which is the producer's own spelling; it may not invent a synonym."""
+        import upload_routing
+        html = self.landing.staged_block([self._row()])
+        for word in ("quarantined", "rejected", "blocked", "skipped", "failed"):
+            self.assertNotIn(word, html, f"the block spells a destination as {word!r}")
+        self.assertIn(upload_routing.HELD, html)
+
+    def test_the_committed_page_carries_the_fixtures_held_file(self):
+        """The other end. A builder that stopped placing the block would leave every assertion
+        above green while the owner saw nothing."""
+        import json
+        fx = json.loads(self.landing.FIXTURE.read_text())
+        rows = fx.get("staged_uploads") or []
+        self.assertTrue(rows, "the landing fixture carries no staged upload, so the committed "
+                              "page cannot show this block at all")
+        page = _pages()["landing"]
+        for row in rows:
+            with self.subTest(file=row["name"]):
+                self.assertIn(esc_text(row["name"]), page)
+                self.assertIn(esc_text(row["reason"]), page)
+
+
 def esc_text(value: str) -> str:
     """The builder's own escaping, so a comparison is against what it actually emits."""
     import html as _html

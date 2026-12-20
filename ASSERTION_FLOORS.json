@@ -11138,14 +11138,14 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 218,
+      "test_methods": 221,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 144,
+        "assertEqual": 148,
         "assertFalse": 8,
         "assertGreater": 3,
         "assertGreaterEqual": 8,
-        "assertIn": 132,
+        "assertIn": 134,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 16,
@@ -11920,6 +11920,17 @@
         },
         "WhatEachRouteTOUCHESIsDerivedAndNotRemembered.test_the_upload_claim_names_the_ledger_it_actually_writes": {
           "assertIn": 1
+        },
+        "WhatIsWaitingInSTAGINGReachesTheLandingPayload.test_a_staging_view_that_cannot_be_built_does_not_take_the_page_down": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "WhatIsWaitingInSTAGINGReachesTheLandingPayload.test_an_empty_staging_directory_is_an_empty_list_not_a_missing_key": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "WhatIsWaitingInSTAGINGReachesTheLandingPayload.test_the_payload_carries_what_the_producer_says_is_there": {
+          "assertEqual": 2
         }
       },
       "disabled": {
@@ -17268,24 +17279,24 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 112,
+      "test_methods": 119,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 45,
+        "assertEqual": 48,
         "assertFalse": 3,
         "assertGreater": 7,
         "assertGreaterEqual": 6,
-        "assertIn": 78,
+        "assertIn": 88,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
         "assertIsNotNone": 4,
         "assertLessEqual": 2,
         "assertNotEqual": 4,
-        "assertNotIn": 37,
+        "assertNotIn": 42,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 24,
+        "assertTrue": 25,
         "fail": 2
       },
       "by_method": {
@@ -17312,6 +17323,31 @@
         "ACommandPointsAtAPanelRatherThanReprintingIt.test_the_two_commands_are_links_and_not_dead_popover_buttons": {
           "assertNotEqual": 1,
           "assertTrue": 1
+        },
+        "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_a_directory_with_no_held_file_does_not_ASK_for_a_judgement": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_a_row_prints_its_state_ONCE": {
+          "assertEqual": 1
+        },
+        "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_an_empty_staging_directory_renders_NOTHING_not_an_empty_panel": {
+          "assertEqual": 2
+        },
+        "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_the_block_SPELLS_no_destination_of_its_own": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_the_committed_page_carries_the_fixtures_held_file": {
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_the_count_and_the_words_around_it_AGREE": {
+          "assertIn": 5,
+          "assertNotIn": 3
+        },
+        "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_the_reason_reaches_the_page_VERBATIM": {
+          "assertIn": 1
         },
         "ARecordHasTHREEStatesOnThePageNotTwo.test_a_record_without_ties_STAYS_in_the_table_and_is_ranked": {
           "assertIn": 2,
@@ -21292,18 +21328,18 @@
       }
     },
     "test_upload_routing.py": {
-      "test_methods": 35,
+      "test_methods": 42,
       "asserts": {
-        "assertEqual": 29,
-        "assertFalse": 5,
+        "assertEqual": 44,
+        "assertFalse": 6,
         "assertGreater": 1,
-        "assertIn": 18,
+        "assertIn": 20,
         "assertIsNone": 5,
         "assertIsNotNone": 1,
-        "assertNotEqual": 1,
+        "assertNotEqual": 4,
         "assertNotIn": 13,
         "assertRaises": 5,
-        "assertTrue": 10
+        "assertTrue": 12
       },
       "by_method": {
         "ADecisionCannotExistWithoutItsReasonTests.test_a_blank_reason_is_refused": {
@@ -21438,6 +21474,34 @@
         },
         "UploadRoutingFixtureTests.test_the_rankings_fixture_parses_as_rankings_through_the_real_parser": {
           "assertEqual": 4
+        },
+        "WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves.test_a_file_that_cannot_be_PARSED_still_says_why_it_is_there": {
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves.test_a_file_that_makes_DECIDE_ITSELF_raise_is_reported_rather_than_lost": {
+          "assertEqual": 2,
+          "assertIn": 1
+        },
+        "WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves.test_a_file_that_routes_cleanly_is_reported_as_waiting_not_as_held": {
+          "assertEqual": 1,
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
+        "WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves.test_a_held_file_is_reported_with_the_SAME_reason_the_upload_gave": {
+          "assertEqual": 5
+        },
+        "WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves.test_an_empty_staging_directory_reports_nothing_rather_than_failing": {
+          "assertEqual": 2,
+          "assertFalse": 1
+        },
+        "WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves.test_rows_arrive_in_a_stable_order_and_skip_what_is_not_a_file": {
+          "assertEqual": 1
+        },
+        "WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves.test_the_reason_is_RE_DERIVED_so_a_changed_file_changes_its_answer": {
+          "assertEqual": 2,
+          "assertNotEqual": 2
         }
       },
       "disabled": {

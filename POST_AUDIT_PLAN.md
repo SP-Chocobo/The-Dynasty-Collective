@@ -27026,3 +27026,155 @@ Two tests, mutation **2/2 caught**: restoring the bare `1fr`, and removing the n
 entirely. The guard lays out all fourteen committed pages at phone width and fails on any whose
 content is wider than the viewport, with a non-vacuity arm that catches a page which failed to
 lay out at all.
+
+---
+
+## `#431` A HELD FILE IS REPORTED ONCE, AND THEN IT IS ONLY BYTES ON A DISK
+
+`/upload` routes every file by its own CONTENT, and a PDF whose table reads as dynasty while its
+title says REDRAFT is **held, not imported** — the one outcome this project refuses to guess at.
+`server.py:1158` says so out loud, in the response to the POST that produced it:
+
+> **what to do about a held file** — It is still in `data/projections/_staging`, not deleted and
+> not imported. This server does not ask a Moderator about it — no API keys are wired up here
+> yet, and guessing is the one thing that must not happen to a redraft board.
+
+**That paragraph exists only inside that one response.** Navigate away, refresh, come back
+tomorrow: the file is still there, the reason is gone, and nothing on any surface mentions it.
+
+### THE MEASUREMENT
+
+Three files staged and applied, one of each kind:
+
+```
+ds_dynasty.pdf     -> pool_shared  moved_to=data/projections/_global/ds_dynasty.pdf
+ds_redraft.pdf     -> held         moved_to=None
+notes.txt          -> reference    moved_to=None
+
+STILL IN STAGING AFTER apply(): ['ds_redraft.pdf', 'notes.txt']
+```
+
+`apply()` moves a file only when its decision names a pool, so **REFERENCE and HELD remain** —
+by design, and correctly. What was missing is any reader. Every mention of that directory in the
+tree, outside its own producer:
+
+| site | what it does |
+|---|---|
+| `upload_routing.py:136,152,177` | the producer — names it, stages into it, discards from it |
+| `app.py:2954` | Streamlit's own staging write, on the surface being retired |
+| `server.py:1159` | prints the PATH, inside the one POST response |
+
+No reader. `upload_batches.record(files=pooled)` does not carry held files either, and that is
+also deliberate — a batch is what was IMPORTED. So the held file had no home in any surface's
+standing state.
+
+### WHAT WAS BUILT
+
+`upload_routing.staged_rows()` — one row per staged file: name, destination, reason.
+
+**THE FILE IS THE RECORD.** It re-runs `decide()` on each file rather than reading a note
+written at upload time. A remembered reason is a second home for a fact the file already carries
+(`#126`), and it is the copy that goes stale: a routing rule that changed under it would leave
+the panel describing a judgement nobody would make today. It also means no new runtime store —
+`#394` counted six that were neither gitignored nor tracked, and this adds a seventh to nothing.
+
+`live_source.live_chrome` carries it as `staged_uploads`; `build_landing.staged_block` places it
+above the upload forms on both landing variants.
+
+**EMPTY RENDERS NOTHING AT ALL**, which is the owner's rule and not an oversight: *"I dont need
+all the variables, i dont need every everything."* A panel reading "0 files waiting" every
+ordinary day is one a reader learns to skip — and the one day it matters, they skip it too.
+
+### THREE DEFECTS IN MY OWN BLOCK, ALL FOUND BY RENDERING IT
+
+That is nineteen, twenty and twenty-one across the rooms and panels.
+
+1. **Every held row read `held  held`.** The destination went in the column beside the name AND
+   in the state column. `#379`'s defect exactly, found the same way.
+2. **A bare `<h2>` where every sibling wears `sechead`.** The sheet styles `h2` as a page title:
+   it rendered at twice the size of "Model providers" next to it and took two lines of a 304px
+   sidebar. `sechead` is the one home for that head (`#126`).
+3. **The eyebrow was 462px wide inside a 304px panel** — against 168 for "Model providers" and
+   288 for "Who answers for each chair". I had put the whole sentence in it. Small caps with
+   letter-spacing is a LABEL face and will not hold a sentence; the label became "Waiting on you"
+   and the sentence moved to `sechead`'s note. **Re-measured at 157px.**
+
+### AND TWO IN THE PROSE, WHICH IS CODE HERE TOO
+
+The note derives its count and hardcoded the words around it, so one file read **"1 file are
+held back for other reasons"** and **"Each says why below."** `#126` in miniature: two homes for
+one fact, and the copy was the wrong one. `_files(n)` now returns the count AND the verb forms
+that have to agree with it. All six branches, exercised:
+
+```
+1 held         1 file cannot be imported without a judgement from you. It says why below.
+1 held + 1 ref 1 file cannot be imported ... , and 1 file is held back for other reasons. Each says why below.
+2 held + 2 ref 2 files cannot be imported ... , and 2 files are held back for other reasons. Each says why below.
+1 reference    1 file was uploaded and not imported. It says why below.
+2 reference    2 files were uploaded and not imported. Each says why below.
+0              (nothing rendered)
+```
+
+### A DOCSTRING I WROTE THAT WAS FALSE WHEN I WROTE IT
+
+`live_source._staged_uploads` claimed it returned "an empty list with the reason reported rather
+than an exception reaching the page (`#187`)". **It reports no reason at all.** That is `#398`'s
+family — a docstring asserting a guarantee the code does not give — and I wrote it in the same
+session that closed `#398`'s descendants.
+
+The empty list is still the right answer, and the corrected docstring now argues for it instead
+of misdescribing it: `staged_rows` already gives every file it can see a reason, so what this
+catches is the view failing WHOLESALE — the import, or the directory refusing to be listed. Both
+mean `data_merger.PROJECTIONS_DIR` is unreadable, which breaks the merger, every room that
+prices anything, and the upload form this panel sits beside. **There is no state in which this
+is the only broken thing**, so the quiet empty list hides no failure a reader would otherwise
+have been told about, and a landing page that raised instead would hide all of them.
+
+### A TEST OF MINE THAT WAS WRONG ABOUT PRODUCTION
+
+`test_a_file_that_cannot_be_PARSED_still_says_why_it_is_there` first asserted HELD for a
+truncated PDF, reasoning that a file nothing can read needs a person. Production says
+`reference`, and production is right:
+
+```
+dest:   reference
+reason: no supported export parsed from it: truncated.pdf does not match any supported export
+        format — refusing to guess.
+```
+
+**HELD means a file whose own contents CONTRADICT each other** — a judgement only the owner can
+make. A file nothing recognises is simply kept as reference material, which is what the upload
+panel already says in those words. Conflating them would have made the test the thing that was
+wrong. Corrected to assert what production does, with the distinction recorded in the test.
+
+### VERIFICATION
+
+17 tests across three modules; mutation **12/12 arms fired**, each asserting its own edit applied
+before running:
+
+| arm | fired |
+|---|---|
+| `staged_rows` remembers a reason instead of re-deriving it | 5 failing |
+| `staged_rows` drops a file whose decision raises | 1 |
+| `staged_rows` returns files in arbitrary order | 1 |
+| `staged_rows` reports a subdirectory as a file | 1 |
+| `staged_rows` assumes the staging directory exists | 1 |
+| `live_chrome` stops carrying `staged_uploads` | 3 |
+| a failing staging view takes the whole landing page down | 1 |
+| `staged_block` renders a panel when nothing is waiting | 1 |
+| `staged_block` paraphrases the producer's reason | 2 |
+| `staged_block` prints the state twice, as the first version did | 1 |
+| the note's verb stops agreeing with its count | 2 |
+| the builder stops placing the block on the landing page | 1 |
+
+The re-derivation arm is the one that matters: it stages a held PDF, reads its row, **rewrites
+the file's bytes to a dynasty title**, and fails if the row still says held. A cached reason and
+a derived one are identical until the source moves under them.
+
+### WHAT IS NOT BUILT
+
+**Resolving a held file still needs `app.py`.** Accepting one — "yes, import it as dynasty" —
+calls `accept_held`, which records WHO decided, and the owner ruled on 2026-12-17 that API key
+entry stays in the environment, so this server has no Moderator to ask. The panel reports and
+points; it does not offer a button. That is the same boundary `server.py:1158` already stated,
+now stated somewhere a person will see it more than once.

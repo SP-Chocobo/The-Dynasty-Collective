@@ -42,5 +42,12 @@
       "days": null,
       "label": "Draft Sharks Free Agent Finder"
     }
+  ],
+  "staged_uploads": [
+    {
+      "name": "dynasty_rankings_2026.pdf",
+      "destination": "held",
+      "reason": "its table reads as a Dynasty Rankings export while its own first page says REDRAFT, so importing it would merge a redraft board into dynasty rankings"
+    }
   ]
 }

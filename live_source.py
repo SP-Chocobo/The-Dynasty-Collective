@@ -1386,4 +1386,34 @@ def live_chrome(pairs, identity, merger=None) -> dict:
         # league you have LEFT needs Sleeper's current list to compare against, which only
         # `/discover` fetches. Nothing on this path can see it, so "none" is what is known.
         "left_leagues": [],
+        # `#431`: WHAT IS STILL WAITING IN STAGING, each row carrying why. `apply()` moves a file
+        # only when its decision names a pool, so REFERENCE, HELD and NEEDS_LEAGUE stay behind --
+        # and a HELD file is the one outcome this project refuses to guess at. Nothing read that
+        # directory, so its reason was reported once on the upload response and then nowhere.
+        # Imported INSIDE the function: `upload_routing` pulls in `data_merger`, and this
+        # module's import surface is kept thin on purpose.
+        "staged_uploads": _staged_uploads(),
     }
+
+
+def _staged_uploads() -> list[dict]:
+    """`upload_routing`'s view of the staging directory, EMPTY if that view cannot be built.
+
+    THE EMPTY LIST IS NOT A REPORTED ABSENCE, and saying so is the point of this docstring. A
+    first version claimed it carried "the reason reported rather than an exception reaching the
+    page (`#187`)" -- it carries no reason at all, and a docstring asserting a guarantee the
+    code does not give is worse than no docstring (`#398`).
+
+    It is defensible HERE, and only here, for a reason worth stating. `staged_rows` already
+    gives every file it can see a reason, the unreadable ones included. What this catches is the
+    view failing WHOLESALE: the import, or the directory refusing to be listed. Both mean
+    `data_merger.PROJECTIONS_DIR` is unreadable -- which breaks the merger, every room that
+    prices anything, and the upload form this panel sits beside. There is no state in which this
+    is the only broken thing, so the quiet empty list hides no failure a reader would otherwise
+    have been told about. A landing page that raised instead would hide all of them.
+    """
+    try:
+        import upload_routing
+        return upload_routing.staged_rows()
+    except Exception:
+        return []

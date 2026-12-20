@@ -1213,6 +1213,63 @@ def measured_on(fx) -> str:
             f'difference against that date, not against today.</p>')
 
 
+def staged_block(rows) -> str:
+    """What is still waiting in staging, each row saying why (`#431`).
+
+    PLACES, DOES NOT DECIDE. Every name, destination and reason comes from
+    `upload_routing.staged_rows` by way of the payload; this chooses markup (`#338`).
+
+    EMPTY IS NOT RENDERED AT ALL, and that is the owner's rule rather than an oversight: "I
+    dont need all the variables, i dont need every everything." A panel that says "0 files
+    waiting" every day teaches a reader to stop looking at it, which is the one thing this block
+    must not do -- it exists for the HELD file, the single outcome this project refuses to guess
+    at and the one a person has to act on.
+    """
+    if not rows:
+        return ""
+    held = [r for r in rows if r.get("destination") == "held"]
+    # SHORT LABEL, COUNT IN THE NOTE, which is the shape `sechead` was built for and what its
+    # siblings do. A first version put the whole sentence in the eyebrow: measured at 462px
+    # inside a 304px panel, against 168 for "Model providers" and 288 for "Who answers for each
+    # chair". Small caps with letter-spacing is a LABEL face, and it does not hold a sentence.
+    def _files(n):
+        """`1 file` / `3 files`, AND the verb forms that have to agree with it.
+
+        One home for the count and its agreement, because keeping them apart is what produced
+        "1 file are held back for other reasons" in the first version of this note -- the
+        plural was derived and the verb beside it was a literal.
+        """
+        return ("1 file", "is", "was") if n == 1 else (f"{n} files", "are", "were")
+
+    tail = " Each says why below." if len(rows) > 1 else " It says why below."
+    if held:
+        extra = ""
+        rest = len(rows) - len(held)
+        if rest:
+            rest_name, rest_is, _ = _files(rest)
+            extra = f", and {rest_name} {rest_is} held back for other reasons"
+        note = f"{_files(len(held))[0]} cannot be imported without a judgement from you{extra}.{tail}"
+    else:
+        all_name, _, all_was = _files(len(rows))
+        note = f"{all_name} {all_was} uploaded and not imported.{tail}"
+    # THE SAME HEAD ITS SIBLINGS WEAR. A first version used a bare `<h2>`, which the sheet
+    # styles as a page title -- it rendered twice the size of "Model providers" beside it and
+    # took two lines of a 304px sidebar. `sechead` is the one home for this (`#126`).
+    out = [sechead("layers", "Waiting on you", esc(note))]
+    for row in rows:
+        held = row.get("destination") == "held"
+        # NAME AND STATE, NOT NAME AND STATE AND STATE. The first version put the destination
+        # in the middle column and the word again in the state column, so every held row read
+        # "held  held" -- `#379`'s defect exactly, found the same way, by looking at it.
+        out.append(
+            '<div class="crow">'
+            f'<span class="cname">{esc(row.get("name") or "")}</span>'
+            f'<span class="cstate {"no" if held else ""}">{"held" if held else "waiting"}</span>'
+            "</div>"
+            f'<p class="hint" style="margin:2px 0 10px">{esc(row.get("reason") or "")}</p>')
+    return "".join(out)
+
+
 def upload_forms(leagues=()) -> str:
     """The two upload forms for the data panel: provider files, and one external source.
 
@@ -1371,7 +1428,7 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
   <p class="hint" style="margin-top:15px">A source with no date is not loaded. It renders as an
      em dash carrying its reason, never as a zero.</p>
 {measured_on(fx)}
-{upload_forms([(r["seat"], r["league"] or r["seat"]) for r in (attention + quiet + archived)])}"""
+{staged_block(fx.get("staged_uploads") or [])}{upload_forms([(r["seat"], r["league"] or r["seat"]) for r in (attention + quiet + archived)])}"""
 
     quiet_note = ("These were checked and nothing came back. They are listed, not hidden &mdash; "
                   "a league missing from the page would read as an error, not as calm.")
@@ -1472,7 +1529,7 @@ def build_unsynced(fx, *, unbuilt=()) -> str:
      league&rsquo;s scoring: the player universe and the league-scored projections both arrive
      with the sync.</p>
 {measured_on(fx)}
-{upload_forms()}"""
+{staged_block(fx.get("staged_uploads") or [])}{upload_forms()}"""
 
     return f"""{head('Connect Sleeper')}
 {topbar(None, uri, unbuilt=unbuilt)}
