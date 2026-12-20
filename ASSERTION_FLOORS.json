@@ -21368,18 +21368,18 @@
       }
     },
     "test_upload_routing.py": {
-      "test_methods": 42,
+      "test_methods": 45,
       "asserts": {
-        "assertEqual": 44,
+        "assertEqual": 46,
         "assertFalse": 6,
         "assertGreater": 1,
         "assertIn": 20,
         "assertIsNone": 5,
         "assertIsNotNone": 1,
-        "assertNotEqual": 4,
+        "assertNotEqual": 5,
         "assertNotIn": 13,
         "assertRaises": 5,
-        "assertTrue": 13
+        "assertTrue": 15
       },
       "by_method": {
         "ADecisionCannotExistWithoutItsReasonTests.test_a_blank_reason_is_refused": {
@@ -21446,6 +21446,17 @@
         "EveryDestinationIsReachedForItsOwnReasonTests.test_an_unsupported_suffix_becomes_reference_material_with_no_parse_attempted": {
           "assertEqual": 1,
           "assertIn": 1
+        },
+        "ONLYTheProducerPutsAFileIntoStaging.test_no_surface_binds_the_staging_directory_to_a_name": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "ONLYTheProducerPutsAFileIntoStaging.test_the_reduction_holds_for_every_name_app_py_used_to_pass_through": {
+          "assertEqual": 1,
+          "assertNotEqual": 1
+        },
+        "ONLYTheProducerPutsAFileIntoStaging.test_the_streamlit_surface_goes_through_the_producer": {
+          "assertTrue": 1
         },
         "ResolvingAHeldFileTests.test_a_corrected_file_keeps_the_identity_columns_and_drops_the_projections": {
           "assertFalse": 1,

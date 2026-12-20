@@ -2952,10 +2952,14 @@ with st.sidebar:
                 note_scope = scope_league_ids if scope_mode == "Specific league(s)" else None
 
                 if suffix in upload_routing.PARSEABLE_SUFFIXES:
-                    staging_dir = upload_routing.staging_dir()
-                    staging_dir.mkdir(parents=True, exist_ok=True)
-                    staging_path = staging_dir / uploaded.name
-                    staging_path.write_bytes(data)
+                    # THE SURFACE DOES NOT TOUCH THE FILESYSTEM ITSELF (`#412`, `#433`). These
+                    # four lines were the mkdir, the join and the write, done here -- and the
+                    # join was `staging_dir / uploaded.name`, WITHOUT the basename reduction
+                    # `stage` holds. `server.py` already went through the producer; this surface
+                    # did not, so one of the two callers of a guard did not use it. Measured on
+                    # four hostile names, every one of them escaped staging through this path
+                    # and none through `stage`.
+                    staging_path = upload_routing.stage(uploaded.name, data)
                     # WHERE IT GOES IS NOT DECIDED HERE ANY MORE (`#411`). This page used to sniff
                     # the kind, choose the pool, read the PDF's own title text for a dynasty-vs-
                     # redraft contradiction and name the destination -- 300 non-comment lines of

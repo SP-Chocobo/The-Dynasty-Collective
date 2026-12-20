@@ -608,5 +608,124 @@ class WHAT_IS_STILL_WAITING_IsReadOffTheFilesThemselves(unittest.TestCase):
         self.assertTrue(rows[0]["reason"].strip())
 
 
+class ONLYTheProducerPutsAFileIntoStaging(unittest.TestCase):
+    """`#433`. `stage` exists so that a surface does not touch the filesystem itself, and it
+    holds one guard: the filename is reduced to its basename, because an uploaded filename is
+    whatever the client sends.
+
+    `server.py` went through it. `app.py` did not -- it did the mkdir, the join and the write
+    itself, and its join was `staging_dir / uploaded.name` with no reduction. So a guard with
+    two callers was used by one of them.
+
+    MEASURED, four hostile names, the Streamlit path reproduced line for line:
+
+        ../../escaped.csv   app.py: ESCAPES -> /tmp/.../escaped.csv       stage(): inside
+        /etc/escaped.csv    app.py: ESCAPES -> /etc/escaped.csv           stage(): inside
+        ../escaped.csv      app.py: ESCAPES                               stage(): inside
+        a/b/escaped.csv     app.py: ESCAPES                               stage(): inside
+
+    WHAT THIS DOES NOT CLAIM: that Streamlit hands `app.py` such a name. That is a property of
+    a third-party uploader, it is not checked or pinned anywhere here, and it can change under
+    a version bump. `#412` established that Starlette's parser does NOT sanitise; nothing
+    establishes the same either way for Streamlit, and a surface whose safety rests on an
+    unexamined library behaviour is the defect, whether or not it is reachable today.
+    """
+
+    @staticmethod
+    def _production_sources():
+        """Every production module's source, with the UI surface read through `ui_source`.
+
+        NOT `app.py` OFF DISK (`#390`). A test that reads that file stops covering anything the
+        moment a view is extracted from it, and `ui_source.units()` is the one home for "the UI
+        surface, per file" -- which is also what this scan needs, since it reports line numbers.
+        `test_ui_source` enforces this and caught the first version of this guard doing exactly
+        what it forbids.
+        """
+        import ui_source
+        sources = dict(ui_source.units())
+        for path in sorted(Path(__file__).parent.glob("*.py")):
+            if path.name in sources or path.name == "upload_routing.py":
+                continue
+            if path.name.startswith(("test_", "run_", "compare_")):
+                continue
+            try:
+                sources[path.name] = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+        return sources
+
+    def _staging_calls_outside_the_producer(self):
+        """Every `staging_dir()` call outside the producer, with whether it is BOUND to a name.
+
+        Binding it is the tell. A module that only wants to SHOW the path passes the call
+        straight into `str()` or an f-string -- `server.py:1159` does exactly that. A module
+        that binds it to a name is about to build a path inside it, which is the producer's job.
+        """
+        import ast
+        bound, shown = [], []
+        for name, source in sorted(self._production_sources().items()):
+            try:
+                tree = ast.parse(source, name)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Assign):
+                    for call in ast.walk(node.value):
+                        if (isinstance(call, ast.Call)
+                                and isinstance(call.func, ast.Attribute)
+                                and call.func.attr == "staging_dir"):
+                            bound.append(f"{name}:{node.lineno}")
+                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                        and node.func.attr == "staging_dir"):
+                    shown.append(f"{name}:{node.lineno}")
+        return bound, shown
+
+    def test_no_surface_binds_the_staging_directory_to_a_name(self):
+        bound, shown = self._staging_calls_outside_the_producer()
+        self.assertEqual(bound, [],
+                         "these surfaces bind the staging directory to a name, which means "
+                         "they are about to build a path inside it:\n  " + "\n  ".join(bound) +
+                         "\n\nCall `upload_routing.stage(filename, data)` instead -- it holds "
+                         "the basename reduction, and a filename from an upload is whatever "
+                         "the client sent (`#412`, `#433`).")
+        self.assertTrue(shown, "no module outside the producer mentions the staging directory "
+                               "at all, so this guard is checking nothing; re-point it rather "
+                               "than deleting it")
+
+    def test_the_streamlit_surface_goes_through_the_producer(self):
+        """The positive half. Forbidding the old shape proves nothing if the new one is simply
+        absent -- the UI could have stopped staging uploads altogether."""
+        import ast
+        unit = ui_source.unit_containing("upload_routing.decide(")
+        staged = [n for n in ast.walk(ast.parse(unit))
+                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                  and n.func.attr == "stage"
+                  and getattr(n.func.value, "id", None) == "upload_routing"]
+        self.assertTrue(staged, "the UI surface no longer stages an upload through "
+                                "`upload_routing.stage`")
+
+    def test_the_reduction_holds_for_every_name_app_py_used_to_pass_through(self):
+        """The behaviour, not the shape. `stage` is asked the same four questions the Streamlit
+        path answered wrongly, and the staging directory is the one this test redirects --
+        which is only reliable since `#432`."""
+        tmp = Path(tempfile.mkdtemp())
+        saved = data_merger.PROJECTIONS_DIR
+        try:
+            data_merger.PROJECTIONS_DIR = tmp / "projections"
+            staging = upload_routing.staging_dir().resolve()
+            for hostile in ("../../escaped.csv", "/etc/escaped.csv", "../escaped.csv",
+                            "a/b/escaped.csv"):
+                with self.subTest(filename=hostile):
+                    unguarded = (upload_routing.staging_dir() / hostile).resolve()
+                    self.assertNotEqual(staging, unguarded.parent,
+                                        f"{hostile!r} does not escape an unguarded join, so "
+                                        "this arm proves nothing about the guard")
+                    landed = upload_routing.stage(hostile, b"name,rank\nA,1\n").resolve()
+                    self.assertEqual(staging, landed.parent,
+                                     f"{hostile!r} staged to {landed}, outside {staging}")
+        finally:
+            data_merger.PROJECTIONS_DIR = saved
+
+
 if __name__ == "__main__":
     unittest.main()

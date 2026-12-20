@@ -27319,3 +27319,94 @@ shape:
 | `captions_path()` stops following `ATTACHMENTS_DIR` | FIRED |
 | `baseline_manifest.load`'s `path` default is bound at import again | FIRED |
 | `prediction_record.record_path`'s `root` default is bound at import again | FIRED |
+
+---
+
+## `#433` A GUARD WITH TWO CALLERS, USED BY ONE OF THEM
+
+`upload_routing.stage` exists so a surface does not touch the filesystem itself, and it holds
+one guard, stated in its own docstring:
+
+> The name is reduced to its basename here rather than at the call site: a multipart filename is
+> attacker-controlled, and `../` in it would otherwise choose the directory.
+
+`server.py:1204` calls it. **`app.py` did the work itself** — the mkdir, the join and the write,
+four lines, with the join spelled `staging_dir / uploaded.name` and no reduction.
+
+### MEASURED
+
+The Streamlit path reproduced line for line, against the four names `#412` tests `stage` with:
+
+```
+filename               app.py four lines                  upload_routing.stage()
+-----------------------------------------------------------------------------------
+../../escaped.csv      ESCAPES -> /tmp/.../escaped.csv    inside
+/etc/escaped.csv       ESCAPES -> /etc/escaped.csv        inside
+../escaped.csv         ESCAPES                            inside
+a/b/escaped.csv        ESCAPES                            inside
+```
+
+Four for four, including an absolute path — `Path(a) / "/abs"` discards the left side entirely,
+which is the case `#412`'s own test calls out, and this container runs as root.
+
+**WHAT THIS DOES NOT CLAIM.** That Streamlit ever hands `app.py` such a name. That is a property
+of a third-party uploader; nothing here checks it, nothing pins the version, and it can change
+under a bump. `#412` established that Starlette's parser does NOT sanitise, by testing it.
+Nothing establishes the same either way for Streamlit. **A surface whose safety rests on an
+unexamined library behaviour is the defect, whether or not it is reachable today** — and this
+one is served on a LAN by `start.bat -Lan`, with no authentication (`app.py` has none).
+
+### THE FIX
+
+Four lines become one: `staging_path = upload_routing.stage(uploaded.name, data)`. One producer,
+two consumers — the shape `#411` and `#412` were building toward, with the last caller that had
+not moved.
+
+### THE RATCHET, AND THE RULE THAT MAKES IT PRECISE
+
+**Binding the staging directory to a name is the tell.** A module that only wants to SHOW the
+path passes the call straight into `str()` or an f-string — `server.py:1159` does exactly that,
+legitimately, to tell a person where a held file is sitting. A module that binds it to a name is
+about to build a path inside it, which is the producer's job.
+
+So the guard forbids `<name> = ...staging_dir()...` outside `upload_routing`, and allows the
+call anywhere it is only read. It fires on the exact four lines removed here and passes on the
+one that remains. A non-vacuity arm fails if no module outside the producer mentions the
+directory at all, and a positive arm asserts `app.py` still stages THROUGH the producer — the
+prohibition would otherwise be satisfied by `app.py` not staging anything.
+
+### AND THE GUARD'S FIRST VERSION BROKE THE RULE IT EXISTS FOR
+
+It read `app.py` off disk — `(Path(__file__).parent / "app.py").read_text()` — which is exactly
+what `#390` forbids, and `test_ui_source.test_no_test_module_reads_app_py_off_disk` failed it
+in the fast tier:
+
+> read the UI surface through `ui_source.text()` instead — an `app.py` read stops covering
+> anything the moment a view is extracted
+
+The reason is the one `ui_source`'s own docstring gives, and it is specifically about guards
+like this one: an `assertNotIn`-shaped check **passes forever** once the code it polices moves
+out of `app.py`, because the pattern IS absent from that file afterwards. A prohibition that
+survives the move it was written for has to be read off the whole UI surface, not off one file.
+
+Routed through `ui_source.units()`, which gives per-file sources — this scan reports line
+numbers, so the concatenation `text()` returns would not do. Mutation re-run after the change:
+still 3/3.
+
+**That is the fourth time this session a house scanner caught a test of mine doing what it
+forbids** (`#416`'s docstring-grep, `#420`'s three self-matching arms, `#431`'s wrong premise,
+this). Each one was found by a gate rather than by me re-reading the test.
+
+### VERIFICATION
+
+Mutation **3/3 arms fired**, before and after routing through `ui_source`:
+
+| arm | |
+|---|---|
+| `app.py` goes back to building the staging path itself | FIRED |
+| `app.py` stops staging through the producer at all | FIRED |
+| `stage()` drops the basename reduction | FIRED |
+
+The behavioural arm asserts, for each hostile name, that an UNGUARDED join escapes before
+asserting that `stage` does not — so an arm cannot pass because the name turned out to be
+harmless. Its sandbox redirects `PROJECTIONS_DIR`, which is only reliable since `#432`.
