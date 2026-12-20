@@ -26796,3 +26796,95 @@ The second fires both tests, because the committed page is asserted to carry the
 — byte-identical constants would prove nothing if the page had stopped placing it. That second
 test reads the page through `as_sentence` (`#426`), since the page now carries the typeset form
 of the same reason rather than the raw clause.
+
+## `#428` CHARACTERIZED, NOT BUILT — ON A PHONE, EVERY ABSENCE LOSES ITS REASON
+
+`#187` is this register's second-most-cited rule: an absence carries its reason. On the one
+device this project ships a flag for, it does not.
+
+### THE MEASUREMENT
+
+`absent()` renders `<span class="absent" tabindex="0" title="{reason}">&mdash;</span>`, styled
+`cursor:help` with a dotted underline. The reason lives in the `title` and nowhere else. Across
+the ten committed pages that carry absences:
+
+```
+absences examined        : 27
+reason ONLY in title=    : 27
+reason also visible text : 0
+carrying aria-label/-by  : 0
+```
+
+**A `title` tooltip never fires on touch**, and `cursor:help` means nothing to a thumb. So on a
+phone those 27 are bare em dashes with dotted underlines and no way to learn why.
+
+### WHAT IS NOT WRONG, MEASURED BEFORE IT WAS CLAIMED
+
+**Screen readers are fine.** Asked of the accessibility tree through CDP rather than assumed:
+
+```
+role= generic | name= "no model pinned, so this chair runs the provider's own default"
+    name from attribute title -> "no model pinned, so this chair runs the provider's own defau"
+```
+
+`title` supplies the accessible name when nothing else labels the element, so assistive tech
+announces the reason. The gap is specifically TOUCH, and an earlier draft of this entry was
+going to claim both.
+
+### PHONE USE IS A SHIPPED MODE, NOT A HYPOTHETICAL
+
+```
+start.bat -Lan         also reachable from your phone on the same wifi (no login!)
+```
+
+`update_and_run.ps1` carries the same switch and argues for it: "a trade for testing on a phone
+over your own wifi". So this is not a device the project is indifferent to — it ships a flag
+whose entire purpose is reaching the app from one.
+
+**`#409` ALREADY STATED THE PRINCIPLE AND FIXED ONE PAGE.** Its own words: "the answer has to be
+legible without hovering -- on a phone there is no hover at all." It applied that to the audit's
+empty state, where the absence IS the page. The other 27 were never revisited, and the media
+queries in every builder cover layout only -- grid columns, padding, font sizes -- never this.
+
+### FOUR REMEDIES, MEASURED. NONE SHIPPED.
+
+Measured on an emulated iPhone 13 (390px), against the committed pages:
+
+| remedy | roster | matchup | landing |
+|---|---|---|---|
+| **1.** always show inline (`content: attr(title)`) | h 1801→3214 | **h-scroll 1640/390** | **h-scroll 539/390** |
+| **2.** + forced wrapping, fixed table layout | h→3531 | **h-scroll 1640/390** | **h-scroll 393/390** |
+| **3.** reveal on `:focus` only (uses the existing `tabindex`) | clean | clean | **h-scroll while focused** |
+| **4.** 3 + stacking `.crow` on narrow screens | clean | clean | **h-scroll AT REST** — worse |
+
+**Remedy 3 is the best and is nearly shippable.** Its safety property is that nothing changes
+until the owner taps: at rest all three pages measured identical heights and no horizontal
+scroll, because the rule lives entirely under `:focus` inside `@media (hover: none)`. Tapping
+reveals the reason on all three.
+
+What stops it is one page. The landing's chair rows are the `minmax(0,1fr) auto auto` grid from
+`#421`, whose value column is sized to its content -- so a revealed block inside it expands the
+column past a 390px screen. Remedy 4 tried to stack that row and made the page overflow AT REST,
+which destroys the one property that made remedy 3 safe.
+
+### WHY IT IS RECORDED RATHER THAN BUILT
+
+Finishing remedy 3 means per-page responsive decisions about how a three-column row behaves on a
+phone, and **this session cannot validate any of it on a real device** -- an emulated viewport is
+not a thumb on glass. `#426`, two items ago, is the argument for stopping here: a UI change
+shipped on a premise its author had not fully measured, which three guards and the fast tier then
+refused.
+
+So the measurement is the deliverable. The exact CSS for remedy 3 is:
+
+```css
+@media (hover: none) {
+  .absent:focus{outline:1px solid var(--gold);outline-offset:2px}
+  .absent:focus::after{content:" " attr(title);display:block;max-width:100%;
+    white-space:normal;overflow-wrap:anywhere;color:var(--dim);font-size:.82rem;margin-top:4px}
+}
+```
+
+**THE OWNER'S CALL**, because it changes how every page behaves on their phone: ship remedy 3 and
+accept a horizontal scroll on the landing page while an absence is focused, or spend the layout
+work to make that row stack without the at-rest regression remedy 4 produced.
