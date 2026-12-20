@@ -542,7 +542,11 @@ def _render(fx, report, build=None) -> HTMLResponse:
         # together (`#126`) -- and it counted FIELDS, so one unresolved owner read as six
         # problems. What is placed here is the headline plus the ROOT causes and their
         # reasons; the fields that merely followed are on `/status`, where there is room.
-        causes = "; ".join(f"{f.name} &mdash; {html.escape(f.why)}"
+        # ONE DASH STYLE IN ONE SENTENCE (`#435`). This separator was `&mdash;` and
+        # `Report.verdict` spells its own dash `--`, so the banner rendered "WIRED WRONG --
+        # 1 problem ... whose_roster — no roster ..." with both in a single line. Found by
+        # rendering the page, like every defect since `#362`; no test could have said it.
+        causes = "; ".join(f"{f.name} -- {html.escape(f.why)}"
                            for f in report.root_failures)
         banner = (
             '<div style="background:#2a0f12;color:#ffb3b3;border-bottom:2px solid #ff6b6b;'

@@ -27525,3 +27525,36 @@ does not APPLY looks identical to one that survives; both of these applied. **An
 applies but does not remove what the test checks looks identical too**, and no amount of
 asserting the edit landed will catch it. The only thing that does is reading the code for every
 site of the thing being removed before writing the arm.
+
+---
+
+## `#435` ONE SENTENCE, TWO DASHES — AND ONLY LOOKING AT IT COULD SAY SO
+
+`#434` moved the banner's headline into `Report.verdict`, which spells its dash `--`, and left
+the separator it added spelled `&mdash;`. Rendered:
+
+```
+WIRED WRONG -- 1 problem in the read, and 5 more fields could not be read because of it.
+whose_roster — no roster in this league belongs to 'me'. These are NOT absences in your
+data; the read is at fault. /status
+```
+
+Both dashes, one line. **Twelve gates, a clean fast tier and a full suite of 5,079 tests all
+passed over it**, and so did the item that introduced it, written the same hour. It was found by
+rendering the page and looking at the picture — which is where every defect since `#362` has
+come from, and the reason that line is in CLAUDE.md rather than in a skill nobody opens.
+
+The separator is now `--`, matching `verdict` rather than the other way round: `verdict` has
+three consumers (`/status`'s heading, `ENGINE.last_result`, this banner) and tests across the
+repo assert its spelling, so the smaller change is the one that cannot ripple.
+
+### THE LINE THE GUARD MUST NOT CROSS
+
+The new test measures a banner whose only reason contains **no dash of either kind**, so what it
+checks is the page's OWN punctuation. A second arm renders a reason that DOES carry an em dash
+and asserts it survives verbatim.
+
+That arm is there because `#426` measured and REJECTED typesetting a producer's reason, and a
+page that normalised punctuation inside one would be doing exactly that under a different name.
+A rule about how a page spells its own words is not a licence to edit what a producer said.
+Mutation **3/3**, including an arm that normalises the reason, which the second test catches.

@@ -3648,3 +3648,44 @@ class SIXFailuresForONECauseIsONEProblem(unittest.TestCase):
                  and isinstance(n.slice, ast.Constant) and n.slice.value == "because"]
         self.assertTrue(reads, "no surface reads the `because` key, so it is dead weight on "
                                "every row of every report")
+
+
+class THEBANNERSpellsItsDashesOneWay(unittest.TestCase):
+    """`#435`. `#434` moved the banner's headline into `Report.verdict`, which spells its dash
+    `--`, and left the separator it added spelled `&mdash;`. One line, both:
+
+        WIRED WRONG -- 1 problem in the read, and 5 more fields could not be read because of
+        it. whose_roster — no roster in this league belongs to 'me'.
+
+    FOUND BY RENDERING THE PAGE AND LOOKING AT IT, which is where every defect since `#362`
+    has come from. Twelve gates, a clean fast tier and a full suite all passed over it.
+    """
+
+    @staticmethod
+    def _banner_of(why):
+        """The banner strip alone, for a report whose only failure carries `why`."""
+        import server
+        fields = (ls.Field("league_name", "Alpha", ls.MEASURED),
+                  ls.Field("whose_roster", None, ls.READ_FAILED, why))
+        report = ls.Report("snapshot", "L1", fields, 1.0)
+        fx, _ = ls.from_snapshot(snapshot(), PLAYERS, BYES, owner_id="u1")
+        page = server._render(fx, report).body.decode()
+        start = page.index("<body>") + len("<body>")
+        return page[start:page.index("</div>", start)]
+
+    def test_the_banners_own_words_use_the_same_dash_the_verdict_does(self):
+        """The reason is chosen to contain NO dash of either kind, so what is measured is the
+        banner's own punctuation and not a producer's sentence passing through it."""
+        banner = self._banner_of("no roster in this league belongs to you")
+        self.assertIn("--", banner, "the banner carries no dash at all, so this proves nothing")
+        self.assertNotIn("&mdash;", banner)
+        self.assertNotIn("\u2014", banner,
+                         f"the banner mixes dash styles in one sentence: {banner[:200]}")
+
+    def test_a_dash_INSIDE_a_producers_reason_is_left_exactly_as_the_producer_wrote_it(self):
+        """The other half, and the line this guard must not cross. `#426` measured and REJECTED
+        typesetting a producer's reason; a page that normalised punctuation inside a reason
+        would be doing exactly that. The rule is about the page's OWN words."""
+        banner = self._banner_of("no roster \u2014 and none will be guessed at")
+        self.assertIn("no roster \u2014 and none will be guessed at", banner,
+                      "the page rewrote a reason's punctuation instead of placing it")

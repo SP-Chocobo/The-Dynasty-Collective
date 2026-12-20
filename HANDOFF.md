@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#434`, 2026-12-20 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#435`, 2026-12-20 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -94,6 +94,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#432` a value derived at IMPORT TIME does not follow a redirect of its parent | **FIXED** — 13 sites in 5 modules; one redirect now reaches everything under it, and a derived scanner keeps it that way |
 | `#433` a guard with two callers, used by one of them | **FIXED** — `app.py` staged uploads itself, without `stage`'s basename reduction; four hostile names escaped, four lines became one |
 | `#434` six failures for one cause, and three named the wrong cause | **FIXED** — `Field.because` separates a problem from its fallout; the banner places `Report.verdict` instead of a second copy of it |
+| `#435` one sentence, two dash styles | **FIXED** — `#434`'s own banner; twelve gates, a fast tier and a 5,079-test suite all passed over it, and rendering the page caught it |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 

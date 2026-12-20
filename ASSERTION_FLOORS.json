@@ -11178,21 +11178,21 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 229,
+      "test_methods": 231,
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 163,
         "assertFalse": 8,
         "assertGreater": 3,
         "assertGreaterEqual": 8,
-        "assertIn": 141,
+        "assertIn": 143,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 16,
         "assertIsNotNone": 9,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 48,
+        "assertNotIn": 50,
         "assertRaises": 3,
         "assertRegex": 1,
         "assertTrue": 26
@@ -11583,6 +11583,13 @@
         },
         "SIXFailuresForONECauseIsONEProblem.test_the_verdict_counts_PROBLEMS_and_its_words_agree_with_its_numbers": {
           "assertIn": 2,
+          "assertNotIn": 2
+        },
+        "THEBANNERSpellsItsDashesOneWay.test_a_dash_INSIDE_a_producers_reason_is_left_exactly_as_the_producer_wrote_it": {
+          "assertIn": 1
+        },
+        "THEBANNERSpellsItsDashesOneWay.test_the_banners_own_words_use_the_same_dash_the_verdict_does": {
+          "assertIn": 1,
           "assertNotIn": 2
         },
         "THEFIXTURESCopyOfALiveReasonIsStillWordForWord.test_the_committed_bye_page_shows_that_very_string": {
