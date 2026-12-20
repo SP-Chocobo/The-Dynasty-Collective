@@ -93,7 +93,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 194 modules, ~3.5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 195 modules, ~3.5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before

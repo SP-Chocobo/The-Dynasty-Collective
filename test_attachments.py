@@ -7,18 +7,17 @@ import attachments as att
 
 
 class AttachmentsTests(unittest.TestCase):
-    """Points ATTACHMENTS_DIR/CAPTIONS_PATH at a throwaway temp directory for the duration of
+    """Points ATTACHMENTS_DIR at a throwaway temp directory for the duration of
     each test, never touching real data/attachments/."""
 
     def setUp(self):
         self._tmpdir = tempfile.mkdtemp()
         self._orig_dir = att.ATTACHMENTS_DIR
-        self._orig_captions = att.CAPTIONS_PATH
+        # ONE REDIRECT (`#432`). The captions file follows `ATTACHMENTS_DIR` now, so this
+        # no longer re-derives it by hand -- a fourth copy of a line `attachments` owns.
         att.ATTACHMENTS_DIR = Path(self._tmpdir)
-        att.CAPTIONS_PATH = att.ATTACHMENTS_DIR / "captions.json"
         self.addCleanup(lambda: shutil.rmtree(self._tmpdir, ignore_errors=True))
         self.addCleanup(setattr, att, "ATTACHMENTS_DIR", self._orig_dir)
-        self.addCleanup(setattr, att, "CAPTIONS_PATH", self._orig_captions)
 
     # -- save_attachment -------------------------------------------------------------------
 

@@ -142,9 +142,9 @@ class TheDeclaredDirectoriesMatchTheLoaderTests(unittest.TestCase):
     def test_every_directory_the_merger_loads_is_declared_or_named(self):
         import data_merger
         loaded = {
-            data_merger.GLOBAL_PROJECTIONS_DIR.as_posix(),
+            data_merger.global_projections_dir().as_posix(),
             data_merger.BASELINE_DIR.as_posix(),
-            data_merger.EXTERNAL_VALUES_DIR.as_posix(),
+            data_merger.external_values_dir().as_posix(),
         }
         declared = set(bm.DECLARED_INPUT_DIRS)
         # A directory nested inside a declared one is already covered by the rglob.
@@ -160,7 +160,7 @@ class TheDeclaredDirectoriesMatchTheLoaderTests(unittest.TestCase):
         because that is where a shared baseline would land."""
         import data_merger
         self.assertNotIn(data_merger.PROJECTIONS_DIR.as_posix(), bm.DECLARED_INPUT_DIRS)
-        self.assertIn(data_merger.GLOBAL_PROJECTIONS_DIR.as_posix(), bm.DECLARED_INPUT_DIRS)
+        self.assertIn(data_merger.global_projections_dir().as_posix(), bm.DECLARED_INPUT_DIRS)
 
 
 if __name__ == "__main__":

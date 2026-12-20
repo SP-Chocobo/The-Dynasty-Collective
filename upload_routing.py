@@ -204,7 +204,7 @@ def destination_dir(decision: UploadDecision) -> Optional[Path]:
     here -- REFERENCE, HELD and NEEDS_LEAGUE all legitimately have no pool -- so callers test
     `lands_in_a_pool`, not truthiness of a path."""
     if decision.destination == POOL_SHARED:
-        return data_merger.GLOBAL_PROJECTIONS_DIR
+        return data_merger.global_projections_dir()
     if decision.destination == POOL_LEAGUE:
         return league_projections_dir(str(decision.league_id))
     return None
@@ -356,7 +356,7 @@ def apply_corrected(decision: UploadDecision, path: Path, *, decided_by: str) ->
     path = Path(path)
     frame, _kind = data_merger.load_projection_file(path)
     keep = [c for c in CORRECTED_COLUMNS if c in frame.columns]
-    dest_dir = data_merger.GLOBAL_PROJECTIONS_DIR
+    dest_dir = data_merger.global_projections_dir()
     dest_dir.mkdir(parents=True, exist_ok=True)
     landed = dest_dir / (path.stem + CORRECTED_SUFFIX)
     frame[keep].to_csv(landed, index=False)

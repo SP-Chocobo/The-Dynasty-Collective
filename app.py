@@ -60,7 +60,8 @@ import llm_engine
 import trade_ledger_ui
 from attachments import ATTACHMENTS_DIR, list_attachments, save_attachment, set_caption, set_scope, delete_attachment
 from data_merger import (
-    EXTERNAL_VALUES_DIR, GLOBAL_PROJECTIONS_DIR, PROJECTIONS_DIR, DataMerger, external_upload_targets,
+    PROJECTIONS_DIR, DataMerger, external_upload_targets, external_values_dir,
+    global_projections_dir,
     horizon_gap_lines, recency_grade, remove_alias, save_alias,
     EXTERNAL_SOURCE_LABELS, external_source_label, external_export_is_usable,
 )
@@ -107,7 +108,7 @@ _NECESSITY_BADGE_CLASS = {
 CHATS_DIR = Path("data/chats")
 CHATS_DIR.mkdir(parents=True, exist_ok=True)
 PROJECTIONS_DIR.mkdir(parents=True, exist_ok=True)
-GLOBAL_PROJECTIONS_DIR.mkdir(parents=True, exist_ok=True)
+global_projections_dir().mkdir(parents=True, exist_ok=True)
 ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
 
 ASSETS_DIR = Path("assets")
@@ -1970,7 +1971,7 @@ def build_context(
         "at all for a close trade call) — don't caveat every single response with the same boilerplate."
     )
     # Dynasty Rankings and the Trade Value Chart both ship as a committed baseline (see
-    # DataMerger/GLOBAL_PROJECTIONS_DIR) -- is_loaded/is_trade_values_loaded are unconditionally
+    # DataMerger/global_projections_dir) -- is_loaded/is_trade_values_loaded are unconditionally
     # true now regardless of any live upload, so those two never actually read NOT LOADED here
     # anymore. Free Agent Finder has no baseline (it's tied to one league's live roster), so
     # that one's still a real either/or.
@@ -2111,7 +2112,7 @@ def build_context(
     depth = positional_depth(player_universe, merger)
     if depth:
         # merger.is_loaded is unconditionally true now (the committed baseline covers Dynasty
-        # Rankings regardless of any live upload -- see DataMerger/GLOBAL_PROJECTIONS_DIR), so
+        # Rankings regardless of any live upload -- see DataMerger/global_projections_dir), so
         # this no longer needs a body-count-only fallback branch for the case where it isn't.
         lines.append(
             "\nLEAGUE-WIDE POSITIONAL DEPTH (per team: rostered player COUNT at each position, with "
@@ -3184,7 +3185,8 @@ with st.sidebar:
         # "what is loaded" and nothing else; grouped by batch it also answers "where did this
         # come from, when is it from, and what did I say about it at the time" -- which is the
         # question anyone actually has when a number looks wrong.
-        global_files = sorted(p.name for p in GLOBAL_PROJECTIONS_DIR.glob("*") if p.suffix in (".csv", ".json", ".pdf"))
+        global_files = sorted(p.name for p in global_projections_dir().glob("*")
+                              if p.suffix in (".csv", ".json", ".pdf"))
         league_files = []
         if st.session_state.selected_league_id:
             league_proj_dir = upload_routing.league_projections_dir(st.session_state.selected_league_id)
@@ -3276,7 +3278,7 @@ with st.sidebar:
             if not _ext_ok:
                 notify("error", f"{external_source_label(_ext_source)} not updated — {_ext_why}.")
             else:
-                dest_dir = EXTERNAL_VALUES_DIR / _ext_source
+                dest_dir = external_values_dir() / _ext_source
                 dest_dir.mkdir(parents=True, exist_ok=True)
                 (dest_dir / _ext_filename).write_bytes(_ext_file.getvalue())
                 st.session_state.data_merger.reload()
@@ -3439,11 +3441,12 @@ with st.sidebar:
             ds_icon = "⚠️" if merger.is_stale else "✅"
             # The committed baseline (data/baseline/rankings/) means this is ALWAYS true now, even
             # with zero live uploads -- a checkmark that's permanently green regardless of anything
-            # the user does carries no real signal. Checking GLOBAL_PROJECTIONS_DIR directly (rather
+            # the user does carries no real signal. Checking global_projections_dir() directly (rather
             # than adding a new DataMerger flag for a purely cosmetic distinction) says which state
             # this actually is: your own fresher upload, or still running on baseline alone.
-            has_live_upload = GLOBAL_PROJECTIONS_DIR.exists() and any(
-                p.suffix.lower() in (".csv", ".json", ".pdf") for p in GLOBAL_PROJECTIONS_DIR.iterdir()
+            _global_dir = global_projections_dir()
+            has_live_upload = _global_dir.exists() and any(
+                p.suffix.lower() in (".csv", ".json", ".pdf") for p in _global_dir.iterdir()
             )
             source_note = "" if has_live_upload else " (baseline)"
             st.markdown(f'<span class="{ds_cls}">{ds_icon} DS Projections Loaded{source_note} — {age_label}</span>', unsafe_allow_html=True)

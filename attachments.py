@@ -65,7 +65,16 @@ import store_io
 
 
 ATTACHMENTS_DIR = Path("data/attachments")
-CAPTIONS_PATH = ATTACHMENTS_DIR / "captions.json"
+
+
+def captions_path() -> Path:
+    """Where the captions live, derived from `ATTACHMENTS_DIR` AT CALL TIME (`#432`).
+
+    It was `CAPTIONS_PATH = ATTACHMENTS_DIR / "captions.json"` at module level, frozen at
+    import -- so `test_server_uploads` had to redirect both by hand, re-deriving one from
+    the other in the test, which is a second copy of this line with nothing holding it to
+    the original (`#126`)."""
+    return ATTACHMENTS_DIR / "captions.json"
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 ATTACHMENT_EXTENSIONS = IMAGE_EXTENSIONS + (".pdf", ".txt")
@@ -74,14 +83,14 @@ ATTACHMENT_EXTENSIONS = IMAGE_EXTENSIONS + (".pdf", ".txt")
 def _load_captions() -> dict:
     # #102: atomic, locked, and no longer able to turn a torn read into an empty store
     # that the next write persists -- see store_io's own docstring for the measurement.
-    return store_io.read(CAPTIONS_PATH, {})
+    return store_io.read(captions_path(), {})
 
 
 def _save_captions(captions: dict) -> None:
-    store_io.write(CAPTIONS_PATH, captions)
+    store_io.write(captions_path(), captions)
 
 
-@store_io.atomic(lambda *a, **k: CAPTIONS_PATH)
+@store_io.atomic(lambda *a, **k: captions_path())
 def save_attachment(filename: str, data: bytes, caption: str = "",
                      league_ids: Optional[list[str]] = None) -> str:
     """Save an uploaded file, returning the stored filename (deduped if one already exists)."""
@@ -97,7 +106,7 @@ def save_attachment(filename: str, data: bytes, caption: str = "",
     return dest.name
 
 
-@store_io.atomic(lambda *a, **k: CAPTIONS_PATH)
+@store_io.atomic(lambda *a, **k: captions_path())
 def set_caption(filename: str, caption: str) -> None:
     captions = _load_captions()
     captions.setdefault(filename, {})["caption"] = caption
@@ -106,7 +115,7 @@ def set_caption(filename: str, caption: str) -> None:
     _save_captions(captions)
 
 
-@store_io.atomic(lambda *a, **k: CAPTIONS_PATH)
+@store_io.atomic(lambda *a, **k: captions_path())
 def set_scope(filename: str, league_ids: Optional[list[str]]) -> None:
     """league_ids=None (or []) makes an item global; a list scopes it to just those leagues."""
     captions = _load_captions()
@@ -146,7 +155,7 @@ def list_attachments(league_id: Optional[str] = None) -> list[dict]:
     return items
 
 
-@store_io.atomic(lambda *a, **k: CAPTIONS_PATH)
+@store_io.atomic(lambda *a, **k: captions_path())
 def delete_attachment(filename: str) -> None:
     (ATTACHMENTS_DIR / filename).unlink(missing_ok=True)
     captions = _load_captions()

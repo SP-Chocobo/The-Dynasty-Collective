@@ -27178,3 +27178,144 @@ calls `accept_held`, which records WHO decided, and the owner ruled on 2026-12-1
 entry stays in the environment, so this server has no Moderator to ask. The panel reports and
 points; it does not offer a button. That is the same boundary `server.py:1158` already stated,
 now stated somewhere a person will see it more than once.
+
+---
+
+## `#432` A VALUE DERIVED AT IMPORT TIME DOES NOT FOLLOW WHAT IT DERIVES FROM
+
+Every test and probe in this repo sandboxes itself the same way: reassign a module constant to a
+temp tree. `data_merger` had two names that looked derived and were not.
+
+```python
+PROJECTIONS_DIR = Path("data/projections")
+GLOBAL_PROJECTIONS_DIR = PROJECTIONS_DIR / "_global"   # evaluated ONCE, at import
+```
+
+Redirect `PROJECTIONS_DIR` and two sibling destinations disagree:
+
+```
+POOL_LEAGUE  -> /tmp/.../projections/L1      sandboxed=True
+POOL_SHARED  -> data/projections/_global     sandboxed=False
+```
+
+### HOW IT WAS FOUND, WHICH IS THE PART WORTH KEEPING
+
+`#431`'s own measurement probe hit it. The probe redirected `PROJECTIONS_DIR`, applied three
+upload decisions, and wrote `ds_dynasty.pdf` into the **real repository**. `data/` is gitignored,
+so `git status` showed nothing. The fast tier then returned **four failures in two modules that
+have nothing to do with uploads**:
+
+```
+test_baseline_manifest.TheDeclaredSetIsTheLoadedSetTests.test_no_undeclared_file_is_in_the_loaded_set
+test_baseline_manifest.TheManifestActuallyCatchesThingsTests.test_an_untracked_upload_is_reported_as_undeclared
+test_baseline_manifest.TheManifestIsAboutDataNotProseTests.test_store_io_lock_sidecars_are_not_inputs
+test_render_trace.TheTraceIsCurrentTests.test_the_recorded_trace_matches_the_tree
+```
+
+One stray file, four failures, nothing pointing at the cause. `test_baseline_manifest` did its
+job exactly right -- it is the only thing in the tree that can see a file git cannot.
+
+### ONE LAYER DOWN IT WAS WORSE
+
+A default argument is bound at import too. So redirecting **all four** module constants and THEN
+constructing a merger sandboxed **nothing**:
+
+```
+m.global_dir     = data/projections/_global        sandboxed=False
+m.baseline_dir   = data/baseline                   sandboxed=False
+m.external_dir   = data/baseline/external          sandboxed=False
+```
+
+`league_dir` was the one that behaved, and it was the only one already a `None` sentinel.
+
+### THE SCANNER FOUND ELEVEN MORE
+
+| site | shape |
+|---|---|
+| `attachments.py:68` | `CAPTIONS_PATH = ATTACHMENTS_DIR / "captions.json"` |
+| `baseline_manifest.py:81` | `_EXCLUDED_NAMES = (MANIFEST_PATH.name,)` |
+| `baseline_manifest.load / write / diff` | `path: Path = MANIFEST_PATH` |
+| `data_merger.load_all` | `projections_dir: Path = PROJECTIONS_DIR` |
+| `prediction_record` ×5 | `root: Path = RECORD_DIR` |
+
+`load_all` is the production load path, defaulting to the one root everything redirects.
+
+### AND FIVE HAND-COPIED WORKAROUNDS, WHICH IS HOW IT SURVIVED
+
+Four test modules each wrote `attachments.CAPTIONS_PATH = <tmp> / "captions.json"` -- four copies
+of a line `attachments` owns -- and `test_server_uploads` wrote
+`dm.GLOBAL_PROJECTIONS_DIR = dm.PROJECTIONS_DIR / "_global"`, a copy of `data_merger`'s own
+derivation, living in a test where nothing would ever hold it to the original. **Every one of
+them is a correct local workaround for this defect, and each one made the defect invisible.**
+All five are deleted.
+
+### THE FIX
+
+Derived directories are FUNCTIONS (`global_projections_dir`, `external_values_dir`,
+`captions_path`), and every frozen default is a `None` sentinel resolved in the body. One
+redirect now reaches everything under it:
+
+```
+POOL_LEAGUE  -> /tmp/.../projections/L1          sandboxed=True
+POOL_SHARED  -> /tmp/.../projections/_global     sandboxed=True
+m.global_dir / m.baseline_dir / m.external_dir   sandboxed=True
+```
+
+`upload_routing.staging_dir` and `league_projections_dir` were already this shape. These were
+the exception, not the pattern.
+
+### THE GUARD, AND WHY IT IS DERIVED
+
+`test_a_redirect_reaches_every_derived_path` scans every tracked `.py` and fails on a
+module-level value or a default argument computed from a name the suite redirects. **The
+protected set is not hand-listed** -- it is whatever the tests actually reassign, read out of
+their own ASTs, so a name that becomes redirect-able later is covered the day a test redirects
+it. 32 names today; a non-vacuity arm fails if that derivation ever returns a short list.
+
+**IT IS SPLIT ACROSS TWO MODULES ON PURPOSE.** `suite_taxonomy` puts any module that constructs
+a `DataMerger` in the slow tier -- correctly -- and this scanner is a whole-codebase scan with
+no subject, exactly the kind CLAUDE.md says must stay in the fast tier because no "which modules
+does this touch" heuristic will ever select it. One `DataMerger()` call in the scanner's module
+took it out of the fast tier; the merger half now lives in `test_data_merger`, where it belongs
+anyway.
+
+### WHAT THIS SAYS ABOUT `boundary_census`
+
+Adding the two functions raised the census by four, and **not one byte of new access happened**.
+`app.py` already read both directories -- as CONSTANTS, via `from data_merger import
+GLOBAL_PROJECTIONS_DIR, EXTERNAL_VALUES_DIR`. The census counts CALLS, so four existing reaches
+across the boundary were invisible to it, and became visible only because the names became
+functions.
+
+**That file under-counts the boundary by construction.** A data-layer VALUE imported by name is
+as much a reach as a data-layer FUNCTION called by name; only the second is counted. Recorded
+there and here rather than fixed, because fixing it means re-measuring the whole census and that
+is its own item.
+
+### A MUTATION ARM THAT LIED, IN A NEW WAY
+
+Two arms reported SURVIVED. The code edit had applied cleanly -- what had not applied was my
+`sed` retargeting the arms at the module the test had just MOVED to, because the pattern wanted
+four leading spaces and the file had five. So both arms ran the correct mutation against a module
+that no longer tested it.
+
+`#352` says a mutation that does not APPLY looks identical to one that survives. This is the
+same hazard on the other side of the call: **the TARGET silently not applying looks identical
+to a surviving mutant too**, and the arm's own "EDIT MISSED" guard cannot see it, because the
+edit was fine. Retargeted, **8/8 fired**.
+
+### VERIFICATION
+
+8 tests across two modules, mutation **8/8 arms fired**, each restoring the exact pre-`#432`
+shape:
+
+| arm | |
+|---|---|
+| `GLOBAL_PROJECTIONS_DIR` comes back as an import-time constant | FIRED |
+| `global_projections_dir()` returns a frozen snapshot instead of deriving | FIRED |
+| `DataMerger`'s `global_dir` goes back to a default bound at import | FIRED |
+| `DataMerger`'s `external_dir` goes back to a default bound at import | FIRED |
+| `load_all`'s `projections_dir` default is bound at import again | FIRED |
+| `captions_path()` stops following `ATTACHMENTS_DIR` | FIRED |
+| `baseline_manifest.load`'s `path` default is bound at import again | FIRED |
+| `prediction_record.record_path`'s `root` default is bound at import again | FIRED |

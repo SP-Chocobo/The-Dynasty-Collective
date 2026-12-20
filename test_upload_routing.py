@@ -129,7 +129,7 @@ class EveryDestinationIsReachedForItsOwnReasonTests(unittest.TestCase):
         self.assertEqual(decision.kind, "rankings")
         self.assertTrue(decision.lands_in_a_pool)
         self.assertEqual(upload_routing.destination_dir(decision),
-                         data_merger.GLOBAL_PROJECTIONS_DIR)
+                         data_merger.global_projections_dir())
         # The reason says WHY it is shared, not merely that it is.
         self.assertIn("scoring format", decision.reason)
 
@@ -351,13 +351,16 @@ class ResolvingAHeldFileTests(unittest.TestCase):
             upload_routing.apply_corrected(pooled, self.staged, decided_by="you")
 
     def test_a_corrected_file_keeps_the_identity_columns_and_drops_the_projections(self):
-        original = data_merger.GLOBAL_PROJECTIONS_DIR
+        # ONE REDIRECT, and the shared pool follows it now (`#432`).
+        original = data_merger.PROJECTIONS_DIR
         try:
-            data_merger.GLOBAL_PROJECTIONS_DIR = self.tmp / "global"
+            data_merger.PROJECTIONS_DIR = self.tmp / "pools"
             landed = upload_routing.apply_corrected(
                 self.held, self.staged, decided_by="the Moderator")
         finally:
-            data_merger.GLOBAL_PROJECTIONS_DIR = original
+            data_merger.PROJECTIONS_DIR = original
+        self.assertTrue(str(landed).startswith(str(self.tmp)),
+                        f"the corrected file landed outside the test's tree, at {landed}")
         self.assertTrue(landed.name.endswith(upload_routing.CORRECTED_SUFFIX))
         import pandas as pd
         frame = pd.read_csv(landed)

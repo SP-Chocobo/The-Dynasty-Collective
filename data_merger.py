@@ -14,7 +14,7 @@ stores them accordingly:
     overall ranking (1yr proj, 3yr proj, 3D Value) — computed from PPR/
     standard, superflex/1QB, TE-premium assumptions, not from any specific
     league's roster. The *same* export is correct for every league sharing
-    that format, so it lives in a shared pool (GLOBAL_PROJECTIONS_DIR,
+    that format, so it lives in a shared pool (global_projections_dir(),
     data/projections/_global/) rather than being re-uploaded per league.
   * The "Trade Value Chart" tool -> parse_draftsharks_trade_value_chart_pdf():
     also format-based (same sharing rule as Dynasty Rankings) but a
@@ -73,11 +73,10 @@ import store_io
 import upload_batches
 
 PROJECTIONS_DIR = Path("data/projections")
-GLOBAL_PROJECTIONS_DIR = PROJECTIONS_DIR / "_global"  # Dynasty Rankings: format-based, shared across leagues
 # Facts-only (name/team/position/rank/trade_value) CSVs extracted from format-based Draft
 # Sharks exports, committed to the repo as a starting baseline so the app isn't empty on a
 # fresh clone. Never the vendor's own PDFs/prose -- just the numbers our schema already
-# stores -- and always the lowest-priority source: any live upload to GLOBAL_PROJECTIONS_DIR
+# stores -- and always the lowest-priority source: any live upload to global_projections_dir()
 # or a league's own folder supersedes it per-player, same "newest wins" rule load_all()
 # already applies within a single pool.
 BASELINE_DIR = Path("data/baseline")
@@ -86,9 +85,32 @@ BASELINE_DIR = Path("data/baseline")
 # draw on. Each immediate subdirectory is one source (e.g. "dynastyprocess"), and every row
 # from every source survives together (no cross-source dedup -- the whole point is comparing
 # opinions, not picking a winner). See DataMerger.external_player_values().
-EXTERNAL_VALUES_DIR = BASELINE_DIR / "external"
 STALE_AFTER_DAYS = 7  # how old loaded projections can get before the UI nudges you to refresh
 ALIASES_PATH = Path("data/player_aliases.json")  # manual overrides for names that fail to auto-match
+
+
+def global_projections_dir() -> Path:
+    """Dynasty Rankings: format-based, shared across leagues.
+
+    A FUNCTION, NOT A CONSTANT, and `#432` is the entry for why. It was
+    `GLOBAL_PROJECTIONS_DIR = PROJECTIONS_DIR / "_global"`, evaluated once at import -- so it
+    looked derived and was not. Every test and probe here sandboxes itself by reassigning
+    `PROJECTIONS_DIR`; this name did not follow, and the file went into the real repo while its
+    sibling `league_projections_dir` went into the temp tree, from one redirect.
+
+    `data/` is gitignored, so `git status` could not see it. The only thing that caught it was
+    `test_baseline_manifest`, three commits and two modules away from the cause.
+
+    `upload_routing.staging_dir` and `league_projections_dir` were already this shape. These
+    two were the exception, not the pattern.
+    """
+    return PROJECTIONS_DIR / "_global"
+
+
+def external_values_dir() -> Path:
+    """Secondary valuation sources, one immediate subdirectory per source. `#432`, as above:
+    `BASELINE_DIR / "external"` frozen at import did not follow a redirect of `BASELINE_DIR`."""
+    return BASELINE_DIR / "external"
 
 # -- composite score -------------------------------------------------------------------------
 #
@@ -236,7 +258,7 @@ def replace_external_export(source: str, raw: bytes) -> Path:
     import store_io
 
     filename = external_upload_targets()[source]
-    dest = EXTERNAL_VALUES_DIR / source / filename
+    dest = external_values_dir() / source / filename
     store_io.replace_bytes_atomically(dest, raw)
     return dest
 
@@ -1289,7 +1311,7 @@ def _rankings_format_match_score(tags: dict, league_format: dict) -> float:
 
 
 def load_all(
-    projections_dir: Path = PROJECTIONS_DIR, default_kind: str = "rankings",
+    projections_dir: Optional[Path] = None, default_kind: str = "rankings",
     format_hint: Optional[dict] = None,
     conflicts: Optional[list] = None,
     #: MANDATE 2.4. Every file this call could not parse, appended as
@@ -1313,7 +1335,10 @@ def load_all(
     cover disjoint position sets entirely), so this reordering is safe to apply as one global
     sort rather than needing a separate pass per position group.
     """
-    projections_dir = Path(projections_dir)
+    # `#432`: None means "ask the module now". This was `projections_dir: Path =
+    # PROJECTIONS_DIR` -- a default bound once at import, on the production load path, for
+    # the one root every test and probe here redirects to sandbox itself.
+    projections_dir = Path(projections_dir) if projections_dir else PROJECTIONS_DIR
     empty = pd.DataFrame(columns=["name", "norm_name"])
     if not projections_dir.exists():
         return empty, empty.copy(), empty.copy()
@@ -1972,7 +1997,7 @@ def _compute_freshness(df: pd.DataFrame) -> tuple[Optional[str], Optional[int], 
     return freshest, days, days >= STALE_AFTER_DAYS
 
 
-def load_external_values(base_dir: Path = EXTERNAL_VALUES_DIR) -> pd.DataFrame:
+def load_external_values(base_dir: Optional[Path] = None) -> pd.DataFrame:
     """Load every secondary valuation source under base_dir (one immediate subdirectory per
     source, e.g. data/baseline/external/dynastyprocess/) into a single frame tagged by which
     source each row came from. Unlike load_all's Draft Sharks pools, rows are never deduped
@@ -1981,7 +2006,8 @@ def load_external_values(base_dir: Path = EXTERNAL_VALUES_DIR) -> pd.DataFrame:
     that has an opinion on a player survives. Column shape is whatever that source's own CSV
     has (see each source's ATTRIBUTION.md); only name -> norm_name is assumed universal.
     """
-    base_dir = Path(base_dir)
+    # None means "ask the module now" (`#432`); this was a default argument bound at import.
+    base_dir = Path(base_dir) if base_dir else external_values_dir()
     empty = pd.DataFrame(columns=["name", "norm_name", "source_name"])
     if not base_dir.exists():
         return empty
@@ -2114,13 +2140,19 @@ class DataMerger:
     ever added, takes priority over the global pool for the same player/asset).
     """
 
-    def __init__(self, league_dir: Optional[Path] = None, global_dir: Path = GLOBAL_PROJECTIONS_DIR,
-                 baseline_dir: Path = BASELINE_DIR, external_dir: Path = EXTERNAL_VALUES_DIR,
+    def __init__(self, league_dir: Optional[Path] = None, global_dir: Optional[Path] = None,
+                 baseline_dir: Optional[Path] = None, external_dir: Optional[Path] = None,
                  match_cutoff: float = 0.82, league_format: Optional[dict] = None):
+        # NONE MEANS "ASK THE MODULE NOW", not "no directory" (`#432`). These three were
+        # `global_dir: Path = GLOBAL_PROJECTIONS_DIR` and friends -- default arguments, so they
+        # were bound ONCE when this file was imported. Measured: redirecting all four module
+        # constants and THEN constructing a merger sandboxed nothing at all; three of its four
+        # directories still pointed at the real repo. `league_dir` was already a None sentinel,
+        # which is why it was the one that behaved.
         self.league_dir = Path(league_dir) if league_dir else None
-        self.global_dir = Path(global_dir)
-        self.baseline_dir = Path(baseline_dir)
-        self.external_dir = Path(external_dir)
+        self.global_dir = Path(global_dir) if global_dir else global_projections_dir()
+        self.baseline_dir = Path(baseline_dir) if baseline_dir else BASELINE_DIR
+        self.external_dir = Path(external_dir) if external_dir else external_values_dir()
         self.match_cutoff = match_cutoff
         # {"scoring", "superflex", "te_premium"} -- which of the several format-specific
         # Dynasty Rankings exports to prefer when the same player appears in more than one

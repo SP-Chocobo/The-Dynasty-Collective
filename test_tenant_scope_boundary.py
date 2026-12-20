@@ -93,9 +93,8 @@ class AttachmentScopeIsWiredIntoThePromptTests(unittest.TestCase):
 
     def test_the_filter_actually_filters(self):
         with tempfile.TemporaryDirectory() as tmp:
-            saved_dir, saved_captions = attachments.ATTACHMENTS_DIR, attachments.CAPTIONS_PATH
-            attachments.ATTACHMENTS_DIR = Path(tmp)
-            attachments.CAPTIONS_PATH = Path(tmp) / "captions.json"
+            saved_dir = attachments.ATTACHMENTS_DIR
+            attachments.ATTACHMENTS_DIR = Path(tmp)   # captions follow it (`#432`)
             try:
                 attachments.save_attachment("global.txt", b"x", caption="visible everywhere")
                 attachments.save_attachment("a_only.txt", b"x", caption="league A", league_ids=["A"])
@@ -107,7 +106,7 @@ class AttachmentScopeIsWiredIntoThePromptTests(unittest.TestCase):
                 # Non-vacuity: unfiltered really does see all three.
                 self.assertEqual(len(attachments.list_attachments()), 3)
             finally:
-                attachments.ATTACHMENTS_DIR, attachments.CAPTIONS_PATH = saved_dir, saved_captions
+                attachments.ATTACHMENTS_DIR = saved_dir
 
 
 class GlobalResearchWithholdsItsPrivateFieldTests(unittest.TestCase):

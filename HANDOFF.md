@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#431`, 2026-12-20 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#432`, 2026-12-20 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -91,6 +91,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#429` the reason is reachable by thumb | **SHIPPED** (owner's call) — tap to reveal, scoped to `:focus` inside `hover:none`; desktop untouched |
 | `#430` the dashboard scrolled sideways on a phone | **FIXED** — `1fr` -> `minmax(0,1fr)`; sideways scroll 2/14 -> 0/14 |
 | `#431` a HELD upload is reported once and then is only bytes on disk | **BUILT** — `upload_routing.staged_rows` re-derives each reason from the file; the landing panel renders nothing when staging is empty |
+| `#432` a value derived at IMPORT TIME does not follow a redirect of its parent | **FIXED** — 13 sites in 5 modules; one redirect now reaches everything under it, and a derived scanner keeps it that way |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 

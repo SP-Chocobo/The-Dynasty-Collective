@@ -105,6 +105,19 @@ CENSUS: dict[str, int] = {
     # to encourage -- the reach count rises because the duplication fell.
     "data_merger.external_export_is_usable": 1,
     "data_merger.external_source_label": 3,
+    # `#432`: FOUR NEW REACHES THAT ARE NOT NEW ACCESS. The hull already read both of these
+    # directories; it read them as CONSTANTS -- `from data_merger import GLOBAL_PROJECTIONS_DIR,
+    # EXTERNAL_VALUES_DIR` -- and this census counts CALLS, so four existing reaches across the
+    # boundary were invisible to it. `#432` made them functions, because a constant derived at
+    # import time does not follow a redirect of what it derives from, and the moment they became
+    # calls the census could see them.
+    #
+    # Worth stating plainly: THIS FILE UNDER-COUNTS THE BOUNDARY BY CONSTRUCTION. A data-layer
+    # VALUE imported by name is as much a reach as a data-layer FUNCTION called by name, and
+    # only the second is counted. The ceiling rising here records a measurement improving, not
+    # the hull widening -- the same direction `#412`'s note above describes, from the other end.
+    "data_merger.global_projections_dir": 3,
+    "data_merger.external_values_dir": 1,
     "data_merger.recency_grade": 1,
     "data_merger.horizon_gap_lines": 1,
     "league_format.get_format_override": 2,

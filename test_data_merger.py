@@ -1118,5 +1118,50 @@ class ExternalSourceFreshnessTests(unittest.TestCase):
                          "contract its own docstring and ItCanBeImportedWithoutTheUI hold it to")
 
 
+class AMergerBuiltAfterAREDIRECTReadsTheRedirectedTree(unittest.TestCase):
+    """`#432`. Three of this class's four directories came from DEFAULT ARGUMENTS, which are
+    bound once when this module is imported -- so redirecting every module constant and THEN
+    constructing a merger sandboxed nothing at all:
+
+        m.global_dir     = data/projections/_global        sandboxed=False
+        m.baseline_dir   = data/baseline                   sandboxed=False
+        m.external_dir   = data/baseline/external          sandboxed=False
+
+    `league_dir` was the one that behaved, and the only one that was already a None sentinel.
+
+    The SHAPE half of this guard is in `test_a_redirect_reaches_every_derived_path`, a
+    whole-codebase scanner kept out of this module on purpose: constructing a merger is what
+    `suite_taxonomy` uses to put a module in the slow tier, and that scanner belongs in the
+    fast one.
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self._saved = (dm.PROJECTIONS_DIR, dm.BASELINE_DIR)
+        dm.PROJECTIONS_DIR = self.tmp / "projections"
+        dm.BASELINE_DIR = self.tmp / "baseline"
+        self.addCleanup(lambda: shutil.rmtree(self.tmp, ignore_errors=True))
+
+    def tearDown(self):
+        dm.PROJECTIONS_DIR, dm.BASELINE_DIR = self._saved
+
+    def test_every_directory_it_reads_is_under_the_redirect(self):
+        merger = dm.DataMerger()
+        for attr in ("global_dir", "baseline_dir", "external_dir"):
+            with self.subTest(attribute=attr):
+                landed = getattr(merger, attr)
+                self.assertTrue(str(landed).startswith(str(self.tmp)),
+                                f"{attr} is {landed}, outside the redirect")
+
+    def test_an_explicit_directory_still_wins_over_the_module(self):
+        """The sentinel must not have turned an argument into a suggestion. None means "ask the
+        module now"; a path means that path."""
+        chosen = self.tmp / "somewhere" / "else"
+        merger = dm.DataMerger(global_dir=chosen, baseline_dir=chosen, external_dir=chosen)
+        for attr in ("global_dir", "baseline_dir", "external_dir"):
+            with self.subTest(attribute=attr):
+                self.assertEqual(chosen, getattr(merger, attr))
+
+
 if __name__ == "__main__":
     unittest.main()

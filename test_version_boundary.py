@@ -237,16 +237,14 @@ class OldRecordsStayReadableTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             real, attachments.ATTACHMENTS_DIR = attachments.ATTACHMENTS_DIR, Path(tmp)
             try:
-                real_captions, attachments.CAPTIONS_PATH = (
-                    attachments.CAPTIONS_PATH, Path(tmp) / "captions.json",
-                )
                 attachments.ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
                 (attachments.ATTACHMENTS_DIR / "note.txt").write_bytes(b"x")
-                attachments.CAPTIONS_PATH.write_text(json.dumps({"note.txt": {"caption": "a note"}}))
+                # The captions file follows the directory now (`#432`).
+                attachments.captions_path().write_text(
+                    json.dumps({"note.txt": {"caption": "a note"}}))
                 items = attachments.list_attachments()
             finally:
                 attachments.ATTACHMENTS_DIR = real
-                attachments.CAPTIONS_PATH = real_captions
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["caption"], "a note")
 
@@ -304,7 +302,7 @@ class ExternalPercentileRuleDriftTests(unittest.TestCase):
         # silently stops feeding the composite while still appearing loaded.
         missing = [
             f"{src}/{name}" for (src, name) in dm._EXTERNAL_PERCENTILE_RULES
-            if src != "bot_research" and not (dm.EXTERNAL_VALUES_DIR / src / name).exists()
+            if src != "bot_research" and not (dm.external_values_dir() / src / name).exists()
         ]
         self.assertEqual(missing, [], f"percentile rules point at files that are not there: {missing}")
 
@@ -312,7 +310,7 @@ class ExternalPercentileRuleDriftTests(unittest.TestCase):
         # bot_research/findings is generated, not read off disk -- pinned so that a future
         # non-file rule has to be a deliberate addition rather than an unnoticed one.
         synthetic = [pair for pair in dm._EXTERNAL_PERCENTILE_RULES
-                     if not (dm.EXTERNAL_VALUES_DIR / pair[0] / pair[1]).exists()]
+                     if not (dm.external_values_dir() / pair[0] / pair[1]).exists()]
         self.assertEqual(synthetic, [("bot_research", "findings")])
 
     def test_upload_targets_are_derived_from_the_rules_not_a_second_copy(self):

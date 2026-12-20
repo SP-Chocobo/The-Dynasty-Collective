@@ -78,7 +78,13 @@ MANIFEST_PATH = Path("data/baseline/INPUT_MANIFEST.json")
 #: Files under the declared directories that are this app's own bookkeeping rather than engine
 #: input. store_io's lock sidecars are empty inodes; the manifest itself cannot contain its own
 #: hash. Both would otherwise show up as undeclared inputs on every run.
-_EXCLUDED_NAMES = (MANIFEST_PATH.name,)
+def _excluded_names(path: Path) -> tuple[str, ...]:
+    """Derived from the manifest IN USE, not from the module constant (`#432`). It was
+    `_EXCLUDED_NAMES = (MANIFEST_PATH.name,)` at module level, so a scan pointed at a
+    different manifest went on excluding the default one's name and not its own."""
+    return (Path(path).name,)
+
+
 _EXCLUDED_SUFFIXES = (".lock",)
 
 
@@ -97,6 +103,7 @@ def scan(root: Path = Path(".")) -> dict[str, str]:
     filesystem's own listing order.
     """
     found: dict[str, str] = {}
+    excluded = _excluded_names(MANIFEST_PATH)
     for directory in DECLARED_INPUT_DIRS:
         base = root / directory
         if not base.exists():
@@ -106,16 +113,18 @@ def scan(root: Path = Path(".")) -> dict[str, str]:
                 continue
             if path.suffix.lower() not in DATA_SUFFIXES:
                 continue
-            if path.name in _EXCLUDED_NAMES or path.suffix in _EXCLUDED_SUFFIXES:
+            if path.name in excluded or path.suffix in _EXCLUDED_SUFFIXES:
                 continue
             found[path.relative_to(root).as_posix()] = _hash(path)
     return found
 
 
-def load(path: Path = MANIFEST_PATH) -> dict[str, str]:
+def load(path: Optional[Path] = None) -> dict[str, str]:
     """The declared set, or {} when no manifest exists. An absent manifest is not an empty
     declaration -- callers distinguish the two, since "nothing is declared" and "nothing is
     present" have opposite meanings here."""
+    # `#432`: None means "ask the module now" -- a default bound at import would not follow a redirect.
+    path = path if path is not None else MANIFEST_PATH
     if not path.exists():
         return {}
     # Deliberately NOT store_io.read: that marks an unparseable file and then refuses to write
@@ -129,7 +138,9 @@ def load(path: Path = MANIFEST_PATH) -> dict[str, str]:
         return {}
 
 
-def write(root: Path = Path("."), path: Path = MANIFEST_PATH) -> dict[str, str]:
+def write(root: Path = Path("."), path: Optional[Path] = None) -> dict[str, str]:
+    # `#432`: None means "ask the module now" -- a default bound at import would not follow a redirect.
+    path = path if path is not None else MANIFEST_PATH
     files = scan(root)
     # store_io.write, for its atomic replace (#102): an interrupted --write would otherwise
     # leave a truncated manifest, and every run afterwards would report every declared file as
@@ -147,7 +158,7 @@ def write(root: Path = Path("."), path: Path = MANIFEST_PATH) -> dict[str, str]:
     return files
 
 
-def diff(root: Path = Path("."), path: Path = MANIFEST_PATH) -> dict[str, list[str]]:
+def diff(root: Path = Path("."), path: Optional[Path] = None) -> dict[str, list[str]]:
     """Three ways the loaded set can disagree with the declared one, kept apart because they
     mean different things:
 

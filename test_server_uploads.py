@@ -4,7 +4,7 @@ THE WRITE PATHS ARE REDIRECTED IN setUp, AND THAT IS NOT HOUSEKEEPING. `/externa
 overwrites the EXACT tracked filename `data_merger.external_upload_targets` names -- those are
 committed baseline exports -- and this repo's mandated staging is `git add -A`
 (`close-register-item` forbids naming files, because naming them produced a broken commit three
-times). So a test here that forgot to redirect `EXTERNAL_VALUES_DIR` would overwrite a committed
+times). So a test here that forgot to redirect `BASELINE_DIR` would overwrite a committed
 baseline with fixture bytes AND have the next commit carry it. Every redirect is restored in
 `tearDown`, and `test_the_committed_baseline_exports_are_untouched` checks the real files
 afterwards rather than trusting that.
@@ -48,25 +48,26 @@ class ServedUploadRouteTests(unittest.TestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
+        # TWO ROOTS, AND EVERYTHING UNDER THEM FOLLOWS (`#432`). This used to redirect three
+        # names and re-derive one of them by hand -- `dm.GLOBAL_PROJECTIONS_DIR =
+        # dm.PROJECTIONS_DIR / "_global"` -- which was a second copy of `data_merger`'s own
+        # derivation, in a test, where nothing would hold it to the original.
         self._saved = {
             "PROJECTIONS_DIR": dm.PROJECTIONS_DIR,
-            "GLOBAL_PROJECTIONS_DIR": dm.GLOBAL_PROJECTIONS_DIR,
-            "EXTERNAL_VALUES_DIR": dm.EXTERNAL_VALUES_DIR,
+            "BASELINE_DIR": dm.BASELINE_DIR,
         }
         dm.PROJECTIONS_DIR = self.tmp / "projections"
-        dm.GLOBAL_PROJECTIONS_DIR = dm.PROJECTIONS_DIR / "_global"
-        dm.EXTERNAL_VALUES_DIR = self.tmp / "external"
+        dm.BASELINE_DIR = self.tmp / "baseline"
         self._batches = upload_batches.BATCHES_PATH
-        self._att_dir, self._att_cap = attachments.ATTACHMENTS_DIR, attachments.CAPTIONS_PATH
+        self._att_dir = attachments.ATTACHMENTS_DIR
         upload_batches.BATCHES_PATH = self.tmp / "_uploads.json"
         attachments.ATTACHMENTS_DIR = self.tmp / "attachments"
-        attachments.CAPTIONS_PATH = attachments.ATTACHMENTS_DIR / "captions.json"
 
     def tearDown(self):
         for name, value in self._saved.items():
             setattr(dm, name, value)
         upload_batches.BATCHES_PATH = self._batches
-        attachments.ATTACHMENTS_DIR, attachments.CAPTIONS_PATH = self._att_dir, self._att_cap
+        attachments.ATTACHMENTS_DIR = self._att_dir
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     # -- helpers ------------------------------------------------------------------------
@@ -111,7 +112,7 @@ class ServedUploadRouteTests(unittest.TestCase):
         r = self._upload([("files", ("dynasty.pdf", self._dynasty_pdf(), "application/pdf"))])
         self.assertEqual(200, r.status_code)
         self.assertEqual(["dynasty.pdf"],
-                         sorted(p.name for p in dm.GLOBAL_PROJECTIONS_DIR.glob("*")))
+                         sorted(p.name for p in dm.global_projections_dir().glob("*")))
 
     def test_a_free_agent_export_with_no_league_is_reported_not_filed(self):
         """The producer's NEEDS_LEAGUE, surfaced. The file is neither imported into a pool it
@@ -120,8 +121,8 @@ class ServedUploadRouteTests(unittest.TestCase):
         self.assertEqual(200, r.status_code)
         self.assertIn("not filed", r.text)
         self.assertIn("select a league first", r.text)
-        self.assertFalse(list(dm.GLOBAL_PROJECTIONS_DIR.glob("*"))
-                         if dm.GLOBAL_PROJECTIONS_DIR.exists() else [])
+        self.assertFalse(list(dm.global_projections_dir().glob("*"))
+                         if dm.global_projections_dir().exists() else [])
         self.assertEqual(["fa.pdf"], sorted(p.name for p in ur.staging_dir().glob("*")))
 
     def test_a_redraft_titled_board_is_HELD_and_never_imported(self):
@@ -132,8 +133,8 @@ class ServedUploadRouteTests(unittest.TestCase):
         self.assertEqual(200, r.status_code)
         self.assertIn("HELD", r.text)
         self.assertIn("REDRAFT", r.text)
-        self.assertFalse(list(dm.GLOBAL_PROJECTIONS_DIR.glob("*"))
-                         if dm.GLOBAL_PROJECTIONS_DIR.exists() else [],
+        self.assertFalse(list(dm.global_projections_dir().glob("*"))
+                         if dm.global_projections_dir().exists() else [],
                          "a redraft-titled board reached the dynasty pool")
         self.assertEqual(["redraft.pdf"], sorted(p.name for p in ur.staging_dir().glob("*")),
                          "the held file was deleted; the judgment it is waiting for is now "
@@ -215,7 +216,7 @@ class ServedUploadRouteTests(unittest.TestCase):
         r = self._external("keeptradecut", b"name,value\nA,100\nB,90\n", filename="my-export.csv")
         self.assertEqual(303, r.status_code)
         target = dm.external_upload_targets()["keeptradecut"]
-        landed = sorted(p.name for p in (dm.EXTERNAL_VALUES_DIR / "keeptradecut").glob("*"))
+        landed = sorted(p.name for p in (dm.external_values_dir() / "keeptradecut").glob("*"))
         self.assertEqual([target], landed)
         self.assertNotIn("my-export.csv", landed)
 

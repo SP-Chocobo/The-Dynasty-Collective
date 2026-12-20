@@ -1645,6 +1645,40 @@
         "early_returns": 0
       }
     },
+    "test_a_redirect_reaches_every_derived_path.py": {
+      "test_methods": 5,
+      "asserts": {
+        "assertEqual": 3,
+        "assertGreaterEqual": 1,
+        "assertIn": 1,
+        "assertTrue": 2
+      },
+      "by_method": {
+        "NoVALUEIsFrozenAtImportFromSomethingATestRedirects.test_no_default_argument_is_one": {
+          "assertEqual": 1
+        },
+        "NoVALUEIsFrozenAtImportFromSomethingATestRedirects.test_no_module_level_value_is_derived_from_one": {
+          "assertEqual": 1
+        },
+        "NoVALUEIsFrozenAtImportFromSomethingATestRedirects.test_the_protected_set_is_not_empty": {
+          "assertGreaterEqual": 1,
+          "assertIn": 1
+        },
+        "ONEREDIRECTReachesEveryDirectoryUnderIt.test_both_pools_follow_one_redirect_not_just_the_league_one": {
+          "assertTrue": 1
+        },
+        "ONEREDIRECTReachesEveryDirectoryUnderIt.test_the_captions_file_follows_its_own_directory": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_a_roster_the_solver_never_saw_whole.py": {
       "test_methods": 16,
       "asserts": {
@@ -5413,10 +5447,10 @@
       }
     },
     "test_data_merger.py": {
-      "test_methods": 89,
+      "test_methods": 91,
       "asserts": {
         "assertAlmostEqual": 8,
-        "assertEqual": 98,
+        "assertEqual": 99,
         "assertFalse": 1,
         "assertGreater": 5,
         "assertGreaterEqual": 1,
@@ -5428,9 +5462,15 @@
         "assertLessEqual": 1,
         "assertNotEqual": 6,
         "assertNotIn": 6,
-        "assertTrue": 12
+        "assertTrue": 13
       },
       "by_method": {
+        "AMergerBuiltAfterAREDIRECTReadsTheRedirectedTree.test_an_explicit_directory_still_wins_over_the_module": {
+          "assertEqual": 1
+        },
+        "AMergerBuiltAfterAREDIRECTReadsTheRedirectedTree.test_every_directory_it_reads_is_under_the_redirect": {
+          "assertTrue": 1
+        },
         "AliasSaveLoadRemoveTests.test_dataMerger_picks_up_a_removed_alias_on_reload": {
           "assertIn": 1,
           "assertNotIn": 1
@@ -21339,7 +21379,7 @@
         "assertNotEqual": 4,
         "assertNotIn": 13,
         "assertRaises": 5,
-        "assertTrue": 12
+        "assertTrue": 13
       },
       "by_method": {
         "ADecisionCannotExistWithoutItsReasonTests.test_a_blank_reason_is_refused": {
@@ -21411,7 +21451,7 @@
           "assertFalse": 1,
           "assertIn": 2,
           "assertNotIn": 2,
-          "assertTrue": 1
+          "assertTrue": 2
         },
         "ResolvingAHeldFileTests.test_a_held_record_rebuilds_with_this_modules_reason_not_a_stored_one": {
           "assertEqual": 3,

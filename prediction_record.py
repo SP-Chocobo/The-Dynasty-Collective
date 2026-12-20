@@ -65,8 +65,10 @@ def _fingerprint(rows: list[dict]) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
-def record_path(as_of: str, root: Path = RECORD_DIR) -> Path:
-    return root / f"predictions_{as_of}.json"
+def record_path(as_of: str, root: Optional[Path] = None) -> Path:
+    # `#432`: None means "ask the module now". `root: Path = RECORD_DIR` bound the default
+    # once at import, so a test that redirected RECORD_DIR still wrote the real directory.
+    return (root if root is not None else RECORD_DIR) / f"predictions_{as_of}.json"
 
 
 def build(merger, players_db: dict[str, dict], league: dict) -> list[dict]:
@@ -87,7 +89,7 @@ def build(merger, players_db: dict[str, dict], league: dict) -> list[dict]:
 
 def capture(rows: list[dict], *, as_of: Optional[str] = None, source_dates: Optional[list] = None,
             league_shape: Optional[str] = None, pool_size: Optional[int] = None,
-            root: Path = RECORD_DIR) -> dict:
+            root: Optional[Path] = None) -> dict:
     """Write the record. Refuses to overwrite an existing one for the same date.
 
     Returns the record written. Raises FileExistsError if one already exists -- see the module
@@ -136,7 +138,7 @@ def capture(rows: list[dict], *, as_of: Optional[str] = None, source_dates: Opti
     return record
 
 
-def load(as_of: str, root: Path = RECORD_DIR) -> Optional[dict]:
+def load(as_of: str, root: Optional[Path] = None) -> Optional[dict]:
     path = record_path(as_of, root)
     if not path.exists():
         return None
@@ -146,14 +148,16 @@ def load(as_of: str, root: Path = RECORD_DIR) -> Optional[dict]:
         return None
 
 
-def records(root: Path = RECORD_DIR) -> list[str]:
+def records(root: Optional[Path] = None) -> list[str]:
     """Every as-of date on disk, oldest first."""
+    # `#432`: None means "ask the module now" -- a default bound at import would not follow a redirect.
+    root = root if root is not None else RECORD_DIR
     if not root.exists():
         return []
     return sorted(p.stem.replace("predictions_", "") for p in root.glob("predictions_*.json"))
 
 
-def verify(as_of: str, root: Path = RECORD_DIR) -> dict:
+def verify(as_of: str, root: Optional[Path] = None) -> dict:
     """Does this record still hash to what it claimed when written?
 
     A record's whole worth is that it predates its own scoring, and a file on disk cannot
