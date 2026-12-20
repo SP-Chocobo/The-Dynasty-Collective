@@ -26888,3 +26888,141 @@ So the measurement is the deliverable. The exact CSS for remedy 3 is:
 **THE OWNER'S CALL**, because it changes how every page behaves on their phone: ship remedy 3 and
 accept a horizontal scroll on the landing page while an absence is focused, or spend the layout
 work to make that row stack without the at-rest regression remedy 4 produced.
+
+## `#429` THE REASON IS REACHABLE BY THUMB — AND `#428`'S DIAGNOSIS WAS WRONG
+
+The owner's call on `#428`: ship it. It shipped, and measuring it properly corrected the item
+that proposed it.
+
+### WHAT LANDED
+
+One rule, in the shared sheet beside `.absent` and `.currency`:
+
+```css
+@media (hover: none) {
+  .absent:focus, .currency:focus{outline:1px solid var(--gold);outline-offset:2px}
+  .absent:focus::after, .currency:focus::after{content:" " attr(title);display:block;
+    max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dim);
+    font-size:.82rem;line-height:1.5;margin-top:4px}
+}
+```
+
+Scoped to `:focus` inside `hover: none`, which is the entire safety argument: a pointer device
+sees no change whatever, a touch device sees none until the owner taps. Both elements already
+carried `tabindex="0"`, so the tap already focused them — this only gives that focus something
+to show.
+
+Measured across all fourteen committed pages on an emulated iPhone 13:
+
+```
+reason revealed on 10/10 pages that carry an absence
+AT REST  horizontal scroll on 2/14   <- both PRE-EXISTING, see below
+```
+
+### `#428` SAID THE LANDING PAGE WAS THE BLOCKER. IT IS NOT.
+
+That entry recorded, as the reason not to ship:
+
+> What stops it is one page. The landing's chair rows are the `minmax(0,1fr) auto auto` grid
+> from `#421`, whose value column is sized to its content — so a revealed block inside it
+> expands the column past a 390px screen.
+
+**That attribution was wrong, and a control proved it.** Running the same tap against the
+committed page from before this change:
+
+```
+BEFORE rest=390/390  after-tap=393/390
+AFTER  rest=390/390  after-tap=393/390
+```
+
+Identical. The overflow is 3px on `.cmd` buttons, has nothing to do with the revealed block, and
+is present with or without the rule. `#428` measured a real number and attached it to the wrong
+cause — the mistake `engine-measurement` warns about in its own words: not a crash, a plausible
+number about something else.
+
+**The cost of that error was a CSS rule I wrote to fix a problem that did not exist.** It made
+`.crow` a positioning context and lifted the revealed block out of flow. Tested against its own
+removal, it changed nothing: same overflow, same row width, an 11px page-height difference.
+Unjustified style is the `#374`/`#400` family, so it came out before this landed.
+
+### VERIFICATION
+
+Five tests, mutation **5/5 caught — after TWO survivors, and both were my tests looking at the
+wrong thing.**
+
+```
+SURVIVED :focus is dropped, so every reason shows at rest   <- first pass
+SURVIVED currency loses the reveal                          <- first pass
+CAUGHT   both, after the tests were corrected
+CAUGHT   the media query goes away (the rule hits desktop too)
+CAUGHT   the reveal itself is removed
+CAUGHT   the emitter stops making them focusable
+```
+
+The first survivor: the probe read `document.activeElement`, which with nothing tapped is
+`<body>` — so it could not see an absence revealing at rest, which is the exact property the
+test claimed to hold. It asks the affordance itself now.
+
+The second: the probe tapped the first `.absent, .currency` on the LANDING page, which is always
+an `.absent`. `.currency` exists only on the dashboard and carries, in `#374`'s words, "the
+single most important caveat the dashboard makes". Nothing exercised it until a test tapped it
+by name.
+
+A fourth test holds the precondition the whole mechanism hangs on: every `.absent` and
+`.currency` in the committed markup carries `tabindex`, because a reveal on `:focus` is
+unreachable on an element a tap cannot focus.
+
+## `#430` THE DASHBOARD PUT 393 PIXELS OF CONTENT ON A 390-PIXEL SCREEN
+
+Found while verifying `#429`, which is the only reason anyone looked: the mobile lens was open.
+
+### THE MEASUREMENT
+
+On an emulated iPhone 13, before anything is touched:
+
+```
+dashboard         393px of content in 390px   <- sideways scroll, at rest
+dashboard_quiet   393px of content in 390px   <- sideways scroll, at rest
+landing           390/390 at rest, 393/390 after a tap
+```
+
+`start.bat -Lan` exists so these pages are read on a phone. Horizontal scroll is the one layout
+failure a reader there cannot work around — it is not a clipped value they can guess at, it is
+part of the page off the side of the screen.
+
+**IT WAS PRE-EXISTING, and a control proved that before anything was blamed on `#429`.** The
+committed pages from before that change measured 393/390 too, with identical heights.
+
+### THE CAUSE IS ONE WORD IN A GRID TEMPLATE
+
+```css
+.shell{grid-template-columns:1fr}      /* narrow layout */
+```
+
+That looks like "one column, the width of its container", and it is not. **A `1fr` track's
+automatic minimum is `min-content`**, so anything inside it that will not shrink pushes the
+track wider than the container. `minmax(0,1fr)` is the same column with that floor removed.
+
+`#421` is the same mechanism one layer in: there an `auto` column starved its neighbour down to
+15px instead of overflowing the page. Same misreading of how a grid track sizes itself, two
+different symptoms, nine days apart.
+
+### WHAT THE FIX ALSO FIXED
+
+```
+                            before      after
+AT REST  sideways scroll    2/14        0/14
+TAPPED   sideways scroll    1/10        0/10
+```
+
+The landing page's 3px-on-tap — which `#428` had attributed to its chair rows and `#429`
+corrected to "pre-existing, on the `.cmd` buttons" — was this same grid track all along. **Both
+earlier diagnoses were wrong about the cause**, and only measuring the fix showed it: one word
+in one declaration cleared every sideways scroll on every page in both states.
+
+### VERIFICATION
+
+Two tests, mutation **2/2 caught**: restoring the bare `1fr`, and removing the narrow layout
+entirely. The guard lays out all fourteen committed pages at phone width and fails on any whose
+content is wider than the viewport, with a non-vacuity arm that catches a page which failed to
+lay out at all.

@@ -17268,12 +17268,12 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 105,
+      "test_methods": 112,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 42,
-        "assertFalse": 1,
-        "assertGreater": 5,
+        "assertEqual": 45,
+        "assertFalse": 3,
+        "assertGreater": 7,
         "assertGreaterEqual": 6,
         "assertIn": 78,
         "assertIs": 2,
@@ -17285,7 +17285,7 @@
         "assertNotIn": 37,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 19,
+        "assertTrue": 24,
         "fail": 2
       },
       "by_method": {
@@ -17327,6 +17327,23 @@
         "ARecordHasTHREEStatesOnThePageNotTwo.test_the_record_spelling_has_ONE_home": {
           "assertIn": 2
         },
+        "ATHUMBCanReachEveryReason.test_a_tap_reveals_THE_CURRENCY_CAVEAT_TOO": {
+          "assertTrue": 2
+        },
+        "ATHUMBCanReachEveryReason.test_a_tap_reveals_the_reason_on_a_touch_device": {
+          "assertTrue": 2
+        },
+        "ATHUMBCanReachEveryReason.test_every_title_only_affordance_can_actually_BE_focused": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "ATHUMBCanReachEveryReason.test_nothing_is_revealed_before_the_owner_taps": {
+          "assertFalse": 1,
+          "assertTrue": 1
+        },
+        "ATHUMBCanReachEveryReason.test_the_same_tap_reveals_NOTHING_on_a_pointer_device": {
+          "assertFalse": 1
+        },
         "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_a_value_on_the_loss_panel_is_not_struck_through": {
           "assertIn": 2,
           "assertIsNotNone": 1
@@ -17350,6 +17367,13 @@
           "assertEqual": 1
         },
         "NoPageCLIPSAFactItChoseToShow.test_the_probe_actually_walked_the_pages": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "NoPageSCROLLSSidewaysOnAPhone.test_no_page_is_wider_than_the_phone_it_is_read_on": {
+          "assertEqual": 1
+        },
+        "NoPageSCROLLSSidewaysOnAPhone.test_the_probe_laid_every_page_out": {
           "assertEqual": 1,
           "assertGreater": 1
         },
@@ -17662,7 +17686,7 @@
         }
       },
       "disabled": {
-        "skip_decorators": 2,
+        "skip_decorators": 9,
         "expected_failures": 0,
         "skipTest_calls": 0,
         "early_returns": 0

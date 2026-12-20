@@ -1812,6 +1812,159 @@ class NoPageCLIPSAFactItChoseToShow(unittest.TestCase):
                                  f"what overflows it, so a reader loses the value entirely")
 
 
+@unittest.skipUnless(_has_browser(), "no chromium: touch behaviour cannot be exercised")
+class ATHUMBCanReachEveryReason(unittest.TestCase):
+    """`#429`, shipping what `#428` measured and declined to build.
+
+    `.absent` and `.currency` keep their reason in a `title`, and a `title` NEVER fires on touch.
+    `#428` counted 31 of them across the committed pages, none visible as text, none carrying
+    ARIA -- on the device `start.bat -Lan` exists to serve, every one was a bare em dash.
+
+    THE RULE IS SCOPED TO `:focus` INSIDE `@media (hover: none)`, and that scoping is the whole
+    safety argument: a pointer device sees no change whatever, and a touch device sees no change
+    until the owner taps. Both elements already carried `tabindex="0"`, so the tap already
+    focused them; this only gives that focus something to show.
+    """
+
+    PAGES = ("landing", "roster", "matchup", "league", "dashboard")
+
+    @staticmethod
+    def _probe(page_name, device, do_tap, selector=".absent"):
+        """Asks the AFFORDANCE ITSELF, never `document.activeElement`.
+
+        A first version read `activeElement`, which with nothing tapped is `<body>` -- so it
+        could not see an absence revealing at rest, and a mutation dropping `:focus` SURVIVED it.
+        The question is always "is THIS element showing its reason", so this returns that.
+        """
+        import browser_binary
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
+                                         args=["--no-sandbox"])
+            try:
+                kwargs = dict(pw.devices[device]) if device else {"viewport": {"width": 1280,
+                                                                               "height": 1000}}
+                page = browser.new_context(**kwargs).new_page()
+                page.goto(f"file://{R7 / (page_name + '.html')}")
+                if do_tap:
+                    page.locator(selector).first.click()
+                return page.evaluate("""(sel) => {
+                    const e = document.querySelector(sel);
+                    if (!e) return {present: false, revealed: false, after: 'ABSENT FROM PAGE'};
+                    const after = getComputedStyle(e, '::after').content;
+                    return {present: true, after: after, focused: e === document.activeElement,
+                            revealed: !!after && after !== 'none' && after.length > 8};
+                }""", selector)
+            finally:
+                browser.close()
+
+    def test_a_tap_reveals_the_reason_on_a_touch_device(self):
+        got = self._probe("landing", "iPhone 13", do_tap=True)
+        self.assertTrue(got["present"], "the landing page carries no absence to tap")
+        self.assertTrue(got["revealed"],
+                        f"tapping an absence revealed nothing; ::after was {got['after']!r}")
+
+    def test_a_tap_reveals_THE_CURRENCY_CAVEAT_TOO(self):
+        """`.currency` is the same affordance and carries, in `#374`'s words, "the single most
+        important caveat the dashboard makes" -- that a figure is dynasty trade value and NOT
+        this league's points. It lives only on the dashboard, so a probe that taps the first
+        `.absent, .currency` on the landing page never touches it: dropping `.currency` from the
+        rule SURVIVED mutation until this test existed."""
+        got = self._probe("dashboard", "iPhone 13", do_tap=True, selector=".currency")
+        self.assertTrue(got["present"], "the dashboard carries no .currency to tap")
+        self.assertTrue(got["revealed"],
+                        f"tapping the currency caveat revealed nothing; it was {got['after']!r}")
+
+    def test_the_same_tap_reveals_NOTHING_on_a_pointer_device(self):
+        """The scoping, asked rather than assumed. If this also revealed, the rule would be
+        changing the desktop pages and `#428`'s at-rest argument would be void."""
+        got = self._probe("landing", None, do_tap=True)
+        self.assertFalse(got["revealed"],
+                         "the reveal fired on a hover-capable device, so it is not scoped to "
+                         "`hover: none` and every desktop page has changed")
+
+    def test_nothing_is_revealed_before_the_owner_taps(self):
+        """The at-rest invariance `#428` rested its whole safety argument on."""
+        for selector, page in ((".absent", "landing"), (".currency", "dashboard")):
+            with self.subTest(selector=selector):
+                got = self._probe(page, "iPhone 13", do_tap=False, selector=selector)
+                self.assertTrue(got["present"], f"{page} carries no {selector}")
+                self.assertFalse(got["revealed"],
+                                 f"{selector} is showing its reason before anything was tapped")
+
+    def test_every_title_only_affordance_can_actually_BE_focused(self):
+        """THE PRECONDITION, and the one a future emitter could break silently. A reveal that
+        hangs off `:focus` is unreachable on an element a tap cannot focus, so every `.absent`
+        and `.currency` must carry `tabindex`. Counted across the committed pages rather than
+        asserted of the one helper, because the markup is what a thumb meets."""
+        import re
+        total, unfocusable = 0, []
+        for name in self.PAGES:
+            html = (R7 / f"{name}.html").read_text()
+            for tag in re.findall(r'<span class="(?:absent|currency)"[^>]*>', html):
+                total += 1
+                if "tabindex" not in tag:
+                    unfocusable.append(f"{name}: {tag[:70]}")
+        self.assertGreater(total, 10, f"only {total} affordances found; this test reads nothing")
+        self.assertEqual([], unfocusable,
+                         "an absence cannot be focused, so on a phone its reason is unreachable")
+
+
+@unittest.skipUnless(_has_browser(), "no chromium: a page cannot be laid out to measure it")
+class NoPageSCROLLSSidewaysOnAPhone(unittest.TestCase):
+    """`#430`. `start.bat -Lan` exists so this app can be read from a phone, and until this item
+    the dashboard rendered **393px of content on a 390px screen** -- the whole page slid
+    sideways, at rest, before anything was touched.
+
+    THE CAUSE IS A GRID TRACK'S AUTOMATIC MINIMUM. `.shell{grid-template-columns:1fr}` looks
+    like "one column, the width of its container", and is not: a `1fr` track's automatic minimum
+    is `min-content`, so anything inside that will not shrink pushes the track WIDER than the
+    container. `minmax(0,1fr)` is the same column with that floor removed. `#421` is the same
+    mechanism one layer in, where an `auto` column starved its neighbour rather than overflowing
+    the page.
+
+    Horizontal scroll is the one layout failure a phone reader cannot work around: it is not a
+    clipped value they can guess at, it is half the page off the side of the screen.
+    """
+
+    PAGES = ("landing", "landing_unsynced", "roster", "roster_quiet", "matchup", "matchup_bye",
+             "league", "league_nogames", "draft", "draft_none", "audit", "audit_none",
+             "dashboard", "dashboard_quiet")
+
+    @classmethod
+    def setUpClass(cls):
+        import browser_binary
+        from playwright.sync_api import sync_playwright
+        cls.measured = {}
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
+                                         args=["--no-sandbox"])
+            try:
+                for name in cls.PAGES:
+                    page = browser.new_context(**pw.devices["iPhone 13"]).new_page()
+                    page.goto(f"file://{R7 / (name + '.html')}")
+                    cls.measured[name] = page.evaluate(
+                        "() => ({scroll: document.documentElement.scrollWidth,"
+                        " client: document.documentElement.clientWidth})")
+                    page.close()
+            finally:
+                browser.close()
+
+    def test_the_probe_laid_every_page_out(self):
+        """Non-vacuity: a page that failed to load would report 0/0 and pass silently."""
+        self.assertEqual(sorted(self.PAGES), sorted(self.measured))
+        for name, m in self.measured.items():
+            with self.subTest(page=name):
+                self.assertGreater(m["client"], 300, f"{name} laid out at {m['client']}px wide")
+
+    def test_no_page_is_wider_than_the_phone_it_is_read_on(self):
+        offenders = [f"{n}: {m['scroll']}px of content in {m['client']}px"
+                     for n, m in self.measured.items() if m["scroll"] > m["client"] + 1]
+        self.assertEqual([], offenders,
+                         "a page scrolls sideways on a phone, and `-Lan` exists so these pages "
+                         "are read on one")
+
+
 def esc_text(value: str) -> str:
     """The builder's own escaping, so a comparison is against what it actually emits."""
     import html as _html

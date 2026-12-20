@@ -933,6 +933,23 @@ a{color:inherit}
    accident. A gold dot rather than `--line-2`, because this one qualifies a NUMBER rather than
    replacing it. */
 .currency{color:var(--muted);border-bottom:1px dotted var(--gold);cursor:help}
+/* `#429`: THE REASON, REACHABLE BY THUMB. `.absent` and `.currency` both keep their reason in a
+   `title`, and a `title` NEVER fires on touch -- `#428` measured 31 of them across the committed
+   pages, none visible as text, none carrying ARIA. `start.bat -Lan` exists so this app can be
+   read from a phone, and `#409` wrote the principle: "the answer has to be legible without
+   hovering -- on a phone there is no hover at all."
+
+   SCOPED TO `:focus` INSIDE `hover: none`, which is the property that makes it safe: on a
+   pointer device nothing changes at all, and on a touch device nothing changes until the owner
+   taps. Both elements already carry `tabindex="0"`, so a tap focuses them; this only gives that
+   focus something to show. Screen readers already announced these -- `title` supplies the
+   accessible name -- so this adds nothing for them and takes nothing away. */
+@media (hover: none) {
+  .absent:focus, .currency:focus{outline:1px solid var(--gold);outline-offset:2px}
+  .absent:focus::after, .currency:focus::after{content:" " attr(title);display:block;
+    max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dim);
+    font-size:.82rem;line-height:1.5;margin-top:4px}
+}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
   border:1px dashed var(--line-2);border-radius:4px;padding:6px 9px}
@@ -948,7 +965,12 @@ a{color:inherit}
    -18..197 -- rather than by tuning opacity until the number moved. */
 @media (max-width:1200px){.band{height:124px}.bandart{opacity:.46}}
 @media (max-width:1080px){
-  .shell{grid-template-columns:1fr}
+  /* `#430`: `minmax(0,1fr)`, NOT `1fr`. A grid track's automatic minimum is `min-content`, so a
+     bare `1fr` column is pushed WIDER than its container by anything inside it that will not
+     shrink -- which is how the dashboard rendered 393px of content on a 390px screen and the
+     whole page scrolled sideways. `#421` is the same mechanism one layer in, where an `auto`
+     column starved its neighbour instead of overflowing the page. */
+  .shell{grid-template-columns:minmax(0,1fr)}
   /* THE ANSWER FIRST ONCE THE COLUMNS STACK (`#369`). Side by side, a reader takes the verdict
      and the reference panels in at once and the DOM order does not matter. Stacked, DOM order
      IS reading order, and `rail-left` comes first in the markup -- so on a phone the page that
