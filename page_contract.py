@@ -53,7 +53,11 @@ READERS = (
 #: OMITTED, NOT EMPTIED, by the absence contract (`#187`). A producer that cannot measure these
 #: leaves the key out entirely, so they are legitimately absent from a measured run and are not
 #: dead reads.
-BY_CONTRACT = frozenset({"bye_profile", "thin_positions"})
+#: `unrated_positions` (`#438`) joins them for the same reason and from the same gate: it is
+#: written only when the depth read SUCCEEDED, exactly as `thin_positions` is, so a run with no
+#: merger produces neither. This gate caught it the hour it was added, which is the ratchet
+#: working -- a key declared here is a contract stated, not a check skipped.
+BY_CONTRACT = frozenset({"bye_profile", "thin_positions", "unrated_positions"})
 
 
 def keys_read(path: pathlib.Path) -> dict[str, list[str]]:

@@ -141,20 +141,12 @@ def main() -> int:
     # positions and every slot unfillable", the most alarming page this surface can draw, from
     # a lookup miss. Fail loud on the key that selects whose roster the page is about.
     assert me in depth, f"{me} is not in the depth chart; keys are {sorted(depth)[:6]}"
-    thin = []
-    for position in sorted(depth.get(me, {})):
-        peers = [cells[position] for cells in depth.values() if position in cells]
-        label = depth_ratings.depth_label(depth[me][position], peers)
-        if label in depth_ratings.THIN_LABELS:
-            cell = depth[me][position]
-            # valued_count travels WITH count, because they describe different sets: every
-            # rostered player raises count, only the priced ones raise value. depth_label ranks
-            # on `value` and never looks at valued_count, so a room that is weak only because
-            # its coverage is partial is labelled weak all the same -- a consumer that holds
-            # both numbers can say so, one that holds only `count` cannot.
-            thin.append({"position": position, "label": label, "count": cell["count"],
-                         "valued_count": cell.get("valued_count"),
-                         "value_label": depth_chart.depth_value_label(cell)})
+    # `#438`: ONE HOME. This file kept its own copy of `live_source.depth_claims`' loop --
+    # same walk, same `THIN_LABELS` filter, same `valued_count`-travels-with-count rule -- so
+    # the fixture and the live path could diverge with nothing holding them together (`#126`).
+    # They did: the producer learned to report rooms nothing could RATE and this copy did not,
+    # which would have left the committed page unable to show the very state `#438` adds.
+    thin, unrated = ls.depth_claims(depth, me)
 
     # THE OPTIMIZER'S OWN SHAPE, which an earlier version of this file did not build and so
     # could never run: optimize_lineup, bye_collision and slot_coverage all index
@@ -228,6 +220,8 @@ def main() -> int:
             "universe_rows": len(universe),
             "basis": {
                 "thin_positions": "measured -- positional_depth + depth_ratings.depth_label",
+                "unrated_positions": ("measured -- positional_depth + depth_ratings."
+                                      "depth_rating, which says WHY a room has no rating"),
                 "structural_holes": "measured -- slots_from_roster_positions + slot_coverage",
                 "bye_profile": "measured -- lineup_optimizer.bye_collision / bye_concentration",
                 "starters": "CONSTRUCTED -- optimize_lineup's best legal lineup. slot='Starter' "
@@ -259,6 +253,8 @@ def main() -> int:
         },
         "league": {"roster_positions": roster_positions, "starting_slots": len(slots)},
         "thin_positions": thin,
+        # `#438`: the rooms `depth_ratings` could not rate at all, each carrying why.
+        "unrated_positions": unrated,
         "structural_holes": holes,
         "bye_profile": {"concentration": shape.get("concentration"),
                         "worst_week": shape.get("worst_week"),

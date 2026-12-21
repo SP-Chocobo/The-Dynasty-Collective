@@ -41,22 +41,49 @@ LABELS = (STRONG, AVERAGE, WEAK, NO_PLAYERS_LABEL)
 THIN_LABELS = (WEAK, NO_PLAYERS_LABEL)
 
 
-def depth_label(cell: dict, peer_cells: list[dict]) -> Optional[str]:
-    """cell: {"count": int, "value": Optional[float]} for the team/position being rated.
-    peer_cells: the same shape for every team at this position (include the team's own cell,
-    matching the original's "average over every team, self included" behavior).
+def depth_rating(cell: dict, peer_cells: list[dict]) -> tuple[Optional[str], str]:
+    """`(label, why_there_is_none)` -- the rating, and the REASON when there is not one.
 
-    Returns STRONG / AVERAGE / WEAK / NO_PLAYERS_LABEL (the team has zero players at this
-    position) / None (no peer data exists to compare against at all --
-    an absolute cutoff means nothing, since a 2-team best-ball league and a 14-team dynasty
-    league have very different "normal" depth)."""
+    `#438`. `depth_label` returned a bare `None` for "there is no basis to rate this", and
+    `None` is a real third answer that this file's own `LABELS` comment already insists on:
+    "it is the absence state (cannot be measured), not a rating, and a consumer that maps it
+    to a rating is the defect this vocabulary exists to make visible."
+
+    Every consumer dropped it anyway, because a bare `None` carries nothing to show. The
+    Roster room rendered an unratable position EXACTLY like a healthy one -- no badge either
+    way -- so a reader met a kicker room nothing could rate and read it as fine (`#187`).
+
+    THE REASON IS DECIDED HERE because the branch that produces it is here. A caller
+    re-deriving "was there no peer data, or was the average zero?" would be a second copy of
+    this function's own control flow (`#126`).
+
+    `cell`: `{"count": int, "value": Optional[float]}` for the team/position being rated.
+    `peer_cells`: the same shape for every team at this position, this team's own cell
+    included -- matching the original's "average over every team, self included" behaviour.
+    """
     if not peer_cells:
-        return None
+        return None, ("no team in this league has a cell at this position, so there is "
+                      "nothing to compare against -- and an absolute cutoff would mean "
+                      "nothing, since a 2-team best-ball league and a 14-team dynasty league "
+                      "have very different normal depth")
     if cell["count"] == 0:
-        return NO_PLAYERS_LABEL
+        return NO_PLAYERS_LABEL, ""
     use_value = cell["value"] is not None and all(c["value"] is not None for c in peer_cells)
     avg = (sum(c["value"] for c in peer_cells) if use_value else sum(c["count"] for c in peer_cells)) / len(peer_cells)
     if not avg:
-        return None
+        return None, (
+            "every team in this league measures zero at this position, so there is no league "
+            "average to rate against. This is an unmeasured room, not a healthy one" +
+            (" -- no source prices anyone here" if use_value else
+             " -- no team rosters anyone here"))
     ratio = (cell["value"] if use_value else cell["count"]) / avg
-    return STRONG if ratio >= _STRONG_RATIO else WEAK if ratio <= _WEAK_RATIO else AVERAGE
+    return (STRONG if ratio >= _STRONG_RATIO else WEAK if ratio <= _WEAK_RATIO else AVERAGE), ""
+
+
+def depth_label(cell: dict, peer_cells: list[dict]) -> Optional[str]:
+    """The label alone. ELEVEN CALLERS READ THIS and none of them wanted a tuple, so `#438`
+    left the signature exactly as it was and put the reason on `depth_rating` beside it.
+
+    Returns STRONG / AVERAGE / WEAK / NO_PLAYERS_LABEL (the team has zero players at this
+    position) / None (there is no basis to rate it -- ask `depth_rating` for why)."""
+    return depth_rating(cell, peer_cells)[0]

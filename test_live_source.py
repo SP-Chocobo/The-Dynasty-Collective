@@ -556,7 +556,8 @@ class AMissedJoinIsAWiringErrorNotAnAbsence(unittest.TestCase):
     def test_a_snapshot_with_no_rosters_states_that_rather_than_returning_empty(self):
         snap = snapshot()
         snap["rosters"] = []
-        thin, key, failure = ls.priced_claims(snap, PLAYERS, FakeMerger({}), owner_id="u1")
+        thin, key, failure, _unrated = ls.priced_claims(
+            snap, PLAYERS, FakeMerger({}), owner_id="u1")
         self.assertEqual(thin, [])
         self.assertTrue(failure, "an empty result was returned with no reason attached")
         self.assertIn("no rosters", failure)
@@ -1522,7 +1523,7 @@ class NoPathAnywhereSubstitutesARoster(unittest.TestCase):
                 "rosters": [{"roster_id": 1, "owner_id": "somebody_else", "players": ["1"]}],
                 "users": [{"user_id": "somebody_else", "display_name": "Not Me"}],
                 "nfl_state": {"week": 15}}
-        thin, my_key, failure = ls.priced_claims(snap, {}, None, owner_id="me")
+        thin, my_key, failure, _unrated = ls.priced_claims(snap, {}, None, owner_id="me")
         self.assertEqual(thin, [])
         self.assertTrue(failure, "an unresolved owner produced no stated failure")
         self.assertIn("no roster in this league belongs to", failure)
@@ -3689,3 +3690,107 @@ class THEBANNERSpellsItsDashesOneWay(unittest.TestCase):
         banner = self._banner_of("no roster \u2014 and none will be guessed at")
         self.assertIn("no roster \u2014 and none will be guessed at", banner,
                       "the page rewrote a reason's punctuation instead of placing it")
+
+
+class ARoomNothingCanRateIsNotARoomThatIsFine(unittest.TestCase):
+    """`#438`. `depth_ratings.depth_label` returns `None` for "there is no basis to rate this",
+    and that file's own `LABELS` comment already insisted it is a real third answer:
+
+        None is NOT in here on purpose -- it is the absence state ("cannot be measured"), not
+        a rating, and a consumer that maps it to a rating is the defect this vocabulary exists
+        to make visible.
+
+    Every consumer dropped it anyway, because a bare `None` carries nothing to show.
+    `thin_from_depth` appended only labels in `THIN_LABELS`, so `None` was discarded exactly
+    like `Average` -- and the Roster room draws nothing for either.
+
+    WHAT THE MEASUREMENT ACTUALLY SHOWED is in `#438`'s entry: on the committed capture the
+    `None` branch does NOT fire, and the K room a screenshot made me suspect is rated
+    `Average` on HEADCOUNT with zero of two kickers priced. So this guards a defensive branch
+    whose reachability is argued rather than demonstrated, and the real finding that
+    measurement turned up is recorded for its own item rather than half-built here.
+    """
+
+    def test_depth_label_still_answers_exactly_as_it_did(self):
+        """Eleven callers read `depth_label`. `#438` put the reason on a sibling precisely so
+        none of them had to change, and this is what holds that claim."""
+        import depth_ratings as dr
+        cases = [
+            ({"count": 2, "value": 0.0}, []),
+            ({"count": 2, "value": 0.0}, [{"count": 2, "value": 0.0}]),
+            ({"count": 0, "value": None}, [{"count": 2, "value": 5.0}]),
+            ({"count": 1, "value": 1.0}, [{"count": 1, "value": 1.0}, {"count": 3, "value": 9.0}]),
+            ({"count": 4, "value": 9.0}, [{"count": 4, "value": 9.0}, {"count": 1, "value": 1.0}]),
+            ({"count": 2, "value": None}, [{"count": 2, "value": None}, {"count": 3, "value": 1.0}]),
+        ]
+        for cell, peers in cases:
+            with self.subTest(cell=cell, peers=len(peers)):
+                self.assertEqual(dr.depth_rating(cell, peers)[0], dr.depth_label(cell, peers))
+
+    def test_every_unrated_answer_carries_a_REASON_and_every_rated_one_does_not(self):
+        """`#187`, both directions. A rating with a reason attached would be a page inventing
+        doubt about a measurement that succeeded."""
+        import depth_ratings as dr
+        no_peers = dr.depth_rating({"count": 2, "value": 0.0}, [])
+        self.assertIsNone(no_peers[0])
+        self.assertIn("nothing to compare against", no_peers[1])
+
+        zero_avg = dr.depth_rating({"count": 2, "value": 0.0}, [{"count": 2, "value": 0.0}])
+        self.assertIsNone(zero_avg[0])
+        self.assertIn("unmeasured room, not a healthy one", zero_avg[1])
+
+        for cell, peers in (({"count": 0, "value": None}, [{"count": 2, "value": 5.0}]),
+                            ({"count": 1, "value": 1.0}, [{"count": 3, "value": 9.0}])):
+            with self.subTest(cell=cell):
+                label, why = dr.depth_rating(cell, peers)
+                self.assertIsNotNone(label)
+                self.assertEqual("", why, "a room that WAS rated carries a doubt about it")
+
+    def test_the_two_lists_are_kept_apart(self):
+        """`build_front` prints `f"{len(fx['thin_positions'])} thin"`, so a room nothing could
+        rate must not be counted among the problems that have been measured."""
+        depth = {
+            "me":   {"WR": {"count": 3, "value": 9.0, "valued_count": 3},
+                     "K":  {"count": 2, "value": 0.0, "valued_count": 0},
+                     "TE": {"count": 1, "value": 1.0, "valued_count": 1}},
+            "them": {"WR": {"count": 3, "value": 9.0, "valued_count": 3},
+                     "K":  {"count": 2, "value": 0.0, "valued_count": 0},
+                     "TE": {"count": 4, "value": 40.0, "valued_count": 4}},
+        }
+        thin, unrated = ls.depth_claims(depth, "me")
+        self.assertEqual(["TE"], [t["position"] for t in thin])
+        self.assertEqual(["K"], [u["position"] for u in unrated],
+                         "the room with no league average to rate against is not reported")
+        self.assertNotIn("K", [t["position"] for t in thin],
+                         "an unratable room is being counted as a measured problem")
+        self.assertTrue(unrated[0]["why"], "the unrated room carries no reason")
+        self.assertIsNone(unrated[0]["label"])
+        self.assertEqual(0, unrated[0]["valued_count"],
+                         "the coverage that explains the absence does not travel with it")
+
+    def test_thin_from_depth_still_answers_for_its_own_callers(self):
+        """It is now a thin wrapper over `depth_claims`, and `capture_front_fixture` stopped
+        keeping a third copy of the same walk. Both must still give the same thin list."""
+        depth = {"me": {"TE": {"count": 1, "value": 1.0, "valued_count": 1}},
+                 "them": {"TE": {"count": 4, "value": 40.0, "valued_count": 4}}}
+        self.assertEqual(ls.depth_claims(depth, "me")[0], ls.thin_from_depth(depth, "me"))
+
+    def test_the_capture_asks_the_producer_rather_than_walking_the_chart_itself(self):
+        """`#126`. `capture_front_fixture` held its own copy of this loop -- same filter, same
+        `valued_count`-travels-with-`count` rule -- so the committed fixture and the live path
+        could diverge with nothing holding them together. They already had."""
+        import ast
+        import pathlib
+        source = (pathlib.Path(ls.__file__).parent / "ui_explore"
+                  / "capture_front_fixture.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        asks = [n for n in ast.walk(tree)
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                and n.func.attr == "depth_claims"]
+        self.assertTrue(asks, "the capture no longer asks `depth_claims`; if it walks the "
+                              "depth chart itself again, the fixture can drift from the live "
+                              "path with nothing to catch it")
+        walks = [n for n in ast.walk(tree)
+                 if isinstance(n, ast.Attribute) and n.attr == "THIN_LABELS"]
+        self.assertEqual([], walks, "the capture is filtering on THIN_LABELS again, which is "
+                                    "the copy this item removed")

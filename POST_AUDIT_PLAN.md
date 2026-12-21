@@ -27725,3 +27725,99 @@ verdict surprised you.
 
 The order arm carries its own non-vacuity: it fails if the engine's order and the alphabet ever
 agree, because then it could not tell a page that sorts from a page that places.
+
+---
+
+## `#438` A ROOM NOTHING CAN RATE IS NOT A ROOM THAT IS FINE — AND MY READING OF WHICH ROOM WAS WRONG
+
+Started from the rendered Roster page: the **K** group shows two kickers, both unpriced, and
+**no depth badge**, while TE and DEF show "Weak". QB, RB and WR also show nothing. So "no badge"
+had to mean at least two things, and a reader could not tell which.
+
+Reading the code gave a clean story. `depth_ratings.depth_label` returns `None` for "there is no
+basis to rate this", and that file's own comment already insisted it was a third answer:
+
+> `None` is NOT in here on purpose -- it is the absence state ("cannot be measured"), not a
+> rating, and a consumer that maps it to a rating is the defect this vocabulary exists to make
+> visible.
+
+`thin_from_depth` appended only labels in `THIN_LABELS`, so `None` was discarded exactly like
+`Average`. The story fit the page perfectly.
+
+### THEN I MEASURED IT, AND THE STORY WAS WRONG
+
+```
+pos   count  valued  label      rated on
+DEF   1      1       Weak       COUNT
+K     2      0       Average    COUNT
+QB    2      2       Average    VALUE
+RB    2      2       Average    VALUE
+TE    2      1       Weak       VALUE
+WR    7      7       Average    VALUE
+```
+
+**The `None` branch never fires on this capture.** K is rated `Average`. The reason my reading
+failed is one line: `use_value` requires EVERY peer cell to carry a value, so one `None`
+anywhere in the column drops the whole position to a headcount comparison — and headcounts are
+never zero, so `if not avg` never triggers. The branch is defensive, not live.
+
+Recorded rather than quietly dropped, because the page I was looking at was real and the
+explanation I had for it was not.
+
+### WHAT THE MEASUREMENT FOUND INSTEAD, AND WHY IT IS ITS OWN ITEM
+
+**K is rated "Average" on HEADCOUNT with zero of two kickers priced.** The page says nothing,
+and a reader takes that as "fine". It is not a measurement of value at all — it is two bodies
+against a league average of bodies. QB's silence means "average, fully priced"; K's means
+"average by headcount, nothing priced". Those are different claims drawn identically.
+
+DEF makes it sharper: `Weak` on COUNT, and its badge prints `(9)` — a number that looks like the
+basis of the rating and was not used for it.
+
+**NOT BUILT HERE.** Surfacing the basis means deciding what a room that is BOTH thin and
+count-rated should say, and whether `depth_value_label`'s parenthetical should change under it.
+That is a decision to make deliberately, not at the end of the session that found it. The
+measurement above is the whole of what the next item needs.
+
+### WHAT WAS BUILT
+
+**`depth_ratings.depth_rating(cell, peers) -> (label, why)`** — the one home for the label AND
+the reason there is none, because the branch that produces the reason is there. A caller
+re-deriving "was there no peer data, or was the average zero?" would be a second copy of this
+function's control flow. **`depth_label` is unchanged for its eleven callers** and now delegates.
+
+**`live_source.depth_claims(depth, my_key) -> (thin, unrated)`** — two lists, not one.
+`build_front` prints `f"{len(fx['thin_positions'])} thin"`, so a room nothing could rate must
+not be counted among problems that have been measured. `priced_claims` returns the fourth
+member; `from_snapshot` carries `unrated_positions` under the same MEASURED gate as
+`thin_positions`.
+
+**`capture_front_fixture` kept a THIRD copy of that walk** — same filter, same
+`valued_count`-travels-with-`count` rule — so the committed fixture and the live path could
+diverge with nothing holding them together. It asks the producer now. Regenerating the fixture
+afterwards produced a **four-line diff**: the new key and its provenance line, nothing else,
+which is the evidence that the collapse changed no measurement.
+
+**`page_contract` caught it within the hour.** `unrated_positions` is written only when the
+depth read succeeded, exactly as `thin_positions` is, so a run without a merger produces
+neither — a declared contract, not a skipped check.
+
+### VERIFICATION
+
+5 tests; mutation **8/8 arms fired**, two of them after correcting arms that produced invalid
+Python rather than a mutation.
+
+| arm | |
+|---|---|
+| `depth_rating` drops the no-peers reason | 1 failing |
+| `depth_rating` drops the zero-average reason | 2 |
+| `depth_label` stops agreeing with `depth_rating` | 2 |
+| a rated room is given a doubt it did not earn | 1 |
+| unrated rooms are folded back into `thin_positions` | 1 |
+| unrated rooms stop carrying their coverage | 1 |
+| `thin_from_depth` stops delegating | 1 |
+| the capture keeps its own copy of the walk again | 1 |
+
+The tests say in their own docstring that they guard a branch whose reachability is argued
+rather than demonstrated. That is the honest label for them, and it is better than letting a
+future reader assume the K room was the case they cover.

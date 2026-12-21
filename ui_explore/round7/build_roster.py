@@ -155,8 +155,28 @@ def grouped(fx) -> dict[str, list[dict]]:
     return out
 
 
-def thin_claim(fx, position: str) -> str:
-    """`fx["thin_positions"]`, PLACED. The page does not decide what thin means."""
+def depth_claim(fx, position: str) -> str:
+    """`fx["thin_positions"]` and `fx["unrated_positions"]`, PLACED. The page decides neither
+    what thin means nor what unratable means.
+
+    `#438`: TWO ABSENCES WERE DRAWN THE SAME WAY. This returned `""` both for a position with
+    no thin claim and for one whose claim had no label -- and `depth_ratings.depth_label`
+    returns `None` for "there is no basis to rate this", which the producer discarded exactly
+    as it discarded `Average`. So a K room whose kickers are all unpriced rendered with no
+    badge, byte-identical to a healthy QB room, and a reader could not tell them apart. Found
+    by rendering the page; every gate was green.
+
+    The producer keeps them in separate lists now and gives the unratable ones a reason; this
+    places a quiet marker that carries it (`#187`).
+    """
+    for claim in fx.get("unrated_positions") or []:
+        if claim.get("position") == position:
+            why = claim.get("why")
+            return ('<span class="unrated">not rated '
+                    + (absent(why) if why else
+                       absent("the producer marked this room unrated and gave no reason, "
+                              "which is itself a defect"))
+                    + "</span>")
     for claim in fx.get("thin_positions") or []:
         if claim.get("position") == position:
             label = claim.get("label")
@@ -191,7 +211,7 @@ def position_block(fx, position: str, rows: list[dict], starters: frozenset) -> 
 <section class="grp">
   <div class="ghead">{pill(position)}
     <span class="gcount">{len(rows)} rostered &middot; {seated} seated</span>
-    {thin_claim(fx, position)}
+    {depth_claim(fx, position)}
   </div>
   <table class="plist">
     <thead><tr><th class="tick"></th><th class="pname">Player</th><th class="team">Team</th>
@@ -241,6 +261,7 @@ def css() -> str:
 .roster .ghead{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin:0 0 8px}
 .roster .gcount{font:400 .78rem/1 var(--display);letter-spacing:.12em;text-transform:uppercase;
   color:var(--dim)}
+.roster .unrated{font:400 .76rem/1 var(--mono);color:var(--dim);display:inline-flex;align-items:baseline;gap:5px}
 .roster .flag{font:400 .78rem/1 var(--mono);color:var(--tie-b);border:1px solid var(--line-2);
   border-radius:3px;padding:3px 7px}
 .roster table.plist{width:100%;border-collapse:collapse}

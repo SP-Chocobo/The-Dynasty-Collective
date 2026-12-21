@@ -11178,24 +11178,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 231,
+      "test_methods": 236,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 163,
+        "assertEqual": 170,
         "assertFalse": 8,
         "assertGreater": 3,
         "assertGreaterEqual": 8,
-        "assertIn": 143,
+        "assertIn": 145,
         "assertIs": 9,
         "assertIsInstance": 5,
-        "assertIsNone": 16,
-        "assertIsNotNone": 9,
+        "assertIsNone": 19,
+        "assertIsNotNone": 10,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 50,
+        "assertNotIn": 51,
         "assertRaises": 3,
         "assertRegex": 1,
-        "assertTrue": 26
+        "assertTrue": 28
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11337,6 +11337,28 @@
           "assertTrue": 1
         },
         "APageOffersNoDoorItHasNotGot.test_the_server_routes_a_row_to_that_leagues_dashboard": {
+          "assertEqual": 1
+        },
+        "ARoomNothingCanRateIsNotARoomThatIsFine.test_depth_label_still_answers_exactly_as_it_did": {
+          "assertEqual": 1
+        },
+        "ARoomNothingCanRateIsNotARoomThatIsFine.test_every_unrated_answer_carries_a_REASON_and_every_rated_one_does_not": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertIsNone": 2,
+          "assertIsNotNone": 1
+        },
+        "ARoomNothingCanRateIsNotARoomThatIsFine.test_the_capture_asks_the_producer_rather_than_walking_the_chart_itself": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "ARoomNothingCanRateIsNotARoomThatIsFine.test_the_two_lists_are_kept_apart": {
+          "assertEqual": 3,
+          "assertIsNone": 1,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "ARoomNothingCanRateIsNotARoomThatIsFine.test_thin_from_depth_still_answers_for_its_own_callers": {
           "assertEqual": 1
         },
         "AServerThatNeverServedDoesNotExitSuccessfully.test_a_builder_that_fails_to_execute_is_not_left_registered": {

@@ -8,7 +8,8 @@
    "starters": "CONSTRUCTED -- optimize_lineup's best legal lineup. slot='Starter' is assigned in app.py from Sleeper's own `starters` array, which is a lineup a human submitted; a drafted roster has none, so this cannot be measured from a draft and is not presented as if it were",
    "structural_holes": "measured -- slots_from_roster_positions + slot_coverage",
    "team": "CONSTRUCTED -- the seat's label in a replayed battery, not an owner's team name. A live league has the real one",
-   "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
+   "thin_positions": "measured -- positional_depth + depth_ratings.depth_label",
+   "unrated_positions": "measured -- positional_depth + depth_ratings.depth_rating, which says WHY a room has no rating"
   },
   "format": "12T_ppr_K_DEF",
   "players_db": {
@@ -305,5 +306,6 @@
    "value_label": " (>=23, 1 of 2 priced)",
    "valued_count": 1
   }
- ]
+ ],
+ "unrated_positions": []
 }
