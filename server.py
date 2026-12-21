@@ -777,9 +777,14 @@ async def draft_history_room(request):
         live_players_db_stamp=pick_synthesis.players_db_stamp(ENGINE.players_db))
     fx = dict(fx, draft_history=history,
               draft_history_why=why or fx.get("draft_history_why"))
-    href = _room_href(request.path_params["league_id"])
+    lid = request.path_params["league_id"]
+    href = _room_href(lid)
+    # `#444b`: the page may not derive a URL (`#338`), and only the server knows the league
+    # id -- the same reason `room_href` is a closure here and a parameter in the builder.
     return _render(fx, report,
-                   build=lambda f: HST.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+                   build=lambda f: HST.build(
+                       f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href,
+                       detail_href=lambda sid: f"/league/{lid}/draft-history/{sid}"))
 
 
 
@@ -1443,6 +1448,32 @@ async def set_format(request):
     return RedirectResponse(f"/league/{league_id}/league", status_code=303)
 
 
+async def stored_board_page(request):
+    """`#444b`: ONE stored board's candidates, opened by its own id.
+
+    THE SAME STALENESS READ AS THE LIST, through `record_summary` in both, so a board cannot
+    say one thing on the history page and another on its own (`#126`).
+
+    A MISSING RECORD IS A PAGE, NOT A 404. The id travels in the URL, so a stale bookmark or a
+    record deleted since the list was drawn is an ordinary outcome -- `stored_board_from`
+    returns the reason and the page places it (`#187`). Returning a bare 404 would be the one
+    response that says nothing about which of those happened.
+    """
+    fx, report, refusal, snap = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    lid = request.path_params["league_id"]
+    board, why = ls.stored_board_from(
+        snap, ENGINE.merger, lid, request.path_params["snapshot_id"],
+        live_players_db_stamp=pick_synthesis.players_db_stamp(ENGINE.players_db))
+    fx = dict(fx, stored_board=board, stored_board_why=why or fx.get("stored_board_why"))
+    href = _room_href(lid)
+    return _render(fx, report,
+                   build=lambda f: HST.build_detail(
+                       f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href,
+                       back_href=f"/league/{lid}/draft-history"))
+
+
 app = Starlette(
     routes=[
         Route("/", landing),
@@ -1468,6 +1499,7 @@ app = Starlette(
         Route("/league/{league_id}/import-audit", import_audit),
         Route("/league/{league_id}/decision-log", decision_log_room),
         Route("/league/{league_id}/draft-history", draft_history_room),
+        Route("/league/{league_id}/draft-history/{snapshot_id}", stored_board_page),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),

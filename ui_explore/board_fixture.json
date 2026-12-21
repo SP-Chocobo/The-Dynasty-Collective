@@ -1,0 +1,106 @@
+{
+  "league_name": "Gold Wyrm Dynasty",
+  "league_id": "1180000000000000000",
+  "stored_board": {
+    "summary": {
+      "snapshot_id": "aaa1",
+      "pick_label": "2.07",
+      "round": 2,
+      "decision_regime": "balanced",
+      "date": "2026-12-19",
+      "candidate_count": 4,
+      "schema_version": 5,
+      "user_selected_player_id": null,
+      "current": true,
+      "reason": null,
+      "unanswerable": [],
+      "stamp_gaps": [
+        {
+          "field": "pool_scope",
+          "question": "whether the candidate population was the same",
+          "side": "surface",
+          "why": "this surface has no live value to compare the record's against"
+        }
+      ],
+      "config_ambiguities": []
+    },
+    "rows": [
+      {
+        "Player": "Jahmyr Gibbs",
+        "Pos": "RB",
+        "Team": "DET",
+        "Acquisition value": "41.20",
+        "Universal value": "38.60",
+        "Need": "6.00",
+        "Necessity": "62.4",
+        "necessity_label": "a clear best pick here",
+        "Survival": "withheld",
+        "Forfeit": "11.70",
+        "Rival premium": "3.20",
+        "Confidence": "high",
+        "Injury": "\u2014"
+      },
+      {
+        "Player": "Rome Odunze",
+        "Pos": "WR",
+        "Team": "CHI",
+        "Acquisition value": "41.20",
+        "Universal value": "29.10",
+        "Need": "2.50",
+        "Necessity": "50.0",
+        "necessity_label": "close call -- multiple legitimate paths",
+        "Survival": "withheld",
+        "Forfeit": "11.70",
+        "Rival premium": "\u2014",
+        "Confidence": "medium",
+        "Injury": "\u2014"
+      },
+      {
+        "Player": "Brock Bowers",
+        "Pos": "TE",
+        "Team": "LV",
+        "Acquisition value": "41.20",
+        "Universal value": "38.60",
+        "Need": "6.00",
+        "Necessity": "62.4",
+        "necessity_label": "a clear best pick here",
+        "Survival": "\u2014",
+        "Forfeit": "\u2014",
+        "Rival premium": "3.20",
+        "Confidence": "low",
+        "Injury": "Questionable"
+      },
+      {
+        "Player": "Caleb Williams",
+        "Pos": "QB",
+        "Team": "CHI",
+        "Acquisition value": "41.20",
+        "Universal value": "\u2014",
+        "Need": "\u2014",
+        "Necessity": "62.4",
+        "necessity_label": "\u2014",
+        "Survival": "withheld",
+        "Forfeit": "11.70",
+        "Rival premium": "3.20",
+        "Confidence": "\u2014",
+        "Injury": "\u2014"
+      }
+    ],
+    "columns": [
+      "Player",
+      "Pos",
+      "Team",
+      "Acquisition value",
+      "Universal value",
+      "Need",
+      "Necessity",
+      "necessity_label",
+      "Survival",
+      "Forfeit",
+      "Rival premium",
+      "Confidence",
+      "Injury"
+    ]
+  },
+  "stored_board_why": ""
+}

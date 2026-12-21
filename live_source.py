@@ -495,6 +495,54 @@ def draft_history_from(snap: dict, merger, league_id: str | None = None,
     return history, ""
 
 
+def stored_board_from(snap: dict, merger, league_id: str, snapshot_id: str,
+                      live_players_db_stamp: str | None = None) -> tuple:
+    """`#444b`. ONE stored board: which board it was, whether it still holds, and its candidates.
+
+    THE SAME STALENESS READ AS THE LIST, through the same `record_summary`, so a board cannot
+    say one thing on the history page and another on its own (`#126`). That includes the
+    surface-side gap: this server has no `live_pool_scope` here either, and the detail page
+    says so in the same words the list does.
+
+    THE CANDIDATE ROWS ARE THE RECORD'S OWN ORDER, unchanged. `stored_candidate_rows`'
+    docstring is the rule and it is worth restating at the boundary: "it is what was on the
+    screen, and re-sorting it would make this a new board rather than a stored one". Nothing
+    here sorts, filters or totals.
+
+    A MISSING RECORD IS AN ABSENCE WITH A REASON, not a 404 page with nothing on it (`#187`).
+    The id travels in the URL, so a stale bookmark or a record deleted since the list was drawn
+    is an ordinary outcome rather than an error.
+    """
+    import draft_history
+    import draft_history_ui as dhu
+    lid = str(league_id or "")
+    sid = str(snapshot_id or "")
+    if not lid or not sid:
+        return None, "this request named no league or no stored board, so there is nothing to open"
+    record = draft_history.load_snapshot_record(lid, sid)
+    if record is None:
+        return None, (f"no stored board with this id is on disk for this league. It may have "
+                      f"been deleted since the history list was drawn, or the record may be "
+                      f"damaged \u2014 a file that will not parse is skipped when the history "
+                      f"is read, and counted on the history page rather than listed")
+    draft_info, draft_why = draft_from(snap)
+    if draft_info is None:
+        return None, (f"this board is stored, but whether it still holds is checked against the "
+                      f"draft as it stands now, and there is no draft to check against: "
+                      f"{draft_why}")
+    summary = dhu.record_summary(
+        record, draft_info.get("picks") or [], merger,
+        live_pool_scope=None,          # stated, not forgotten -- see `draft_history_from`
+        live_players_db_stamp=live_players_db_stamp)
+    return {"summary": summary,
+            "rows": dhu.stored_candidate_rows(record),
+            # THE COLUMN ORDER IS THE PRODUCER'S, carried so the page places rather than
+            # re-derives it (`#338`). `stored_candidate_rows` keys its dicts by heading, and a
+            # page iterating `dict` order would be depending on an insertion order nothing
+            # promises.
+            "columns": [h or f for f, h, _digits in dhu.CANDIDATE_COLUMNS]}, ""
+
+
 def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None = None
                      ) -> tuple[dict | None, str]:
     """The board for MY NEXT PICK in this league's draft, or `None` and the REASON.
@@ -1100,6 +1148,13 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # `draft_history_from` prices nothing, but it reads a directory and runs a staleness
         # comparison per stored record, and the six other rooms make no history claim. Written
         # here with an honest absence so `page_contract` sees a producer for the room's reads.
+        # `#444b`. ONE stored board, on the same deferral terms: its id lives in the URL and
+        # this function has not seen one, so the key is written with an honest absence and the
+        # detail route fills it.
+        "stored_board": None,
+        "stored_board_why": (
+            "a stored board is opened by its own id, and this read was not given one \u2014 "
+            "the Draft History room lists the boards and each links to its own page"),
         "draft_history": None,
         "draft_history_why": (
             "this read did not open the stored-board history \u2014 it costs a directory read "

@@ -384,7 +384,7 @@ a{color:inherit}
   font:600 1.15rem/1.2 var(--display);color:var(--ink);letter-spacing:.02em}
 .hst .hdate{font:400 .8rem/1 var(--mono);color:var(--dim);letter-spacing:.02em}
 .hst .hstate{margin:0 0 8px;font:400 .9rem/1.45 var(--sans)}
-.hst .hstate.ok{color:var(--status-ok)}
+.hst .hstate.isnow{color:var(--status-ok)}
 .hst .hstate.stale{color:var(--muted)}
 .hst .hmeta{margin:0 0 8px;display:flex;gap:14px;flex-wrap:wrap}
 .hst .hm{font:400 .78rem/1 var(--mono);color:var(--dim);letter-spacing:.02em}
@@ -407,9 +407,34 @@ a{color:inherit}
   background:var(--surface-2);max-width:46rem}
 .hst .nhead{margin:0 0 8px;font:400 1.3rem/1.2 var(--display);color:var(--gold-b)}
 .hst .nwhy{margin:0;font:400 .92rem/1.55 var(--sans);color:var(--muted)}
+.hst .nback{margin:12px 0 0;font:400 .88rem/1.4 var(--sans)}
+.hst .nback a{color:var(--gold-b);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.hst .ccard{margin:0 0 14px;padding:16px 18px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface-2)}
+.hst .bname{margin:0 0 12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  font:600 1.1rem/1.2 var(--display);color:var(--ink);letter-spacing:.02em}
+.hst .cidx{font:400 .78rem/1 var(--mono);color:var(--dim);min-width:1.6rem}
+.hst .ctag{font:400 .75rem/1 var(--mono);color:var(--dim);padding:2px 7px;
+  border:1px solid var(--line-2);border-radius:999px;letter-spacing:.02em}
+.hst .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:14px}
+.hst .mgroup{min-width:0}
+.hst .mh{margin:0 0 7px;font:600 .75rem/1 var(--sans);color:var(--dim);
+  letter-spacing:.07em;text-transform:uppercase}
+.hst .mcell{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:3px 0;border-bottom:1px solid var(--line-2);min-width:0}
+.hst .mcell.wide{border-bottom:none;padding-top:9px;flex-direction:column;align-items:flex-start;gap:3px}
+.hst .mcell.wide .mv{text-align:left;white-space:normal}
+.hst .mk{font:400 .8rem/1.35 var(--sans);color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.hst .mv{font:400 .88rem/1.35 var(--mono);color:var(--ink);text-align:right;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.hst .mv.withheld{color:var(--status-bad);font-style:italic;cursor:help;white-space:normal}
+.hst .mv.noval{color:var(--dim)}
+.hst .mv.evword{font:400 .85rem/1.35 var(--sans);color:var(--gold-b);white-space:normal;
+  text-align:right}
 @media (max-width:640px){
   .hst{padding:0 16px 48px}
   .hst .glist li{flex-direction:column;gap:3px}
+  .hst .mgrid{grid-template-columns:1fr}
 }
 </style>
 </head><body>
@@ -475,7 +500,7 @@ a{color:inherit}
   <p class="hintro">Every board this league has stored, newest first. A board is recorded each time a debate runs on one.</p>
   <p class="hnotice">A STORED BOARD. This is what was on the screen when it was recorded, not advice for now — no debate is replayed and no figure here has been recomputed.</p>
   <p class="hbad">1 of 5 stored records is on disk but could not be read, and so is not listed below. A damaged file is skipped silently when the history is loaded, so it is counted here rather than quietly shortening this list.</p>
-  <p class="hsurf"><b>One question below could not be asked of any board:</b> whether the candidate population was the same. That is a limit of this page, not of the records &mdash; it holds no live value to compare theirs against, so a board can read as still current without that having been checked.</p>
-  <article class="hcard"><p class="hpick">2.07<span class="hdate">2026-12-19</span></p><p class="hstate ok">Still current</p><p class="hmeta"><span class="hm">9 candidates</span><span class="hm">balanced</span><span class="hm">round 2</span></p></article><article class="hcard"><p class="hpick">1.11<span class="hdate">2026-12-14</span></p><p class="hstate stale">15 new pick(s) made since this snapshot was built</p><p class="hmeta"><span class="hm">12 candidates</span><span class="hm">balanced</span><span class="hm">round 1</span></p></article><article class="hcard"><p class="hpick">3.01<span class="hdate">2026-12-05</span></p><p class="hstate ok">Still current</p><p class="hmeta"><span class="hm">9 candidates</span><span class="hm">balanced</span><span class="hm">round 3</span></p><p class="hcfg loud">Priced on a league configuration that did not parse cleanly, from defaults wherever it was silent: slot 'SUPERFLX' did not resolve</p><p class="hcfg quiet">slot 'RES' did not resolve &mdash; disclosed for completeness; it changed no number on this board.</p></article><article class="hcard"><p class="hpick">4.02<span class="hdate">2026-11-30</span></p><p class="hstate stale">snapshot carries no input-state stamp (built before stamping, or hand-assembled)</p><p class="hmeta"><span class="hm">6 candidates</span><span class="hm">round 4</span></p><p class="hcfg quiet">This board predates the configuration check, so whether its league parsed cleanly was never asked.</p><div class="hgaps"><p class="ghead">Could not be asked</p><ul class="glist"><li><span class="gq">whether picks have been made since</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li><li><span class="gq">whether the data has moved since</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li><li><span class="gq">whether the candidate population was the same</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li><li><span class="gq">whether the player universe was the same</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li></ul></div></article>
+  <p class="hsurf"><b>One question could not be asked of any board:</b> whether the candidate population was the same. That is a limit of this page, not of the records &mdash; it holds no live value to compare theirs against, so a board can read as still current without that having been checked.</p>
+  <article class="hcard"><p class="hpick">2.07<span class="hdate">2026-12-19</span></p><p class="hstate isnow">Still current</p><p class="hmeta"><span class="hm">9 candidates</span><span class="hm">balanced</span><span class="hm">round 2</span></p></article><article class="hcard"><p class="hpick">1.11<span class="hdate">2026-12-14</span></p><p class="hstate stale">15 new pick(s) made since this snapshot was built</p><p class="hmeta"><span class="hm">12 candidates</span><span class="hm">balanced</span><span class="hm">round 1</span></p></article><article class="hcard"><p class="hpick">3.01<span class="hdate">2026-12-05</span></p><p class="hstate isnow">Still current</p><p class="hmeta"><span class="hm">9 candidates</span><span class="hm">balanced</span><span class="hm">round 3</span></p><p class="hcfg loud">Priced on a league configuration that did not parse cleanly, from defaults wherever it was silent: slot 'SUPERFLX' did not resolve</p><p class="hcfg quiet">slot 'RES' did not resolve &mdash; disclosed for completeness; it changed no number on this board.</p></article><article class="hcard"><p class="hpick">4.02<span class="hdate">2026-11-30</span></p><p class="hstate stale">snapshot carries no input-state stamp (built before stamping, or hand-assembled)</p><p class="hmeta"><span class="hm">6 candidates</span><span class="hm">round 4</span></p><p class="hcfg quiet">This board predates the configuration check, so whether its league parsed cleanly was never asked.</p><div class="hgaps"><p class="ghead">Could not be asked</p><ul class="glist"><li><span class="gq">whether picks have been made since</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li><li><span class="gq">whether the data has moved since</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li><li><span class="gq">whether the candidate population was the same</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li><li><span class="gq">whether the player universe was the same</span><span class="gside">record</span><span class="gwhy">this record predates the field, so it was never written down</span></li></ul></div></article>
 </div>
 </body></html>

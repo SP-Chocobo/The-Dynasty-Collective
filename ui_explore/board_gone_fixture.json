@@ -1,0 +1,6 @@
+{
+  "league_name": "Gold Wyrm Dynasty",
+  "league_id": "1180000000000000000",
+  "stored_board": null,
+  "stored_board_why": "no stored board with this id is on disk for this league. It may have been deleted since the history list was drawn, or the record may be damaged \u2014 a file that will not parse is skipped when the history is read, and counted on the history page rather than listed"
+}

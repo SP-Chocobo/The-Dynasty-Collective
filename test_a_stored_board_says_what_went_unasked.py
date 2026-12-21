@@ -351,10 +351,23 @@ class TheRoomIsWiredAndNothingIsSpelled(unittest.TestCase):
         linked = b.build(fx, detail_href=lambda sid: f"/x/{sid}")
         self.assertIn('class="hmore"', linked)
 
-    def test_the_unbuilt_detail_page_is_recorded_rather_than_implied(self):
+    def test_the_detail_page_is_reachable_rather_than_merely_described(self):
+        """`#398`, both halves. `#444` shipped a docstring promising a URL nothing served and
+        corrected it to say NOT BUILT; `#444b` built it, so that correction had to move too.
+        Asserted against the ROUTE TABLE rather than against prose, which is what neither of
+        the two earlier versions of this claim could be checked against."""
+        import server
+        paths = {getattr(r, "path", "") for r in server.app.routes}
+        self.assertIn("/league/{league_id}/draft-history/{snapshot_id}", paths)
+        # QUOTE-STRIPPED, per `#420`. This repo corrects in full rather than editing
+        # quietly, so the docstring's own retraction QUOTES the phrase it is retracting --
+        # and a bare scan is then satisfied by the correction, which is how `#418`'s two
+        # docstring guards came to survive mutation. Quoting is the marker of a correction
+        # here, so quoted spans are out of scope.
         src = (ROOT / "ui_explore" / "round7" / "build_history.py").read_text()
-        self.assertIn("NOT BUILT", src,
-                      "the missing per-record page is implied rather than stated")
+        unquoted = re.sub(r'"[^"\n]*"', " ", src.replace('\"\"\"', ""))
+        self.assertNotIn("NOT BUILT", unquoted,
+                         "the docstring still says the detail page does not exist")
 
 
 class TheHistoryIsReadFromDiskNotFabricated(unittest.TestCase):
@@ -393,3 +406,184 @@ class TheHistoryIsReadFromDiskNotFabricated(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OneStoredBoardOpensOnItsOwnPage(unittest.TestCase):
+    """`#444b`. The per-record page `#444` recorded as NOT BUILT.
+
+    IT LIVES IN THE SAME MODULE as the list, and that is the point: `state_block`,
+    `gap_block`, `config_block` and `meta_line` have ONE home and two callers, so a board
+    cannot say one thing in the list and another on its own page (`#126`).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.b = _builder()
+        cls.fx = json.loads((ROOT / "ui_explore" / "board_fixture.json").read_text())
+        cls.page = cls.b.build_detail(cls.fx)
+        cls.text = visible(cls.page)
+
+    def test_every_stored_column_is_drawn_somewhere(self):
+        """`#366`. `CANDIDATE_COLUMNS` has grown twice (schema 4 added injury, schema 5 the
+        config check); a column added without a home here would simply vanish."""
+        self.b.assert_every_column_is_placed()
+        placed = set(self.b.IDENTITY) | {c for _h, cols in self.b.GROUPS for c in cols}
+        self.assertEqual(placed, {h or f for f, h, _d in dhu.CANDIDATE_COLUMNS})
+
+    def test_the_three_cell_states_stay_three(self):
+        """`#187`, and the one this page exists to keep straight: a value, one never measured,
+        and one measured but NOT TRUSTED. `presentable_text`'s own docstring is the rule --
+        "a reader told 'not measured' about a withheld figure will assume the data was missing
+        and reason around the gap"."""
+        import pick_synthesis as ps
+        rows = self.fx["stored_board"]["rows"]
+        seen = {"value": 0, "absent": 0, "withheld": 0}
+        for row in rows:
+            for column in self.fx["stored_board"]["columns"]:
+                v = row.get(column)
+                seen["absent" if v == ps.ABSENT_FIGURE else
+                     "withheld" if v == ps.WITHHELD_CARD_TEXT else "value"] += 1
+        for kind, n in seen.items():
+            self.assertGreater(n, 0, f"the fixture no longer exercises a {kind} cell")
+        self.assertIn('class="mv withheld', self.page)
+        self.assertIn('class="mv noval', self.page)
+        self.assertIn(ps.WITHHELD_CARD_TEXT, self.text)
+
+    def test_a_withheld_figure_is_not_drawn_as_an_absence(self):
+        import pick_synthesis as ps
+        row = {"Survival": ps.WITHHELD_CARD_TEXT}
+        cell = self.b.measure(row, "Survival")
+        self.assertIn("withheld", cell)
+        self.assertNotIn("noval", cell)
+
+    def test_an_absent_figure_carries_a_reason(self):
+        import pick_synthesis as ps
+        cell = self.b.measure({"Survival": ps.ABSENT_FIGURE}, "Survival")
+        self.assertIn("noval", cell)
+        self.assertIn("Survival", cell, "the absence does not name what was not stored")
+        self.assertIn('tabindex="0"', cell, "the reason is unreachable without a mouse (`#428`)")
+
+    def test_the_engines_word_goes_through_the_same_cell_rule(self):
+        """SHIPPED BRIEFLY IN THIS FILE. The verdict was read and escaped directly, which
+        looked right because `stored_candidate_rows` turns None into the absence MARK -- a
+        truthy string -- so a candidate with no verdict printed a bare em dash carrying no
+        reason, in the cell most likely to be read as a judgement."""
+        import pick_synthesis as ps
+        card = self.b.candidate_card({"Player": "X", "necessity_label": ps.ABSENT_FIGURE}, 1)
+        self.assertIn("noval", card)
+        self.assertIn("necessity_label", card)
+
+    def test_the_candidates_keep_the_records_own_order(self):
+        """`stored_candidate_rows` refuses to re-sort because "it is what was on the screen,
+        and re-sorting it would make this a new board rather than a stored one". The index
+        shown must therefore be the record's, not a rank this page computed."""
+        names = re.findall(r'<span class="cidx">(\d+)</span>([^<]*)', self.page)
+        fixture_names = [r["Player"] for r in self.fx["stored_board"]["rows"]]
+        self.assertEqual([n for _i, n in names], fixture_names)
+        self.assertEqual([i for i, _n in names],
+                         [str(i + 1) for i in range(len(fixture_names))])
+
+    def test_the_header_is_the_list_pages_header(self):
+        """`#126`: one home for the state, the gaps and the config verdict."""
+        summary = self.fx["stored_board"]["summary"]
+        self.assertIn(self.b.state_block(summary), self.page)
+        self.assertIn(self.b.meta_line(summary), self.page)
+
+    def test_the_surface_note_says_THIS_board_not_any_board(self):
+        """`#399`. The sentence was written for the list and reused here; on a one-board page
+        "of any board" and "not of the records" describe something it is not showing."""
+        self.assertIn("could not be asked of this board", self.text)
+        self.assertNotIn("could not be asked of any board", self.text)
+        self.assertNotIn("not of the records", self.text)
+
+    def test_the_list_page_still_says_any_board(self):
+        """The correction above must not have moved the list's wording, which is right."""
+        hist = json.loads((ROOT / "ui_explore" / "history_fixture.json").read_text())
+        self.assertIn("could not be asked of any board", visible(self.b.build(hist)))
+
+    def test_a_record_that_is_gone_is_a_page_with_a_reason(self):
+        """`#187`: the id travels in the URL, so a stale bookmark is an ordinary outcome. A
+        bare 404 is the one response that says nothing about which outcome happened."""
+        fx = json.loads((ROOT / "ui_explore" / "board_gone_fixture.json").read_text())
+        page = visible(self.b.build_detail(fx))
+        self.assertIn("This board could not be opened", page)
+        self.assertIn("no stored board with this id", page)
+        self.assertIn("back to Draft History", page)
+
+    def test_a_board_that_stored_no_candidates_says_so(self):
+        fx = dict(self.fx)
+        fx["stored_board"] = dict(self.fx["stored_board"], rows=[])
+        self.assertIn("stored no candidate rows", visible(self.b.build_detail(fx)))
+
+
+class TheBoardPageIsWiredBothWays(unittest.TestCase):
+
+    def test_the_route_exists_under_the_rooms_own_path(self):
+        import server
+        paths = {getattr(r, "path", "") for r in server.app.routes}
+        self.assertIn("/league/{league_id}/draft-history/{snapshot_id}", paths)
+
+    def test_the_list_links_to_each_boards_page(self):
+        """`#398` closed: `#444` shipped a docstring promising this URL while nothing served
+        it. The link renders only when the server supplies the builder a href to use."""
+        b = _builder()
+        fx = json.loads((ROOT / "ui_explore" / "history_fixture.json").read_text())
+        linked = b.build(fx, detail_href=lambda sid: f"/league/L/draft-history/{sid}")
+        for row in fx["draft_history"]["rows"]:
+            self.assertIn(f'/league/L/draft-history/{row["snapshot_id"]}', linked)
+
+    def test_the_producer_writes_the_deferred_key_with_a_reason(self):
+        import live_source
+        fx, _report = live_source.from_snapshot(
+            {"league": {"league_id": "L1"}, "rosters": [], "users": [], "nfl_state": {}}, {}, {})
+        self.assertIsNone(fx["stored_board"])
+        self.assertIn("own id", fx["stored_board_why"])
+
+    def test_a_request_naming_no_board_is_an_absence_with_a_reason(self):
+        import live_source
+        board, why = live_source.stored_board_from({"league": {}}, StubMerger(), "L1", "")
+        self.assertIsNone(board)
+        self.assertIn("nothing to open", why)
+
+    def test_the_detail_read_passes_no_live_pool_scope_either(self):
+        """The same limit as the list, so the two pages cannot disagree about what was asked."""
+        src = (ROOT / "live_source.py").read_text()
+        self.assertEqual(src.count("live_pool_scope=None"), 2)
+
+
+class NoModifierSharesANameWithTheSharedSheet(unittest.TestCase):
+    """`#381`'s gate, and the hole `#444b` found in it.
+
+    The gate reads every class name this room scopes under `.hst` and fails if the shared
+    sheet already claims one. Its regex captured only the LEADING class of a compound
+    selector, so a modifier beside it was never checked -- and one of them shared a name with
+    a shared rule that sets `display:grid`, which boxed every engine verdict into a
+    one-column grid. The gate was green; the page was wrong.
+    """
+
+    def test_the_gate_reads_every_class_in_a_selector(self):
+        b = _builder()
+        b.assert_no_class_is_already_claimed(b.css())          # the live sheet passes
+        planted = b.css() + "\n.hst .mv.verdict{color:red}\n"
+        with self.assertRaises(AssertionError) as caught:
+            b.assert_no_class_is_already_claimed(planted)
+        self.assertIn("verdict", str(caught.exception),
+                      "the gate still reads only the leading class of a compound selector")
+
+    def test_the_six_older_rooms_are_clean_under_the_stricter_rule(self):
+        """MEASURED when the regex was tightened, and asserted so the claim cannot rot: this
+        closed a hole without papering over anything that had already fallen through it."""
+        import re as _re
+        b = _builder()
+        shared = set(_re.findall(r"\.([a-z0-9-]+)\s*\{", b.LAND.css()))
+        for name, scope in (("decisions", "dec"), ("draft", "drf"), ("roster", "roster"),
+                            ("matchup", "mup"), ("league", "lgu"), ("audit", "aud")):
+            spec = importlib.util.spec_from_file_location(
+                f"_t444b_{name}", ROOT / "ui_explore" / "round7" / f"build_{name}.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mine = set()
+            for selector in _re.findall(rf"\.{scope} ([^{{]+)\{{", mod.css()):
+                mine |= set(_re.findall(r"\.([a-z0-9-]+)", selector))
+            with self.subTest(room=name):
+                self.assertEqual(mine & shared, set())

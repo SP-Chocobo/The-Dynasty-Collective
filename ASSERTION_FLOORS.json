@@ -2082,17 +2082,78 @@
       }
     },
     "test_a_stored_board_says_what_went_unasked.py": {
-      "test_methods": 34,
+      "test_methods": 52,
       "asserts": {
-        "assertEqual": 22,
+        "assertEqual": 27,
         "assertFalse": 1,
-        "assertGreater": 4,
-        "assertIn": 26,
-        "assertIsNone": 4,
-        "assertNotIn": 7,
+        "assertGreater": 5,
+        "assertIn": 48,
+        "assertIsNone": 6,
+        "assertNotIn": 11,
+        "assertRaises": 1,
         "assertTrue": 1
       },
       "by_method": {
+        "NoModifierSharesANameWithTheSharedSheet.test_the_gate_reads_every_class_in_a_selector": {
+          "assertIn": 1,
+          "assertRaises": 1
+        },
+        "NoModifierSharesANameWithTheSharedSheet.test_the_six_older_rooms_are_clean_under_the_stricter_rule": {
+          "assertEqual": 1
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_a_board_that_stored_no_candidates_says_so": {
+          "assertIn": 1
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_a_record_that_is_gone_is_a_page_with_a_reason": {
+          "assertIn": 3
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_a_withheld_figure_is_not_drawn_as_an_absence": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_an_absent_figure_carries_a_reason": {
+          "assertIn": 3
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_every_stored_column_is_drawn_somewhere": {
+          "assertEqual": 1
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_the_candidates_keep_the_records_own_order": {
+          "assertEqual": 2
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_the_engines_word_goes_through_the_same_cell_rule": {
+          "assertIn": 2
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_the_header_is_the_list_pages_header": {
+          "assertIn": 2
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_the_list_page_still_says_any_board": {
+          "assertIn": 1
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_the_surface_note_says_THIS_board_not_any_board": {
+          "assertIn": 1,
+          "assertNotIn": 2
+        },
+        "OneStoredBoardOpensOnItsOwnPage.test_the_three_cell_states_stay_three": {
+          "assertGreater": 1,
+          "assertIn": 3
+        },
+        "TheBoardPageIsWiredBothWays.test_a_request_naming_no_board_is_an_absence_with_a_reason": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheBoardPageIsWiredBothWays.test_the_detail_read_passes_no_live_pool_scope_either": {
+          "assertEqual": 1
+        },
+        "TheBoardPageIsWiredBothWays.test_the_list_links_to_each_boards_page": {
+          "assertIn": 1
+        },
+        "TheBoardPageIsWiredBothWays.test_the_producer_writes_the_deferred_key_with_a_reason": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheBoardPageIsWiredBothWays.test_the_route_exists_under_the_rooms_own_path": {
+          "assertIn": 1
+        },
         "TheDamagedRecordIsCountedAndTheSentenceAgrees.test_no_damaged_records_means_no_sentence": {
           "assertEqual": 1
         },
@@ -2151,6 +2212,10 @@
         "TheRoomIsWiredAndNothingIsSpelled.test_every_served_room_has_a_route_behind_it": {
           "assertIn": 1
         },
+        "TheRoomIsWiredAndNothingIsSpelled.test_the_detail_page_is_reachable_rather_than_merely_described": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
         "TheRoomIsWiredAndNothingIsSpelled.test_the_page_renders_no_link_to_a_route_that_does_not_exist": {
           "assertIn": 1,
           "assertNotIn": 1
@@ -2160,9 +2225,6 @@
         },
         "TheRoomIsWiredAndNothingIsSpelled.test_the_room_is_served_and_partitions_with_the_rest": {
           "assertEqual": 2,
-          "assertIn": 1
-        },
-        "TheRoomIsWiredAndNothingIsSpelled.test_the_unbuilt_detail_page_is_recorded_rather_than_implied": {
           "assertIn": 1
         },
         "TheStateIsTheEnginesOwnSentence.test_a_current_board_says_so_in_the_pages_own_constant": {

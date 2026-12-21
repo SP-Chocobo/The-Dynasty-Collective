@@ -28448,7 +28448,9 @@ the type floor (the third item running), and `var(--status-warn)` does not exist
 
 ### WHAT IS NOT DONE
 
-- **The per-record candidate page is NOT BUILT.** `stored_candidate_rows` returns thirteen
+- **The per-record candidate page is NOT BUILT.** *(Corrected at `#444b`, which built
+  it. Left as written per house style; the correction is the next entry.)*
+  `stored_candidate_rows` returns thirteen
   columns, which does not belong on a page whose question is "which boards did I store, and do
   they still hold". `build` takes a `detail_href` it is never given and renders no link rather
   than one that 404s. The producer exists; it is a page-only item.
@@ -28482,3 +28484,92 @@ page-level note appears **once** and never that the cards stop carrying it, so r
 copies left it green. It now asserts no `gside` pill anywhere on the page says `surface`, with
 a companion line that fails if no record-side pill renders at all — otherwise the check would
 pass on a page with no gaps on it.
+
+---
+
+## #444b — THE PER-RECORD BOARD PAGE, AND A HOLE IN THE GATE THAT WAS MEANT TO CATCH IT
+
+**CORRECTION TO `#444`.** That entry's WHAT IS NOT DONE says "The per-record candidate page is
+NOT BUILT". That was true when written and is now false: `/league/{id}/draft-history/
+{snapshot_id}` is served, by `build_history.build_detail`. The producer needed no change —
+`stored_candidate_rows` was already clean — so this was a page and a route.
+
+### BOTH PAGES LIVE IN ONE MODULE, DELIBERATELY
+
+`state_block`, `gap_block`, `config_block`, `meta_line` and `surface_gap_note` have one home
+and two callers, so a board cannot report one state in the list and another on its own page
+(`#126`). That is also why `stored_board_from` goes through the same `record_summary` the list
+uses rather than re-deriving staleness — including the surface-side gap, since this server has
+no `live_pool_scope` on either route.
+
+### NOT A THIRTEEN-COLUMN TABLE
+
+`CANDIDATE_COLUMNS` is already the curated set — its own comment says "not every field it
+stores, because a table nobody can read is not a reader" — but thirteen columns across is
+`#430`'s sideways scroll and the owner's rule rejects it. The page groups them by the question
+each answers (what it costs / what this roster needs / what waiting risks / how sure) and
+draws a card per candidate. `assert_every_column_is_placed` fails the build if a stored column
+is drawn nowhere: `CANDIDATE_COLUMNS` has grown twice already (schema 4 added `injury_status`,
+schema 5 the config check) and a column added without a home here would simply vanish.
+
+**THE THREE CELL STATES STAY THREE** (`#187`). A value, one never measured, and one measured
+but NOT TRUSTED. `presentable_text`'s docstring is the rule — "a reader told 'not measured'
+about a withheld figure will assume the data was missing and reason around the gap" — and the
+fixture exercises all three: **39 values, 3 withheld, 10 absent**.
+
+### THE GATE WRITTEN TO PREVENT THIS WAS GREEN WHILE THE PAGE WAS WRONG
+
+`assert_no_class_is_already_claimed` (`#381`) reads every class this room scopes under `.hst`
+and fails if the shared sheet already claims one. Its regex captured only the **leading** class
+of a compound selector, so a modifier beside it was never checked at all. One of this page's
+modifiers shared a name with a shared rule that sets `display:grid;grid-template-columns:auto
+1fr`, which boxed every engine verdict into a one-column grid and wrapped
+`the engine's word` mid-apostrophe. Found by looking at the rendered page.
+
+Tightened to read every class in the selector, then **measured across all seven builders**:
+only this file clashed, on three modifiers. The six older rooms are clean under the stricter
+rule — so this closed a hole without papering over anything that had already fallen through
+it, and a test asserts that stays true.
+
+### FOUR MORE, ALL FOUND BY RENDERING OR BY A GATE
+
+The tally across all surfaces is now **TWENTY-FOUR**.
+
+1. **The engine's verdict skipped the cell rule.** It was read and escaped directly, which
+   looked right — until a candidate with no verdict printed a bare em dash carrying no reason,
+   in the cell most likely to be read as a judgement. The cause is that
+   `stored_candidate_rows` turns `None` into the absence MARK, which is a **truthy string**,
+   so the `if row.get(...)` guard never fired. It goes through `measure` like every other cell
+   now.
+2. **"Could not be asked of any board"** — on a page showing ONE board, reusing the list's
+   sentence. `#399` again. Derived from the row count now, so a one-row list gets the
+   correction for free.
+3. **`prose_names` failed on my own comment**, which spelled a role in capitals that matches a
+   constant in an unrelated probe. The gate is right that an all-caps word reads as a name
+   there; the roles are spelled out instead.
+4. **A build script aborted mid-edit** because its own explanatory comment contained the exact
+   selector it was renaming, making the occurrence count 2. The same shape as `#387`, in a
+   throwaway script rather than in the tree — recorded because the edit was atomic and nothing
+   half-applied, which is why that matters.
+
+### VERIFICATION
+
+52 tests in `test_a_stored_board_says_what_went_unasked` (was 34); mutation **10/10 arms
+fired**, all on the first run.
+
+| arm | |
+|---|---|
+| a withheld figure renders as an absence | 1 failing |
+| an absence loses the column it names | 2 |
+| the engine's word skips the cell rule again | 1 |
+| the candidates are re-sorted by price | 1 |
+| the surface note says "any board" on one board | 1 |
+| a column is dropped from the page | 1 |
+| the clash gate reads only the leading class | 1 |
+| a missing record renders nothing | 1 |
+| the producer 404s instead of giving a reason | 9 |
+| the detail read invents a live pool scope | 1 |
+
+A missing record is a PAGE, not a 404: the id travels in the URL, so a stale bookmark or a
+record deleted since the list was drawn is an ordinary outcome, and a bare 404 is the one
+response that says nothing about which of those happened.
