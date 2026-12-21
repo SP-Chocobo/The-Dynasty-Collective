@@ -98,6 +98,19 @@ GLYPHS: dict[str, str] = {
   <path d="M12 26 L36 26 L33 30 L15 30 Z" opacity=".85"/>
   <path d="M15 34 L33 34 L30 38 L18 38 Z" opacity=".7"/>
   <path d="M24 41 L28 45 L24 44 L20 45 Z" opacity=".55"/>""",
+    #: `#444`. DRAFT HISTORY: stacked boards receding into the past. The front slab is whole,
+    #: each one behind it is narrower and fainter -- the same depth language the Decision Log's
+    #: tally-stack uses, turned side-on, because a stored board is a thing that was once the
+    #: front one. The arrow back is what separates it from the Draft Room's own glyph: this
+    #: room looks at what WAS on the screen, not at what is.
+    "Draft History": """
+  <path d="M10 14 L38 14 L41 18 L13 18 Z"/>
+  <path d="M13 22 L41 22 L41 34 L13 34 Z" opacity=".9"/>
+  <path d="M8 20 L11 20 L11 36 L8 36 Z" opacity=".6"/>
+  <path d="M17 26 L35 26 L35 28 L17 28 Z" opacity=".45"/>
+  <path d="M17 30 L30 30 L30 32 L17 32 Z" opacity=".45"/>
+  <path d="M24 38 L24 44 M24 44 L20 40 M24 44 L28 40" stroke="url(#tg)" stroke-width="2"
+        fill="none" opacity=".7"/>""",
 }
 
 #: Emit ONCE per page, anywhere in the body, before or after the glyphs that use it. It is a

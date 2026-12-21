@@ -1,0 +1,131 @@
+{
+  "league_name": "Gold Wyrm Dynasty",
+  "league_id": "1180000000000000000",
+  "draft_history": {
+    "rows": [
+      {
+        "snapshot_id": "aaa1",
+        "pick_label": "2.07",
+        "round": 2,
+        "decision_regime": "balanced",
+        "date": "2026-12-19",
+        "candidate_count": 9,
+        "schema_version": 5,
+        "user_selected_player_id": null,
+        "current": true,
+        "reason": null,
+        "unanswerable": [],
+        "stamp_gaps": [
+          {
+            "field": "pool_scope",
+            "question": "whether the candidate population was the same",
+            "side": "surface",
+            "why": "this surface has no live value to compare the record's against"
+          }
+        ],
+        "config_ambiguities": []
+      },
+      {
+        "snapshot_id": "bbb2",
+        "pick_label": "1.11",
+        "round": 1,
+        "decision_regime": "balanced",
+        "date": "2026-12-14",
+        "candidate_count": 12,
+        "schema_version": 5,
+        "user_selected_player_id": null,
+        "current": false,
+        "reason": "15 new pick(s) made since this snapshot was built",
+        "unanswerable": [],
+        "stamp_gaps": [
+          {
+            "field": "pool_scope",
+            "question": "whether the candidate population was the same",
+            "side": "surface",
+            "why": "this surface has no live value to compare the record's against"
+          }
+        ],
+        "config_ambiguities": []
+      },
+      {
+        "snapshot_id": "ddd4",
+        "pick_label": "3.01",
+        "round": 3,
+        "decision_regime": "balanced",
+        "date": "2026-12-05",
+        "candidate_count": 9,
+        "schema_version": 5,
+        "user_selected_player_id": null,
+        "current": true,
+        "reason": null,
+        "unanswerable": [],
+        "stamp_gaps": [
+          {
+            "field": "pool_scope",
+            "question": "whether the candidate population was the same",
+            "side": "surface",
+            "why": "this surface has no live value to compare the record's against"
+          }
+        ],
+        "config_ambiguities": [
+          {
+            "detail": "slot 'SUPERFLX' did not resolve",
+            "kind": "unknown_slot_starter"
+          },
+          {
+            "detail": "slot 'RES' did not resolve",
+            "kind": "unknown_slot_nonplaying"
+          }
+        ]
+      },
+      {
+        "snapshot_id": "ccc3",
+        "pick_label": "4.02",
+        "round": 4,
+        "decision_regime": null,
+        "date": "2026-11-30",
+        "candidate_count": 6,
+        "schema_version": 1,
+        "user_selected_player_id": null,
+        "current": false,
+        "reason": "snapshot carries no input-state stamp (built before stamping, or hand-assembled)",
+        "unanswerable": [
+          "whether picks have been made since",
+          "whether the data has moved since",
+          "whether the candidate population was the same",
+          "whether the player universe was the same"
+        ],
+        "stamp_gaps": [
+          {
+            "field": "picks_consumed",
+            "question": "whether picks have been made since",
+            "side": "record",
+            "why": "this record predates the field, so it was never written down"
+          },
+          {
+            "field": "data_freshest_date",
+            "question": "whether the data has moved since",
+            "side": "record",
+            "why": "this record predates the field, so it was never written down"
+          },
+          {
+            "field": "pool_scope",
+            "question": "whether the candidate population was the same",
+            "side": "record",
+            "why": "this record predates the field, so it was never written down"
+          },
+          {
+            "field": "players_db_stamp",
+            "question": "whether the player universe was the same",
+            "side": "record",
+            "why": "this record predates the field, so it was never written down"
+          }
+        ],
+        "config_ambiguities": null
+      }
+    ],
+    "stored_count": 5,
+    "unreadable_count": 1
+  },
+  "draft_history_why": ""
+}

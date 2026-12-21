@@ -47,6 +47,9 @@ READERS = (
     "ui_explore/round7/build_draft.py",
     "ui_explore/round7/build_audit.py",
     "ui_explore/round7/build_decisions.py",
+    # `#444`: the seventh room. Added by hand for the reason recorded above --
+    # this list cannot be derived without pulling in builders that read their own fixtures.
+    "ui_explore/round7/build_history.py",
     "ui_explore/round5/build_dashboard.py",
     "front_claims.py",
 )

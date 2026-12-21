@@ -1,0 +1,6 @@
+{
+  "league_name": "Gold Wyrm Dynasty",
+  "league_id": "1180000000000000000",
+  "draft_history": null,
+  "draft_history_why": "stored boards are checked against the draft as it stands now, and there is no draft to check against: Sleeper lists no draft for this league. A league can exist without one, so this is an absence in the data and not a failure of the read"
+}

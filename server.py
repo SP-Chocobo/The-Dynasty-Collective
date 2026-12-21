@@ -115,6 +115,7 @@ import front_claims as fc
 import decision_log
 import league_format
 import live_source as ls
+import pick_synthesis
 import page_assets as pa
 import upload_batches
 import upload_routing as ur
@@ -178,6 +179,7 @@ LGU = _load("r7_league_server", R7 / "build_league.py")
 DRF = _load("r7_draft_server", R7 / "build_draft.py")
 AUD = _load("r7_audit_server", R7 / "build_audit.py")
 DEC = _load("r7_decisions_server", R7 / "build_decisions.py")
+HST = _load("r7_history_server", R7 / "build_history.py")
 
 
 #: WHAT THIS SERVER WRITES -- the ONE HOME (`#126`), and `#392` is why it exists.
@@ -522,7 +524,7 @@ async def index(request):
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
 SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room", "Import Audit",
-                "Decision Log")
+                "Decision Log", "Draft History")
 UNBUILT_ROOMS = tuple(label for label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
@@ -751,6 +753,34 @@ async def import_audit(request):
     href = _room_href(request.path_params["league_id"])
     return _render(fx, report,
                    build=lambda f: AUD.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def draft_history_room(request):
+    """`#444`, the seventh room: every board this league has stored, and whether it still holds.
+
+    DEFERRED LIKE THE DRAFT ROOM, FOR A SMALLER VERSION OF THE SAME REASON. This prices nothing
+    -- no board build, no network -- but it reads the whole history directory and runs one
+    staleness comparison per stored record, and the six other rooms make no history claim. So
+    `from_snapshot` writes `draft_history: None` with its reason and this route fills it, which
+    is `#397`'s pattern exactly.
+
+    NO PRICE LOCK. `draft_board_from` takes `ENGINE._price_lock` because it calls
+    `set_league_format`, which MUTATES the shared merger. `draft_history_from` does not: it
+    reads `merger.freshest_date` and nothing else, so it needs no exclusive access and taking
+    the lock would block the one route that genuinely needs it.
+    """
+    fx, report, refusal, snap = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    history, why = ls.draft_history_from(
+        snap, ENGINE.merger, league_id=request.path_params["league_id"],
+        live_players_db_stamp=pick_synthesis.players_db_stamp(ENGINE.players_db))
+    fx = dict(fx, draft_history=history,
+              draft_history_why=why or fx.get("draft_history_why"))
+    href = _room_href(request.path_params["league_id"])
+    return _render(fx, report,
+                   build=lambda f: HST.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
 
 
 async def decision_log_room(request):
@@ -1437,6 +1467,7 @@ app = Starlette(
         # at a door that did not exist, and the guard said so before any render.
         Route("/league/{league_id}/import-audit", import_audit),
         Route("/league/{league_id}/decision-log", decision_log_room),
+        Route("/league/{league_id}/draft-history", draft_history_room),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),

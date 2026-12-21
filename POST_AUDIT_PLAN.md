@@ -28363,3 +28363,122 @@ guard; mutation **6/6 arms fired**, after the correction above.
 | the partition is inverted | 3 |
 | the render path partitions for itself again | 1 (survived until the guard was fixed) |
 | the replay stops consulting `.checked` | 1 |
+
+---
+
+## #444 — THE SEVENTH ROOM, AND THE STALENESS QUESTION IT COULD NOT ASK
+
+`HANDOFF` named draft history the cheapest port left, for a better reason than its line count:
+**`draft_history_ui` was already a Streamlit-free producer.** `league_history`,
+`record_summary` and `stored_candidate_rows` have been clean since before the retirement
+started, so this room needed a PAGE, not a lift. That was true, and it is not the finding.
+
+### THE FINDING: A SURFACE THAT CANNOT ASK A QUESTION READS AS HAVING ASKED IT
+
+`pick_synthesis.stamp_is_current` takes each stamp field **together with its live counterpart**
+and skips the comparison when the live side is None. Its own docstring is explicit:
+
+> A stamp present with no live value to compare it against is not a comparison, and this
+> function does not pretend otherwise.
+
+It does not pretend. **`record_summary` did.** It reported `unanswerable` from the RECORD's
+side only — "which fields does this record not carry" — and said nothing about questions the
+CALLER could not pose. Measured, one record, `pool_scope="rookies_only"`, everything else
+identical:
+
+| caller | `current` | `reason` | `unanswerable` |
+|---|---|---|---|
+| `app.py` (`live_pool_scope="all_players"`) | **False** | the player pool was rookies only when this was built and is all players now | `[]` |
+| the server (`live_pool_scope=None`) | **True** | `None` | `[]` |
+
+`pool_scope` is `st.session_state.draft_room_pool_scope`. It exists **nowhere** in
+`live_source` or `server` — grepped, not assumed — so the served room cannot supply one. A
+Draft History room written the obvious way would print **STILL CURRENT** over a board that
+provably is not, with nothing on the page saying a question went unasked.
+
+`app.py` never saw it because Streamlit always had a pool scope to pass. The gap was reachable
+only by building a second consumer, which is an argument for the retirement rather than against
+it: **one producer with one consumer cannot be shown to be under-reporting.**
+
+### THE FIX, AND WHY IT IS TWO CAUSES AND NOT ONE LIST
+
+`draft_history_ui.stamp_gaps` is the one home. A gap carries which SIDE is why, because the two
+absences are not the same absence and a reader can act on only one of them:
+
+- `SIDE_RECORD` — the record predates the field. Nothing fixes this.
+- `SIDE_SURFACE` — this caller holds no live value. A different surface might.
+
+When **both** are missing only the record is named: offering a caller-side fix for a field that
+was never written down would be a fix that cannot help. `unanswerable` keeps exactly the
+meaning it had and is now a FILTER over the one computation (`#126`, the
+`depth_label`/`depth_rating` shape from `#438`), so no second copy of the rule exists.
+
+### THE ROOM
+
+Deferred like the Draft Room and for a smaller version of the same reason: it prices nothing,
+but it reads the whole history directory and runs one staleness comparison per record, and the
+six other rooms make no history claim. `from_snapshot` writes `draft_history: None` with its
+reason; the route fills it. **No price lock** — `draft_board_from` takes one because it calls
+`set_league_format`, which mutates the shared merger; this reads `merger.freshest_date` and
+nothing else.
+
+`UNBUILT_ROOMS` is still empty and `SERVED_ROOMS` is now seven. The count and the names derive
+from it in CLAUDE.md and README (`#420`), so both failed the fast tier rather than ageing.
+
+### THREE DEFECTS IN THE PAGE, ALL FOUND BY RENDERING IT
+
+The tally across all surfaces is now **TWENTY-ONE**.
+
+1. **"1 of 5 stored RECORD is on disk."** The noun belongs to the total, the verb to the count;
+   I agreed both with the count. `#431` fixed "1 file are held back" on a sibling surface, and
+   the comment on this very function **cites `#431`** while making the mirror-image mistake.
+   The citation did not catch it; looking at the page did.
+2. **The surface-side gap repeated on every card.** It is a fact about the SERVER — the same
+   sentence under all four boards, which is exactly the "every everything" the owner's standing
+   rule rejects. It is now stated once at page level, derived from the rows so it disappears by
+   itself if the server ever gains a live pool scope. The per-card version was *correct* and
+   unreadable, which is the distinction a test cannot make.
+3. **The docstring claimed a route that does not exist.** It said the candidates were "one
+   click away at `/league/{id}/draft-history/{snapshot_id}`" while nothing served it — `#398`
+   exactly, caught in this file before it shipped.
+
+A fourth was caught by the builder's own gates rather than by eye: `.gside` at 0.72rem failed
+the type floor (the third item running), and `var(--status-warn)` does not exist — the token is
+`--status-bad`.
+
+### WHAT IS NOT DONE
+
+- **The per-record candidate page is NOT BUILT.** `stored_candidate_rows` returns thirteen
+  columns, which does not belong on a page whose question is "which boards did I store, and do
+  they still hold". `build` takes a `detail_href` it is never given and renders no link rather
+  than one that 404s. The producer exists; it is a page-only item.
+- **`reason or "stale"` in `app.py` is UNREACHABLE, not a live defect.** Verified by reading
+  all five not-current returns of `stamp_is_current`: every one carries a non-empty reason. The
+  served page carries no fallback, and a test asserts the engine's branches keep that contract
+  so the page's "the contract has been broken" message stays unreachable for the right reason.
+- A record with NO stamp at all shows the state line *and* four record-side gaps saying the
+  same thing four ways. Considered and kept: the list names WHICH questions, which the state
+  line does not. Recorded as a judgement call rather than left for a reader to wonder about.
+
+### VERIFICATION
+
+34 tests in a new module; mutation **10/10 arms fired**.
+
+| arm | |
+|---|---|
+| `stamp_gaps` stops reporting the surface side | 3 failing |
+| both sides reported when the record lacks the field | 1 |
+| `unanswerable` picks up caller-side gaps too | 1 |
+| the page repeats the surface gap per card | 1 (survived until the test was fixed) |
+| the page drops the surface note entirely | 2 |
+| the noun agrees with the count, not the total | 1 |
+| a missing reason becomes the word "stale" | 1 |
+| the deferred key is not written at all | 1 |
+| the producer invents a live pool scope | 1 |
+| the room is dropped from `SERVED_ROOMS` | 1 |
+
+**ARM 4 SURVIVED THE FIRST RUN**, and the test was the fault, not the battery: it asserted the
+page-level note appears **once** and never that the cards stop carrying it, so restoring four
+copies left it green. It now asserts no `gside` pill anywhere on the page says `surface`, with
+a companion line that fails if no record-side pill renders at all — otherwise the check would
+pass on a page with no gaps on it.

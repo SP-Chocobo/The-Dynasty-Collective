@@ -454,6 +454,47 @@ def standings_from(snap: dict, mine: dict) -> tuple[list[dict] | None, str]:
     return rows, ""
 
 
+def draft_history_from(snap: dict, merger, league_id: str | None = None,
+                       live_players_db_stamp: str | None = None) -> tuple:
+    """`#444`. Every stored board for this league, and whether each still holds.
+
+    CHEAPER THAN THE DRAFT ROOM AND NOT FREE, which is why it is deferred to its route the way
+    `draft_board_from` is rather than produced in `from_snapshot`. It PRICES NOTHING -- no
+    board build, no network -- but it reads the whole history directory and runs a staleness
+    comparison per record, and the other six rooms make no history claim.
+
+    IT CANNOT ASK ONE OF THE FOUR STALENESS QUESTIONS, AND SAYS SO. `pool_scope` lives in
+    Streamlit session state (`st.session_state.draft_room_pool_scope`); it does not exist
+    anywhere in this hull, so this server has no live value to compare a record's against.
+    `stamp_is_current` skips an uncompared stamp -- correctly, since an uncompared stamp is not
+    a mismatch -- and the result is that a record whose pool differed reads as `current=True`.
+    MEASURED at `#444`: the same record returns `current=False` with a reason under `app.py`
+    and `current=True` under this call. `draft_history_ui.stamp_gaps` is what makes that
+    visible instead of silent, and the room places it (`#187`).
+
+    `live_players_db_stamp` IS supplied by the route, because the server holds a players_db.
+    Passed in rather than computed here so this function does no fingerprinting of its own.
+    """
+    import draft_history_ui as dhu
+    league = (snap or {}).get("league") or {}
+    lid = str(league_id or league.get("league_id") or "")
+    if not lid:
+        return None, ("this snapshot carries no league id, so there is no history directory to "
+                      "read \u2014 a stored board is filed under its league")
+    draft_info, draft_why = draft_from(snap)
+    # THE PICKS ARE THE LIVE SIDE of "have picks been made since". Without them the comparison
+    # is not merely unanswered, it is unaskable, so the absence carries the draft's own reason
+    # rather than a second opinion about why there is no draft (`#126`).
+    if draft_info is None:
+        return None, (f"stored boards are checked against the draft as it stands now, and "
+                      f"there is no draft to check against: {draft_why}")
+    history = dhu.league_history(
+        lid, draft_info.get("picks") or [], merger,
+        live_pool_scope=None,          # stated, not forgotten -- see the docstring
+        live_players_db_stamp=live_players_db_stamp)
+    return history, ""
+
+
 def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None = None
                      ) -> tuple[dict | None, str]:
     """The board for MY NEXT PICK in this league's draft, or `None` and the REASON.
@@ -1055,6 +1096,15 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # or not, rather than only on the one route that fills them.
         "draft_board": None,
         "draft_board_why": draft_board_why,
+        # `#444`. THE DRAFT HISTORY ROOM'S KEYS, on the same terms and for the same reason.
+        # `draft_history_from` prices nothing, but it reads a directory and runs a staleness
+        # comparison per stored record, and the six other rooms make no history claim. Written
+        # here with an honest absence so `page_contract` sees a producer for the room's reads.
+        "draft_history": None,
+        "draft_history_why": (
+            "this read did not open the stored-board history \u2014 it costs a directory read "
+            "and one staleness comparison per record, and the rooms that share this call make "
+            "no history claim. The Draft History room reads it on request"),
         # `#409`. Unlike `draft_board`, which is left None because PRICING one costs seconds
         # and three rooms make no draft claim, the audit is pure dict reads off this same
         # snapshot -- so it is produced here rather than deferred to its route, and every room

@@ -29,9 +29,10 @@ moved out one at a time. What that means for a change you are about to make:
   Streamlit consumer is deleted.
 - `app.py` holds no ROOM the server lacks (`#409`). What it still holds EXCLUSIVELY is
   **API KEY ENTRY** (the owner ruled on 2026-12-17 that it stays in the environment), The
-  Prytaneum (the four-chair debate), draft history + "change a previous pick",
-  and parts of League Controls (**reordering and the delete** -- the owner ruled the delete
-  does not get ported).
+  Prytaneum (the four-chair debate), **"change a previous pick"**, and parts of League
+  Controls (**reordering and the delete** -- the owner ruled the delete does not get ported).
+  `#444` served the READING half of draft history; the WRITE half -- changing a stored pick --
+  is what is left of it.
 
   **AND IT WENT STALE TWICE MORE, WITHIN A WEEK OF `#420` SAYING SO.** It named the Decision
   Log, served by `#440`, and the format override, served by `#442` -- both by the sessions
@@ -52,10 +53,10 @@ moved out one at a time. What that means for a change you are about to make:
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
 and Project-layout sections.
 
-It serves the league list, each league's dashboard, and **ALL SIX in-league rooms**: Roster
-(`#381`), Matchup (`#383`), League (`#389`), Draft Room (`#397`), Import Audit (`#409`) and
-Decision Log (`#440`), at `/league/{id}/roster`, `/matchup`, `/league`, `/draft-room`,
-`/import-audit` and `/decision-log`.
+It serves the league list, each league's dashboard, and **ALL SEVEN in-league rooms**: Roster
+(`#381`), Matchup (`#383`), League (`#389`), Draft Room (`#397`), Import Audit (`#409`),
+Decision Log (`#440`) and Draft History (`#444`), at `/league/{id}/roster`, `/matchup`,
+`/league`, `/draft-room`, `/import-audit`, `/decision-log` and `/draft-history`.
 `SERVED_ROOMS` and `UNBUILT_ROOMS` still partition `build_landing.ROOMS` so an unserved room
 renders as TEXT rather than a link (`#365`) -- `UNBUILT_ROOMS` is now legitimately EMPTY, and a
 test that asserted it was not had to be corrected when the fifth room landed.
@@ -109,7 +110,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 196 modules, ~4.5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 197 modules, ~4.5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
