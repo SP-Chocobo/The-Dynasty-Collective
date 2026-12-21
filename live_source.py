@@ -573,6 +573,14 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
         # can say every wait it shows is shorter than the real one.
         "order_caveat": order_why,
         "candidates": [dataclasses.asdict(c) for c in board.candidates],
+        # `#437`: HOW MANY FIELDS A CANDIDATE CARRIES, from the dataclass rather than from a
+        # page. The Draft Room's footnote spelled "fifty-seven" into prose, and
+        # `test_display_contract_boundary` pins that same number against
+        # `CandidateSnapshot` -- its own comment records the bump 56 -> 57 when `risk_basis`
+        # landed. So the count moves, the pin fires, somebody bumps it, and the page goes on
+        # saying fifty-seven. Read off the dataclass here, which is the one thing that cannot
+        # be wrong about it.
+        "measured_fields": len(dataclasses.fields(ps.CandidateSnapshot)),
     }, ""
 
 

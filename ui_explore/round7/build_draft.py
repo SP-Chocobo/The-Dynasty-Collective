@@ -19,7 +19,7 @@ eligibility_bonus, depth_exposure, displacement_adj, risk_adj, horizon_floor, ri
 the rest. That is exactly the "every variable" the rule rejects, and a board that printed them
 would be the old Streamlit card with new paint. One value ranks (`team_acquisition_value`), one
 word explains (`necessity_label`), and the cost of each alternative is the difference between
-the two -- three numbers on the page instead of fifty-seven.
+the two -- three numbers on the page instead of every field a candidate carries.
 
 **SURVIVAL IS WITHHELD AND THIS PAGE MUST NOT LEAK IT.**
 `pick_synthesis.withheld_fields()` currently returns `survival_probability`,
@@ -234,10 +234,18 @@ def withheld_block() -> str:
     `WITHHELD_REASON` exists precisely so four surfaces do not each keep a hand-copied sentence
     that goes stale the day `SURVIVAL_IS_CALIBRATED` flips (`#126`).
     """
-    fields = sorted(ps.withheld_fields())
-    if not fields:
+    withheld = ps.withheld_fields()
+    if not withheld:
         return ""
-    names = ", ".join(f"<code>{esc(f)}</code>" for f in fields)
+    # THE PRODUCER'S ORDER, NOT THE ALPHABET (`#437`). This used to `sorted()` the set, which
+    # put `survival_probability` LAST -- and `WITHHELD_REASON` is singular ("this number is
+    # computed, and it failed its calibration check") because it is about that one. A reader
+    # met three peers and a sentence about one of them, with no way to tell which.
+    # `SURVIVAL_DERIVED_FIELDS` is already ordered headline-first and its own comment gives
+    # the two formulas, so the page has only to place it (`#338`, `#434`).
+    order = [f for f in ps.SURVIVAL_DERIVED_FIELDS if f in withheld]
+    order += sorted(withheld.difference(order))   # anything a later family adds
+    names = ", ".join(f"<code>{esc(f)}</code>" for f in order)
     return (f'<section class="wheld"><p class="whead">Not shown: {names}</p>'
             f'<p class="wwhy">{esc(ps.WITHHELD_REASON)}</p></section>')
 
@@ -308,11 +316,27 @@ def css() -> str:
 """
 
 
-FOOTER = """
-  <p class="dfoot">Each candidate carries fifty-seven measured fields. Three are on this page:
-    the one the board ranks by, the engine's word for how urgent the pick is, and the
-    difference between them. The rest are in the engine, not hidden &mdash; they are the
-    working, and this is the answer.</p>"""
+def footer(board) -> str:
+    """How many fields a candidate carries, PLACED rather than spelled (`#437`).
+
+    This was `FOOTER`, a module constant reading "Each candidate carries fifty-seven measured
+    fields". `test_display_contract_boundary` pins that same number against
+    `CandidateSnapshot`, and its own comment records the bump **56 -> 57** when `risk_basis`
+    landed -- so the count moves, the pin fires, somebody bumps the pin, and this page goes on
+    saying fifty-seven. `draft_board_from` reads it off the dataclass now.
+
+    THREE IS NOT DERIVED AND SHOULD NOT BE. It is how many columns this page chose to show,
+    which is this file's own decision and is written three lines below in the markup. The
+    engine's field count is the engine's fact; the page's column count is the page's.
+    """
+    count = (board or {}).get("measured_fields")
+    how_many = (f"<b>{esc(str(count))}</b> measured fields" if count else
+                absent("this board carries no count of a candidate's fields, so the page "
+                       "cannot say how much of the engine is behind each row"))
+    return (f'<p class="dfoot">Each candidate carries {how_many}. Three are on this page: '
+            "the one the board ranks by, the engine's word for how urgent the pick is, and "
+            "the difference between them. The rest are in the engine, not hidden &mdash; "
+            "they are the working, and this is the answer.</p>")
 
 
 def build(fx, home=None, unbuilt=(), room_href=None) -> str:
@@ -323,7 +347,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
         short = (f'<p class="short">{esc(board["order_caveat"])}</p>'
                  if board.get("order_caveat") else "")
         body = (clock_strip(board) + short + leader_block(leader)
-                + options_block(leader, rest) + withheld_block() + FOOTER)
+                + options_block(leader, rest) + withheld_block() + footer(board))
     else:
         body = no_board(why)
     arm = (fx.get("_provenance") or {}).get("format")

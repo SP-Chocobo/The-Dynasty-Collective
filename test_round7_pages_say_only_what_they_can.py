@@ -2057,6 +2057,137 @@ class AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt(unittest.TestCase):
                 self.assertIn(esc_text(row["reason"]), page)
 
 
+class THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided(unittest.TestCase):
+    """`#437`. Two things this page settled for itself that the engine had already settled.
+
+    THE COUNT. The footnote read "Each candidate carries fifty-seven measured fields" -- a
+    number spelled into a module constant. `test_display_contract_boundary` pins that same
+    number against `CandidateSnapshot`, and its own comment records the bump **56 -> 57** when
+    `risk_basis` landed. So the count moves, the pin fires, somebody bumps the pin, and this
+    page goes on saying fifty-seven. `#436` one room over, with a number that has already
+    moved once.
+
+    THE ORDER. `withheld_block` did `sorted(ps.withheld_fields())`, which puts
+    `survival_probability` LAST -- and `WITHHELD_REASON` is singular ("this number is
+    computed, and it failed its calibration check") because it is about that one. A reader met
+    three peers and a sentence about one of them, with no way to tell which.
+    `SURVIVAL_DERIVED_FIELDS` is already ordered headline-first, and its own comment gives the
+    two derivatives' formulas; sorting it alphabetically threw that away (`#338`, `#434`).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.drf = _load("r7_draft_437", R7 / "build_draft.py")
+        cls.fx = json.loads(pathlib.Path(cls.drf.LOUD).read_text())
+        cls.page = cls.drf.build(cls.fx)
+
+    def test_the_field_count_on_the_page_is_the_DATACLASSES_count(self):
+        """The arm that fails on the old page: it said the number in words, from a constant."""
+        import dataclasses
+        import pick_synthesis as ps
+        real = len(dataclasses.fields(ps.CandidateSnapshot))
+        self.assertGreater(real, 10, "CandidateSnapshot has almost no fields; this is not the "
+                                     "class this guard means")
+        foot = re.search(r'class="dfoot">(.*?)</p>', self.page, re.S).group(1)
+        self.assertIn(f"<b>{real}</b> measured fields", foot,
+                      f"the page does not state the engine's own field count ({real})")
+
+    def test_the_count_is_not_spelled_into_the_builder(self):
+        """The shape, not the instance. Any spelling of it is a second home that cannot move."""
+        source = (R7 / "build_draft.py").read_text()
+        import ast
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef,
+                                 ast.ClassDef)) and ast.get_docstring(node):
+                node.body = node.body[1:] or [ast.Pass()]
+        stripped = ast.unparse(ast.fix_missing_locations(tree))
+        self.assertIn("def footer", stripped, "docstrings were stripped too aggressively")
+        for spelling in ("fifty-seven", "fifty seven", "57 measured"):
+            with self.subTest(spelling=spelling):
+                self.assertNotIn(spelling, stripped,
+                                 f"{spelling!r} is spelled into code that prints")
+
+    def test_a_board_with_no_count_says_so_rather_than_inventing_one(self):
+        """`#187`. A board that never carried the key is a real state -- a fixture written
+        before `#437`, or a producer that failed -- and the page must not fill it."""
+        board = dict(self.fx["draft_board"])
+        board.pop("measured_fields", None)
+        page = self.drf.build(dict(self.fx, draft_board=board))
+        foot = re.search(r'class="dfoot">(.*?)</p>', page, re.S).group(1)
+        self.assertNotIn("measured fields.", foot.replace("&mdash;", ""),
+                         "the page states a field count it was not given")
+        self.assertIn("cannot say how much of the engine", foot)
+
+    def test_the_FIXTURES_copy_of_the_count_is_held_to_the_dataclass(self):
+        """`#427`'s shape, and `#437` introduced it while fixing `#437`.
+
+        The committed page is built from a fixture, so the fixture carries `measured_fields`
+        too -- a second copy of a number the dataclass owns. Measured: removing the producer's
+        line entirely left every other test in this class green, because they all read the
+        fixture. A copy nothing holds to the original is the defect `#126` names, and writing
+        one while closing one is how it keeps happening.
+        """
+        import dataclasses
+        import pick_synthesis as ps
+        stored = (self.fx.get("draft_board") or {}).get("measured_fields")
+        self.assertIsNotNone(stored, "the draft fixture carries no `measured_fields`, so the "
+                                     "committed page cannot state the count at all")
+        self.assertEqual(len(dataclasses.fields(ps.CandidateSnapshot)), stored,
+                         "the fixture's field count has drifted from CandidateSnapshot; the "
+                         "committed page is showing a number the engine no longer has")
+
+    def test_the_PRODUCER_reads_the_count_off_the_dataclass(self):
+        """The other end, structurally, because every test here builds from the fixture and so
+        none of them can see the producer at all. Two mutations proved it: deleting the
+        producer's line, and replacing it with a literal 56, both left this class green."""
+        import ast
+        import pathlib
+        import live_source as ls
+        tree = ast.parse(pathlib.Path(ls.__file__).read_text(encoding="utf-8"))
+        emitted = [n for n in ast.walk(tree)
+                   if isinstance(n, ast.Constant) and n.value == "measured_fields"]
+        self.assertTrue(emitted, "the producer no longer emits `measured_fields`, so the page "
+                                 "has nothing to place and only the fixture would carry it")
+        derived = [n for n in ast.walk(tree)
+                   if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                   and n.func.id == "len"
+                   and any(isinstance(a, ast.Call) and getattr(a.func, "attr", "") == "fields"
+                           for a in n.args)]
+        self.assertTrue(derived,
+                        "the producer states a field count that is not read off a dataclass; "
+                        "a hand-written number here is the thing this item removed")
+
+    def test_the_withheld_family_is_in_the_ENGINES_order_not_the_alphabet(self):
+        """Headline first, because the sentence underneath is about the headline."""
+        import pick_synthesis as ps
+        withheld = ps.withheld_fields()
+        self.assertTrue(withheld, "nothing is withheld, so this guard is checking nothing; "
+                                  "SURVIVAL_IS_CALIBRATED may have flipped")
+        expected = [f for f in ps.SURVIVAL_DERIVED_FIELDS if f in withheld]
+        self.assertNotEqual(expected, sorted(withheld),
+                            "the engine's order and the alphabet agree, so this arm cannot "
+                            "tell a page that sorts from a page that places")
+        shown = re.findall(r'<code>([a-z_]+)</code>',
+                           re.search(r'class="whead">(.*?)</p>', self.page, re.S).group(1))
+        self.assertEqual(expected, shown,
+                         "the withheld family is not in the order the producer gave it")
+
+    def test_the_singular_reason_sits_under_the_field_it_is_about(self):
+        """The point of the order. `WITHHELD_REASON` says "this number" -- one number -- and
+        the one it means is the headline the other two are derived from."""
+        import pick_synthesis as ps
+        self.assertIn("this number", ps.WITHHELD_REASON,
+                      "the producer's reason is no longer singular; if it was made plural, "
+                      "this guard is the thing to re-point")
+        head = re.search(r'class="whead">(.*?)</p>', self.page, re.S).group(1)
+        first = re.findall(r'<code>([a-z_]+)</code>', head)[0]
+        self.assertEqual(ps.SURVIVAL_DERIVED_FIELDS[0], first,
+                         "the first name on the page is not the one the sentence is about")
+        self.assertIn(esc_text(ps.WITHHELD_REASON), self.page,
+                      "the page does not carry the producer's reason verbatim")
+
+
 class THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn(unittest.TestCase):
     """`#436`. The Matchup footnote quoted two coverage numbers as LITERALS.
 

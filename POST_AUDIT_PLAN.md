@@ -27637,3 +27637,91 @@ The literal guard strips docstrings by AST before scanning, because its first ve
 `footnote`'s own docstring quoting the sentence it replaced. That quotation is this repo's
 practice — `close-register-item` says corrections are restated in full, not quietly edited —
 so the rule is about code that PRINTS. The strip is asserted to have happened (`#416`).
+
+---
+
+## `#437` TWO THINGS THE DRAFT ROOM SETTLED FOR ITSELF THAT THE ENGINE HAD ALREADY SETTLED
+
+Found the same way as `#436`, in the same sweep, one room over.
+
+### THE COUNT
+
+The footnote read, in a module constant:
+
+> Each candidate carries **fifty-seven** measured fields.
+
+`test_display_contract_boundary` pins that same number against the dataclass:
+
+```python
+self.assertEqual(len(dataclasses.fields(ps.CandidateSnapshot)), 57, ...)
+```
+
+and **its own comment records the bump**: `# 56 -> 57 (R3): risk_basis`. So the count moves,
+the pin fires, somebody confirms the new field and bumps the pin — and this page goes on saying
+fifty-seven, because nothing connects them. Three homes: the pin, the page's prose, and the
+module docstring ("three numbers on the page instead of fifty-seven").
+
+`draft_board_from` now carries `measured_fields`, read off `dataclasses.fields` where the
+producer already holds the `CandidateSnapshot` instances. The page places it.
+
+**THREE IS NOT DERIVED AND SHOULD NOT BE.** It is how many columns this page chose to show,
+written three lines below in its own markup. The engine's field count is the engine's fact; the
+page's column count is the page's. The guard is scoped to the first.
+
+### THE ORDER
+
+`withheld_block` did `sorted(ps.withheld_fields())`. Alphabetically that is:
+
+```
+expected_value_of_waiting, opportunity_cost, survival_probability
+```
+
+and the sentence printed directly beneath it is **singular**:
+
+> Withheld, not missing: **this number** is computed, and **it** failed its calibration check…
+
+It is singular because it is about ONE of them. `SURVIVAL_DERIVED_FIELDS` is already ordered
+headline-first — `("survival_probability", "opportunity_cost", "expected_value_of_waiting")` —
+and its own comment gives the two derivatives' formulas (`opportunity_cost = team_acquisition_value
+* (1 - survival)`, `expected_value_of_waiting = universal_value * survival`). Sorting threw that
+away and left a reader three peers and a sentence about one of them, with no way to tell which.
+
+`#434`'s shape exactly, in a different room: a cause rendered as a peer of its consequences.
+The page places the producer's order now and the headline sits directly above the sentence.
+Anything a later family adds is appended, sorted, rather than silently dropped.
+
+### I INTRODUCED `#427`'S DEFECT WHILE CLOSING THIS ONE
+
+Two mutation arms — deleting the producer's `measured_fields` line, and replacing it with a
+literal `56` — both reported SURVIVED with **zero** failures. Not bad arms this time: every
+test in the new class builds from the committed FIXTURE, and the fixture carries its own copy
+of the count. So the producer was entirely unguarded, and the copy I had just added was held to
+nothing.
+
+That is `#427` verbatim — "a copy argued for in full, and held to nothing" — written by the
+session closing a one-home defect, in the same commit. Two guards closed it: the fixture's
+count must equal `len(dataclasses.fields(CandidateSnapshot))`, and the producer must read it off
+a dataclass rather than state it.
+
+**Four items running, four mutation batteries, four `SURVIVED` verdicts.** `#432`'s was a
+retargeting `sed` that matched nothing; `#434`'s removed two of three readers; `#436`'s produced
+byte-identical output; this one was two real holes. The method's value is not that the arms are
+always right — it is that a wrong arm and a weak test are both found by looking at why the
+verdict surprised you.
+
+### VERIFICATION
+
+7 tests; mutation **7/7 arms fired**.
+
+| arm | |
+|---|---|
+| the footnote spells the count again | 1 failing |
+| the footnote spells it in words again | 3 |
+| a board with no count gets a silent blank | 1 |
+| the withheld family is alphabetised again | 2 |
+| the withheld family is reversed | 2 |
+| the producer stops carrying the count | 1 |
+| the producer carries a hand-written count | 1 |
+
+The order arm carries its own non-vacuity: it fails if the engine's order and the alphabet ever
+agree, because then it could not tell a page that sorts from a page that places.

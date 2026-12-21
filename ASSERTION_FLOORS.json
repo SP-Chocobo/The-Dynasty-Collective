@@ -17357,25 +17357,25 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 127,
+      "test_methods": 134,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 51,
+        "assertEqual": 54,
         "assertFalse": 3,
-        "assertGreater": 7,
+        "assertGreater": 8,
         "assertGreaterEqual": 6,
-        "assertIn": 93,
+        "assertIn": 98,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
-        "assertIsNotNone": 5,
+        "assertIsNotNone": 6,
         "assertLess": 2,
         "assertLessEqual": 2,
-        "assertNotEqual": 6,
-        "assertNotIn": 46,
+        "assertNotEqual": 7,
+        "assertNotIn": 48,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 26,
+        "assertTrue": 29,
         "fail": 2
       },
       "by_method": {
@@ -17514,6 +17514,34 @@
         },
         "PagesRebuildIdentically.test_every_committed_page_matches_its_builder": {
           "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided.test_a_board_with_no_count_says_so_rather_than_inventing_one": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided.test_the_FIXTURES_copy_of_the_count_is_held_to_the_dataclass": {
+          "assertEqual": 1,
+          "assertIsNotNone": 1
+        },
+        "THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided.test_the_PRODUCER_reads_the_count_off_the_dataclass": {
+          "assertTrue": 2
+        },
+        "THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided.test_the_count_is_not_spelled_into_the_builder": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided.test_the_field_count_on_the_page_is_the_DATACLASSES_count": {
+          "assertGreater": 1,
+          "assertIn": 1
+        },
+        "THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided.test_the_singular_reason_sits_under_the_field_it_is_about": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided.test_the_withheld_family_is_in_the_ENGINES_order_not_the_alphabet": {
+          "assertEqual": 1,
+          "assertNotEqual": 1,
           "assertTrue": 1
         },
         "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_a_page_with_no_opponent_claims_no_second_side": {

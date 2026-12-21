@@ -3018,7 +3018,8 @@
   "picks_age_seconds": 100.35216665267944,
   "pulled_at": 1797120212.077611,
   "round": 1,
-  "waiting_picks": 1
+  "waiting_picks": 1,
+  "measured_fields": 57
  },
  "draft_board_why": "",
  "league": {
