@@ -1839,6 +1839,139 @@
         "early_returns": 0
       }
     },
+    "test_a_special_format_reaches_the_rooms.py": {
+      "test_methods": 33,
+      "asserts": {
+        "assertEqual": 28,
+        "assertGreater": 1,
+        "assertIn": 22,
+        "assertIsInstance": 1,
+        "assertIsNone": 2,
+        "assertNotEqual": 2,
+        "assertNotIn": 10,
+        "assertTrue": 5
+      },
+      "by_method": {
+        "TheControlIsServedNotStreamlitOnly.test_every_post_route_is_in_writes": {
+          "assertEqual": 1
+        },
+        "TheControlIsServedNotStreamlitOnly.test_the_control_preselects_what_is_currently_set": {
+          "assertIn": 1
+        },
+        "TheControlIsServedNotStreamlitOnly.test_the_league_room_offers_every_format_the_app_knows": {
+          "assertIn": 3
+        },
+        "TheControlIsServedNotStreamlitOnly.test_the_write_route_is_declared_with_what_it_changes": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "TheControlIsServedNotStreamlitOnly.test_without_a_league_id_the_control_says_why_rather_than_posting_nowhere": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheOverrideIsNoLongerStreamlitOnly.test_a_producer_reads_the_override_not_only_the_streamlit_app": {
+          "assertIn": 1
+        },
+        "TheOverrideIsNoLongerStreamlitOnly.test_the_fixture_carries_the_claim_for_every_room": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheOverrideIsNoLongerStreamlitOnly.test_the_streamlit_app_holds_no_second_copy_of_the_lifted_sentences": {
+          "assertNotIn": 1
+        },
+        "ThePageSaysWhoSetIt.test_no_badge_and_no_provenance_when_nothing_is_set": {
+          "assertNotIn": 2
+        },
+        "ThePageSaysWhoSetIt.test_the_label_travels_with_its_provenance": {
+          "assertIn": 2
+        },
+        "ThePageSaysWhoSetIt.test_the_reason_it_is_manual_is_reachable_from_the_badge": {
+          "assertIn": 1
+        },
+        "TheProducerAnswersForEveryFormat.test_a_removed_question_answers_with_a_sentence_not_a_flag": {
+          "assertGreater": 1,
+          "assertIn": 1,
+          "assertIsInstance": 1
+        },
+        "TheProducerAnswersForEveryFormat.test_a_set_format_carries_the_owner_as_its_source": {
+          "assertEqual": 2,
+          "assertNotEqual": 1
+        },
+        "TheProducerAnswersForEveryFormat.test_an_unset_toggle_is_empty_and_not_the_word_standard": {
+          "assertEqual": 3,
+          "assertNotEqual": 1
+        },
+        "TheProducerAnswersForEveryFormat.test_best_ball_removes_the_lineup_decision_and_chopped_the_opponent": {
+          "assertIsNone": 2,
+          "assertTrue": 2
+        },
+        "TheProducerAnswersForEveryFormat.test_every_option_the_control_offers_is_one_format_state_understands": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "TheProducerAnswersForEveryFormat.test_standard_clears_rather_than_storing_a_third_state": {
+          "assertEqual": 1
+        },
+        "TheProducerItselfWritesTheClaim.test_an_unset_league_gets_an_empty_claim_and_still_gets_the_reason": {
+          "assertEqual": 3
+        },
+        "TheProducerItselfWritesTheClaim.test_from_snapshot_writes_the_label_and_who_set_it": {
+          "assertEqual": 3
+        },
+        "TheProducerItselfWritesTheClaim.test_from_snapshot_writes_the_league_id_the_control_posts": {
+          "assertEqual": 1
+        },
+        "TheProducerItselfWritesTheClaim.test_from_snapshot_writes_the_removals_the_producer_actually_holds": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "TheRoomsAskTheirOwnQuestion.test_best_ball_is_shown_no_lineup_costs_at_all": {
+          "assertIn": 1,
+          "assertNotIn": 2
+        },
+        "TheRoomsAskTheirOwnQuestion.test_chopped_renders_no_opponent_column": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheRoomsAskTheirOwnQuestion.test_the_bye_page_still_says_this_week": {
+          "assertIn": 1
+        },
+        "TheRoomsAskTheirOwnQuestion.test_the_chopped_footnote_does_not_compare_two_sides": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheRoomsAskTheirOwnQuestion.test_the_chopped_heading_does_not_say_this_week": {
+          "assertNotIn": 1
+        },
+        "TheRoomsAskTheirOwnQuestion.test_the_room_never_names_a_format_in_its_own_source": {
+          "assertNotIn": 1
+        },
+        "TheRoomsAskTheirOwnQuestion.test_the_unset_page_still_prices_its_options": {
+          "assertIn": 3
+        },
+        "TheWriteRouteRefusesWhatItCannotMean.test_a_known_format_is_stored_and_redirects_to_the_room_that_shows_it": {
+          "assertEqual": 3
+        },
+        "TheWriteRouteRefusesWhatItCannotMean.test_a_post_with_no_league_named_changes_nothing": {
+          "assertEqual": 1
+        },
+        "TheWriteRouteRefusesWhatItCannotMean.test_an_unknown_label_is_refused_and_nothing_is_stored": {
+          "assertEqual": 2
+        },
+        "TheWriteRouteRefusesWhatItCannotMean.test_standard_clears_through_the_route_too": {
+          "assertEqual": 2
+        },
+        "TheWriteRouteRefusesWhatItCannotMean.test_the_route_refuses_a_form_without_this_servers_token": {
+          "assertEqual": 2
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_a_stored_board_can_be_read_back.py": {
       "test_methods": 28,
       "asserts": {
@@ -11193,7 +11326,7 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 250,
+      "test_methods": 251,
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 182,
@@ -11203,14 +11336,14 @@
         "assertIn": 153,
         "assertIs": 9,
         "assertIsInstance": 5,
-        "assertIsNone": 19,
-        "assertIsNotNone": 10,
+        "assertIsNone": 20,
+        "assertIsNotNone": 11,
         "assertLess": 3,
         "assertNotEqual": 5,
         "assertNotIn": 54,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 31
+        "assertTrue": 32
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11524,6 +11657,11 @@
         "LeagueManagementIsAControlNotASetupStep.test_there_is_exactly_one_sync_body": {
           "assertIn": 1,
           "assertNotIn": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_claude_mds_exclusivity_list_never_names_a_room_the_server_serves": {
+          "assertIsNone": 1,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
         },
         "NoDocumentClaimsTheServerIsMissingARoom.test_no_document_claims_the_server_is_missing_a_room": {
           "assertEqual": 1,

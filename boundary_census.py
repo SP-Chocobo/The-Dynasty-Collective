@@ -120,7 +120,18 @@ CENSUS: dict[str, int] = {
     "data_merger.external_values_dir": 1,
     "data_merger.recency_grade": 1,
     "data_merger.horizon_gap_lines": 1,
-    "league_format.get_format_override": 2,
+    # `#442`: WAS 2, now 1. `app.py`'s debate-context builder asked this directly; it now
+    #: asks `format_state`, which answers the same question and the two it could not ask --
+    #: who said so, and what the format removes. Tightened rather than left loose, because a
+    #: ceiling above the measurement is a ratchet with slack in it.
+    "league_format.get_format_override": 1,
+    # `#442`. The hull now asks the data layer whether this league carries a special format,
+    # and that is the POINT of the item rather than a widening to be routed away: until it,
+    # `app.py` was the only importer of `league_format`, so the owner's Best Ball / Chopped
+    # toggle reached no served room at all. `from_snapshot` asks once per fixture build, and
+    # every room reads the answer off the fixture rather than asking again -- one producer,
+    # six consumers, which is the shape `#411` set.
+    "league_format.format_state": 1,
     "league_format.set_format_override": 2,
 }
 

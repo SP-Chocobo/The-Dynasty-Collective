@@ -39,6 +39,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
+import league_format as LF   # `#442`: the one home for what a special format removes
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import design_system as ds
@@ -170,6 +172,21 @@ def options_block(fx) -> str:
     because he has none: his row carries 0.0 as a stand-in, and printing that would make him
     read as the cheapest option on the page (`#346`/`#190`).
     """
+    # `#442`. THE WHOLE PANEL IS MOOT IN BEST BALL, and it was still being printed. A format
+    # that chooses the highest-scoring eligible lineup automatically has no start/sit decision,
+    # so "what each would cost against the best legal lineup" prices a choice the owner cannot
+    # make -- four costed rows under a headline naming options that do not exist. The numbers
+    # are real and that is exactly the problem: they read as a recommendation.
+    #
+    # The costs are WITHHELD rather than re-captioned. `#346`'s rule is that a figure which
+    # cannot mean what its column says must not be printed under that column, and there is no
+    # honest second caption here: the cost of a decision nobody makes is not a smaller cost.
+    moot = removed_note(fx, LF.NO_LINEUP_DECISION)
+    if moot:
+        return ('<section class="opts"><p class="ohead">No lineup decision in this format</p>'
+                '<p class="osub">' + esc(moot) + ' Costs against a best legal lineup are not '
+                'shown, because there is no alternative lineup to choose instead.</p></section>')
+
     opts = fx.get("lineup_options")
     if not opts:
         return ('<section class="opts"><p class="ohead">Other valid options</p>'
@@ -215,6 +232,34 @@ def options_block(fx) -> str:
             'what it costs, not a verdict.</p>' + body + extra + '</section>')
 
 
+def format_badge(fx) -> str:
+    """`#442`. The special format, marked as the OWNER'S WORD rather than Sleeper's.
+
+    `league_format.WHY_PROVENANCE_TRAVELS` is the reason this is a badge with a title and not
+    one more word in the subtitle line: every other fact in that line is Sleeper's own answer,
+    and "shown as a bare peer of Dynasty this reads as one more detected fact, which is the
+    one thing it is not". The producer supplies both the label and the sentence; this places
+    them (`#338`).
+    """
+    label = fx.get("special_format")
+    if not label:
+        return ""
+    why = fx.get("special_format_why") or ""
+    prov = fx.get("special_format_provenance") or ""
+    return ('<span class="fmt" title="' + esc(why) + '">' + esc(label) +
+            ('<span class="fmtp">' + esc(prov) + '</span>' if prov else '') + '</span>')
+
+
+def removed_note(fx, question) -> str:
+    """The producer's sentence for a question this format does not have, or "".
+
+    Keyed by the QUESTION, so this page never names a format and never decides what one
+    means -- `league_format.REMOVED_BY` owns that, and a room asks only whether its own
+    headline still stands.
+    """
+    return (fx.get("format_removes") or {}).get(question) or ""
+
+
 def footnote(fx) -> str:
     """Why coverage is stated per side, in THIS page's own numbers (`#436`).
 
@@ -232,11 +277,21 @@ def footnote(fx) -> str:
     the paragraph cannot disagree with the heads above it.
     """
     mine = coverage(fx.get("roster"))
-    opp = fx.get("opponent")
+    # `#442`. ASK THE FORMAT, NOT JUST THE FIXTURE. `build` suppresses the opponent column
+    # for a format that has none, and the first version of that change rebound `opp` only
+    # inside `build` -- so this function still saw the snapshot's nominal opponent and
+    # printed "Coverage is stated per side: 13 of 16 here against 15 of 16 there" beneath a
+    # page showing ONE side. That is `#436` again, in the very paragraph whose docstring
+    # records `#436`: a footnote stating numbers that are not this page's.
+    opp = None if removed_note(fx, LF.NO_OPPONENT) else fx.get("opponent")
     if not opp:
+        # `#442`: "this week" is the BYE reading. A Chopped league has no opponent in any
+        # week, so the clause has to follow the cause the page is actually reporting -- the
+        # same correction the heading above needed, in the one other sentence that names it.
+        when = 'in this format' if removed_note(fx, LF.NO_OPPONENT) else 'this week'
         return ('<p class="mfoot">Your roster is priced in one pass: '
                 f'<b>{mine[0]}</b> of <b>{mine[1]}</b> have a price on file. With no opponent '
-                'this week there is no second side, so nothing is compared and no total is '
+                f'{when} there is no second side, so nothing is compared and no total is '
                 'struck here.</p>')
     theirs = coverage(opp.get("roster"))
     same = "" if mine != theirs else (
@@ -249,11 +304,20 @@ def footnote(fx) -> str:
             f'without saying so is how a total becomes a lie.{same}</p>')
 
 
-def no_opponent(why) -> str:
-    """`#187`: the absence carries the reason the PRODUCER gave, never one invented here."""
+def no_opponent(why, head="No opponent this week") -> str:
+    """`#187`: the absence carries the reason the PRODUCER gave, never one invented here.
+
+    THE HEADING IS A PARAMETER BECAUSE THE CAUSES ARE NOT THE SAME, and rendering `#442`
+    is what caught it. Reusing this branch for a Chopped league -- correctly, since there
+    is one home for "this page has no second side" -- printed the format's own sentence
+    under "No opponent THIS WEEK", which says a bye. In Chopped there is no opponent in any
+    week, so the heading contradicted the reason directly beneath it (`#399`: a heading
+    outliving the cause it was written for). Default unchanged, so the bye path reads as
+    before and the caller that knows better says so.
+    """
     return f'''
 <section class="nobody">
-  <p class="nhead">No opponent this week</p>
+  <p class="nhead">{esc(head)}</p>
   <p class="nwhy">{esc(why) if why else absent("the producer gave no reason, which is itself a defect")}</p>
 </section>'''
 
@@ -268,6 +332,8 @@ def css() -> str:
   letter-spacing:.04em}
 .mup .mhead p{margin:0;color:var(--muted);font-size:.86rem}
 .mup .arm{font:400 .8rem/1 var(--mono);color:var(--dim)}
+.mup .fmt{display:inline-flex;align-items:baseline;gap:6px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font:600 .8rem/1.1 var(--sans);color:var(--ink);background:var(--surface-2);cursor:help}
+.mup .fmtp{font:400 .75rem/1 var(--mono);color:var(--dim);letter-spacing:.02em}
 .mup .opts{margin:0 0 28px;padding:16px 18px;border-radius:8px;
   border:1px solid var(--line-2);background:var(--surface-2)}
 .mup .ohead{margin:0;font:400 1.05rem/1.2 var(--display);color:var(--gold-b);
@@ -313,11 +379,20 @@ def css() -> str:
 
 def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     opp, why = fx.get("opponent"), fx.get("opponent_why")
+    # `#442`. CHOPPED HAS NO OPPONENT AT ALL, and the page was naming one. Sleeper can still
+    # report a nominal matchup row for an elimination league, so the snapshot may well carry
+    # an `opponent` -- rendering it put a head-to-head comparison on a page whose format has
+    # no head-to-head. The format's own sentence replaces the pair, through the SAME branch
+    # the bye week already uses, so there is one home for "this page has no second side".
+    no_opp = removed_note(fx, LF.NO_OPPONENT)
+    head = "No opponent this week"
+    if no_opp:
+        opp, why, head = None, no_opp, "No opponent in this format"
     league = fx.get("league") or {}
     body = (f'<div class="pair">'
             f'{side_column("You", fx.get("team"), fx.get("roster"), "ours", league)}'
             f'{side_column("Opponent", opp.get("team"), opp.get("roster"), "theirs", league)}'
-            f'</div>') if opp else no_opponent(why)
+            f'</div>') if opp else no_opponent(why, head)
     # WITH NO OPPONENT, THE ABSENCE LEADS (`#436`). Rendered, the bye page opened with a table
     # of costed alternatives and said "No opponent this week" underneath it -- so a reader met
     # the answer to "what else could I start" before the answer to "who am I playing". The
@@ -333,6 +408,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
 <div class="mup">
   <div class="mhead"><h1>Matchup</h1>
     <p>{esc(fx.get("league_name")) if fx.get("league_name") else absent("this capture carries a league CONFIG but no league name")}</p>
+    {format_badge(fx)}
     {f'<code class="arm">{esc(arm)}</code>' if arm else ''}
   </div>
   {panels}

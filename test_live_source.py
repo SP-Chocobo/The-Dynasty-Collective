@@ -2934,6 +2934,40 @@ class NoDocumentClaimsTheServerIsMissingARoom(unittest.TestCase):
                                      f"{name} says a room is missing from the server, and "
                                      f"UNBUILT_ROOMS is empty")
 
+    def test_claude_mds_exclusivity_list_never_names_a_room_the_server_serves(self):
+        """`#442`. THE HALF `#420` LEFT AS PROSE, AND IT ROTTED TWICE IN A WEEK.
+
+        `#420` derived the ROOM COUNT from `SERVED_ROOMS` so "five in-league rooms" could not
+        go stale -- and left the neighbouring sentence, "what `app.py` still holds
+        EXCLUSIVELY", written out by hand. That sentence then named the Decision Log for a
+        week after `#440` served it, and the format override for as long as it took `#442` to
+        notice, in the same paragraph that records exactly this failure happening before.
+
+        A room this server SERVES cannot be something `app.py` holds exclusively, so that
+        half is derivable even though the rest of the list (API key entry, the Prytaneum,
+        draft history) is not. Derived here; the remainder is still prose and still rots.
+        """
+        import re
+        import server
+        text = (ROOT / "CLAUDE.md").read_text()
+        # The sentence, not the paragraph: the correction block beneath it legitimately names
+        # rooms while saying they were WRONGLY listed, which is the house style (`#420`).
+        m = re.search(r"holds EXCLUSIVELY is(.*?)\n\n", text, re.S)
+        self.assertIsNotNone(m, "CLAUDE.md has no exclusivity sentence to check")
+        claim = re.sub(r"\s+", " ", m.group(1).replace("*", ""))
+        self.assertTrue(server.SERVED_ROOMS, "no room is served; this test reads nothing")
+        for room in server.SERVED_ROOMS:
+            # A ROOM NAME THAT CONTINUES INTO ANOTHER CAPITALISED WORD IS A DIFFERENT NAME.
+            # "League Controls" is the Streamlit sidebar expander, and the sentence legitimately
+            # names it; a bare substring check read it as the League ROOM and failed on a
+            # correct line. That is not a special case for one phrase -- a proper noun followed
+            # by another capitalised word is simply a longer proper noun.
+            with self.subTest(room=room):
+                self.assertIsNone(
+                    re.search(rf"\b{re.escape(room)}\b(?!\s+[A-Z])", claim),
+                    f"CLAUDE.md says app.py holds {room!r} exclusively, and the server "
+                    f"serves it")
+
     def test_the_readme_names_every_room_the_server_actually_serves(self):
         """The positive half. The count and the names both derive from `SERVED_ROOMS`, so adding
         a sixth room fails here instead of leaving the README quietly describing five."""

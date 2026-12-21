@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#441`, 2026-12-21 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#442`, 2026-12-21 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -263,6 +263,12 @@ READ FROM THE TABLE RATHER THAN FROM INTUITION:
   the portable remainder is the FORMAT OVERRIDE and the REORDERING. Deleting a league from an
   HTTP request is the owner's call to make explicitly, and `#391` — where the League room erased
   a league over a field it never displayed — is why that is not pedantry.
+
+  **THE FORMAT OVERRIDE IS DONE (`#442`), AND IT WAS NOT A PORT.** It was a DEFECT: `app.py` was
+  the only importer of `league_format`, so the toggle reached no served room at all — the
+  Matchup room priced a start/sit decision for Best Ball, which has none, and named an opponent
+  for Chopped, which has none. Serving the control was the smaller half. **REORDERING IS WHAT
+  IS LEFT HERE**, and the delete stays (owner's ruling).
 - **Roles & Routing: the ROUTING half is ported (`#416`), the row above is its PRE-port
   measurement.** What moved was the rule, not the panel: which of three independence captions
   applies, whether naming the dealt chairs informs, and which chairs count as dealt — now

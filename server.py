@@ -36,6 +36,9 @@ from `WRITES` or from `writes_html`, never from here.
     /upload            ->  upload_routing.apply        a provider file into its pool, or held
     /external-source   ->  data_merger.replace_external_export   one source's tracked export
     /routing           ->  bot_config.set_role_provider          which provider answers one chair
+    /format            ->  league_format.set_format_override     Best Ball / Chopped, which
+                                                                 decides whether a room has an
+                                                                 opponent or a lineup to choose
 
 THREE ROUTES REACH SLEEPER -- `/add`, `/resync` AND `/discover` -- and `REACHES_SLEEPER` is the
 one home for which (`#419`). Every other route touches local files only.
@@ -110,6 +113,7 @@ import bot_config
 import data_merger as dm
 import front_claims as fc
 import decision_log
+import league_format
 import live_source as ls
 import page_assets as pa
 import upload_batches
@@ -220,6 +224,12 @@ WRITES = {
     #: lookup. Found by mutating the docstring guard, which SURVIVED: see `#418`.
     "/external-source": ("data_merger.replace_external_export",
                          "one source's tracked export under data/baseline/external"),
+    #: `#442`. The only write here that changes what a room CONCLUDES rather than what it is
+    #: built from -- a Chopped league stops having an opponent, a Best Ball league stops
+    #: pricing a lineup decision. Named as the file because that is what the owner can back up.
+    "/format": ("league_format.set_format_override",
+                "the Best Ball / Chopped label in data/league_formats.json, which decides "
+                "whether the rooms believe this league has an opponent or a lineup to choose"),
     "/routing": ("bot_config.set_role_provider", "which provider answers for one chair"),
 }
 
@@ -1359,6 +1369,50 @@ async def routing(request):
     return RedirectResponse("/", status_code=303)
 
 
+async def set_format(request):
+    """Set or clear the Best Ball / Chopped override for one league (`#442`).
+
+    THE FIRST WRITE THIS SERVER MAKES THAT CHANGES WHAT A ROOM CONCLUDES, rather than what it
+    is built from. `/add` and `/resync` fetch; `/upload` files; `/archive` and `/routing` set
+    preferences. This one changes whether the Matchup room believes it has an opponent and
+    whether it prices a lineup decision at all -- which is exactly why it existed only in
+    `app.py` until now and why that was the defect: the toggle was reachable only from the
+    surface being retired, and no served room read it.
+
+    NO DETECTED FORMAT PASSES THROUGH HERE. Dynasty, Keeper and Redraft come from Sleeper's own
+    `settings.type` and this route cannot set them -- `league_format.FORMAT_OPTIONS` is the
+    whole accepted set, and posting anything else is refused rather than stored, because a
+    stored label this server does not understand would reach `REMOVED_BY` as a silent no-op and
+    look exactly like "no special format".
+    """
+    ok, form = await _csrf_ok(request)
+    if not ok:
+        return _notice("Refused", "<h1>Refused</h1><p class=\"bad\">This form did not carry "
+                       "this server's token. Reload the page and try again.</p>", 403)
+    league_id = str(form.get("league_id") or "").strip()
+    choice = str(form.get("format") or "").strip()
+    if not league_id:
+        return _notice("No league", '<h1>No league named</h1><p class="warn">This form posted '
+                       'no league id, so nothing was changed.</p><p><a href="/">back</a></p>', 400)
+    if choice not in league_format.FORMAT_OPTIONS:
+        return _notice("Unknown format", '<h1>Not a format this app knows</h1>'
+                       f'<p class="warn">{html.escape(choice) or "Nothing"} is not one of '
+                       + ", ".join("<code>%s</code>" % html.escape(f)
+                                   for f in league_format.FORMAT_OPTIONS)
+                       + '.</p><p><a href="/">back</a></p>', 400)
+    try:
+        # STANDARD CLEARS, and `set_format_override` already owns that rule -- "Pass None or
+        # STANDARD to clear the override". Not re-decided here (`#126`).
+        league_format.set_format_override(league_id, choice)
+    except Exception:
+        return _notice("Could not save", '<h1>The format did not change</h1>'
+                       '<p class="bad">Nothing was written. <code>data/</code> may not be '
+                       'writable.</p><p><a href="/">back</a></p>', 500)
+    state = league_format.format_state(league_id)
+    ENGINE.record_write(f"/format -- {league_id} -> {state.label or 'no special format'}")
+    return RedirectResponse(f"/league/{league_id}/league", status_code=303)
+
+
 app = Starlette(
     routes=[
         Route("/", landing),
@@ -1370,6 +1424,7 @@ app = Starlette(
         Route("/upload", upload, methods=["POST"]),
         Route("/external-source", external_source, methods=["POST"]),
         Route("/routing", routing, methods=["POST"]),
+        Route("/format", set_format, methods=["POST"]),
         Route("/status", status),
         Route("/health", health),
         Route("/league/{league_id}", league),

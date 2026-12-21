@@ -70,7 +70,8 @@ from freshness import build_freshness_manifest
 import front_page
 from pick_ledger import build_pick_ledger
 import league_config
-from league_format import FORMAT_GUIDANCE, FORMAT_OPTIONS, STANDARD, get_format_override, set_format_override
+from league_format import (FORMAT_GUIDANCE, FORMAT_OPTIONS, STANDARD, WHY_MANUAL,
+                           format_state, get_format_override, set_format_override)
 from league_prefs import forget_league, get_prefs, move_league, sorted_leagues, toggle_archive
 from player_universe import FLEX_SLOT_POSITIONS, GAME_TIME_CALL_DESIGNATIONS, available_players, build_player_universe, league_usable_positions, matching_players, player_name, player_position
 from sleeper_client import SleeperAPIError, SleeperClient, compute_points_from_stats, find_roster_for_user, league_format_summary
@@ -1805,7 +1806,11 @@ def build_context(
     fmt = league_format_summary(league)
     merger: DataMerger = st.session_state.data_merger
     league_id = st.session_state.get("selected_league_id")
-    special_format = get_format_override(league_id) if league_id else None
+    # `#442`: one call for the label AND what it removes, so this builder and the served
+    # rooms cannot disagree about either. `format_state` returns "" rather than "Standard"
+    # for an unset toggle -- the absence is not a measurement.
+    _fmt_state = format_state(league_id)
+    special_format = _fmt_state.label or None
     # Every OTHER field on this line is Sleeper's own answer about the league; special_format
     # is the one the user typed in themselves, because Best Ball/Chopped aren't reliably
     # auto-detectable (see league_format.py's docstring). Listed as a bare peer of "Dynasty"
@@ -3310,10 +3315,11 @@ with st.sidebar:
                     "Special format",
                     options=list(FORMAT_OPTIONS),
                     index=list(FORMAT_OPTIONS).index(current_override),
-                    help="Dynasty/Keeper/Redraft are detected automatically from Sleeper. Best Ball and "
-                    "Chopped aren't reliably auto-detectable, so set this manually if this league is one — "
-                    "it changes how the panel reasons (e.g. no trades or floor-first start/sit in Chopped, "
-                    "no week-to-week management in Best Ball).",
+                    # `#442`: the WHY lives in `league_format`, not in this widget argument.
+                    # It was a fact about the domain -- which formats Sleeper detects -- that
+                    # could not be read without importing Streamlit (`#338`). The served rooms
+                    # place the same sentence.
+                    help=WHY_MANUAL,
                 )
                 if format_choice != current_override:
                     set_format_override(selected, format_choice)

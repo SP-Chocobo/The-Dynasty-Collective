@@ -29,8 +29,18 @@ moved out one at a time. What that means for a change you are about to make:
   Streamlit consumer is deleted.
 - `app.py` holds no ROOM the server lacks (`#409`). What it still holds EXCLUSIVELY is
   **API KEY ENTRY** (the owner ruled on 2026-12-17 that it stays in the environment), The
-  Prytaneum (the four-chair debate), draft history + "change a previous pick", the Decision Log,
-  and parts of League Controls (format override, reordering, the delete).
+  Prytaneum (the four-chair debate), draft history + "change a previous pick",
+  and parts of League Controls (**reordering and the delete** -- the owner ruled the delete
+  does not get ported).
+
+  **AND IT WENT STALE TWICE MORE, WITHIN A WEEK OF `#420` SAYING SO.** It named the Decision
+  Log, served by `#440`, and the format override, served by `#442` -- both by the sessions
+  that then left this line alone, which is the failure `#420` described happening again to
+  the paragraph describing it. A test now forbids exactly the Decision Log half of that:
+  `test_a_special_format_reaches_the_rooms` does not police prose, but `#420`'s guard does,
+  and `#442` extended it so this sentence may not name anything in `server.SERVED_ROOMS`.
+  The format override is NOT a room, so no guard derives it -- that half of this line is
+  still prose, and still the kind of prose that rots.
 
   **THIS LIST WAS STALE AND `#420` CORRECTED IT.** It also named "Data Uploads / External
   Valuation Sources" and the "chair routing" half of Connections & Models -- both SERVED, by
@@ -99,7 +109,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 195 modules, ~3.5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 196 modules, ~4.5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -114,8 +124,21 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-17 at `#418`, `__pycache__` cleared first: the fast tier is **3437 tests in
-247.6s** and the full suite is **5005 in 1414.7s**.
+Re-measured 2026-12-21 at `#442`, `__pycache__` cleared first: the fast tier is **3592 tests in
+264.1s** and the full suite is **5167 in 1378.4s** -- so the fast tier is 70% of the tests for
+19% of the time, holding the ratio every pair in this list has held.
+
+**THE PER-TEST COST IS BACK WHERE IT WAS BEFORE `#418`'s JUMP, WHICH SETTLES THAT PARAGRAPH.**
+`#418` measured a 25% slowdown it could not attribute and listed three candidates: contention,
+a replaced container, or something genuinely slower. Against it the fast tier has since grown
+4.5% (3437 -> 3592) and got 6.7% SLOWER (247.6s -> 264.1s) -- so per-test cost has FALLEN back
+to roughly 73.5ms, against 72.0ms at `#418` and 64.2ms at `#411`. A single test that had become
+slower would not un-slow itself; a container would. **Treat `#418`'s jump as the machine, not a
+trend, and do not budget from it.** That is now a measurement rather than the inference `#418`
+could only offer.
+
+Previously, 2026-12-17 at `#418`: the fast tier was **3437 tests in 247.6s** and the full suite
+**5005 in 1414.7s**.
 
 **THE WALL CLOCK MOVED WITHOUT THE COUNT, FOR THE FIRST TIME IN THIS CHAIN.** The suite grew
 0.3% (4989 -> 5005) and got **25% SLOWER** (1128.5s -> 1414.7s); the fast tier grew 1.3% and got

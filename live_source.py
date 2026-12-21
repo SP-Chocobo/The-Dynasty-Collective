@@ -1109,6 +1109,33 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # A list, including when empty: depth WAS measured, so `[]` is the honest answer and
         # `checks_run` must see the depth check as having RUN.
         fx["thin_positions"] = thin
+
+    # `#442`. THE SPECIAL FORMAT, WHICH NO SERVED ROOM COULD SEE UNTIL THIS ITEM.
+    #
+    # `app.py` was the only importer of `league_format`, so the owner's Best Ball / Chopped
+    # toggle was written by Streamlit, read by Streamlit, and invisible to all six rooms the
+    # server has been serving since 2026-11-09. The Matchup room was the sharp end: it prices
+    # "Other valid options ... against the best legal lineup" for a format that chooses the
+    # lineup automatically, and names an Opponent for a format that has no single opponent.
+    #
+    # UNCONDITIONAL, unlike its neighbours above, and that is deliberate. There is no gate to
+    # put it behind: the override either exists or it does not, and `format_state` answers for
+    # both without a network call or a measurement that can fail. An empty label is not an
+    # absence needing a reason (`#187`) -- it is the answer "no special format is set", which
+    # is why `why_manual` travels even then: a surface offering the choice needs to say why the
+    # choice is the owner's to make whether or not they have made it.
+    import league_format as _lf
+    _lid = str(league.get("league_id") or "")
+    # The id travels with the claim because the CONTROL needs it: a form that changes this
+    # league's format has to name the league, and a page may not derive one (`#338`).
+    fx["league_id"] = _lid
+    _fmt = _lf.format_state(_lid or None)
+    fx["special_format"] = _fmt.label
+    fx["special_format_why"] = _fmt.why_manual
+    fx["special_format_provenance"] = _fmt.provenance
+    # Keyed by the QUESTION each room asks, so a page tests its own headline rather than
+    # matching on a format name it would then have to know the meaning of (`#338`).
+    fx["format_removes"] = dict(_fmt.removed)
     return fx, report
 
 

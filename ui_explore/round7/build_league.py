@@ -35,6 +35,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
+import league_format as LF   # `#442`
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import design_system as ds
@@ -236,6 +238,11 @@ def css() -> str:
   letter-spacing:.04em}
 .lgu .lhead p{margin:0;color:var(--muted);font-size:.86rem}
 .lgu .larm{font:400 .8rem/1 var(--mono);color:var(--dim)}
+.lgu .fmtp{margin:34px 0 0;padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);max-width:46rem}
+.lgu .fhead{margin:0 0 6px;font:600 1rem/1.2 var(--display);color:var(--gold-b);letter-spacing:.03em}
+.lgu .fwhy{margin:0 0 14px;font:400 .85rem/1.5 var(--sans);color:var(--muted)}
+.lgu .fform{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lgu .fform select{font:400 .9rem/1.3 var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
 .lgu .mycard{margin:0 0 26px;padding:16px 18px;border-radius:8px;
   border:1px solid var(--line-2);border-left:3px solid var(--gold);
   background:var(--surface-2)}
@@ -284,6 +291,44 @@ FOOTER = """
     scored, which is a different question from the two this page puts side by side.</p>"""
 
 
+def format_panel(fx) -> str:
+    """`#442`. The Best Ball / Chopped control, served rather than Streamlit-only.
+
+    WHY IT IS ON THIS PAGE. It is a per-league fact, so it cannot live on the landing rail
+    beside the chair routing; and of the six rooms this is the one about the league itself
+    rather than about a week or a roster.
+
+    WHY THE CHOICE IS OFFERED AT ALL, in the page's own words rather than a tooltip
+    (`#426`): `league_format.WHY_MANUAL` is the producer's sentence saying these two formats
+    are the ones Sleeper does not reliably expose. A control whose whole justification is
+    "we cannot detect this" must say so where it is used, because the owner is the only
+    source of truth for it.
+
+    NO TOKEN HERE; `server._with_csrf` injects it into every POST form on the way out, the
+    same as `routing_form`.
+    """
+    lid = fx.get("league_id")
+    if not lid:
+        return ('<section class="fmtp"><p class="fhead">Special format</p>'
+                '<p class="fwhy">' + absent(
+                    "this page was built from a fixture that carries no league id, so there is "
+                    "nothing for the form to name") + '</p></section>')
+    current = fx.get("special_format") or LF.STANDARD
+    opts = "".join(
+        f'<option value="{esc(f)}"{" selected" if f == current else ""}>{esc(f)}</option>'
+        for f in LF.FORMAT_OPTIONS)
+    return f"""
+<section class="fmtp">
+  <p class="fhead">Special format</p>
+  <p class="fwhy">{esc(fx.get("special_format_why") or LF.WHY_MANUAL)}</p>
+  <form class="fform" method="post" action="/format">
+    <input type="hidden" name="league_id" value="{esc(lid)}">
+    <select name="format" aria-label="Special format for this league">{opts}</select>
+    <button class="btn ghost" type="submit">Set format</button>
+  </form>
+</section>"""
+
+
 def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     rows, why = fx.get("standings"), fx.get("standings_why")
     # THE FOOTER TRAVELS WITH THE TABLE IT DESCRIBES. It explains the two rank columns and
@@ -303,6 +348,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     {f'<code class="larm">{esc(arm)}</code>' if arm else ''}
   </div>
   {body}
+  {format_panel(fx)}
 </div>
 </body></html>"""
 

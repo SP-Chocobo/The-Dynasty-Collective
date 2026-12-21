@@ -28112,3 +28112,141 @@ on itself.
 two mentions and the name remained in the next sentence. Sixth bad arm in six items, and the
 third of exactly this shape — an edit that removes some of what a test checks. The battery now
 lets an arm replace EVERY occurrence rather than requiring exactly one.
+
+---
+
+## #442 — THE OWNER'S BEST BALL / CHOPPED TOGGLE REACHED NO SERVED ROOM
+
+`app.py` was the **only importer of `league_format`** in the entire repository. The owner's
+manual special-format override was written by Streamlit, read by Streamlit, and invisible to
+all six rooms `server.py` has been serving since 2026-11-09.
+
+```
+$ grep -rn "^from league_format\|^import league_format" --include=*.py . | grep -v "^./test_"
+./app.py:73: from league_format import FORMAT_GUIDANCE, FORMAT_OPTIONS, STANDARD, ...
+                                                                    (one line, and that was all)
+```
+
+Every other hit in the tree is `DataMerger.set_league_format`, a different fact entirely
+(scoring / superflex / TE-premium file selection, derived from Sleeper's own settings).
+`live_source.from_snapshot` — the single producer all six rooms share — never asked.
+
+By `app.py`'s own comment at the site, this is **"the highest-consequence user override in this
+app, since FORMAT_GUIDANCE below can switch off whole categories of advice (Chopped forbids
+trade talk outright)"**. It reached one surface: the Prytaneum's debate context, inside the
+app being retired.
+
+### WHAT THE OWNER WAS SHOWN
+
+Measured on the committed Matchup fixture, which carried no format information at all — the
+`league` object a room receives holds exactly `roster_positions` and `starting_slots`:
+
+| format | what the page said | what the format is |
+|---|---|---|
+| Best Ball | "Other valid options — what each would cost against the best legal lineup (**315**). Romeo Doubs at WR −4 …" | the highest-scoring eligible lineup is chosen **automatically**; there is no start/sit decision for a cost to be measured against |
+| Chopped | "**Opponent** / Team 7", 15 of 16 priced | **no 1v1 matchups at all** — every team plays the whole field, lowest scorer eliminated |
+
+The numbers were real, which is what made it bad: four costed rows under a headline naming
+options that do not exist read as a recommendation, not as an artefact.
+
+### THE FIX, IN THE SHAPE `#411` SET
+
+One producer, two consumers, no second implementation.
+
+- `league_format` gained `format_state()` / `removes()`, `WHY_MANUAL` (lifted verbatim out of a
+  Streamlit `help=` argument), `WHY_PROVENANCE_TRAVELS` (lifted from a comment), and
+  `REMOVED_BY` — **keyed by the question a room asks**, not by what a format is.
+  `FORMAT_GUIDANCE` is untouched and remains the prose for a debate chair; `REMOVED_BY` names
+  something it does not, which is why this is not a second copy (`#126`).
+- `from_snapshot` writes `special_format`, `special_format_why`, `special_format_provenance`,
+  `format_removes` and `league_id` — **unconditionally**, unlike its gated neighbours, because
+  the override either exists or it does not and no measurement can fail.
+- The Matchup room asks `removed_note(fx, NO_LINEUP_DECISION)` and `NO_OPPONENT`. It never
+  spells "Best Ball" or "Chopped": a test strips comments and docstrings and asserts the
+  render path contains neither string.
+- `app.py` now consumes the same producer.
+
+### THE COSTS ARE WITHHELD, NOT RE-CAPTIONED
+
+`#346`'s rule: a figure that cannot mean what its column says must not be printed under that
+column. There is no honest second caption for the cost of a decision nobody makes — it is not
+a smaller cost — so the Best Ball page states the reason and prices nothing.
+
+### WHAT IS NOT DONE
+
+- **Chopped REWEIGHTS start/sit** (floor over ceiling, per `FORMAT_GUIDANCE`) and the costs
+  shown are the optimiser's. That is a reweighting, not a removal, so no claim is made about
+  it here rather than a half-argued one.
+- **`NO_TRADES` is produced and placed nowhere.** Both formats remove trades; the Draft Room
+  and League room still show trade value. Recorded because `#366`'s family is a surface
+  showing what no producer fills, and this is the arrow reversed — deliberately, with the
+  producer landing first.
+- **The committed fixtures are composed leagues with no `league_id`**, so `league.html` ships
+  the control's honest empty state and the form's geometry is exercised by test rather than by
+  one of the eight pages the clipping gate renders.
+
+### TWO DEFECTS IN THE FIX, BOTH FOUND BY RENDERING
+
+Neither would have failed a green gate. This is the sixteenth and seventeenth time on this
+branch that looking at a page found what the tests did not.
+
+1. **The Chopped page printed the format's reason under the bye week's heading** — "No opponent
+   **this week**". Reusing the bye branch was right (one home for "this page has no second
+   side"); inheriting its heading was not, because Chopped has no opponent in any week. The
+   heading now follows its cause and the bye wording is unchanged.
+2. **The footnote went on comparing two sides' coverage beneath a page showing one** —
+   "Coverage is stated per side: 13 of 16 here against 15 of 16 there". `build` suppressed the
+   column; `footnote` read the snapshot directly. That is `#436` **in the very paragraph whose
+   docstring records `#436`**.
+
+A third, caught by the builder's own gate rather than by eye: the badge was styled with
+`var(--rise)`, which does not exist. `assert_vars_resolve` fails loudly on it — verified by
+mutation, since a silently-dropped background is exactly what it exists to prevent.
+
+### THE PROSE HALF `#420` LEFT UNDERIVED, AND IT ROTTED TWICE IN A WEEK
+
+`#420` made CLAUDE.md's room COUNT derive from `SERVED_ROOMS`, and left the sentence beside it
+— "what `app.py` still holds EXCLUSIVELY" — hand-written. That sentence named **the Decision
+Log** for a week after `#440` served it, and **the format override** until this item, in the
+same paragraph that records this exact failure happening before.
+
+A room the server SERVES cannot be something `app.py` holds exclusively, so that half is now
+derived. The rest of the list (API key entry, the Prytaneum, draft history) is not derivable
+and is still prose that rots.
+
+The guard needed one real rule to avoid a false positive: **a proper noun followed by another
+capitalised word is a longer proper noun.** "League Controls" is the Streamlit expander, not
+the League room, and a bare substring check failed on a correct line.
+
+### VERIFICATION
+
+33 tests in a new module, plus 1 added to `#420`'s class. Mutation **8/8 arms fired**.
+
+| arm | |
+|---|---|
+| delete the Best Ball guard | 1 failing |
+| put the bye wording back on the format branch | 2 |
+| the footnote reads the fixture instead of the format | 1 |
+| an unset toggle collapses to "Standard" | 7 |
+| the badge drops its provenance | 1 |
+| `from_snapshot` stops writing `format_removes` | 1 |
+| the route accepts any label at all | 1 |
+| CLAUDE.md names a served room as exclusive | 1 |
+
+**TWO ARMS SURVIVED THE FIRST RUN, AND BOTH WERE REAL HOLES** — not bad arms, which is the
+first time in nine items that a SURVIVED verdict was the tests' fault rather than the
+battery's.
+
+- `from_snapshot`'s write survived because every room test built its fixture from
+  `league_format` directly, so nothing exercised the producer. **That is `#437`'s finding
+  exactly** — the tests read the fixture, so the producer was unguarded.
+- The route's whole validation (`if choice not in FORMAT_OPTIONS` → `if False`) survived
+  because the route was asserted to exist and to be declared in `WRITES`, and never called.
+  The refusal is the half that matters: `format_state` reads an unrecognised label as "no
+  special format", so a stored typo would look **exactly** like having set nothing.
+
+Both are now covered by classes that call the producer and the route rather than grep them.
+
+One arm's edit did not apply on the first pass (a quoting mismatch) and the harness said so
+rather than reporting it as survived — the loud-miss rule from `#352`, earning its keep for
+the seventh item running.
