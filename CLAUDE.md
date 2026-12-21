@@ -42,12 +42,18 @@ moved out one at a time. What that means for a change you are about to make:
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
 and Project-layout sections.
 
-It serves the league list, each league's dashboard, and **ALL FIVE in-league rooms**: Roster
-(`#381`), Matchup (`#383`), League (`#389`), Draft Room (`#397`) and Import Audit (`#409`), at
-`/league/{id}/roster`, `/matchup`, `/league`, `/draft-room` and `/import-audit`.
+It serves the league list, each league's dashboard, and **ALL SIX in-league rooms**: Roster
+(`#381`), Matchup (`#383`), League (`#389`), Draft Room (`#397`), Import Audit (`#409`) and
+Decision Log (`#440`), at `/league/{id}/roster`, `/matchup`, `/league`, `/draft-room`,
+`/import-audit` and `/decision-log`.
 `SERVED_ROOMS` and `UNBUILT_ROOMS` still partition `build_landing.ROOMS` so an unserved room
 renders as TEXT rather than a link (`#365`) -- `UNBUILT_ROOMS` is now legitimately EMPTY, and a
 test that asserted it was not had to be corrected when the fifth room landed.
+
+**THIS LINE SAID FIVE UNTIL `#440`, AND A TEST IS WHY IT DOES NOT NOW.** `#420` made the
+count and the names derive from `server.SERVED_ROOMS` rather than be written here, so the
+sixth room failed the fast tier instead of leaving two documents describing five. That is the
+ratchet doing the job this file keeps asking for: ask the code, do not read the number.
 
 **THE FIFTH ROOM ASKS A DIFFERENT QUESTION FROM ITS STREAMLIT NAMESAKE**, and that is the
 design, not a shortfall. `app.py`'s Import Audit runs six LIVE network probes behind a button;
@@ -197,7 +203,9 @@ a scolding rather than as options. A test asserts it is on the page.
 wrong" arrives as a MEASURED verdict rather than as a caveat beside the costs. Where a page can
 place the engine's own word, it should, rather than restate the rule (`#338`).
 
-**BREADTH IS DONE** (`#409`, 2026-12-13): all five rooms are served. Before adding a surface,
+**BREADTH IS DONE** (`#409`, 2026-12-13): every room in `build_landing.ROOMS` is served, and
+`#440` added a sixth -- the Decision Log -- which is the last reference surface that lived only
+inside `app.py`. Before adding a surface,
 read `#381`, `#383`, `#389`, `#397` and `#409` -- between them, SIXTEEN defects passed every
 green gate and were found only by rendering the page. That ratio has not improved with
 practice, which is the argument for looking every time rather than for looking once.

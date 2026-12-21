@@ -6507,22 +6507,18 @@ if decisions:
             "Every Moderator verdict this league has gotten, newest first — "
             "the record to check back against once picks are made or a trade lands."
         )
+        # WHICH COLUMNS, IN WHAT ORDER, AND NEWEST FIRST ARE NOT DECIDED HERE ANY MORE
+        # (`#440`). This was a dict comprehension over `reversed(decisions)` -- the shape of a
+        # historical record, written inside a Streamlit render path where no other surface
+        # could reach it (`#338`, `#411`). `decision_log.DECISION_COLUMNS` is the one home now,
+        # and the served Decision Log room places the same list.
+        #
+        # IT GAINED A COLUMN BY MOVING. `dissent` has been stored since `log_decision` was
+        # written and asked for by `llm_engine`'s own prompt; this table dropped it, so the
+        # only place it was ever drawn was a file under `mockups/`.
         log_df = pd.DataFrame(
-            [
-                {
-                    "Date": d["date"],
-                    "Question": d["question"],
-                    "Call": d.get("recommendation", ""),
-                    "Conviction": d.get("conviction", ""),
-                    "Reason": d.get("reason", ""),
-                    "Risk": d.get("risk", ""),
-                    "Recon": d.get("recon", ""),
-                    "Price Ceiling": d.get("price_ceiling", ""),
-                    "Alternative": d.get("alternative", ""),
-                    "Outcome": d.get("outcome") or "—",
-                }
-                for d in reversed(decisions)
-            ]
+            [{label: row.get(field) or "—" for label, field in decision_log.DECISION_COLUMNS}
+             for row in decision_log.decision_rows(st.session_state.selected_league_id)]
         )
         st.dataframe(log_df, use_container_width=True, hide_index=True)
 
@@ -6530,10 +6526,13 @@ if decisions:
             "Record how a call actually played out — the bots weigh this on related future "
             "questions instead of re-deriving the same reasoning cold each time."
         )
+        # THE SAME ROWS, ORDERED ONCE (`#440`). This had its own `reversed(decisions)`, so the
+        # table above and this picker each decided newest-first separately -- two homes for one
+        # ordering, in the same expander, either of which could have been changed alone.
         outcome_options = {
-            f"{d['date']} — {d['question'][:70]}"
-            + (f" [{d['outcome']}]" if d.get("outcome") else ""): d["ts"]
-            for d in reversed(decisions)
+            f"{row['date']} — {row['question'][:70]}"
+            + (f" [{row['outcome']}]" if row.get("outcome") else ""): row["ts"]
+            for row in decision_log.decision_rows(st.session_state.selected_league_id)
         }
         picked_label = st.selectbox("Decision", options=list(outcome_options), key="outcome_pick_decision")
         rate_col, note_col = st.columns(2)

@@ -46,9 +46,25 @@ READERS = (
     "ui_explore/round7/build_league.py",
     "ui_explore/round7/build_draft.py",
     "ui_explore/round7/build_audit.py",
+    "ui_explore/round7/build_decisions.py",
     "ui_explore/round5/build_dashboard.py",
     "front_claims.py",
 )
+
+#: HAND-KEPT, AND `#440` MEASURED WHAT THAT COSTS. Adding the sixth room meant remembering to
+#: add it here; nothing would have failed if I had not, and the room would simply not have been
+#: checked. Three other readers of a fixture are still absent from this list:
+#:
+#:     ui_explore/round3/build_empty.py     8 keys, none of them in the live payload
+#:     ui_explore/round3/build_front.py     9 keys, all produced
+#:     ui_explore/round5/build_landing.py   3 keys, all produced
+#:
+#: DERIVING THE LIST WOULD BE WRONG, and that is why it is still written out. `build_empty`
+#: reads `empty_fixture.json` -- its OWN fixture, not the live payload -- so a derived rule
+#: ("any module that reads `fx`") would report its eight keys as dead reads and be wrong about
+#: every one. The property this list encodes is "reads the LIVE fixture", and nothing in the
+#: source says which fixture a builder reads. The other two are safe to add and are left for
+#: an item that can run the full suite behind the change.
 
 #: OMITTED, NOT EMPTIED, by the absence contract (`#187`). A producer that cannot measure these
 #: leaves the key out entirely, so they are legitimately absent from a measured run and are not
@@ -63,6 +79,14 @@ READERS = (
 #: again.
 BY_CONTRACT = frozenset({"bye_profile", "thin_positions", "unrated_positions",
                          "count_rated_positions"})
+
+#: KEYS A SECOND PRODUCER WRITES, which is a different thing from a key omitted by the absence
+#: contract and gets its own name rather than widening that one (`#126`). `keys_written` runs
+#: `from_snapshot` and `live_chrome` -- every room's producer but one. The Decision Log room
+#: asks `decision_log`, its own store with its own writer, and its route merges the answer into
+#: the league's fx; so these are produced, measured, and invisible to a gate that only knows
+#: about the snapshot.
+FROM_ANOTHER_PRODUCER = frozenset({"decisions", "decisions_why"})
 
 
 def keys_read(path: pathlib.Path) -> dict[str, list[str]]:
@@ -99,7 +123,7 @@ def keys_written() -> set[str]:
     }
     produced = set(ls.from_snapshot(snap, {}, {}, owner_id="me")[0])
     produced |= set(ls.live_chrome([], {"username": "u", "user_id": "i"}, None))
-    return produced | set(BY_CONTRACT)
+    return produced | set(BY_CONTRACT) | set(FROM_ANOTHER_PRODUCER)
 
 
 def survey() -> dict:

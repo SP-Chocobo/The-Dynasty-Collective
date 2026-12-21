@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""THE FIVE ROOM GLYPHS, DRAWN (`#349h`).
+"""THE ROOM GLYPHS, DRAWN (`#349h`).
+
+FIVE WHEN THEY WERE DRAWN; `#440` added a sixth for the Decision Log, in the same idiom and
+measured at the same 19px. The count is not written down anywhere here on purpose -- the set
+is whatever `GLYPHS` holds, and `build_landing.ROOMS` is held to it by a test.
 
 The owner, after the generated medallion set failed to cohere:
 
@@ -84,6 +88,16 @@ GLYPHS: dict[str, str] = {
   <path d="M24 18 C27 18 29 20 29 24 C29 28 27 30 24 30 C21 30 19 28 19 24 C19 20 21 18 24 18 Z"/>
   <path d="M24 2 L26 9 L24 7 L22 9 Z" opacity=".7"/>
   <path d="M24 46 L22 39 L24 41 L26 39 Z" opacity=".7"/>""",
+    # A STACK OF TALLIES UNDER A CLOSED BAR: a record kept, and ruled off. Four marks of
+    # descending weight, so the silhouette reads as a ledger rather than as a list -- the
+    # distinction that keeps it apart from `Roster` at 19px, which is the size the whole set
+    # was measured at (`#349h`).
+    "Decision Log": """
+  <path d="M6 7 L42 7 L42 12 L36 10 L24 12 L12 10 L6 12 Z"/>
+  <path d="M9 18 L39 18 L36 22 L12 22 Z"/>
+  <path d="M12 26 L36 26 L33 30 L15 30 Z" opacity=".85"/>
+  <path d="M15 34 L33 34 L30 38 L18 38 Z" opacity=".7"/>
+  <path d="M24 41 L28 45 L24 44 L20 45 Z" opacity=".55"/>""",
 }
 
 #: Emit ONCE per page, anywhere in the body, before or after the glyphs that use it. It is a

@@ -1018,7 +1018,9 @@ a{color:inherit}
 #: loop -- and a field nothing reads is what `#399` and `#400` were both about. A test holds
 #: `set(tribal_glyphs.GLYPHS) == set(ROOMS)`, so a room added here without a glyph fails loudly
 #: rather than raising KeyError on a rendered page.
-ROOMS = ("Matchup", "Roster", "Draft Room", "League", "Import Audit")
+#: `#440` adds "Decision Log" as the sixth. `server.SERVED_ROOMS` partitions this, so a
+#: room listed and not served renders as TEXT rather than a dead link (`#365`).
+ROOMS = ("Matchup", "Roster", "Draft Room", "League", "Import Audit", "Decision Log")
 
 
 def room_fragment(label):

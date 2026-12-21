@@ -2425,3 +2425,92 @@ def esc_text(value: str) -> str:
     """The builder's own escaping, so a comparison is against what it actually emits."""
     import html as _html
     return _html.escape(value, quote=False).replace("&#x27;", "'")
+
+
+class THESIXTHROOMPlacesAVerdictAndJudgesNone(unittest.TestCase):
+    """`#440`. The Decision Log, served. Its producer is `decision_log`, not the snapshot --
+    the first room here whose facts come from a second store."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dec = _load("r7_decisions", R7 / "build_decisions.py")
+        cls.fx = json.loads(pathlib.Path(cls.dec.LOUD).read_text())
+        cls.page = cls.dec.build(cls.fx)
+        cls.none = cls.dec.build(json.loads(pathlib.Path(cls.dec.QUIET).read_text()))
+
+    def test_every_column_the_producer_names_is_on_the_page(self):
+        """`#338`. The page chooses no columns; it places the producer's list.
+
+        ON THE LABEL ELEMENTS, NOT THE WHOLE PAGE. A first version searched the page text for
+        each label and a mutation that cut the column list to one entry SURVIVED -- because
+        "conviction" and "outcome" also occur in the page's own prose ("DISSENT is asked for
+        only when conviction is Majority", "save an outcome there"). This codebase names what
+        it forbids, which is the trap `#387` and four items since have fallen into.
+        """
+        import decision_log
+        labels = set(re.findall(r'<span class="dk">([^<]+)</span>', self.page))
+        labels |= set(re.findall(r'<p class="dlab">([^<]+)</p>', self.page))
+        self.assertTrue(labels, "the page renders no column labels at all")
+        for label, _field in decision_log.DECISION_COLUMNS:
+            with self.subTest(column=label):
+                self.assertIn(esc_text(label), labels,
+                              f"the producer names a {label} column and the page omits it")
+
+    def test_DISSENT_reaches_the_page(self):
+        """The finding this room was built around: stored since `log_decision` was written,
+        asked for by `llm_engine`'s prompt, and drawn only in a mockup until now."""
+        dissent = next((r["dissent"] for r in self.fx["decisions"] if r.get("dissent")), "")
+        self.assertTrue(dissent, "the fixture has no dissent, so this proves nothing")
+        self.assertIn(esc_text(dissent), self.page)
+
+    def test_an_empty_cell_carries_the_PRODUCERS_reason(self):
+        """`#187`. The second fixture decision has no recon and no price ceiling; neither may
+        render as a bare mark."""
+        import decision_log
+        for field in ("recon", "price_ceiling", "dissent"):
+            with self.subTest(field=field):
+                self.assertIn(esc_text(decision_log.EMPTY_MEANS[field]), self.page,
+                              f"an empty {field} does not carry its reason")
+
+    def test_a_league_with_no_decisions_says_why_not_nothing(self):
+        import decision_log
+        self.assertIn("No decisions yet", self.none)
+        self.assertIn(esc_text(decision_log.NO_DECISIONS_MEANS), self.none)
+        # ON THE MARKUP, NOT THE SHEET. `.dcard` is a CSS rule and the stylesheet ships on
+        # every page of this room, empty or not -- so a bare substring check finds it always
+        # and would have passed whatever the page drew. The message does not quote the page.
+        self.assertEqual(0, self.none.count('<article class="dcard"'),
+                         "the empty page drew a decision card")
+        self.assertGreater(self.page.count('<article class="dcard"'), 0,
+                           "the populated page drew no decision card, so the arm above cannot "
+                           "tell an empty page from a broken one")
+
+    def test_the_page_says_where_an_outcome_is_recorded(self):
+        """`#431`'s boundary, stated rather than left to be discovered: this room reads, and
+        the write lives where the keys are."""
+        self.assertIn(esc_text(self.dec.WHERE_OUTCOMES_ARE_RECORDED), self.page)
+        self.assertIn(esc_text(self.dec.WHERE_OUTCOMES_ARE_RECORDED), self.none,
+                      "the empty page does not say how the log gets filled either")
+
+    def test_the_room_is_in_the_shared_list_and_is_served(self):
+        """`#365`: `ROOMS` and `SERVED_ROOMS` partition, so a room listed and not served
+        renders as TEXT. A sixth room that was listed and unserved would be a dead tab."""
+        import server
+        landing = _load("r7_landing_rooms", R7 / "build_landing.py")
+        self.assertIn("Decision Log", landing.ROOMS)
+        self.assertIn("Decision Log", server.SERVED_ROOMS)
+        self.assertEqual((), server.UNBUILT_ROOMS)
+        self.assertTrue(any("decision-log" in getattr(r, "path", "") for r in server.app.routes),
+                        "the room is advertised as served and has no route")
+
+    def test_the_sixth_room_has_a_glyph_of_its_own(self):
+        """`#401` put glyphs on the room tabs, and `tribal_glyphs` raises a KeyError for a room
+        it has never been drawn for -- which is how this was caught, at build time."""
+        glyphs = _load("r7_glyphs_440", R7 / "tribal_glyphs.py")
+        landing = _load("r7_landing_glyphs", R7 / "build_landing.py")
+        for room in landing.ROOMS:
+            with self.subTest(room=room):
+                self.assertIn(room, glyphs.GLYPHS,
+                              f"{room} is a room and nothing was drawn for its tab")
+        self.assertEqual(set(landing.ROOMS), set(glyphs.GLYPHS),
+                         "the glyph set and the room list have drifted apart")

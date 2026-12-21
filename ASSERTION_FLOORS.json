@@ -11178,14 +11178,14 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 244,
+      "test_methods": 250,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 177,
+        "assertEqual": 182,
         "assertFalse": 8,
         "assertGreater": 3,
-        "assertGreaterEqual": 9,
-        "assertIn": 149,
+        "assertGreaterEqual": 10,
+        "assertIn": 153,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 19,
@@ -11195,7 +11195,7 @@
         "assertNotIn": 54,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 29
+        "assertTrue": 31
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11643,6 +11643,30 @@
         "THEBANNERSpellsItsDashesOneWay.test_the_banners_own_words_use_the_same_dash_the_verdict_does": {
           "assertIn": 1,
           "assertNotIn": 2
+        },
+        "THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit.test_DISSENT_is_a_column_a_reader_sees": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit.test_an_empty_log_is_an_empty_list_and_a_STATED_reason": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit.test_every_column_can_say_why_it_is_empty": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit.test_newest_first_is_the_PRODUCERS_decision": {
+          "assertEqual": 1
+        },
+        "THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit.test_the_rows_carry_only_fields_the_column_list_names": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit.test_the_streamlit_table_asks_the_producer_rather_than_building_its_own": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
         },
         "THEFIXTURESCopyOfALiveReasonIsStillWordForWord.test_the_committed_bye_page_shows_that_very_string": {
           "assertIn": 1
@@ -17409,14 +17433,14 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 140,
+      "test_methods": 147,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 54,
+        "assertEqual": 57,
         "assertFalse": 3,
-        "assertGreater": 8,
+        "assertGreater": 9,
         "assertGreaterEqual": 6,
-        "assertIn": 105,
+        "assertIn": 115,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
@@ -17427,7 +17451,7 @@
         "assertNotIn": 50,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 32,
+        "assertTrue": 35,
         "fail": 2
       },
       "by_method": {
@@ -17649,6 +17673,34 @@
         },
         "THEFOOTNOTEDescribesTHISPageAndNotTheOneItWasWrittenOn.test_the_two_sided_page_still_leads_with_the_options": {
           "assertLess": 1
+        },
+        "THESIXTHROOMPlacesAVerdictAndJudgesNone.test_DISSENT_reaches_the_page": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "THESIXTHROOMPlacesAVerdictAndJudgesNone.test_a_league_with_no_decisions_says_why_not_nothing": {
+          "assertEqual": 1,
+          "assertGreater": 1,
+          "assertIn": 2
+        },
+        "THESIXTHROOMPlacesAVerdictAndJudgesNone.test_an_empty_cell_carries_the_PRODUCERS_reason": {
+          "assertIn": 1
+        },
+        "THESIXTHROOMPlacesAVerdictAndJudgesNone.test_every_column_the_producer_names_is_on_the_page": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "THESIXTHROOMPlacesAVerdictAndJudgesNone.test_the_page_says_where_an_outcome_is_recorded": {
+          "assertIn": 2
+        },
+        "THESIXTHROOMPlacesAVerdictAndJudgesNone.test_the_room_is_in_the_shared_list_and_is_served": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "THESIXTHROOMPlacesAVerdictAndJudgesNone.test_the_sixth_room_has_a_glyph_of_its_own": {
+          "assertEqual": 1,
+          "assertIn": 1
         },
         "TheAuditRoomSaysWhyAndNotJustWhether.test_a_row_that_did_not_arrive_renders_no_measurement": {
           "assertEqual": 1,

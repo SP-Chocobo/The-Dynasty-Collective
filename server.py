@@ -109,6 +109,7 @@ import attachments
 import bot_config
 import data_merger as dm
 import front_claims as fc
+import decision_log
 import live_source as ls
 import page_assets as pa
 import upload_batches
@@ -172,6 +173,7 @@ MUP = _load("r7_matchup_server", R7 / "build_matchup.py")
 LGU = _load("r7_league_server", R7 / "build_league.py")
 DRF = _load("r7_draft_server", R7 / "build_draft.py")
 AUD = _load("r7_audit_server", R7 / "build_audit.py")
+DEC = _load("r7_decisions_server", R7 / "build_decisions.py")
 
 
 #: WHAT THIS SERVER WRITES -- the ONE HOME (`#126`), and `#392` is why it exists.
@@ -509,7 +511,8 @@ async def index(request):
 #: does nothing (`#365`). Derived from the builder's own tuple MINUS the ones this server now
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
-SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room", "Import Audit")
+SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room", "Import Audit",
+                "Decision Log")
 UNBUILT_ROOMS = tuple(label for label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
@@ -738,6 +741,30 @@ async def import_audit(request):
     href = _room_href(request.path_params["league_id"])
     return _render(fx, report,
                    build=lambda f: AUD.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def decision_log_room(request):
+    """`#440`, the sixth room -- and the first whose producer is not the snapshot.
+
+    `decision_log` is its own store with its own writer, so unlike every other room here this
+    route asks a SECOND producer and merges its answer into the league's fx. It still derives
+    nothing: `decision_rows` decides which columns a reader sees, in what order, and that the
+    newest comes first, all of which lived inside `app.py`'s Streamlit render path until this
+    item lifted them out (`#338`, `#411`).
+
+    READ ONLY. Recording how a call turned out is a write and stays in `app.py`, which has the
+    keys; the page says so at its foot rather than leaving a reader to find out (`#431`).
+    """
+    fx, report, refusal, _snap = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    league_id = request.path_params["league_id"]
+    rows = decision_log.decision_rows(league_id)
+    fx = dict(fx, decisions=rows,
+              decisions_why="" if rows else decision_log.NO_DECISIONS_MEANS)
+    href = _room_href(league_id)
+    return _render(fx, report,
+                   build=lambda f: DEC.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
 
 
 async def fixture(request):
@@ -1354,6 +1381,7 @@ app = Starlette(
         # nav and the route cannot drift (`#365`); naming this "/audit" made the tab point
         # at a door that did not exist, and the guard said so before any render.
         Route("/league/{league_id}/import-audit", import_audit),
+        Route("/league/{league_id}/decision-log", decision_log_room),
         Route("/fixture/{name}", fixture),
         Route("/assets/{name}", asset),
         Route("/favicon.ico", favicon),

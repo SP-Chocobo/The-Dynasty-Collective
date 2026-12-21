@@ -1,0 +1,34 @@
+{
+ "decisions": [
+  {
+   "alternative": "Offer Saquon Barkley in Gibbs' place and keep the age curve.",
+   "conviction": "Majority",
+   "date": "2026-12-14",
+   "dissent": "Contrarian: the 1st is a 2027 and this roster is contending now.",
+   "outcome": "Worked",
+   "price_ceiling": "Would do it for St. Brown plus an EARLY 1st, not a late one.",
+   "question": "Trade Jahmyr Gibbs for Amon-Ra St. Brown plus a 1st?",
+   "reason": "Gibbs is the younger asset at the scarcer position and the pick is late.",
+   "recommendation": "Hold Gibbs",
+   "recon": "Check whether the 1st is unprotected before any counter.",
+   "risk": "A running back's value falls faster than a receiver's if he misses time.",
+   "ts": 1765000000.0
+  },
+  {
+   "alternative": "Doubs if Godwin is downgraded Friday.",
+   "conviction": "Unanimous",
+   "date": "2026-12-09",
+   "dissent": "",
+   "outcome": "",
+   "price_ceiling": "",
+   "question": "Start Romeo Doubs or Chris Godwin at WR3?",
+   "reason": "Godwin's target share held through the bye and the matchup is softer.",
+   "recommendation": "Start Godwin",
+   "recon": "",
+   "risk": "Godwin is one missed practice from a game-time decision.",
+   "ts": 1764500000.0
+  }
+ ],
+ "decisions_why": "",
+ "league_name": "Probe Dynasty"
+}

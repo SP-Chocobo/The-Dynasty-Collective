@@ -27921,3 +27921,103 @@ The fast tier came back with **three errors**, all `ValueError: too many values 
 a third member. That is precisely what the NamedTuple was chosen for one section above, landing
 on the first code to meet it, which happened to be mine. A plain tuple would have handed those
 tests a shortened read and stayed green.
+
+---
+
+## `#440` THE SIXTH ROOM — THE DECISION LOG, AND A COLUMN THAT HAD NEVER BEEN DRAWN
+
+The last reference surface that lived only inside `app.py`. Its STORE was already clean —
+`decision_log` has `load_decisions`, `set_outcome` and a search — but WHICH COLUMNS a reader
+sees, in what ORDER, and NEWEST FIRST were a dict comprehension inside a Streamlit render path:
+
+```python
+log_df = pd.DataFrame([{ "Date": d["date"], "Question": d["question"], ... }
+                       for d in reversed(decisions)])
+```
+
+Unreachable without importing Streamlit — the shape the retirement direction names and `#411`
+set the pattern for. `decision_log.DECISION_COLUMNS` and `decision_rows()` are the one home now,
+with `EMPTY_MEANS` giving a reason per field, because an empty `dissent` is a real state with a
+cause and not a missing measurement (`#187`).
+
+### THE COLUMN THAT HAD NEVER BEEN DRAWN
+
+**`dissent`** has been stored by `log_decision` since it was written. `llm_engine`'s own prompt
+asks for it: *"DISSENT: <only if CONVICTION is Majority — which analyst (Quant/Beat/Contrarian)
+dissented and why, one line>"*. `pick_debate` reads it. The Streamlit table dropped it, so the
+only place it had ever been drawn is a file under `mockups/`.
+
+A panel's disagreement is the clearest case of the owner's own rule there is: *"there are going
+to be multiple valid options, which means that not taking the engine's #1 isn't inherently
+wrong"*. It was recorded, kept, asked for by the prompt — and shown nowhere.
+
+### AND THE ORDERING HAD TWO HOMES IN ONE EXPANDER
+
+The test written for this found a SECOND `reversed(decisions)` thirty lines below the first, in
+the outcome picker. Two independent decisions that newest comes first, inside one Streamlit
+block, either of which could have been changed alone. Both ask the producer now.
+
+### THE ROOM
+
+`/league/{id}/decision-log`, the first room here whose producer is **not the snapshot** — the
+route asks `decision_log` and merges its answer into the league's fx. Cards rather than a table,
+deliberately: eleven columns of mixed prose and one-word values is a horizontal scroll on
+anything under a desktop, which is `#430`'s defect and this room would otherwise have shipped
+with it on day one.
+
+**IT READS.** Recording how a call turned out is a write and stays in `app.py`, which has the
+keys — said at the foot of the page rather than left to be discovered (`#431`'s boundary).
+
+Adding it surfaced two things the machinery already handles well and one it does not:
+
+* **`tribal_glyphs` raised a `KeyError` at build time** for a room nothing had been drawn for.
+  A sixth glyph, in the same idiom, measured at the same 19px — and a test now holds `GLYPHS`
+  and `ROOMS` to each other, so neither can gain a member alone.
+* **`SERVED_ROOMS`/`UNBUILT_ROOMS` partitioned correctly** (`#365`), so a listed-and-unserved
+  room would have rendered as text rather than a dead link. `UNBUILT_ROOMS` is empty again.
+* **`page_contract.READERS` IS HAND-KEPT**, and nothing would have failed if I had forgotten to
+  add the new room to it. The room would simply not have been checked.
+
+### THE HAND-KEPT LIST, MEASURED
+
+Three other readers of a fixture are absent from that list:
+
+```
+ui_explore/round3/build_empty.py     8 keys, none of them in the live payload
+ui_explore/round3/build_front.py     9 keys, all produced
+ui_explore/round5/build_landing.py   3 keys, all produced
+```
+
+**AND DERIVING IT WOULD BE WRONG**, which is why it is still written out. `build_empty` reads
+`empty_fixture.json` — its OWN fixture, not the live payload — so a derived rule ("any module
+that reads `fx`") reports its eight keys as dead and is wrong about every one. The property the
+list encodes is "reads the LIVE fixture", and nothing in the source says which fixture a builder
+reads. The other two are safe to add and are left for an item that can run a full suite behind
+the change. Recorded in the file itself so the next reader has the measurement rather than the
+temptation.
+
+`decisions` and `decisions_why` went into a new `FROM_ANOTHER_PRODUCER` set rather than widening
+`BY_CONTRACT`, whose name means something else: these are not omitted by the absence contract,
+they are written by a second store the gate's `keys_written` never runs.
+
+### VERIFICATION
+
+13 tests across two modules; mutation **9/9 arms fired**.
+
+| arm | |
+|---|---|
+| the producer stops ordering newest-first | 2 failing |
+| `dissent` is dropped from the column list again | 3 |
+| a column loses its empty-means reason | 2 |
+| the page draws a blank instead of a reason | 3 |
+| the page picks its own columns | 1 |
+| the empty page stops saying why it is empty | 1 |
+| the page stops saying where an outcome is recorded | 1 |
+| the room is listed but not served | 1 |
+| the room leaves the shared room list | 2 |
+
+**"The page picks its own columns" first SURVIVED**, and the test was the thing that was wrong:
+it searched the whole page for each column's label, and "conviction" and "outcome" both occur in
+the page's own prose — *"DISSENT is asked for only when conviction is Majority"*, *"save an
+outcome there"*. This codebase names what it forbids, and that is the trap `#387` identified and
+five items since have fallen into. It asserts on the label ELEMENTS now.

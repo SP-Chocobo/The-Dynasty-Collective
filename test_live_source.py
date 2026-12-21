@@ -3938,3 +3938,100 @@ class APAGESREADSStayVISIBLEToTheGateThatChecksThem(unittest.TestCase):
                                 "reading")
         self.assertNotIn("a_key_no_page_reads", seen, "the detector reports keys that are "
                                                       "not there, so a hit means nothing")
+
+
+class THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit(unittest.TestCase):
+    """`#440`. `decision_log` was already a clean producer -- `load_decisions`, `set_outcome`,
+    a search -- but WHICH COLUMNS a reader sees, in what ORDER, and NEWEST FIRST were a dict
+    comprehension inside `app.py`'s Streamlit render path:
+
+        log_df = pd.DataFrame([{ "Date": d["date"], "Question": d["question"], ... }
+                               for d in reversed(decisions)])
+
+    Unreachable without importing Streamlit, which is the shape the retirement direction names
+    and `#411` set the pattern for.
+
+    IT GAINED A COLUMN BY MOVING. `dissent` has been stored by `log_decision` since it was
+    written, is asked for by `llm_engine`'s own prompt, and is read by `pick_debate` -- and
+    that table dropped it, so the only place it had ever been drawn is a file under `mockups/`.
+    """
+
+    def setUp(self):
+        import tempfile
+        import decision_log as dl
+        self.dl = dl
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self._saved = dl.DECISIONS_DIR
+        dl.DECISIONS_DIR = self.tmp / "decisions"
+
+    def tearDown(self):
+        self.dl.DECISIONS_DIR = self._saved
+
+    def _two_decisions(self):
+        self.dl.log_decision("L1", "older question",
+                             {"recommendation": "A", "conviction": "Split", "dissent": "Quant"},
+                             "text")
+        self.dl.log_decision("L1", "newer question",
+                             {"recommendation": "B", "conviction": "Unanimous"}, "text")
+
+    def test_newest_first_is_the_PRODUCERS_decision(self):
+        """`app.py` called `reversed()` inside its table comprehension, which put the ordering
+        of a historical record in a render path (`#338`)."""
+        self._two_decisions()
+        rows = self.dl.decision_rows("L1")
+        self.assertEqual(["newer question", "older question"], [r["question"] for r in rows])
+
+    def test_DISSENT_is_a_column_a_reader_sees(self):
+        """The finding. It is stored, asked for by the prompt, read by `pick_debate`, and was
+        drawn only in a mockup."""
+        fields = [field for _label, field in self.dl.DECISION_COLUMNS]
+        self.assertIn("dissent", fields)
+        self._two_decisions()
+        self.assertEqual("Quant", self.dl.decision_rows("L1")[1]["dissent"])
+
+    def test_every_column_can_say_why_it_is_empty(self):
+        """`#187`. An empty `dissent` is a real state with a cause -- the Moderator is asked for
+        one only when conviction is Majority -- and a surface drawing it as a blank invites a
+        reader to guess."""
+        for _label, field in self.dl.DECISION_COLUMNS:
+            with self.subTest(field=field):
+                self.assertIn(field, self.dl.EMPTY_MEANS,
+                              f"{field} can be empty and this file gives no reason for it")
+                self.assertTrue(self.dl.EMPTY_MEANS[field].strip())
+
+    def test_the_rows_carry_only_fields_the_column_list_names(self):
+        """A row with keys no column shows is a payload nothing reads (`#366`), and a column
+        with no key behind it is a page asking a question nothing answers."""
+        self._two_decisions()
+        named = {field for _label, field in self.dl.DECISION_COLUMNS} | {"ts"}
+        for row in self.dl.decision_rows("L1"):
+            self.assertEqual(set(), set(row) - named,
+                             f"the row carries {sorted(set(row) - named)}, which no column shows")
+            for _label, field in self.dl.DECISION_COLUMNS:
+                self.assertIn(field, row, f"no column value for {field}")
+
+    def test_an_empty_log_is_an_empty_list_and_a_STATED_reason(self):
+        """`#187` again, one level up: a league nobody has asked about is the ordinary state,
+        and a page drawing it blank would leave a reader wondering if the store broke."""
+        self.assertEqual([], self.dl.decision_rows("never-asked"))
+        self.assertTrue(self.dl.NO_DECISIONS_MEANS.strip())
+        self.assertIn("no Moderator verdict has been recorded", self.dl.NO_DECISIONS_MEANS)
+
+    def test_the_streamlit_table_asks_the_producer_rather_than_building_its_own(self):
+        """One producer, two consumers, until the Streamlit consumer is deleted. Read through
+        `ui_source` because `#390` forbids reading `app.py` off disk."""
+        import ast
+        import ui_source
+        unit = ui_source.unit_containing("decision_log.decision_rows(")
+        tree = ast.parse(unit)
+        asks = [n for n in ast.walk(tree)
+                if isinstance(n, ast.Attribute) and n.attr in ("decision_rows",
+                                                               "DECISION_COLUMNS")]
+        self.assertGreaterEqual(len(asks), 2,
+                                "the Streamlit table no longer asks the producer for both its "
+                                "rows and its columns")
+        # The message does NOT quote `unit`: it is the whole UI surface, and a failure that
+        # prints 460KB of it buries the one line that matters.
+        self.assertEqual(0, unit.count("for d in reversed(decisions)"),
+                         "the render path is ordering the record again; `decision_rows` "
+                         "already returns it newest-first")
