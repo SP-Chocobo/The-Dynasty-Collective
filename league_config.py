@@ -45,7 +45,7 @@ adds a slot code.
 from __future__ import annotations
 
 import time
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from player_universe import FANTASY_POSITIONS, FLEX_SLOT_POSITIONS
 
@@ -143,6 +143,56 @@ AMBIGUITY_UNKNOWN_SLOT_STARTER = "unknown_slot_starter"
 #: rather than matching kind strings itself, so a kind added later is not silently loud-by-
 #: omission in one surface and quiet in another (`#126`).
 IMMATERIAL_AMBIGUITY_KINDS = frozenset({AMBIGUITY_UNKNOWN_SLOT_NONPLAYING})
+
+
+class AmbiguitySplit(NamedTuple):
+    """`#443`. The loud/quiet partition of a board's config ambiguities, plus WHETHER ASKED.
+
+    `checked` is the third state and the reason this is a NamedTuple rather than two lists.
+    `config_ambiguities` has three readings and a surface that conflates any two of them lies:
+
+        None  -- the question was NEVER ASKED. A record written before the configuration check
+                 existed has not been found clean; nobody looked.
+        []    -- asked and clean.
+        [...] -- asked, and these are the answers.
+
+    Rendering `None` the same as `[]` tells a reader a stored board was fine when nobody had
+    looked (`#187`), which is exactly the distinction the two Streamlit copies of this split
+    each had to re-derive.
+    """
+    loud: tuple
+    quiet: tuple
+    checked: bool
+
+
+def split_ambiguities(ambiguities) -> AmbiguitySplit:
+    """One home for "which of these change a number, and which are disclosure" (`#126`).
+
+    IT HAD TWO, BOTH INSIDE `app.py`'s RENDER PATH. The live board partitioned
+    `snap.config_ambiguities` -- (kind, detail) TUPLES -- and the stored-board replay
+    partitioned a record's -- {"kind", "detail"} DICTS -- with the same rule written out twice,
+    neither reachable without importing Streamlit (`#338`). The live site's own comment invokes
+    `#126` to explain why the KIND SET is shared rather than matched inline, while being the
+    second copy of the PARTITION that reads it.
+
+    BOTH SHAPES ARE ACCEPTED, deliberately, because both are real and neither is wrong: the
+    pairs are what crosses the snapshot boundary, and the dicts are what a stored record holds.
+    Normalising to one shape at the call sites would mean a converter with two homes instead.
+
+    A MISSING KIND IS LOUD. A record written before the classification carries no `kind`, and
+    the safe direction for an unclassifiable ambiguity is the one that gets shown -- the same
+    rule `AMBIGUITY_UNKNOWN_SLOT`'s own note states for bare `unknown_slot`.
+    """
+    if ambiguities is None:
+        return AmbiguitySplit((), (), False)
+    loud, quiet = [], []
+    for item in ambiguities:
+        if isinstance(item, dict):
+            kind, detail = item.get("kind"), item.get("detail")
+        else:
+            kind, detail = item
+        (quiet if kind in IMMATERIAL_AMBIGUITY_KINDS else loud).append(detail)
+    return AmbiguitySplit(tuple(loud), tuple(quiet), True)
 
 
 def normalised_slot(label: str) -> str:

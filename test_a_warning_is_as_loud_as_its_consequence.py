@@ -24,6 +24,7 @@ determine, never a number chosen to make a message feel proportionate.
 
 from __future__ import annotations
 
+import re
 import unittest
 
 import league_config as lc
@@ -158,25 +159,83 @@ class TheBoardIsStillPricedTests(unittest.TestCase):
 
 class BothSurfacesScaleThroughTheSameSetTests(unittest.TestCase):
     """Read through `ui_source`, never off `app.py` directly -- `test_ui_source`'s own rule, and
-    it applies here because this is a claim about the UI surface."""
+    it applies here because this is a claim about the UI surface.
+
+    `#443` REWROTE BOTH OF THESE, AND ONE OF THEM HAD GONE VACUOUS. They asserted that two
+    STRINGS appear in `app.py` -- the shared set's name, and `i.get("kind")` -- which was the
+    only check available while the partition lived in the render path and existed there twice.
+    Once `split_ambiguities` gave it one home, the first test passed on a COMMENT that happens
+    to name the constant, which is `#387` exactly: a text guard defeated by prose naming what
+    it forbids. The rule is now asserted against the producer, where it can actually be run.
+    """
 
     def setUp(self):
         self.source = ui_source.text()
 
-    def test_the_UI_splits_on_the_shared_set_and_not_on_kind_strings(self):
-        self.assertIn("IMMATERIAL_AMBIGUITY_KINDS", self.source,
-                      "the UI does not scale through league_config's set, so a kind added later "
+    def test_the_UI_asks_the_producer_rather_than_partitioning_for_itself(self):
+        self.assertIn("split_ambiguities", self.source,
+                      "the UI does not scale through league_config, so a kind added later "
                       "is loud on one surface and quiet on another")
         for literal in ('"unknown_slot_nonplaying"', "'unknown_slot_nonplaying'"):
             self.assertNotIn(literal, self.source,
                              "the UI matches a kind string by hand instead of reading the set")
+        # THE PARTITION ITSELF, not its vocabulary -- AND THE FIRST VERSION OF THIS LINE WAS
+        # TOO NARROW. It forbade the literal "IMMATERIAL_AMBIGUITY_KINDS]", keying on the
+        # closing bracket of the comprehension that used to be here, so a partition rewritten
+        # with a generator and a paren walked straight through it. Mutation said so -- on the
+        # second run. The first reported it CAUGHT, from a stale `__pycache__` holding the
+        # PREVIOUS arm's mutated `league_config` (`#240`): a mutation that does not LOAD looks
+        # exactly like one that survives, which is `#352`'s rule one layer down.
+        #
+        # Comments are stripped first because they legitimately discuss the set, and a guard
+        # satisfied by prose naming what it forbids is `#387`.
+        code = re.sub(r"^\s*#.*$", "", self.source, flags=re.M)
+        self.assertNotIn("IMMATERIAL_AMBIGUITY_KINDS", code,
+                         "the render path reads the kind set directly, which it only needs to "
+                         "do in order to partition for itself")
+        self.assertNotIn("AmbiguitySplit(", code,
+                         "the render path builds the split itself instead of asking for one")
 
     def test_a_stored_record_with_no_kind_is_treated_as_LOUD(self):
         """A board stored before D10 was never classified, and presenting an unclassified
-        ambiguity as harmless is the single error this whole item exists to prevent."""
-        self.assertIn('i.get("kind")', self.source,
-                      "the replay surface reads `kind` in a way that would KeyError or "
-                      "mis-default on a record written before this field existed")
+        ambiguity as harmless is the single error this whole item exists to prevent.
+
+        RUN, not grepped. The old version asserted the literal `i.get("kind")` appeared in
+        `app.py`; this asks the producer what it does with a record that has no kind.
+        """
+        split = lc.split_ambiguities([{"detail": "no kind on this record"}])
+        self.assertEqual(split.loud, ("no kind on this record",))
+        self.assertEqual(split.quiet, ())
+
+    def test_the_three_readings_of_config_ambiguities_stay_three(self):
+        """`#187`. None is NOT []: one means nobody asked, the other means asked and clean.
+        Conflating them tells a reader a stored board was fine when nobody had looked."""
+        never = lc.split_ambiguities(None)
+        clean = lc.split_ambiguities([])
+        self.assertFalse(never.checked)
+        self.assertTrue(clean.checked)
+        self.assertEqual((never.loud, never.quiet), (clean.loud, clean.quiet))
+
+    def test_both_shapes_partition_identically(self):
+        """The pairs cross the snapshot boundary; the dicts are what a stored record holds.
+        Both are real, and the rule may not depend on which one a surface happens to have."""
+        pairs = lc.split_ambiguities([(lc.AMBIGUITY_UNKNOWN_SLOT_STARTER, "loud one"),
+                                      (lc.AMBIGUITY_UNKNOWN_SLOT_NONPLAYING, "quiet one")])
+        dicts = lc.split_ambiguities([{"kind": lc.AMBIGUITY_UNKNOWN_SLOT_STARTER,
+                                       "detail": "loud one"},
+                                      {"kind": lc.AMBIGUITY_UNKNOWN_SLOT_NONPLAYING,
+                                       "detail": "quiet one"}])
+        self.assertEqual(pairs, dicts)
+        self.assertEqual(pairs.loud, ("loud one",))
+        self.assertEqual(pairs.quiet, ("quiet one",))
+
+    def test_every_immaterial_kind_lands_quiet_and_nothing_else_does(self):
+        """Derived from the set, so a kind added to it is covered without editing this."""
+        for kind in lc.IMMATERIAL_AMBIGUITY_KINDS:
+            self.assertEqual(lc.split_ambiguities([(kind, "d")]).quiet, ("d",))
+        for kind in (lc.AMBIGUITY_UNKNOWN_SLOT, lc.AMBIGUITY_UNKNOWN_SLOT_STARTER):
+            if kind not in lc.IMMATERIAL_AMBIGUITY_KINDS:
+                self.assertEqual(lc.split_ambiguities([(kind, "d")]).loud, ("d",))
 
 
 if __name__ == "__main__":

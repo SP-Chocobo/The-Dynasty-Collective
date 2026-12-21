@@ -5673,15 +5673,19 @@ elif main_view == DRAFT_VIEW:
                                 # and None (never checked) both stay silent -- the second is a gap
                                 # this surface cannot honestly describe, since every board it
                                 # renders comes from build_snapshot and is therefore checked.
-                                # D10: AS LOUD AS THE CONSEQUENCE. Split on
-                                # league_config.IMMATERIAL_AMBIGUITY_KINDS rather than matching
-                                # kind strings here, so a kind added later cannot be quiet on one
-                                # surface and loud on another (`#126`).
-                                if snap.config_ambiguities:
-                                    _loud = [d for k, d in snap.config_ambiguities
-                                             if k not in league_config.IMMATERIAL_AMBIGUITY_KINDS]
-                                    _quiet = [d for k, d in snap.config_ambiguities
-                                              if k in league_config.IMMATERIAL_AMBIGUITY_KINDS]
+                                # D10: AS LOUD AS THE CONSEQUENCE. `#443` moved the partition
+                                # into `league_config.split_ambiguities`; this comment used to
+                                # say "split on IMMATERIAL_AMBIGUITY_KINDS rather than matching
+                                # kind strings HERE, so a kind added later cannot be quiet on
+                                # one surface and loud on another (`#126`)" -- while being the
+                                # first of TWO hand-written copies of that split, the second at
+                                # the stored-board replay below. The set was shared; the rule
+                                # reading it was not. Truthiness is still the guard here, so an
+                                # empty tuple (checked, clean) and None (never checked) both
+                                # stay silent on THIS surface for the reason above.
+                                _split = league_config.split_ambiguities(snap.config_ambiguities)
+                                if _split.loud or _split.quiet:
+                                    _loud, _quiet = _split.loud, _split.quiet
                                     if _loud:
                                         st.warning(
                                             "This league's configuration did not parse cleanly. "
@@ -6062,35 +6066,30 @@ elif main_view == DRAFT_VIEW:
                                         # a record written before schema 5 has NOT been checked, and
                                         # rendering that the same as "checked and clean" would tell
                                         # someone a stored board was fine when nobody had looked.
-                                        if _chosen["config_ambiguities"]:
-                                            # D10, same split as the live surface and through the
-                                            # same set. A record with no `kind` predates the
-                                            # classification and is treated as LOUD.
-                                            _r_loud = [
-                                                i["detail"] for i in _chosen["config_ambiguities"]
-                                                if i.get("kind")
-                                                not in league_config.IMMATERIAL_AMBIGUITY_KINDS]
-                                            _r_quiet = [
-                                                i["detail"] for i in _chosen["config_ambiguities"]
-                                                if i.get("kind")
-                                                in league_config.IMMATERIAL_AMBIGUITY_KINDS]
-                                            if _r_loud:
-                                                st.warning(
-                                                    "The league configuration did not parse "
-                                                    "cleanly when this board was stored. The rows "
-                                                    "below were priced anyway, from defaults "
-                                                    "wherever the config was silent, so they may "
-                                                    "describe a different league than the one you "
-                                                    "are playing:\n\n"
-                                                    + "\n".join(f"- {d}" for d in _r_loud)
-                                                )
-                                            if _r_quiet:
-                                                st.caption(
-                                                    "\\* " + "  ".join(_r_quiet)
-                                                    + " -- disclosed for completeness; it changed "
-                                                      "no number on this stored board."
-                                                )
-                                        elif _chosen["config_ambiguities"] is None:
+                                        # `#443`: SAME producer as the live board above, which
+                                        # is what "same split as the live surface" used to mean
+                                        # by convention and now means by construction. The
+                                        # record's dict shape is accepted there; a record with
+                                        # no `kind` still lands LOUD, decided once.
+                                        _rsplit = league_config.split_ambiguities(
+                                            _chosen["config_ambiguities"])
+                                        if _rsplit.loud:
+                                            st.warning(
+                                                "The league configuration did not parse "
+                                                "cleanly when this board was stored. The rows "
+                                                "below were priced anyway, from defaults "
+                                                "wherever the config was silent, so they may "
+                                                "describe a different league than the one you "
+                                                "are playing:\n\n"
+                                                + "\n".join(f"- {d}" for d in _rsplit.loud)
+                                            )
+                                        if _rsplit.quiet:
+                                            st.caption(
+                                                "\\* " + "  ".join(_rsplit.quiet)
+                                                + " -- disclosed for completeness; it changed "
+                                                  "no number on this stored board."
+                                            )
+                                        if not _rsplit.checked:
                                             st.caption(
                                                 "This record predates the configuration check, so "
                                                 "whether its league parsed cleanly was never asked."

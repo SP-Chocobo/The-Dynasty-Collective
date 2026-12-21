@@ -176,6 +176,11 @@ date, not a fact. If that date is older than your work, re-measure.
 - **`#352` A VERIFICATION THAT CANNOT FAIL IS NOT ONE.** Mutate the code a test defends and
   confirm the test fires. Record the counts. A mutation that does not APPLY looks identical to
   one that survives -- make every arm fail loudly if its edit misses.
+  **AND RUN EVERY ARM WITH `-B` (`#443`).** A mutation that does not LOAD also looks identical
+  to one that survives, and that is not hypothetical: two arms editing the same line to the
+  same byte length left a `__pycache__` that made the NEXT arm import the previous arm's
+  mutated module. It scored a real hole as CAUGHT, and reported a clean tree as a failed
+  restore. `#240` is the same cache; this is the half that corrupts a verdict instead of a run.
 - **THE FROZEN-TREE RULE.** From suite launch until it returns, do not edit the tree. A commit
   is safe; an edit is not.
 

@@ -2148,20 +2148,33 @@
       }
     },
     "test_a_warning_is_as_loud_as_its_consequence.py": {
-      "test_methods": 14,
+      "test_methods": 17,
       "asserts": {
-        "assertEqual": 4,
-        "assertIn": 15,
+        "assertEqual": 12,
+        "assertFalse": 1,
+        "assertIn": 14,
         "assertIsInstance": 1,
-        "assertNotIn": 7
+        "assertNotIn": 9,
+        "assertTrue": 1
       },
       "by_method": {
         "BothSurfacesScaleThroughTheSameSetTests.test_a_stored_record_with_no_kind_is_treated_as_LOUD": {
-          "assertIn": 1
+          "assertEqual": 2
         },
-        "BothSurfacesScaleThroughTheSameSetTests.test_the_UI_splits_on_the_shared_set_and_not_on_kind_strings": {
+        "BothSurfacesScaleThroughTheSameSetTests.test_both_shapes_partition_identically": {
+          "assertEqual": 3
+        },
+        "BothSurfacesScaleThroughTheSameSetTests.test_every_immaterial_kind_lands_quiet_and_nothing_else_does": {
+          "assertEqual": 2
+        },
+        "BothSurfacesScaleThroughTheSameSetTests.test_the_UI_asks_the_producer_rather_than_partitioning_for_itself": {
           "assertIn": 1,
-          "assertNotIn": 1
+          "assertNotIn": 3
+        },
+        "BothSurfacesScaleThroughTheSameSetTests.test_the_three_readings_of_config_ambiguities_stay_three": {
+          "assertEqual": 1,
+          "assertFalse": 1,
+          "assertTrue": 1
         },
         "NormalisationDoesNotInventKnowledgeTests.test_a_separator_variant_of_a_flex_slot_resolves": {
           "assertEqual": 1

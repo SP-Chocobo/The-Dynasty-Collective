@@ -290,9 +290,23 @@ class ThePersonSeesItAboveTheBoardTests(unittest.TestCase):
                         "the stored-board replay never reads config_ambiguities, so a board priced "
                         "on an unreadable league replays as though it were sound")
 
-        #: The three-state distinction, as an `is None` test somewhere in the same unit. A bare
-        #: truthiness check would collapse "checked and clean" into "never checked".
-        units = {name for name, _ in reads}
+        #: The three-state distinction. A bare truthiness check would collapse "checked and
+        #: clean" into "never checked", and this asserts the replay does not make that mistake.
+        #:
+        #: TWO SPELLINGS ARE ACCEPTED SINCE `#443`, and the second is the better one. This used
+        #: to require an `is None` comparison against the subscript, which was the only way to
+        #: say it while the replay partitioned `config_ambiguities` itself. `#443` moved that
+        #: into `league_config.split_ambiguities`, whose `AmbiguitySplit.checked` IS the
+        #: distinction -- named, returned, and testable by running it, which an inline `is
+        #: None` never was. Requiring the old spelling would have forced the rule back into the
+        #: render path to satisfy a test written when that was its only home.
+        #:
+        #: The BEHAVIOURAL half now lives in `test_a_warning_is_as_loud_as_its_consequence`,
+        #: which calls the producer with None and with [] and asserts they differ. What is left
+        #: here is the surface claim: this replay consults the distinction at all.
+        units = {name for name, _ in reads} | {
+            name for name, node in self._nodes()
+            if isinstance(node, ast.Name) and node.id == "split_ambiguities"}
         distinguished = False
         for name in units:
             for node in ast.walk(self.trees[name]):
@@ -304,9 +318,14 @@ class ThePersonSeesItAboveTheBoardTests(unittest.TestCase):
                         and isinstance(node.left.slice, ast.Constant)
                         and node.left.slice.value == "config_ambiguities"):
                     distinguished = True
+                #: `#443`'s spelling: anything reading `.checked` off the producer's result.
+                if isinstance(node, ast.Attribute) and node.attr == "checked":
+                    distinguished = True
         self.assertTrue(distinguished,
-                        "the replay reads config_ambiguities but never tests it against None, so a "
-                        "record nobody checked renders identically to one that came back clean")
+                        "the replay reads config_ambiguities but never distinguishes 'never "
+                        "checked' from 'checked and clean' -- neither by `is None` nor by "
+                        "reading AmbiguitySplit.checked -- so a record nobody checked renders "
+                        "identically to one that came back clean")
 
         #: The DATA half of this is already covered, in the class that owns `record_summary`:
         #: the projection's three states are asserted there. Not restated here, because a second

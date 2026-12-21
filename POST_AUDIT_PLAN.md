@@ -28250,3 +28250,116 @@ Both are now covered by classes that call the producer and the route rather than
 One arm's edit did not apply on the first pass (a quoting mismatch) and the harness said so
 rather than reporting it as survived — the loud-miss rule from `#352`, earning its keep for
 the seventh item running.
+
+---
+
+## #443 — THE LOUD/QUIET SPLIT HAD TWO HOMES, BOTH INSIDE THE RENDER PATH
+
+`app.py` partitioned a board's `config_ambiguities` into "changes a number" and "disclosure"
+**twice** — once for the live board, once for the stored-board replay — with the rule written
+out by hand each time and neither copy reachable without importing Streamlit.
+
+```
+$ grep -rn "IMMATERIAL_AMBIGUITY_KINDS" --include=*.py . | grep -v "^./test_"
+./league_config.py:145:   IMMATERIAL_AMBIGUITY_KINDS = frozenset({...})
+./app.py:5682,5684        the LIVE board's partition      (kind, detail) TUPLES
+./app.py:6072,6076        the STORED record's partition   {"kind","detail"} DICTS
+```
+
+The live site's own comment reads:
+
+> Split on `league_config.IMMATERIAL_AMBIGUITY_KINDS` rather than matching kind strings here,
+> so a kind added later cannot be quiet on one surface and loud on another (`#126`).
+
+It invokes `#126` to explain why the **kind set** is shared — while being the first of two
+hand-written copies of the **partition that reads it**. The set had one home; the rule did not.
+
+### THE PRODUCER CARRIES THE THIRD STATE
+
+`league_config.split_ambiguities` returns `AmbiguitySplit(loud, quiet, checked)`. `checked` is
+why this is a NamedTuple and not two lists: `config_ambiguities` has **three** readings, and
+conflating any two of them lies (`#187`).
+
+| value | means |
+|---|---|
+| `None` | the question was NEVER ASKED — a record predating the check |
+| `[]` | asked, and clean |
+| `[…]` | asked, and these are the answers |
+
+Both input shapes are accepted on purpose. The pairs are what crosses the snapshot boundary;
+the dicts are what a stored record holds. Normalising at the call sites would mean a converter
+with two homes instead of a partition with two homes.
+
+**A missing `kind` is LOUD** — decided once, in the producer, the same safe direction
+`AMBIGUITY_UNKNOWN_SLOT`'s own note already states.
+
+`render_trace` is **unchanged at 868 calls**, which is the evidence that this is a collapse and
+not a behaviour change.
+
+### A GUARD THAT HAD GONE VACUOUS, FOUND BY FIXING WHAT IT GUARDED
+
+`test_the_UI_splits_on_the_shared_set_and_not_on_kind_strings` asserted the string
+`IMMATERIAL_AMBIGUITY_KINDS` appears in `app.py`. After the collapse it still did — **in a
+comment**. That is `#387` exactly: a text guard defeated by prose naming what it forbids. Its
+sibling asserted the literal `i.get("kind")` appears, which the collapse removed outright.
+
+Both were the best available check while the render path was the rule's only home. They now
+run the producer instead: four behavioural tests where there were two textual ones.
+
+### THE MUTATION HARNESS REPORTED A FALSE **CAUGHT**
+
+Arm 5 — "the render path partitions for itself again" — reported CAUGHT on the first run and
+**SURVIVED** on the second. The first run was wrong, and the cause is `#240`:
+
+> A mutation that does not **load** looks exactly like one that survives.
+
+Arms 1 and 4 mutate the same line of `league_config.py` to the **same byte length**. The
+restored file plus a `__pycache__` written during the mutated run left arm 5's subprocess
+importing the PREVIOUS arm's mutated module — which failed the tests, and was scored as arm 5
+being caught. The same artifact reported `baseline: DIRTY` on a tree that `git status` and a
+direct call both showed was clean.
+
+This is `#352`'s rule one layer down. `#352` says make every arm fail loudly if its edit
+misses; this says **make every arm fail loudly if its edit does not reach the interpreter.**
+The harness now runs each arm with `-B`.
+
+Re-run with bytecode disabled, arm 5 survived for a real reason: the guard forbade the literal
+`"IMMATERIAL_AMBIGUITY_KINDS]"` — keyed on the closing bracket of the comprehension that used
+to be there — so a partition rewritten with a generator and a parenthesis walked through it.
+The guard now strips comments and forbids the set's name and `AmbiguitySplit(` in the UI's
+code at all.
+
+### A THIRD GUARD OF THE SAME FAMILY, AND THE FULL SUITE IS THE ONLY REASON IT WAS FOUND
+
+`test_a_doubtful_config_reaches_the_person` asserts by AST that the replay unit contains an
+`is None` comparison against `_chosen["config_ambiguities"]` — the three-state distinction, in
+the only spelling available while the replay partitioned for itself. `#443` replaced that line
+with `if not _rsplit.checked:`, which is the same distinction **named and returned** rather
+than written inline, and the AST pattern went away.
+
+**IT IS IN THE SLOW TIER.** The fast tier was clean — 3595 tests, 238.5s, zero failures — and
+all twelve gates were green. The full suite failed. That is the rule in `CLAUDE.md` earning
+itself again: *a full green suite is what licenses a push, not a subset.*
+
+The test now accepts either spelling and says so, and prefers the new one: `AmbiguitySplit.
+checked` can be **run**, which an inline `is None` never could. Requiring the old spelling would
+have forced the rule back into the render path to satisfy a test written when that was its only
+home. Mutated (`if not _rsplit.checked:` → `if False:`) and confirmed to fire.
+
+So three guards in one item were written against the render path because it was the rule's only
+home, and all three had to move with it. That is the cost of a second home that nobody counted
+when it was created — paid once, by the item that collapses it.
+
+### VERIFICATION
+
+17 tests in `test_a_warning_is_as_loud_as_its_consequence` (was 14), plus the corrected AST
+guard; mutation **6/6 arms fired**, after the correction above.
+
+| arm | |
+|---|---|
+| a missing kind becomes QUIET instead of loud | 1 failing |
+| `None` collapses to "checked and clean" | 1 |
+| the dict shape is read as a pair | 2 |
+| the partition is inverted | 3 |
+| the render path partitions for itself again | 1 (survived until the guard was fixed) |
+| the replay stops consulting `.checked` | 1 |
