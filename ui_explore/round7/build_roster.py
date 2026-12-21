@@ -155,39 +155,76 @@ def grouped(fx) -> dict[str, list[dict]]:
     return out
 
 
+def _claim_for(claims, position: str) -> dict:
+    """The one claim in `claims` about this position, or `{}`. Looked up, not decided.
+
+    IT TAKES THE LIST, NOT THE KEY, AND THAT IS NOT A STYLE CHOICE. `#439`'s first version
+    took `(fx, key, position)` and did `fx.get(key)` inside -- which hid the key from
+    `page_contract`, whose whole method is to scan each builder for literal `fx["x"]` and
+    `fx.get("x")` reads. Measured: the gate went from seeing `thin_positions` and
+    `unrated_positions` to seeing neither, and it passed, because a key nobody appears to read
+    cannot be a dead read. One refactor, three reads unguarded, a green gate.
+
+    `#352`'s rule one level up: a verification that cannot fail is not one, and a helper that
+    swallows the thing a gate looks for disables it as surely as deleting the gate.
+    """
+    for claim in claims or []:
+        if claim.get("position") == position:
+            return claim
+    return {}
+
+
 def depth_claim(fx, position: str) -> str:
-    """`fx["thin_positions"]` and `fx["unrated_positions"]`, PLACED. The page decides neither
-    what thin means nor what unratable means.
+    """Everything the producer says about one position room, PLACED. The page decides neither
+    what thin means, nor what unratable means, nor what a rating was made on.
 
     `#438`: TWO ABSENCES WERE DRAWN THE SAME WAY. This returned `""` both for a position with
     no thin claim and for one whose claim had no label -- and `depth_ratings.depth_label`
     returns `None` for "there is no basis to rate this", which the producer discarded exactly
-    as it discarded `Average`. So a K room whose kickers are all unpriced rendered with no
-    badge, byte-identical to a healthy QB room, and a reader could not tell them apart. Found
-    by rendering the page; every gate was green.
+    as it discarded `Average`.
 
-    The producer keeps them in separate lists now and gives the unratable ones a reason; this
-    places a quiet marker that carries it (`#187`).
+    `#439`: AND A VERDICT CAME WITHOUT ITS BASIS. `depth_rating` compares VALUE when every
+    team's cell at a position carries one and falls back to HEADCOUNT when any does not, and
+    the two are not the same claim. Measured on the committed capture: K was `Average` on
+    HEADCOUNT with ZERO of two kickers priced, and this page drew it exactly like QB, which
+    was `Average` on value with both priced. One of those means "priced and ordinary"; the
+    other means "counted, prices unknown".
+
+    THE TWO PARTS COMPOSE RATHER THAN EXCLUDE. DEF is Weak AND rated on headcount; a reader
+    told only the first has the verdict without what produced it.
     """
-    for claim in fx.get("unrated_positions") or []:
-        if claim.get("position") == position:
-            why = claim.get("why")
-            return ('<span class="unrated">not rated '
-                    + (absent(why) if why else
-                       absent("the producer marked this room unrated and gave no reason, "
-                              "which is itself a defect"))
-                    + "</span>")
-    for claim in fx.get("thin_positions") or []:
-        if claim.get("position") == position:
-            label = claim.get("label")
-            if not label:
-                return ""
-            # `value_label` already carries its own parenthetical and its own coverage note;
-            # it is composed by `depth_chart.depth_value_label` and reprinted verbatim.
-            return (f'<span class="flag" title="measured by positional_depth and '
-                    f'depth_ratings.depth_label, the same judgment the Trade Calculator uses">'
-                    f'{esc(label)}{esc(claim.get("value_label") or "")}</span>')
-    return ""
+    unrated = _claim_for(fx.get("unrated_positions"), position)
+    if unrated:
+        why = unrated.get("why")
+        return ('<span class="unrated">not rated '
+                + (absent(why) if why else
+                   absent("the producer marked this room unrated and gave no reason, "
+                          "which is itself a defect"))
+                + "</span>")
+
+    out = ""
+    thin = _claim_for(fx.get("thin_positions"), position)
+    if thin.get("label"):
+        # `value_label` already carries its own parenthetical and its own coverage note; it is
+        # composed by `depth_chart.depth_value_label` and reprinted verbatim.
+        out += (f'<span class="flag" title="measured by positional_depth and '
+                f'depth_ratings.depth_label, the same judgment the Trade Calculator uses">'
+                f'{esc(thin["label"])}{esc(thin.get("value_label") or "")}</span>')
+
+    counted = _claim_for(fx.get("count_rated_positions"), position)
+    if counted:
+        valued, total = counted.get("valued_count"), counted.get("count")
+        coverage = (f"{valued} of {total} priced" if valued is not None and total is not None
+                    else "")
+        out += ('<span class="basis">by headcount'
+                + (f" &middot; {esc(coverage)}" if coverage else "")
+                + absent("this room was rated by comparing how many players are in it, not "
+                         "what they are worth: at least one team in the league has no price "
+                         "on file at this position, so there is no value average to rate "
+                         "against. A room counted and found ordinary is not the same claim "
+                         "as a room priced and found ordinary")
+                + "</span>")
+    return out
 
 
 def player_row(row, starters: frozenset) -> str:
@@ -261,6 +298,7 @@ def css() -> str:
 .roster .ghead{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin:0 0 8px}
 .roster .gcount{font:400 .78rem/1 var(--display);letter-spacing:.12em;text-transform:uppercase;
   color:var(--dim)}
+.roster .basis{font:400 .75rem/1 var(--mono);color:var(--dim);display:inline-flex;align-items:baseline;gap:5px}
 .roster .unrated{font:400 .76rem/1 var(--mono);color:var(--dim);display:inline-flex;align-items:baseline;gap:5px}
 .roster .flag{font:400 .78rem/1 var(--mono);color:var(--tie-b);border:1px solid var(--line-2);
   border-radius:3px;padding:3px 7px}

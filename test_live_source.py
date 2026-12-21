@@ -3742,9 +3742,10 @@ class ARoomNothingCanRateIsNotARoomThatIsFine(unittest.TestCase):
         for cell, peers in (({"count": 0, "value": None}, [{"count": 2, "value": 5.0}]),
                             ({"count": 1, "value": 1.0}, [{"count": 3, "value": 9.0}])):
             with self.subTest(cell=cell):
-                label, why = dr.depth_rating(cell, peers)
-                self.assertIsNotNone(label)
-                self.assertEqual("", why, "a room that WAS rated carries a doubt about it")
+                rating = dr.depth_rating(cell, peers)
+                self.assertIsNotNone(rating.label)
+                self.assertEqual("", rating.why,
+                                 "a room that WAS rated carries a doubt about it")
 
     def test_the_two_lists_are_kept_apart(self):
         """`build_front` prints `f"{len(fx['thin_positions'])} thin"`, so a room nothing could
@@ -3757,7 +3758,9 @@ class ARoomNothingCanRateIsNotARoomThatIsFine(unittest.TestCase):
                      "K":  {"count": 2, "value": 0.0, "valued_count": 0},
                      "TE": {"count": 4, "value": 40.0, "valued_count": 4}},
         }
-        thin, unrated = ls.depth_claims(depth, "me")
+        # `#439` made this a three-member record and the 2-way unpack here broke LOUDLY,
+        # within the hour, which is what the NamedTuple is for.
+        thin, unrated = ls.depth_claims(depth, "me")[:2]
         self.assertEqual(["TE"], [t["position"] for t in thin])
         self.assertEqual(["K"], [u["position"] for u in unrated],
                          "the room with no league average to rate against is not reported")
@@ -3794,3 +3797,144 @@ class ARoomNothingCanRateIsNotARoomThatIsFine(unittest.TestCase):
                  if isinstance(n, ast.Attribute) and n.attr == "THIN_LABELS"]
         self.assertEqual([], walks, "the capture is filtering on THIN_LABELS again, which is "
                                     "the copy this item removed")
+
+
+class AVERDICTTravelsWithWhatItWasMadeOn(unittest.TestCase):
+    """`#439`, measured at `#438` and deliberately left for its own item.
+
+    `depth_rating` compares VALUE when every team's cell at a position carries one, and falls
+    back to HEADCOUNT when any of them does not. Those are not the same claim. On the committed
+    capture:
+
+        pos   count  valued  label      rated on
+        DEF   1      1       Weak       COUNT
+        K     2      0       Average    COUNT
+        QB    2      2       Average    VALUE
+        TE    2      1       Weak       VALUE
+
+    K is `Average` on HEADCOUNT with ZERO of two kickers priced, and the Roster room drew it
+    exactly like QB, which is `Average` on value with both priced. One of those means "priced
+    and found ordinary"; the other means "counted, prices unknown".
+    """
+
+    @staticmethod
+    def _depth():
+        """A chart where one position is rated on value and two on headcount, so every arm has
+        both populations to tell apart."""
+        return {
+            "me":   {"WR":  {"count": 3, "value": 9.0,  "valued_count": 3},
+                     "K":   {"count": 2, "value": 0.0,  "valued_count": 0},
+                     "DEF": {"count": 1, "value": 9.0,  "valued_count": 1},
+                     "TE":  {"count": 1, "value": 1.0,  "valued_count": 1}},
+            "them": {"WR":  {"count": 3, "value": 9.0,  "valued_count": 3},
+                     "K":   {"count": 2, "value": None, "valued_count": 0},
+                     "DEF": {"count": 3, "value": None, "valued_count": 0},
+                     "TE":  {"count": 4, "value": 40.0, "valued_count": 4}},
+        }
+
+    def test_every_rating_says_what_it_was_made_on(self):
+        import depth_ratings as dr
+        claims = ls.depth_claims(self._depth(), "me")
+        for row in list(claims.thin) + list(claims.count_rated):
+            with self.subTest(position=row["position"]):
+                self.assertIn(row["basis"], (dr.BASIS_VALUE, dr.BASIS_COUNT),
+                              f"{row['position']} carries no basis for its verdict")
+
+    def test_a_room_can_be_thin_AND_counted_and_is_reported_as_both(self):
+        """The decision this item turned on. DEF is `Weak`, and `Weak` by headcount; a reader
+        told only the first has the verdict without what produced it."""
+        claims = ls.depth_claims(self._depth(), "me")
+        self.assertIn("DEF", [t["position"] for t in claims.thin])
+        self.assertIn("DEF", [r["position"] for r in claims.count_rated])
+        self.assertEqual(["DEF", "K"], sorted(r["position"] for r in claims.count_rated))
+        self.assertNotIn("WR", [r["position"] for r in claims.count_rated],
+                         "a room rated on VALUE is being reported as counted")
+
+    def test_a_value_rated_room_is_not_reported_as_counted(self):
+        """The other direction, and the one that would make the marker noise. TE is thin and
+        rated on value: it gets the badge and no basis note."""
+        claims = ls.depth_claims(self._depth(), "me")
+        te = next(t for t in claims.thin if t["position"] == "TE")
+        import depth_ratings as dr
+        self.assertEqual(dr.BASIS_VALUE, te["basis"])
+        self.assertNotIn("TE", [r["position"] for r in claims.count_rated])
+
+    def test_the_coverage_that_makes_the_basis_matter_travels_with_it(self):
+        """"by headcount" alone does not say how much of MY room is priced, and that is the
+        number that separates K from DEF: both are counted, one has nothing priced."""
+        claims = ls.depth_claims(self._depth(), "me")
+        by_pos = {r["position"]: r for r in claims.count_rated}
+        self.assertEqual((0, 2), (by_pos["K"]["valued_count"], by_pos["K"]["count"]))
+        self.assertEqual((1, 1), (by_pos["DEF"]["valued_count"], by_pos["DEF"]["count"]))
+
+    def test_an_empty_room_claims_no_basis_at_all(self):
+        """Nothing was compared, so claiming either basis would be an invented fact (`#187`)."""
+        import depth_ratings as dr
+        rating = dr.depth_rating({"count": 0, "value": None}, [{"count": 2, "value": 5.0}])
+        self.assertEqual(dr.NO_PLAYERS_LABEL, rating.label)
+        self.assertEqual(dr.BASIS_NONE, rating.basis)
+
+    def test_a_stale_two_way_unpack_of_the_claims_record_fails_LOUDLY(self):
+        """`#438` made this a 2-tuple and `#439` needed a third member within the day. A caller
+        still unpacking two must break, not read a silently shortened record."""
+        claims = ls.depth_claims(self._depth(), "me")
+        with self.assertRaises(ValueError):
+            _thin, _unrated = claims          # noqa: F841 -- the point is that it raises
+        self.assertEqual(claims.thin, claims[0],
+                         "positional access broke; `thin_from_depth` reads [0]")
+
+
+class APAGESREADSStayVISIBLEToTheGateThatChecksThem(unittest.TestCase):
+    """`#439`. `page_contract` scans each builder for literal `fx["x"]` / `fx.get("x")` reads
+    and fails when a page asks for a key no producer writes. Its method only works while the
+    key is spelled AT THE CALL SITE.
+
+    `#439`'s first version factored the Roster room's three depth lookups into a helper taking
+    `(fx, key, position)`, so the key reached `fx.get(key)` as a variable. Measured: the gate
+    went from seeing `thin_positions` and `unrated_positions` to seeing NEITHER -- and it
+    passed, because a key nobody appears to read cannot be reported as a dead read. One
+    refactor, three reads unguarded, a green gate, no message.
+
+    `#352` one level up: a helper that swallows the thing a gate looks for disables the gate
+    as surely as deleting it. This guard is the ratchet against doing it again.
+    """
+
+    #: Every key a built room reads that nothing else would notice going quiet. Not a hand-kept
+    #: inventory of all reads -- the gate already owns that -- but the ones whose producers are
+    #: gated on a measurement and whose loss would therefore be silent.
+    MUST_STAY_VISIBLE = {
+        "ui_explore/round7/build_roster.py": ("thin_positions", "unrated_positions",
+                                              "count_rated_positions", "structural_holes"),
+        "ui_explore/round7/build_matchup.py": ("opponent", "lineup_options"),
+        "ui_explore/round7/build_draft.py": ("draft_board",),
+    }
+
+    def test_the_gate_can_still_see_what_each_room_asks_for(self):
+        import pathlib
+        import page_contract as pc
+        root = pathlib.Path(ls.__file__).parent
+        for relative, keys in sorted(self.MUST_STAY_VISIBLE.items()):
+            path = root / relative
+            self.assertTrue(path.exists(), f"{relative} has moved; re-point this guard")
+            seen = pc.keys_read(path)
+            for key in keys:
+                with self.subTest(page=relative, key=key):
+                    self.assertIn(key, seen,
+                                  f"{relative} no longer reads {key!r} in a form "
+                                  "`page_contract` can see. If it was factored into a helper, "
+                                  "pass the LIST rather than the key name, so the literal "
+                                  "stays at the call site.")
+
+    def test_the_detector_would_notice_a_key_that_went_quiet(self):
+        """Non-vacuity. If `keys_read` ever stopped finding anything, every arm above would
+        pass while checking nothing -- which is the exact failure this file is about."""
+        import pathlib
+        import page_contract as pc
+        seen = pc.keys_read(pathlib.Path(ls.__file__).parent
+                            / "ui_explore/round7/build_roster.py")
+        self.assertGreaterEqual(len(seen), 6,
+                                f"the gate reports only {len(seen)} read(s) in the Roster "
+                                "room; it has stopped seeing the page, not the page stopped "
+                                "reading")
+        self.assertNotIn("a_key_no_page_reads", seen, "the detector reports keys that are "
+                                                      "not there, so a hit means nothing")

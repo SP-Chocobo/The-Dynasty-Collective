@@ -10,7 +10,7 @@ re-validated.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import NamedTuple, Optional
 
 # Unchanged from the original Trade Calculator closure: >=1.3x the league-average at this
 # position is Strong, <=0.7x is Weak, otherwise Average. Not re-tuned here.
@@ -41,8 +41,27 @@ LABELS = (STRONG, AVERAGE, WEAK, NO_PLAYERS_LABEL)
 THIN_LABELS = (WEAK, NO_PLAYERS_LABEL)
 
 
-def depth_rating(cell: dict, peer_cells: list[dict]) -> tuple[Optional[str], str]:
-    """`(label, why_there_is_none)` -- the rating, and the REASON when there is not one.
+#: WHAT A RATING WAS MADE ON (`#439`). `depth_rating` compares VALUE when every team's cell at
+#: this position carries one, and falls back to HEADCOUNT when any of them does not -- and the
+#: two are not the same claim. A room called Average on value is a room priced and found
+#: ordinary; a room called Average on headcount is a room counted, with its prices unknown.
+#: Measured on the committed capture: of six rooms, four were rated on value and two on count,
+#: and the page drew all of them identically.
+BASIS_VALUE = "value"
+BASIS_COUNT = "headcount"
+#: No rating was made, so nothing was used to make one. Paired with a label of `None`.
+BASIS_NONE = ""
+
+
+class Rating(NamedTuple):
+    """`(label, why, basis)` -- the verdict, why there is none, and what it was made on."""
+    label: Optional[str]
+    why: str
+    basis: str
+
+
+def depth_rating(cell: dict, peer_cells: list[dict]) -> Rating:
+    """The rating, the REASON when there is not one, and WHAT IT WAS MADE ON.
 
     `#438`. `depth_label` returned a bare `None` for "there is no basis to rate this", and
     `None` is a real third answer that this file's own `LABELS` comment already insists on:
@@ -62,22 +81,25 @@ def depth_rating(cell: dict, peer_cells: list[dict]) -> tuple[Optional[str], str
     included -- matching the original's "average over every team, self included" behaviour.
     """
     if not peer_cells:
-        return None, ("no team in this league has a cell at this position, so there is "
-                      "nothing to compare against -- and an absolute cutoff would mean "
+        return Rating(None, "no team in this league has a cell at this position, so there "
+                      "is nothing to compare against -- and an absolute cutoff would mean "
                       "nothing, since a 2-team best-ball league and a 14-team dynasty league "
-                      "have very different normal depth")
+                      "have very different normal depth", BASIS_NONE)
     if cell["count"] == 0:
-        return NO_PLAYERS_LABEL, ""
+        # AN EMPTY ROOM NEEDS NO COMPARISON, so nothing was used to rate it and it would be
+        # wrong to claim either basis. The label says the whole of what is known.
+        return Rating(NO_PLAYERS_LABEL, "", BASIS_NONE)
     use_value = cell["value"] is not None and all(c["value"] is not None for c in peer_cells)
     avg = (sum(c["value"] for c in peer_cells) if use_value else sum(c["count"] for c in peer_cells)) / len(peer_cells)
     if not avg:
-        return None, (
+        return Rating(None, (
             "every team in this league measures zero at this position, so there is no league "
             "average to rate against. This is an unmeasured room, not a healthy one" +
             (" -- no source prices anyone here" if use_value else
-             " -- no team rosters anyone here"))
+             " -- no team rosters anyone here")), BASIS_NONE)
     ratio = (cell["value"] if use_value else cell["count"]) / avg
-    return (STRONG if ratio >= _STRONG_RATIO else WEAK if ratio <= _WEAK_RATIO else AVERAGE), ""
+    return Rating(STRONG if ratio >= _STRONG_RATIO else WEAK if ratio <= _WEAK_RATIO else AVERAGE,
+                  "", BASIS_VALUE if use_value else BASIS_COUNT)
 
 
 def depth_label(cell: dict, peer_cells: list[dict]) -> Optional[str]:

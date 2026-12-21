@@ -391,6 +391,7 @@ a{color:inherit}
 .roster .ghead{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin:0 0 8px}
 .roster .gcount{font:400 .78rem/1 var(--display);letter-spacing:.12em;text-transform:uppercase;
   color:var(--dim)}
+.roster .basis{font:400 .75rem/1 var(--mono);color:var(--dim);display:inline-flex;align-items:baseline;gap:5px}
 .roster .unrated{font:400 .76rem/1 var(--mono);color:var(--dim);display:inline-flex;align-items:baseline;gap:5px}
 .roster .flag{font:400 .78rem/1 var(--mono);color:var(--tie-b);border:1px solid var(--line-2);
   border-radius:3px;padding:3px 7px}
@@ -607,7 +608,7 @@ a{color:inherit}
 <section class="grp">
   <div class="ghead"><span class="pill" style="background:rgba(250,184,126,0.18);color:#fab87e">K</span>
     <span class="gcount">2 rostered &middot; 1 seated</span>
-    
+    <span class="basis">by headcount &middot; 0 of 2 priced<span class="absent" tabindex="0" title="this room was rated by comparing how many players are in it, not what they are worth: at least one team in the league has no price on file at this position, so there is no value average to rate against. A room counted and found ordinary is not the same claim as a room priced and found ordinary">&mdash;</span></span>
   </div>
   <table class="plist">
     <thead><tr><th class="tick"></th><th class="pname">Player</th><th class="team">Team</th>
@@ -632,7 +633,7 @@ a{color:inherit}
 <section class="grp">
   <div class="ghead"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span>
     <span class="gcount">1 rostered &middot; 1 seated</span>
-    <span class="flag" title="measured by positional_depth and depth_ratings.depth_label, the same judgment the Trade Calculator uses">Weak (9)</span>
+    <span class="flag" title="measured by positional_depth and depth_ratings.depth_label, the same judgment the Trade Calculator uses">Weak (9)</span><span class="basis">by headcount &middot; 1 of 1 priced<span class="absent" tabindex="0" title="this room was rated by comparing how many players are in it, not what they are worth: at least one team in the league has no price on file at this position, so there is no value average to rate against. A room counted and found ordinary is not the same claim as a room priced and found ordinary">&mdash;</span></span>
   </div>
   <table class="plist">
     <thead><tr><th class="tick"></th><th class="pname">Player</th><th class="team">Team</th>

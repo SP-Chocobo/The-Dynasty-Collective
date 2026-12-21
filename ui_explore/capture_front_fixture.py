@@ -146,7 +146,8 @@ def main() -> int:
     # the fixture and the live path could diverge with nothing holding them together (`#126`).
     # They did: the producer learned to report rooms nothing could RATE and this copy did not,
     # which would have left the committed page unable to show the very state `#438` adds.
-    thin, unrated = ls.depth_claims(depth, me)
+    claims = ls.depth_claims(depth, me)
+    thin, unrated = claims.thin, claims.unrated
 
     # THE OPTIMIZER'S OWN SHAPE, which an earlier version of this file did not build and so
     # could never run: optimize_lineup, bye_collision and slot_coverage all index
@@ -222,6 +223,8 @@ def main() -> int:
                 "thin_positions": "measured -- positional_depth + depth_ratings.depth_label",
                 "unrated_positions": ("measured -- positional_depth + depth_ratings."
                                       "depth_rating, which says WHY a room has no rating"),
+                "count_rated_positions": ("measured -- depth_ratings.depth_rating, which says "
+                                          "WHAT each rating was made on"),
                 "structural_holes": "measured -- slots_from_roster_positions + slot_coverage",
                 "bye_profile": "measured -- lineup_optimizer.bye_collision / bye_concentration",
                 "starters": "CONSTRUCTED -- optimize_lineup's best legal lineup. slot='Starter' "
@@ -255,6 +258,9 @@ def main() -> int:
         "thin_positions": thin,
         # `#438`: the rooms `depth_ratings` could not rate at all, each carrying why.
         "unrated_positions": unrated,
+        # `#439`: the rooms it rated on HEADCOUNT rather than on price. A room can be here AND
+        # in `thin_positions`; the two say different things about it.
+        "count_rated_positions": claims.count_rated,
         "structural_holes": holes,
         "bye_profile": {"concentration": shape.get("concentration"),
                         "worst_week": shape.get("worst_week"),

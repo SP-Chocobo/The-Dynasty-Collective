@@ -48,7 +48,7 @@ import dataclasses
 import json
 import pathlib
 import time
-from typing import Any
+from typing import Any, NamedTuple
 
 import league_standings
 import lineup_optimizer as lo
@@ -912,7 +912,7 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # WITH A MERGER, THE EXPENSIVE CLAIMS BECOME AVAILABLE. Without one the page still renders,
     # and the two claims it cannot make say so rather than reporting a measured-looking zero.
     thin: list[dict] = []
-    unrated = []
+    claims = None
     thin_state, thin_why = NOT_COMPUTED, (
         "positional depth needs the priced universe (`depth_chart.positional_depth` over a "
         "merger-backed pool); no merger was supplied to this read")
@@ -943,12 +943,12 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         if rows and positions:
             import lineup_optimizer as _lo
             options = _lo.slot_alternatives(rows, positions)
-        thin, _my_key, join_fail, unrated = priced_claims(snap, players_db, merger, owner_id)
+        thin, _my_key, join_fail, claims = priced_claims(snap, players_db, merger, owner_id)
         if join_fail:
             # A MISSED JOIN IS A WIRING ERROR, NOT AN ABSENCE, and this is the one place the
             # distinction is load-bearing: an empty depth row renders as "no thin positions",
             # which is a page that looks healthy and is lying.
-            thin, unrated, thin_state, thin_why = [], [], READ_FAILED, join_fail
+            thin, claims, thin_state, thin_why = [], None, READ_FAILED, join_fail
         else:
             thin_state, thin_why = MEASURED, ""
 
@@ -1102,7 +1102,10 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # the other half of the same reading. An EMPTY list here is a real answer -- every
         # room was rateable -- which is why it is written whenever the depth read succeeded
         # and omitted entirely when it did not, exactly as `thin_positions` is.
-        fx["unrated_positions"] = unrated
+        fx["unrated_positions"] = claims.unrated if claims else []
+        # `#439`: the rooms rated on HEADCOUNT rather than on price. Travels with its
+        # siblings, under the same MEASURED gate, for the same reason.
+        fx["count_rated_positions"] = claims.count_rated if claims else []
         # A list, including when empty: depth WAS measured, so `[]` is the honest answer and
         # `checks_run` must see the depth check as having RUN.
         fx["thin_positions"] = thin
@@ -1255,9 +1258,26 @@ def thin_from_depth(depth: dict, my_key: str) -> list[dict]:
     return depth_claims(depth, my_key)[0]
 
 
-def depth_claims(depth: dict, my_key: str) -> tuple[list[dict], list[dict]]:
-    """`(thin, unrated)` -- the position rooms that are a problem, and the ones nothing could
-    rate, kept APART (`#438`).
+class DepthClaims(NamedTuple):
+    """What is worth saying about each of my position rooms, in three separate lists.
+
+    A NAMED TUPLE SO A STALE UNPACK BREAKS LOUDLY. `#438` made this a plain 2-tuple and `#439`
+    had to add a third member within the day; a caller still unpacking two gets a ValueError
+    rather than a silently shortened read, and `[0]` keeps working for the one that wants only
+    the thin list.
+    """
+    #: Rooms the engine calls a problem -- `depth_ratings.THIN_LABELS`.
+    thin: list
+    #: Rooms it could not rate at all, each carrying why (`#438`).
+    unrated: list
+    #: Rooms it rated on HEADCOUNT rather than on price (`#439`). A room can be in this list
+    #: AND in `thin`: DEF is Weak, and Weak by headcount, and both are worth knowing.
+    count_rated: list
+
+
+def depth_claims(depth: dict, my_key: str) -> DepthClaims:
+    """What the engine says about each of my position rooms, kept in SEPARATE lists because
+    they are separate claims (`#438`, `#439`).
 
     TWO LISTS, NOT ONE. `thin_positions` already has consumers that treat every entry as thin
     -- `build_front` prints `f"{len(fx['thin_positions'])} thin"` -- so an unratable room
@@ -1272,21 +1292,26 @@ def depth_claims(depth: dict, my_key: str) -> tuple[list[dict], list[dict]]:
     """
     import depth_chart
     import depth_ratings
-    thin, unrated = [], []
+    thin, unrated, count_rated = [], [], []
     for position in sorted(depth.get(my_key, {})):
         peers = [cells[position] for cells in depth.values() if position in cells]
         cell = depth[my_key][position]
-        label, why = depth_ratings.depth_rating(cell, peers)
+        rating = depth_ratings.depth_rating(cell, peers)
         row = {"position": position, "count": cell["count"],
                "valued_count": cell.get("valued_count"),
+               "basis": rating.basis,
                "value_label": depth_chart.depth_value_label(cell)}
-        if label in depth_ratings.THIN_LABELS:
-            thin.append(dict(row, label=label))
-        elif label is None:
+        if rating.label in depth_ratings.THIN_LABELS:
+            thin.append(dict(row, label=rating.label))
+        elif rating.label is None:
             # `#187`: the absence carries the reason `depth_ratings` gave it, never one
             # invented here and never a blank.
-            unrated.append(dict(row, label=None, why=why))
-    return thin, unrated
+            unrated.append(dict(row, label=None, why=rating.why))
+        # `#439`: NOT AN `elif`. A room can be thin AND rated on headcount -- DEF is both --
+        # and a reader told only the first has been told the verdict without its basis.
+        if rating.basis == depth_ratings.BASIS_COUNT:
+            count_rated.append(dict(row, label=rating.label))
+    return DepthClaims(thin, unrated, count_rated)
 
 
 def depth_key(roster: dict, user: dict) -> str:
@@ -1320,7 +1345,7 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
     rosters = (snap or {}).get("rosters") or []
     users = (snap or {}).get("users") or []
     if not rosters:
-        return [], "", "the snapshot carries no rosters", []
+        return [], "", "the snapshot carries no rosters", DepthClaims([], [], [])
 
     # `#371`: THE SECOND HOME OF THE FALLBACK `#362` REMOVED. That item took `rosters[0]` out
     # of `from_snapshot` and left it here, and the test written for it parsed `from_snapshot`
@@ -1340,7 +1365,7 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
             "this server does not know which Sleeper user you are, so it cannot tell which "
             "roster is yours \u2014 and it will not substitute another one. Enter your Sleeper "
             "username on the home page and press FIND LEAGUES: that records who you are. It "
-            "adds nothing and changes none of your leagues"), []
+            "adds nothing and changes none of your leagues"), DepthClaims([], [], [])
     # REFUSE BEFORE THE SIDE EFFECT. `set_league_format` MUTATES the shared merger, and it used
     # to run above the owner check -- so a request this function was always going to refuse
     # still reached in and changed which rankings export every other caller would price against.
@@ -1359,9 +1384,9 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
         return [], my_key, (
             f"the depth chart has no row for {my_key!r} -- the users->owner_id join missed, and "
             f"an empty row reads downstream as 'no thin positions and every slot unfillable'. "
-            f"Keys present: {sorted(depth)[:4]}", [])
-    thin, unrated = depth_claims(depth, my_key)
-    return thin, my_key, "", unrated
+            f"Keys present: {sorted(depth)[:4]}", DepthClaims([], [], []))
+    claims = depth_claims(depth, my_key)
+    return claims.thin, my_key, "", claims
 
 
 # ---------------------------------------------------------------------------------------------

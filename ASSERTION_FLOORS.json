@@ -11178,24 +11178,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 236,
+      "test_methods": 244,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 170,
+        "assertEqual": 177,
         "assertFalse": 8,
         "assertGreater": 3,
-        "assertGreaterEqual": 8,
-        "assertIn": 145,
+        "assertGreaterEqual": 9,
+        "assertIn": 149,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 19,
         "assertIsNotNone": 10,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 51,
-        "assertRaises": 3,
+        "assertNotIn": 54,
+        "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 28
+        "assertTrue": 29
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -11267,6 +11267,14 @@
         },
         "AMissedJoinIsAWiringErrorNotAnAbsence.test_the_depth_key_prefers_the_display_name": {
           "assertEqual": 1
+        },
+        "APAGESREADSStayVISIBLEToTheGateThatChecksThem.test_the_detector_would_notice_a_key_that_went_quiet": {
+          "assertGreaterEqual": 1,
+          "assertNotIn": 1
+        },
+        "APAGESREADSStayVISIBLEToTheGateThatChecksThem.test_the_gate_can_still_see_what_each_room_asks_for": {
+          "assertIn": 1,
+          "assertTrue": 1
         },
         "APREDRAFTROSTERIsNotAWiringErrorEither.test_a_capture_THAT_LOST_THE_LIST_still_paints_it": {
           "assertIn": 3
@@ -11387,6 +11395,28 @@
         },
         "AServerThatNeverServedDoesNotExitSuccessfully.test_uvicorn_is_handed_the_import_string_not_the_app_object": {
           "assertEqual": 1
+        },
+        "AVERDICTTravelsWithWhatItWasMadeOn.test_a_room_can_be_thin_AND_counted_and_is_reported_as_both": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "AVERDICTTravelsWithWhatItWasMadeOn.test_a_stale_two_way_unpack_of_the_claims_record_fails_LOUDLY": {
+          "assertEqual": 1,
+          "assertRaises": 1
+        },
+        "AVERDICTTravelsWithWhatItWasMadeOn.test_a_value_rated_room_is_not_reported_as_counted": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "AVERDICTTravelsWithWhatItWasMadeOn.test_an_empty_room_claims_no_basis_at_all": {
+          "assertEqual": 2
+        },
+        "AVERDICTTravelsWithWhatItWasMadeOn.test_every_rating_says_what_it_was_made_on": {
+          "assertIn": 1
+        },
+        "AVERDICTTravelsWithWhatItWasMadeOn.test_the_coverage_that_makes_the_basis_matter_travels_with_it": {
+          "assertEqual": 2
         },
         "AnAbsenceCarriesItsReasonAllTheWayToTheReader.test_a_caller_that_does_not_know_it_says_nothing_rather_than_guessing": {
           "assertIsNone": 1
@@ -17379,14 +17409,14 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 134,
+      "test_methods": 140,
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 54,
         "assertFalse": 3,
         "assertGreater": 8,
         "assertGreaterEqual": 6,
-        "assertIn": 98,
+        "assertIn": 105,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
@@ -17394,10 +17424,10 @@
         "assertLess": 2,
         "assertLessEqual": 2,
         "assertNotEqual": 7,
-        "assertNotIn": 48,
+        "assertNotIn": 50,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 29,
+        "assertTrue": 32,
         "fail": 2
       },
       "by_method": {
@@ -17424,6 +17454,27 @@
         "ACommandPointsAtAPanelRatherThanReprintingIt.test_the_two_commands_are_links_and_not_dead_popover_buttons": {
           "assertNotEqual": 1,
           "assertTrue": 1
+        },
+        "ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn.test_a_counted_room_says_so_and_a_priced_one_does_not": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn.test_a_thin_room_rated_on_headcount_shows_BOTH": {
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn.test_the_fixture_has_both_populations_or_this_proves_nothing": {
+          "assertTrue": 2
+        },
+        "ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn.test_the_marker_carries_its_reason_rather_than_asserting_it_bare": {
+          "assertIn": 2
+        },
+        "ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn.test_the_marker_states_how_much_of_the_room_is_priced": {
+          "assertIn": 1
+        },
+        "ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn.test_the_page_spells_no_basis_of_its_own": {
+          "assertIn": 1,
+          "assertNotIn": 1
         },
         "AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt.test_a_directory_with_no_held_file_does_not_ASK_for_a_judgement": {
           "assertIn": 1,

@@ -57,7 +57,12 @@ READERS = (
 #: written only when the depth read SUCCEEDED, exactly as `thin_positions` is, so a run with no
 #: merger produces neither. This gate caught it the hour it was added, which is the ratchet
 #: working -- a key declared here is a contract stated, not a check skipped.
-BY_CONTRACT = frozenset({"bye_profile", "thin_positions", "unrated_positions"})
+#: `count_rated_positions` (`#439`) is the third of the depth family and joins for the same
+#: reason. It also DEMONSTRATED this gate working twice in one item: it was invisible while a
+#: helper swallowed the key, and reported the moment the read was spelled at the call site
+#: again.
+BY_CONTRACT = frozenset({"bye_profile", "thin_positions", "unrated_positions",
+                         "count_rated_positions"})
 
 
 def keys_read(path: pathlib.Path) -> dict[str, list[str]]:

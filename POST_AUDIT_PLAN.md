@@ -27821,3 +27821,103 @@ Python rather than a mutation.
 The tests say in their own docstring that they guard a branch whose reachability is argued
 rather than demonstrated. That is the honest label for them, and it is better than letting a
 future reader assume the K room was the case they cover.
+
+---
+
+## `#439` A VERDICT ARRIVED WITHOUT WHAT IT WAS MADE ON
+
+`#438` measured this and left it, correctly: it needed a decision rather than an evening.
+
+`depth_rating` compares VALUE when every team's cell at a position carries one, and falls back
+to HEADCOUNT when any of them does not. On the committed capture:
+
+```
+pos   count  valued  label      rated on
+DEF   1      1       Weak       COUNT
+K     2      0       Average    COUNT
+QB    2      2       Average    VALUE
+RB    2      2       Average    VALUE
+TE    2      1       Weak       VALUE
+WR    7      7       Average    VALUE
+```
+
+**K is `Average` on HEADCOUNT with zero of two kickers priced, and the Roster room drew it
+exactly like QB**, which is `Average` on value with both priced. One of those means "priced and
+found ordinary". The other means "counted; what they are worth is unknown". The page said the
+same thing — nothing — about both.
+
+### THE DECISION THIS TURNED ON
+
+**DEF is thin AND counted.** `Weak` by headcount, with a badge printing `(9)` — a number that
+looks like the basis and was not used for it. So the two facts had to COMPOSE rather than
+exclude: showing only the verdict hands a reader the conclusion without what produced it.
+
+```
+K     2 rostered · 1 seated    by headcount · 0 of 2 priced —
+DEF   1 rostered · 1 seated    [Weak (9)]  by headcount · 1 of 1 priced —
+```
+
+DEF's "1 of 1 priced" beside "by headcount" is not a contradiction and is the most useful thing
+on the line: MY room is fully priced, so the gap is somebody else's — which is exactly what the
+reason on the dash says.
+
+`depth_rating` returns `Rating(label, why, basis)` now; the basis is decided where the branch
+that produces it lives (`#126`). `depth_claims` returns a `DepthClaims` NamedTuple — **a named
+tuple precisely because `#438` made it a 2-tuple and this item needed a third member within the
+day**, and a caller still unpacking two should get a `ValueError` rather than a silently
+shortened read. A test asserts that it does.
+
+### AND I DISABLED A GATE WHILE FIXING A PAGE
+
+Factoring the room's three depth lookups into `_claim_for(fx, key, position)` sent the key to
+`fx.get(key)` as a VARIABLE. `page_contract` scans each builder for literal `fx["x"]` /
+`fx.get("x")` reads — that is its whole method — so:
+
+```
+thin_positions           seen by the gate: False
+unrated_positions        seen by the gate: False
+count_rated_positions    seen by the gate: False
+```
+
+Two of those were visible before I touched the file. **The gate passed**, because a key nobody
+appears to read cannot be reported as a dead read. One refactor, three reads unguarded, green,
+no message.
+
+`#352` one level up: **a helper that swallows the thing a gate looks for disables the gate as
+surely as deleting it.** The helper takes the LIST now, so `fx.get("…")` stays at the call site,
+and a new guard asserts the gate can still see what each room asks for — with a non-vacuity arm,
+because if `keys_read` ever stopped finding anything, that guard would pass while checking
+nothing, which is the same failure one layer further out.
+
+### VERIFICATION
+
+12 tests across two modules; mutation **8/8** on the item and **2/2** on the gate-visibility
+ratchet.
+
+| arm | |
+|---|---|
+| every rating claims it was made on value | 2 failing |
+| an empty room claims a basis it did not use | 1 |
+| count-rated rooms stop being collected | 2 |
+| a thin room is excluded from the counted list | 2 |
+| the coverage stops travelling with the basis | 1 |
+| the page stops drawing the basis marker | 7 |
+| the page draws the basis on every room | 4 |
+| the basis marker drops its reason | 1 |
+| the reads are hidden behind a helper again | 1 |
+| one room stops reading a key entirely | 1 |
+
+Two arms had to be rewritten first: one added an attribute instead of removing the reason, which
+mutates nothing. **That is the fifth bad arm in five items** — and each one was caught the same
+way, by asking why a SURVIVED verdict was surprising rather than recording it.
+
+The page arm's non-vacuity comes first in the class on purpose: if the committed capture ever
+rates every room on value, every other arm passes while seeing one population.
+
+### AND THE LOUD-BREAK DESIGN PROVED ITSELF ON MY OWN TESTS, WITHIN THE HOUR
+
+The fast tier came back with **three errors**, all `ValueError: too many values to unpack
+(expected 2)` — `#438`'s own tests, written the same night, unpacking the record this item gave
+a third member. That is precisely what the NamedTuple was chosen for one section above, landing
+on the first code to meet it, which happened to be mine. A plain tuple would have handed those
+tests a shortened read and stayed green.

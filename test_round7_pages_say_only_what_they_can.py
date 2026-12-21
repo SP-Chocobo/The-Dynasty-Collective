@@ -2057,6 +2057,79 @@ class AHELDFILEKeepsSayingWhyUntilSomeoneActsOnIt(unittest.TestCase):
                 self.assertIn(esc_text(row["reason"]), page)
 
 
+class ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn(unittest.TestCase):
+    """`#439`, the page half. `depth_rating` rates on VALUE when every team's cell at a
+    position carries one and falls back to HEADCOUNT when any does not, and the Roster room
+    drew both the same way: K was `Average` on headcount with ZERO of two kickers priced, and
+    looked exactly like QB, which was `Average` on value with both priced.
+
+    Measured on the committed capture at `#438`; see its entry for the table.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ros = _load("r7_roster_439", R7 / "build_roster.py")
+        cls.fx = json.loads(pathlib.Path(cls.ros.LOUD).read_text())
+
+    def test_the_fixture_has_both_populations_or_this_proves_nothing(self):
+        """Non-vacuity, and it has to come first: if the committed capture ever rates every
+        room on value, every arm below passes while checking one population."""
+        counted = {r["position"] for r in self.fx.get("count_rated_positions") or []}
+        self.assertTrue(counted, "no room in the fixture is rated on headcount")
+        everything = {r["position"] for r in self.fx.get("roster") or []}
+        self.assertTrue(everything - counted, "every room is rated on headcount, so this "
+                                              "cannot tell the marker from a constant")
+
+    def test_a_counted_room_says_so_and_a_priced_one_does_not(self):
+        counted = {r["position"] for r in self.fx["count_rated_positions"]}
+        for position in sorted({r["position"] for r in self.fx["roster"]}):
+            with self.subTest(position=position):
+                markup = self.ros.depth_claim(self.fx, position)
+                if position in counted:
+                    self.assertIn("by headcount", markup,
+                                  f"{position} was rated on headcount and does not say so")
+                else:
+                    self.assertNotIn("by headcount", markup,
+                                     f"{position} was rated on value and claims otherwise")
+
+    def test_the_marker_states_how_much_of_the_room_is_priced(self):
+        """The number that separates K from DEF: both counted, one with nothing priced."""
+        for claim in self.fx["count_rated_positions"]:
+            with self.subTest(position=claim["position"]):
+                markup = self.ros.depth_claim(self.fx, claim["position"])
+                self.assertIn(f"{claim['valued_count']} of {claim['count']} priced", markup)
+
+    def test_a_thin_room_rated_on_headcount_shows_BOTH(self):
+        """The decision this item turned on. DEF is `Weak` and `Weak` by headcount; showing
+        only the verdict gives a reader the conclusion without what produced it."""
+        both = [c["position"] for c in self.fx["count_rated_positions"]
+                if c["position"] in {t["position"] for t in self.fx["thin_positions"]}]
+        self.assertTrue(both, "no room in the fixture is both thin and counted, so this arm "
+                              "cannot see the composition it exists for")
+        for position in both:
+            with self.subTest(position=position):
+                markup = self.ros.depth_claim(self.fx, position)
+                self.assertIn("flag", markup, "the thin badge was dropped")
+                self.assertIn("by headcount", markup, "the basis was dropped")
+
+    def test_the_marker_carries_its_reason_rather_than_asserting_it_bare(self):
+        """`#187`/`#429`. "by headcount" without a reason is a reader asking why and finding
+        nothing; the reason rides the same affordance every other absence here uses."""
+        position = self.fx["count_rated_positions"][0]["position"]
+        markup = self.ros.depth_claim(self.fx, position)
+        self.assertIn("title=", markup, "the basis marker carries no reason")
+        self.assertIn("not what they are worth", markup)
+
+    def test_the_page_spells_no_basis_of_its_own(self):
+        """`#338`. `headcount` is `depth_ratings.BASIS_COUNT`, not a word this page invented."""
+        import depth_ratings as dr
+        markup = self.ros.depth_claim(self.fx, self.fx["count_rated_positions"][0]["position"])
+        self.assertIn(dr.BASIS_COUNT, markup)
+        for invented in ("by count", "unpriced rating", "no prices"):
+            with self.subTest(phrase=invented):
+                self.assertNotIn(invented, markup)
+
+
 class THEDRAFTROOMDoesNotRedecideWhatTheEngineDecided(unittest.TestCase):
     """`#437`. Two things this page settled for itself that the engine had already settled.
 
