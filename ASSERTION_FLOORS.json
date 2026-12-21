@@ -5776,13 +5776,13 @@
       }
     },
     "test_data_semantics_boundary.py": {
-      "test_methods": 37,
+      "test_methods": 42,
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 16,
         "assertFalse": 1,
         "assertGreater": 2,
-        "assertIn": 22,
+        "assertIn": 30,
         "assertIsNone": 3,
         "assertIsNotNone": 1,
         "assertLess": 2,
@@ -5902,6 +5902,21 @@
         },
         "KindOfAbsenceStopsAtTheBoardTests.test_the_anchor_label_is_always_one_of_the_four_it_scores": {
           "assertTrue": 2
+        },
+        "THESTANDINGFAILURESaysWhatToDoAboutIt.test_an_undated_export_still_gets_a_report_rather_than_a_traceback": {
+          "assertIn": 1
+        },
+        "THESTANDINGFAILURESaysWhatToDoAboutIt.test_the_deadline_MOVES_with_the_half_life": {
+          "assertIn": 2
+        },
+        "THESTANDINGFAILURESaysWhatToDoAboutIt.test_the_deadline_MOVES_with_the_sources_own_weight": {
+          "assertIn": 1
+        },
+        "THESTANDINGFAILURESaysWhatToDoAboutIt.test_the_report_is_useless_if_it_cannot_say_how_long_is_left": {
+          "assertIn": 1
+        },
+        "THESTANDINGFAILURESaysWhatToDoAboutIt.test_the_report_names_the_source_the_owner_has_to_refresh": {
+          "assertIn": 3
         },
         "TheCompositeWeightFormulaIsWhatItSaysItIsTests.test_a_sources_weight_does_not_depend_on_how_many_sources_cover_the_player": {
           "assertEqual": 1,

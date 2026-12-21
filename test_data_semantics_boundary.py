@@ -280,12 +280,69 @@ class AiClaimsCannotSilentlyBecomeAuthoritativeTests(unittest.TestCase):
         self.assertNotIn("ESPN", sources)   # the cited outlet never becomes a composite source
 
     def test_a_planted_claim_carries_far_less_weight_than_any_structured_source(self):
+        """THE STANDING FAILURE (`#377`), and `#441` made it say what it needs.
+
+        It failed with `AssertionError: 0.25 not less than 0.169038857561848` -- two numbers,
+        neither of them anything a reader can act on, for a condition that is entirely about
+        the AGE OF THE COMMITTED EXPORTS and has a date attached to it.
+
+        The guarantee holds while every structured source still outweighs a freshly planted
+        claim by ten. Structured weights halve every `COMPOSITE_RECENCY_HALFLIFE_DAYS`; a
+        planted claim is dated today and does not decay. So the bar expires, on a day that can
+        be computed rather than discovered:
+
+            keeptradecut     base 0.7    clears the bar until  89.1 days old
+            dynastyprocess   base 1.0                         120.0
+            fantasypros      base 1.0                         120.0
+            draftsharks      base 1.3                         142.7
+
+        THE LOWEST-WEIGHTED SOURCE BINDS, so the whole suite goes red once any export passes
+        89.1 days. Measured 2026-12-21: the committed exports are 123-129 days old and the
+        separation is 6.76x against the 10x bar -- it was 7.1x on 2026-12-17, so it erodes by
+        roughly 0.085x a day.
+
+        IT IS GENUINELY OWNER-GATED and `#415`'s diagnosis holds: computing the best case, a
+        set of exports dated today gives a weakest structured weight of 0.70 against the 0.25
+        this test needs, so a refresh does clear it. It also comes back -- about three months
+        after each refresh -- which is worth knowing before treating it as one-off.
+        """
         self._plant(self.target, "ESPN", "ESPN has him #1 overall", 1)
         after = dm.DataMerger().composite_player_score(self.target)
-        weights = {c["source"]: c["weight"] for c in after["components"]}
-        research = weights.pop("bot_research")
-        self.assertTrue(weights, "no structured source to compare against")
-        self.assertLess(research * 10, min(weights.values()))
+        components = {c["source"]: c for c in after["components"]}
+        research = components.pop("bot_research")["weight"]
+        self.assertTrue(components, "no structured source to compare against")
+        weakest = min(components.values(), key=lambda c: c["weight"])
+        self.assertLess(
+            research * 10, weakest["weight"],
+            self._staleness_report(research, weakest))
+
+    @staticmethod
+    def _staleness_report(research: float, weakest: dict) -> str:
+        """What a reader has to do about it, DERIVED rather than written down (`#441`).
+
+        Every number here comes from `data_merger`'s own constants and the component that
+        actually failed, so the message cannot go stale the way a hand-written deadline would.
+        """
+        import math
+        half_life = dm.COMPOSITE_RECENCY_HALFLIFE_DAYS
+        base = dm.COMPOSITE_SOURCE_WEIGHTS.get(weakest["source"], 1.0)
+        need = research * 10
+        limit = half_life * math.log2(base / need) if need and base > need else 0.0
+        date = weakest.get("source_date") or "undated"
+        age = ""
+        try:
+            days = (datetime.today().date() - datetime.fromisoformat(str(date)).date()).days
+            age = f", dated {date} -- {days} days ago"
+        except (TypeError, ValueError):
+            age = f", {date}"
+        return (
+            f"the {weakest['source']} export is too old for this guarantee to hold{age}. A "
+            f"planted claim weighs {research:.4f}, so every structured source has to weigh "
+            f"more than {need:.4f}; {weakest['source']} weighs {weakest['weight']:.4f}. Its "
+            f"weight is base {base} halving every {half_life} days, so it clears the bar only "
+            f"while it is under {limit:.1f} days old. REFRESH THE PROVIDER EXPORTS -- this "
+            f"needs the owner's own accounts and no change here can substitute for it. "
+            f"Expect it back roughly {limit:.0f} days after each refresh.")
 
     def test_the_record_states_the_claims_own_impact_rather_than_leaving_it_inferable(self):
         """The property is that the record SAYS what its impact is, never that a reader has to
@@ -510,3 +567,89 @@ class TheCompositeWeightFormulaIsWhatItSaysItIsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class THESTANDINGFAILURESaysWhatToDoAboutIt(unittest.TestCase):
+    """`#441`. `#377` has been red for the whole of this chain and failed with:
+
+        AssertionError: 0.25 not less than 0.169038857561848
+
+    Two numbers, neither of them anything a reader can act on, for a condition that is entirely
+    about the AGE of the committed exports and has a date attached to it.
+
+    THE DEADLINE IS COMPUTABLE AND NOBODY HAD COMPUTED IT. Structured weights halve every
+    `COMPOSITE_RECENCY_HALFLIFE_DAYS`; a planted claim is dated today and does not decay. So the
+    lowest-weighted source binds, and the whole suite goes red the day it passes that age:
+
+        keeptradecut   base 0.7   89.1 days      dynastyprocess  base 1.0   120.0 days
+        fantasypros    base 1.0   120.0 days     draftsharks     base 1.3   142.7 days
+
+    Measured 2026-12-21: the exports are 123-129 days old, separation 6.76x against a 10x bar,
+    eroding about 0.085x a day from the 7.1x recorded on 2026-12-17.
+
+    AND IT IS GENUINELY OWNER-GATED, which this item CHECKED rather than assumed: computing the
+    best case, exports dated today give a weakest structured weight of 0.70 against the 0.25
+    needed, so a refresh does clear it. `#415`'s diagnosis holds.
+    """
+
+    #: The failing test's own report builder, reached without running the failure itself.
+    REPORT = staticmethod(
+        lambda research, weakest:
+        AiClaimsCannotSilentlyBecomeAuthoritativeTests._staleness_report(research, weakest))
+
+    @staticmethod
+    def _weakest(source="keeptradecut", weight=0.169, date="2026-08-20"):
+        return {"source": source, "weight": weight, "source_date": date}
+
+    def test_the_report_names_the_source_the_owner_has_to_refresh(self):
+        text = self.REPORT(0.025, self._weakest())
+        self.assertIn("keeptradecut", text)
+        self.assertIn("2026-08-20", text)
+        self.assertIn("REFRESH THE PROVIDER EXPORTS", text)
+
+    def test_the_deadline_MOVES_with_the_half_life(self):
+        """Derived, not written down. A hand-typed "89 days" would be a second home for a
+        number `data_merger` owns, and the first constant change would make it a lie."""
+        import math
+        base = dm.COMPOSITE_SOURCE_WEIGHTS["keeptradecut"]
+        half = dm.COMPOSITE_RECENCY_HALFLIFE_DAYS
+        expected = half * math.log2(base / 0.25)
+        self.assertIn(f"under {expected:.1f} days old", self.REPORT(0.025, self._weakest()))
+
+        saved = dm.COMPOSITE_RECENCY_HALFLIFE_DAYS
+        try:
+            dm.COMPOSITE_RECENCY_HALFLIFE_DAYS = saved * 2
+            doubled = self.REPORT(0.025, self._weakest())
+        finally:
+            dm.COMPOSITE_RECENCY_HALFLIFE_DAYS = saved
+        self.assertIn(f"under {expected * 2:.1f} days old", doubled,
+                      "the deadline did not follow the half-life, so it is written down "
+                      "somewhere rather than derived")
+
+    def test_the_deadline_MOVES_with_the_sources_own_weight(self):
+        """The binding source is whichever weighs least, so the deadline is a property of that
+        source and not a constant of the suite."""
+        import math
+        half = dm.COMPOSITE_RECENCY_HALFLIFE_DAYS
+        for name in ("keeptradecut", "draftsharks"):
+            with self.subTest(source=name):
+                base = dm.COMPOSITE_SOURCE_WEIGHTS[name]
+                expected = half * math.log2(base / 0.25)
+                self.assertIn(f"under {expected:.1f} days old",
+                              self.REPORT(0.025, self._weakest(source=name)))
+
+    def test_an_undated_export_still_gets_a_report_rather_than_a_traceback(self):
+        """`#187` one level in: a message that raised while explaining a failure would replace
+        an actionable report with a stack trace about the report."""
+        for date in (None, "", "not-a-date", 17):
+            with self.subTest(source_date=date):
+                text = self.REPORT(0.025, self._weakest(date=date))
+                self.assertIn("REFRESH THE PROVIDER EXPORTS", text)
+
+    def test_the_report_is_useless_if_it_cannot_say_how_long_is_left(self):
+        """Non-vacuity. If the separation is already impossible -- a base weight at or below
+        the bar -- there is no age that clears it, and saying "under 0.0 days" would be worse
+        than saying nothing. It reports 0.0, which reads as the true "no age clears this"."""
+        text = self.REPORT(0.25, self._weakest(weight=0.1))
+        self.assertIn("under 0.0 days old", text,
+                      "a bar nothing can clear is reported as if some age would")

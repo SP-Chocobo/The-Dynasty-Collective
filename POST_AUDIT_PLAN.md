@@ -28021,3 +28021,94 @@ it searched the whole page for each column's label, and "conviction" and "outcom
 the page's own prose — *"DISSENT is asked for only when conviction is Majority"*, *"save an
 outcome there"*. This codebase names what it forbids, and that is the trap `#387` identified and
 five items since have fallen into. It asserts on the label ELEMENTS now.
+
+---
+
+## `#441` THE STANDING FAILURE HAS A DEADLINE, AND NOBODY HAD COMPUTED IT
+
+`#377` has been red for this whole chain. Every session reports it honestly — "one failure, and
+it is `#377`" — and every session reads this:
+
+```
+AssertionError: 0.25 not less than 0.169038857561848
+```
+
+Two numbers, neither of them anything a reader can act on, for a condition that is **entirely
+about the age of the committed exports** and has a date attached to it.
+
+### THE ARITHMETIC
+
+A planted claim weighs `0.5 × 1.0 × (1/20) = 0.0250` — base weight, dated today so no decay,
+and pool-penalised to a twentieth because one row is not a pool. The test needs every structured
+source above ten times that, `0.2500`. Structured weights are `base × 2^(-age/60) × pool`, so
+each has an age past which it stops clearing the bar:
+
+```
+keeptradecut     base 0.7     89.1 days
+dynastyprocess   base 1.0    120.0 days
+fantasypros      base 1.0    120.0 days
+draftsharks      base 1.3    142.7 days
+```
+
+**The lowest-weighted source binds**, so the suite goes red the day any export passes **89.1
+days**. Measured 2026-12-21: the committed exports are dated 2026-08-14 to 2026-08-20, which is
+**123 to 129 days**. Separation is **6.76×** against the 10× bar — it was **7.1×** on
+2026-12-17, so it erodes about **0.085× a day**.
+
+### IT IS GENUINELY OWNER-GATED, AND THIS ITEM CHECKED THAT RATHER THAN ASSUMING IT
+
+The worry worth ruling out: if the research weight were fixed and structured weights decayed
+toward zero, no refresh would ever clear the bar and the owner would be being asked for
+something that could not help. Computed:
+
+```
+BEST CASE -- every structured source dated today
+   draftsharks      base 1.3   pool 1.000   fresh 1.3000
+   dynastyprocess   base 1.0   pool 1.000   fresh 1.0000
+   fantasypros      base 1.0   pool 1.000   fresh 1.0000
+   keeptradecut     base 0.7   pool 1.000   fresh 0.7000
+   weakest fresh = 0.7000   vs   research*10 = 0.2500   ->  clears
+```
+
+So `#415`'s diagnosis holds and the refresh does fix it. **It also comes back**, about 89 days
+after each refresh, which is worth knowing before anyone treats it as a one-off.
+
+### WHAT CHANGED
+
+The assertion carries a report now, and every number in it is DERIVED from `data_merger`'s own
+constants and from the component that actually failed:
+
+> the keeptradecut export is too old for this guarantee to hold, dated 2026-08-20 — 123 days
+> ago. A planted claim weighs 0.0250, so every structured source has to weigh more than 0.2500;
+> keeptradecut weighs 0.1690. Its weight is base 0.7 halving every 60 days, so it clears the bar
+> only while it is under 89.1 days old. REFRESH THE PROVIDER EXPORTS — this needs the owner's
+> own accounts and no change here can substitute for it. Expect it back roughly 89 days after
+> each refresh.
+
+A hand-typed "89 days" would have been a second home for a number `data_merger` owns, and the
+first constant change would have made it a lie — so a test doubles the half-life and asserts the
+deadline doubles with it.
+
+**THE TEST STILL FAILS.** That is correct and this item does not touch it: the guarantee really
+does not hold on exports this old, and a change that made it pass would be the weakening
+`close-register-item` forbids. What changed is that the failure now says whose export, how old,
+how old it may be, and that no code change substitutes for the refresh.
+
+### VERIFICATION
+
+5 tests; mutation **5/5 arms fired**. The report builder is exercised directly with synthetic
+components, because the test it belongs to is the standing failure and cannot be used to assert
+on itself.
+
+| arm | |
+|---|---|
+| the deadline is hardcoded instead of derived | 3 failing |
+| the report stops naming the source to refresh | 1 |
+| the report drops the call to action | 5 |
+| an undated export raises instead of reporting | 4 |
+| an impossible bar is reported as a future date | 1 |
+
+**"Stops naming the source" first SURVIVED**, and the arm was wrong again: it replaced one of
+two mentions and the name remained in the next sentence. Sixth bad arm in six items, and the
+third of exactly this shape — an edit that removes some of what a test checks. The battery now
+lets an arm replace EVERY occurrence rather than requiring exactly one.

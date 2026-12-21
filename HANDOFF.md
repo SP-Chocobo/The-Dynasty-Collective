@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#440`, 2026-12-21 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#441`, 2026-12-21 (`#411`-`#415` pushed; `#416`/`#417` this commit)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
@@ -100,6 +100,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#438` a room nothing can rate is not a room that is fine | **PARTLY BUILT** — the `None` branch now carries its reason and the capture's third copy of the walk is gone; measuring it corrected my reading, and the REAL finding (a room rated on headcount with nothing priced looks identical to a fully-priced one) is recorded, not built |
 | `#439` a verdict arrived without what it was made on | **FIXED** — a rating made on headcount says so, with how much of the room is priced; and a refactor of mine that had quietly blinded `page_contract` to three reads is undone and ratcheted |
 | `#440` the sixth room — the Decision Log, served | **BUILT** — the column list and newest-first lifted out of `app.py` (two homes for the ordering, in one expander); `dissent` reaches a live surface for the first time |
+| `#441` the standing failure has a deadline nobody had computed | **MEASURED** — `#377` is genuinely owner-gated (fresh exports clear it, verified), binds at **89.1 days** on KeepTradeCut, and the exports are 123–129 days old; the failure now says so |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
