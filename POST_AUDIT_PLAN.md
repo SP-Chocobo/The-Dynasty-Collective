@@ -28573,3 +28573,107 @@ fired**, all on the first run.
 A missing record is a PAGE, not a 404: the id travels in the URL, so a stale bookmark or a
 record deleted since the list was drawn is an ordinary outcome, and a bare 404 is the one
 response that says nothing about which of those happened.
+
+---
+
+## #445 — THREE RENDERING GATES HAND-LISTED THEIR PAGES, AND ALL THREE HAD ROTTED
+
+`CLAUDE.md` says `NoPageCLIPSAFactItChoseToShow` "renders all eight committed pages". There are
+**twenty**.
+
+| gate | listed | committed | unmeasured |
+|---|---|---|---|
+| `NoPageCLIPSAFactItChoseToShow` (`#421`) | 8 | 20 | 12 |
+| `NoPageSCROLLSSidewaysOnAPhone` (`#430`) | 14 | 20 | 6 |
+| `ATHUMBCanReachEveryReason` (`#429`) | 5 | 20 | 15 |
+
+Every empty-state variant was among the unmeasured — and an empty-state page is exactly where
+`#409` found a defect ("an empty-state page that rendered its entire reason as an em dash").
+`#440`, `#444` and `#444b` each added committed pages that **no** geometry gate looked at.
+
+This is the family `CLAUDE.md` names first: a document that stopped tracking what it describes.
+The novelty is that here it is a TEST, and the thing it stopped tracking is its own coverage.
+
+### WHAT THE MISSING COVERAGE WAS HIDING: ALMOST NOTHING, AND ONE REAL THING
+
+Measured before changing anything — all twenty pages, both probes:
+
+- **Clipping at 1280: all twenty clean.** The eight that were checked and the twelve that were
+  not. So the list had rotted without a defect slipping through it.
+- **Sideways scroll on an iPhone 13: all twenty clean**, including the six no gate covered.
+- **Clipping at 390: TWO pages clipped** — `dashboard` and `dashboard_quiet`, one of which the
+  gate did check. **The gate measured one viewport.**
+
+So the coverage gap had not yet cost anything; the VIEWPORT gap had.
+
+### THE 3px, AND WHY THE BAR COLUMN IS WHAT SHRINKS
+
+```
+DIV.pbody   w=344  padding 19px/19px   -> 306px available
+TABLE.led   w=328.4  at x=42, panel content ends at 367  -> clipped by 3.1px
+  columns:  Week 54 + Lost 50 + bar 110 + Away 114 = 328
+```
+
+`.dash .barcell{width:40%;min-width:110px}` is the binding term: a **36%** floor on the space
+available. The panel is `overflow-x:hidden`, so the Away column's right padding was cut and the
+point values sat flush against the edge.
+
+The BAR shrinks rather than anything else, deliberately: it is a magnitude cue for a number
+printed next to it, while the names and the values are the facts, and what gets squeezed must
+not be an answer. Measured after, at 390: table **306 of 306**, and the Away column GREW from
+114 to 135 — the decorative column gave 43px to the one carrying names and scores.
+
+### THE LISTS ARE DERIVED NOW, AND THE COUNTS ARE GONE RATHER THAN UPDATED
+
+`_committed_pages()` globs the directory. A number in prose is the thing that rots, so the
+gate's docstring no longer carries one — "all eight are clean" and "all FOURTEEN committed
+files" are deleted, not corrected to twenty.
+
+The thumb gate cannot simply read every page: it probes `.absent`, and a page without one would
+pass **vacuously**. It is narrowed by what the committed HTML actually emits — a fact about the
+page, not a list to maintain — and asserted in BOTH directions, because a narrowing is exactly
+where a list goes quietly short again.
+
+Coverage went from **8×1, 14 and 5** to **20×2, 20 and 12**.
+
+### VERIFICATION
+
+5 tests added in a new class, plus 1 in the clipping gate; mutation **6/6 arms fired**.
+
+| arm | |
+|---|---|
+| revert the phone fix: the ledger clips again | 2 failing |
+| the clip gate drops the phone viewport | 1 (survived until the test was written) |
+| the clip gate goes back to hand-listing eight | 2 |
+| the scroll gate goes back to fourteen | 1 (survived until the test was written) |
+| the derived list reads the wrong directory | 6 |
+| the thumb gate silently drops a page that has the affordance | 1 |
+
+### THE CLEANEST MACHINE ATTRIBUTION THIS CHAIN HAS HAD
+
+The suite got **2.28x slower during this item**, and for once that is attributable rather than
+a shrug. Measured here, against `#444b` on the same branch two commits earlier:
+
+| | `#444b` | `#445` | |
+|---|---|---|---|
+| fast tier | 3647 / **225.0s** | 3653 / **541.2s** | +0.2% tests, **2.4x** the time |
+| full suite | 5222 / **1416.8s** | 5228 / **3227.3s** | +0.1% tests, **2.28x** the time |
+| `test_round7_pages_say_only_what_they_can` | 45.3s | **48.1s** | the module this item CHANGED |
+
+That last row is the measurement that settles it. This item roughly tripled that module's work
+-- the clipping gate went from 8 page loads to 40, the scroll gate 14 to 20, the thumb gate 5
+to 12 -- and it cost **2.8 seconds**. The suite moved by 1810. So the added coverage is 0.2% of
+the change and the machine is the rest; the kernel string moved from `6.18.44-fc-v3140` to
+`6.18.44-fc-v5705` mid-session.
+
+`#418` listed three candidates for a 25% jump and could not separate them. This is the same
+shape at 2.3x WITH the control `#418` lacked: a module whose work grew while the machine was
+constant, timed on both sides. **Budget from the totals and re-measure; do not read a trend
+into either number.**
+
+**THREE ARMS SURVIVED THE FIRST RUN.** Two were real holes and are the reason
+`EveryGeometryGateCoversEveryPage` exists: **a derived list with nothing asserting it stays
+derived is one edit from a hand-list again**, and nothing required the clip gate to keep
+measuring a phone. The third was a BAD ARM — it widened the thumb gate's coverage, which is
+not a regression, so no test should fail. Replaced with one that NARROWS it, which is the
+direction that loses coverage, and that fires.

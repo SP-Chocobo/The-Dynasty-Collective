@@ -17801,12 +17801,12 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 147,
+      "test_methods": 153,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 57,
+        "assertEqual": 62,
         "assertFalse": 3,
-        "assertGreater": 9,
+        "assertGreater": 11,
         "assertGreaterEqual": 6,
         "assertIn": 115,
         "assertIs": 2,
@@ -17819,7 +17819,7 @@
         "assertNotIn": 50,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 35,
+        "assertTrue": 38,
         "fail": 2
       },
       "by_method": {
@@ -17937,11 +17937,32 @@
         "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_the_landing_pages_style_every_class_they_emit": {
           "assertEqual": 1
         },
+        "EveryGeometryGateCoversEveryPage.test_the_clipping_gate_reads_every_page": {
+          "assertEqual": 1
+        },
+        "EveryGeometryGateCoversEveryPage.test_the_clipping_gate_still_measures_a_phone": {
+          "assertTrue": 2
+        },
+        "EveryGeometryGateCoversEveryPage.test_the_derived_list_is_not_reading_an_empty_directory": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "EveryGeometryGateCoversEveryPage.test_the_sideways_scroll_gate_reads_every_page": {
+          "assertEqual": 1
+        },
+        "EveryGeometryGateCoversEveryPage.test_the_thumb_gate_covers_every_page_that_has_the_affordance": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
         "EveryModuleInRound7IsReachedBySomething.test_an_unreached_module_says_why_it_is_here": {
           "assertEqual": 1
         },
         "EveryModuleInRound7IsReachedBySomething.test_the_register_holds_no_stale_entry": {
           "assertIn": 2
+        },
+        "NoPageCLIPSAFactItChoseToShow.test_it_measures_every_committed_page": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
         "NoPageCLIPSAFactItChoseToShow.test_no_element_clips_its_own_content": {
           "assertEqual": 1
@@ -18355,7 +18376,7 @@
         }
       },
       "disabled": {
-        "skip_decorators": 9,
+        "skip_decorators": 10,
         "expected_failures": 0,
         "skipTest_calls": 0,
         "early_returns": 0

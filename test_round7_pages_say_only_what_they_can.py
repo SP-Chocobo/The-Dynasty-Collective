@@ -1725,6 +1725,25 @@ def _has_browser() -> bool:
     return True
 
 
+def _committed_pages():
+    """Every committed round-7 page, DERIVED (`#445`).
+
+    THE TWO GEOMETRY GATES BELOW USED TO HAND-LIST THESE. `NoPageCLIPSAFactItChoseToShow`
+    named eight and `ATHUMBCanReachEveryReason` five, against TWENTY on disk -- so twelve
+    pages, every empty-state variant among them, were never measured. An empty-state page is
+    exactly where `#409` found a defect ("an empty-state page that rendered its entire reason
+    as an em dash"), and `#440`, `#444` and `#444b` each added pages that no geometry gate
+    looked at. A list of places to check is the thing this repo keeps finding rotted; the
+    directory cannot rot.
+
+    Sorted so a subTest name is stable, and the empty list is a failure rather than a pass --
+    a gate that measured nothing would report green.
+    """
+    names = sorted(path.stem for path in R7.glob("*.html"))
+    assert names, f"no committed pages under {R7}; the gates below would measure nothing"
+    return tuple(names)
+
+
 @unittest.skipUnless(_has_browser(), "no chromium: a page cannot be RENDERED to measure it")
 class NoPageCLIPSAFactItChoseToShow(unittest.TestCase):
     """`#421`, and it is the first test in this repo that measures GEOMETRY rather than markup.
@@ -1751,15 +1770,31 @@ class NoPageCLIPSAFactItChoseToShow(unittest.TestCase):
     doing real work -- it turns a silent truncation into a visible one, which is `#187` at the
     style layer -- and a page in that state would still FAIL here, because on these panels the
     clipped value IS the answer the panel exists to give. The ellipsis protects the reader; this
-    test tells the developer. No committed page is in that state: all eight are clean.
+    test tells the developer.
 
     THE CSS IS SHARED BY EVERY ROUND-7 PAGE. The one-line grid change that fixed this
-    regenerated all FOURTEEN committed files, which `PagesRebuildIdentically` caught when only
-    the two landing pages had been rebuilt.
+    regenerated every committed file, which `PagesRebuildIdentically` caught when only the
+    two landing pages had been rebuilt.
+
+    `#445` CORRECTED THREE NUMBERS HERE AND ADDED AN AXIS. This said "all eight are clean"
+    and "all FOURTEEN committed files", and hand-listed eight page names -- against TWENTY
+    on disk. Twelve went unmeasured, every empty-state variant among them, which is where
+    `#409` found a defect. The counts are GONE rather than updated: a number in prose is the
+    thing that rots, and `PAGES` is derived now, so there is nothing left to restate.
+
+    AND IT MEASURED ONE VIEWPORT. At 1280 all twenty are clean and were while this ran on
+    eight. At 390 the bye ledger clipped 3px, on the dashboard AND on `dashboard_quiet` --
+    one page this checked and one it did not -- because `.barcell`'s `min-width:110px` is
+    36% of the 306px its padded container leaves. A phone is the width `start.bat -Lan`
+    exists to serve (`#428`), so it is measured here too.
     """
 
-    PAGES = ("landing", "landing_unsynced", "roster", "matchup", "league", "draft", "audit",
-             "dashboard")
+    #: DERIVED, never listed (`#445`). See `_committed_pages`.
+    PAGES = _committed_pages()
+
+    #: Desktop, and the width `#428` found absences failing at. A page must keep its facts
+    #: at both; a fix for one may not clip the other.
+    VIEWPORTS = ((1280, 1000), (390, 844))
 
     PROBE = """() => {
         const out = [];
@@ -1784,32 +1819,105 @@ class NoPageCLIPSAFactItChoseToShow(unittest.TestCase):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
                                          args=["--no-sandbox"])
-            page = browser.new_page(viewport={"width": 1280, "height": 1000})
-            for name in cls.PAGES:
-                path = R7 / f"{name}.html"
-                if not path.exists():
-                    cls.found[name] = [f"{path} does not exist"]
-                    continue
-                page.goto(f"file://{path}")
-                cls.found[name] = page.evaluate(cls.PROBE)
-                cls.counted += page.evaluate("() => document.querySelectorAll('*').length")
+            for width, height in cls.VIEWPORTS:
+                page = browser.new_page(viewport={"width": width, "height": height})
+                for name in cls.PAGES:
+                    path = R7 / f"{name}.html"
+                    if not path.exists():
+                        cls.found[(name, width)] = [f"{path} does not exist"]
+                        continue
+                    page.goto(f"file://{path}")
+                    cls.found[(name, width)] = page.evaluate(cls.PROBE)
+                    cls.counted += page.evaluate("() => document.querySelectorAll('*').length")
+                page.close()
             browser.close()
 
     def test_the_probe_actually_walked_the_pages(self):
         """Non-vacuity: a probe that matched nothing would make the check below pass on anything,
         which is how a rendering test goes quietly green (`#299` skipped six and reported OK)."""
-        self.assertEqual(sorted(self.PAGES), sorted(self.found),
-                         "a page was not loaded at all")
+        expected = {(name, w) for name in self.PAGES for w, _h in self.VIEWPORTS}
+        self.assertEqual(expected, set(self.found), "a page was not loaded at every width")
         self.assertGreater(self.counted, 1000,
                            f"only {self.counted} elements across {len(self.PAGES)} pages; the "
                            f"probe is reading empty documents")
 
+    def test_it_measures_every_committed_page(self):
+        """`#445`. The hand-written list named eight of twenty; this is why it cannot again.
+
+        Asserted against the DIRECTORY, not a count, so adding a page adds coverage with
+        nothing to remember, and a page deleted cannot leave a dead name behind.
+        """
+        on_disk = {path.stem for path in R7.glob("*.html")}
+        self.assertEqual(on_disk, set(self.PAGES))
+        self.assertGreater(len(on_disk), 8,
+                           "fewer pages than the list this replaced; the glob is reading the "
+                           "wrong directory")
+
     def test_no_element_clips_its_own_content(self):
-        for name in self.PAGES:
-            with self.subTest(page=name):
-                self.assertEqual([], self.found[name],
-                                 f"{name}.html clips content it chose to show; the box hides "
-                                 f"what overflows it, so a reader loses the value entirely")
+        for (name, width), hits in sorted(self.found.items()):
+            with self.subTest(page=name, width=width):
+                self.assertEqual([], hits,
+                                 f"{name}.html clips content it chose to show at {width}px; the "
+                                 f"box hides what overflows it, so a reader loses the value "
+                                 f"entirely")
+
+
+class EveryGeometryGateCoversEveryPage(unittest.TestCase):
+    """`#445`. The coverage of the three rendering gates, asserted rather than trusted.
+
+    ALL THREE HAND-LISTED THEIR PAGES and all three had rotted: the clipping gate named eight,
+    the sideways-scroll gate fourteen, the thumb-reach gate five -- against TWENTY committed.
+    Deriving the lists fixed that once; this is what stops it happening again, and it exists
+    because MUTATION SAID IT WAS NEEDED. Reverting the clip gate to eight names was caught;
+    reverting the SCROLL gate to five was not, and neither was narrowing the clip gate back to
+    one viewport. A derived list with nothing asserting it stays derived is one edit from a
+    hand-list again.
+
+    NO BROWSER NEEDED. These read the lists, not the pages, so they run in the fast tier where
+    the gates themselves cannot.
+    """
+
+    @staticmethod
+    def _on_disk():
+        return {path.stem for path in R7.glob("*.html")}
+
+    def test_the_clipping_gate_reads_every_page(self):
+        self.assertEqual(self._on_disk(), set(NoPageCLIPSAFactItChoseToShow.PAGES))
+
+    def test_the_sideways_scroll_gate_reads_every_page(self):
+        self.assertEqual(self._on_disk(), set(NoPageSCROLLSSidewaysOnAPhone.PAGES))
+
+    def test_the_clipping_gate_still_measures_a_phone(self):
+        """`#428` is the item that found absences failing at phone width and `#430` the one
+        that found the dashboard scrolling there, so a geometry gate that only ever looks at
+        1280 is measuring the width the defects were NOT at. `#445` found a 3px clip at 390
+        that eight pages' worth of desktop checking had never seen."""
+        widths = {w for w, _h in NoPageCLIPSAFactItChoseToShow.VIEWPORTS}
+        self.assertTrue(any(w <= 430 for w in widths),
+                        f"no phone-width viewport among {sorted(widths)}")
+        self.assertTrue(any(w >= 1000 for w in widths),
+                        f"no desktop viewport among {sorted(widths)}; a phone-only gate would "
+                        f"miss what a wide layout hides")
+
+    def test_the_thumb_gate_covers_every_page_that_has_the_affordance(self):
+        """BOTH DIRECTIONS, and the second is the one that matters.
+
+        This gate cannot read every page -- it probes `.absent`, and a page without one would
+        pass vacuously. So it is narrowed, and a narrowing is exactly where a list goes quietly
+        short again. Asserted against the committed HTML: every page that EMITS the affordance
+        is measured, and every page measured emits it.
+        """
+        have = {name for name in self._on_disk()
+                if 'class="absent"' in (R7 / f"{name}.html").read_text()}
+        self.assertEqual(have, set(ATHUMBCanReachEveryReason.PAGES))
+        self.assertTrue(have, "no committed page emits an absence; this gate measures nothing")
+
+    def test_the_derived_list_is_not_reading_an_empty_directory(self):
+        """Non-vacuity for the helper itself: an empty glob would make every check above pass
+        on nothing, which is how a coverage test goes green by measuring zero."""
+        self.assertGreater(len(_committed_pages()), 8,
+                           "fewer pages than the longest list this replaced")
+        self.assertEqual(set(_committed_pages()), self._on_disk())
 
 
 @unittest.skipUnless(_has_browser(), "no chromium: touch behaviour cannot be exercised")
@@ -1826,7 +1934,13 @@ class ATHUMBCanReachEveryReason(unittest.TestCase):
     focused them; this only gives that focus something to show.
     """
 
-    PAGES = ("landing", "roster", "matchup", "league", "dashboard")
+    #: DERIVED, and narrowed to the pages that actually carry the affordance (`#445`). A
+    #: hand-list of five stood against twenty committed. It cannot simply be every page: this
+    #: probes `.absent`, and a page without one would make the check vacuous rather than
+    #: green-on-merit -- so the filter is "does this page emit the thing being tested", read
+    #: off the committed HTML, which is a fact about the page and not a list to maintain.
+    PAGES = tuple(name for name in _committed_pages()
+                  if 'class="absent"' in (R7 / f"{name}.html").read_text())
 
     @staticmethod
     def _probe(page_name, device, do_tap, selector=".absent"):
@@ -1927,9 +2041,10 @@ class NoPageSCROLLSSidewaysOnAPhone(unittest.TestCase):
     clipped value they can guess at, it is half the page off the side of the screen.
     """
 
-    PAGES = ("landing", "landing_unsynced", "roster", "roster_quiet", "matchup", "matchup_bye",
-             "league", "league_nogames", "draft", "draft_none", "audit", "audit_none",
-             "dashboard", "dashboard_quiet")
+    #: DERIVED (`#445`). This listed FOURTEEN while twenty were committed, so the Decision Log
+    #: and both Draft History pages -- six in all -- were never laid out on a phone. Measured
+    #: when the list was replaced: all six are clean, so this closes a gap rather than a defect.
+    PAGES = _committed_pages()
 
     @classmethod
     def setUpClass(cls):

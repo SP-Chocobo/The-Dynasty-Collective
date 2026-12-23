@@ -484,6 +484,19 @@ a{color:inherit}
   .roomhead{gap:14px}
   .crestmark-room{width:64px;height:64px}
 }
+/* `#445`: THE BYE LEDGER CLIPPED 3px ON A PHONE, and the bar column is why. Measured at
+   390px: `.pbody` has 19px of padding each side, so the table gets 306px, while the four
+   columns' minimum widths sum to 328 -- Week 54, Lost 50, bar 110, Away 114. The binding
+   term is `min-width:110px` on a column that is 36% of the space available. The panel
+   clips (`overflow-x:hidden`), so the Away column's right padding was cut and the point
+   values sat flush against the edge.
+
+   THE BAR IS THE THING THAT SHRINKS, deliberately. It is a magnitude cue for a number
+   printed beside it; the NAMES and the VALUES are the facts, and `#187`'s spirit is that
+   what gets squeezed must not be an answer. Measured after: 285 of 306, clean. */
+@media (max-width:640px){
+  .dash .barcell{width:22%;min-width:56px}
+}
 </style>
 </head><body>
 <div class="wrap dash">

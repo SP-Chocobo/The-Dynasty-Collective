@@ -110,7 +110,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 197 modules, ~4.5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 197 modules, ~4 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -125,9 +125,20 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-21 at `#442`, `__pycache__` cleared first: the fast tier is **3592 tests in
-264.1s** and the full suite is **5167 in 1378.4s** -- so the fast tier is 70% of the tests for
-19% of the time, holding the ratio every pair in this list has held.
+Re-measured 2026-12-23 at `#445`, `__pycache__` cleared first: the fast tier is **3653 tests in
+541.2s** and the full suite is **5228 in 3227.3s** -- the fast tier is 70% of the tests for 17%
+of the time, which is the ratio every pair in this list has held.
+
+**BOTH TOTALS ARE 2.3x THE PAIR TWO COMMITS EARLIER, AND IT IS THE MACHINE.** At `#444b`:
+3647/225.0s and 5222/1416.8s. The test counts moved 0.2%. What makes this attributable, where
+`#418`'s 25% was not, is a CONTROL: `#445` roughly tripled one module's work (8 page loads to
+40, plus two more gates widened) and that module went from 45.3s to **48.1s** -- 2.8 seconds,
+measured on the same machine as the suite. The kernel string moved from `6.18.44-fc-v3140` to
+`6.18.44-fc-v5705` mid-session. **Do not set a `timeout` from either figure without
+re-measuring first; this container is 2.3x slower than the one three hours before it.**
+
+At `#442` on 2026-12-21: the fast tier was **3592 tests in 264.1s** and the full suite **5167 in
+1378.4s**.
 
 **THE PER-TEST COST IS BACK WHERE IT WAS BEFORE `#418`'s JUMP, WHICH SETTLES THAT PARAGRAPH.**
 `#418` measured a 25% slowdown it could not attribute and listed three candidates: contention,
@@ -239,10 +250,18 @@ read `#381`, `#383`, `#389`, `#397` and `#409` -- between them, SIXTEEN defects 
 green gate and were found only by rendering the page. That ratio has not improved with
 practice, which is the argument for looking every time rather than for looking once.
 
-**AND IT HOLDS FOR PANELS, NOT JUST ROOMS**: `#416` and `#421` each added one, so the tally
-across all surfaces is EIGHTEEN. `#421` is the first of them a test can now catch --
-`NoPageCLIPSAFactItChoseToShow` renders all eight committed pages and fails on content wider
-than a box that CLIPS it (`overflow-x` hidden/clip/auto/scroll), which is the distinction that
-separates a lost value from the five places this page paints past a padding box harmlessly.
-It is a start, not a replacement: it measures geometry, and says nothing about whether the page
-is worth reading.
+**AND IT HOLDS FOR PANELS, NOT JUST ROOMS**: `#416` and `#421` each added one, and the running
+tally across all surfaces is in the register rather than here -- `#444b` is the latest to move
+it. `#421` is the first of these a test can catch: `NoPageCLIPSAFactItChoseToShow` renders
+**every committed page** and fails on content wider than a box that CLIPS it (`overflow-x`
+hidden/clip/auto/scroll), which is the distinction that separates a lost value from the places
+a page paints past a padding box harmlessly. It is a start, not a replacement: it measures
+geometry, and says nothing about whether the page is worth reading.
+
+**THAT LINE SAID "ALL EIGHT COMMITTED PAGES" UNTIL `#445`, AND THERE WERE TWENTY.** Three
+rendering gates hand-listed the pages they read -- eight, fourteen and five -- so twelve pages,
+every empty-state variant among them, were measured by nothing. All three derive the list from
+the directory now, and a fourth test asserts they still do, because mutation showed a derived
+list with nothing defending it is one edit from a hand-list again. The clipping gate also
+measured ONE viewport; at phone width it found a real 3px clip the desktop pass never saw.
+**Ask the gate what it covers; do not read a count out of this file.**
