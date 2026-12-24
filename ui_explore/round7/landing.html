@@ -101,6 +101,14 @@ a{color:inherit}
     rgba(11,11,13,0) 84%);pointer-events:none}
 .who{font:400 .82rem/1.45 var(--mono);color:var(--muted);text-align:right}
 .who b{color:var(--ink)}
+/* `#448`: the NEWEST sync, named only to give the oldest a contrast. Quieter than the
+   figure it qualifies, because the figure is the answer and this is the context. */
+.who .dimr{color:var(--dim)}
+/* `#448`: THIS league's own age, in the popover beside the Resync that fixes it. Not on
+   the row: twelve of these would be twelve repetitions of a fact that is only
+   interesting for the league you are looking at, which is the owner's standing rule
+   about clean dissemination over everything that fits. */
+.pop .asof{margin:4px 0 0;font:400 .78rem/1.5 var(--mono);color:var(--dim)}
 .btn{display:inline-flex;align-items:center;gap:9px;
   font:600 .78rem/1 var(--display);letter-spacing:.17em;text-transform:uppercase;
   padding:13px 17px;min-height:44px;border-radius:6px;cursor:pointer;
@@ -427,7 +435,7 @@ a{color:inherit}
   <path d="M24 38 L24 44 M24 44 L20 40 M24 44 L28 40" stroke="url(#tg)" stroke-width="2"
         fill="none" opacity=".7"/></svg>Draft History</a>
     </nav>
-    <div class="conn"><p class="who">Sleeper <b>cincandella</b><br>synced 4 hours ago</p><form method="post" action="/resync"><button class="btn" type="submit"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Resync all</button></form></div>
+    <div class="conn"><p class="who">Sleeper <b>cincandella</b><br>oldest of 12 synced <b>4h ago</b> <span class="dimr">&middot;&nbsp;newest&nbsp;11m&nbsp;ago</span></p><form method="post" action="/resync"><button class="btn" type="submit"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Resync all</button></form></div>
   </header>
   <hr class="hr">
 
@@ -578,6 +586,7 @@ a{color:inherit}
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
     
+    
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span><span class="txt">rates <b>Weak</b> &middot; <b>1</b> rostered</span></p>
     <form method="post" action="/claim-standing">
       <input type="hidden" name="league_id" value="seat02">
@@ -617,6 +626,7 @@ a{color:inherit}
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    
     
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span><span class="txt">rates <b>Weak</b> &middot; <b>1</b> rostered</span></p>
     <form method="post" action="/claim-standing">
@@ -658,6 +668,7 @@ a{color:inherit}
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
     
+    
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span><span class="txt">rates <b>Weak</b> &middot; <b>1</b> rostered</span></p>
     <form method="post" action="/claim-standing">
       <input type="hidden" name="league_id" value="seat05">
@@ -697,6 +708,7 @@ a{color:inherit}
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    
     
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span><span class="txt">rates <b>Weak</b> &middot; <b>1</b> rostered</span></p>
     <form method="post" action="/claim-standing">
@@ -738,6 +750,7 @@ a{color:inherit}
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
     
+    
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(12,168,156,0.18);color:#0ca89c">RB</span><span class="txt">rates <b>Weak</b> &middot; <b>3</b> rostered</span></p>
     <form method="post" action="/claim-standing">
       <input type="hidden" name="league_id" value="seat07">
@@ -777,6 +790,7 @@ a{color:inherit}
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    
     
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(42,129,252,0.18);color:#2a81fc">QB</span><span class="txt">rates <b>Weak</b> &middot; <b>1</b> rostered</span></p>
     <form method="post" action="/claim-standing">
@@ -818,6 +832,7 @@ a{color:inherit}
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
     
+    
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(74,168,239,0.18);color:#4aa8ef">WR</span><span class="txt">rates <b>Weak</b> &middot; <b>4</b> rostered</span></p>
     <form method="post" action="/claim-standing">
       <input type="hidden" name="league_id" value="seat03">
@@ -857,6 +872,7 @@ a{color:inherit}
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    
     
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(42,129,252,0.18);color:#2a81fc">QB</span><span class="txt">rates <b>Weak</b> &middot; <b>2</b> rostered</span></p>
     <form method="post" action="/claim-standing">
@@ -901,6 +917,7 @@ a{color:inherit}
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
     
+    
     <form method="post" action="/archive">
       <input type="hidden" name="league_id" value="seat10">
       <input type="hidden" name="action" value="archive">
@@ -932,6 +949,7 @@ a{color:inherit}
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    
     
     <form method="post" action="/archive">
       <input type="hidden" name="league_id" value="seat11">
@@ -967,6 +985,7 @@ a{color:inherit}
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    
     
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(74,168,239,0.18);color:#4aa8ef">WR</span><span class="txt">rates <b>Weak</b> &middot; <b>3</b> rostered</span></p>
     <form method="post" action="/claim-standing">
@@ -1007,6 +1026,7 @@ a{color:inherit}
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    
     
     <p class="lclaim popclaim"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span><span class="txt">rates <b>Weak</b> &middot; <b>1</b> rostered</span></p>
     <form method="post" action="/claim-standing">

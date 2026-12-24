@@ -1293,6 +1293,58 @@ def age_seconds(synced_at: float | None, now: float | None = None) -> float | No
     return max(0.0, (time.time() if now is None else now) - float(synced_at))
 
 
+#: How fine the smallest bucket goes. A DRAFT CLOCK and a SNAPSHOT are asking different
+#: questions and that difference is real, not drift: a board pulled 45 seconds ago is a
+#: different thing from one pulled 5 minutes ago, and a league synced 45 seconds ago is not
+#: meaningfully different from one synced 5 minutes ago. One parameter, so the BUCKETS stay in
+#: one home while the granularity stays the caller's.
+AGE_SECONDS = "seconds"
+AGE_MINUTES = "minutes"
+
+
+def age_phrase(seconds: float | None, *, finest: str = AGE_MINUTES) -> str | None:
+    """How old, IN WORDS -- the buckets only, never the verb.
+
+    `#448`, AND IT IS A `#126` COLLAPSE. "How old is this" had FIVE homes and three answers.
+    Measured on the same inputs before this existed:
+
+        age     live_chrome   build_audit   build_draft + server.py (byte-identical copies)
+        0s      &mdash;       moments ago   0s ago
+        45s     0m ago        moments ago   45s ago
+        90s     1m ago        1m ago        2m ago        <- one ROUNDS, two TRUNCATE
+        3d      72h ago       3d ago        4320m ago
+        21d     504h ago      21d ago       30240m ago
+
+    Two of those are unreadable at exactly the ages that matter most, and `live_chrome`'s
+    `&mdash;` for a MEASURED ZERO is `#187` inverted -- the absence mark standing in for a
+    value that was measured and is simply small.
+
+    THE VERB STAYS WITH THE SURFACE ("synced", "pulled"). That is the rule `front_claims`
+    already follows and its docstring states: the engine returns the label, the surface writes
+    the sentence. A producer that shipped "synced 4d ago" would make this page's voice a thing
+    every other surface had to override.
+
+    TRUNCATES, never rounds. At 90 seconds, "2m ago" says two minutes have passed and they have
+    not. Two of the three old homes already truncated; the third is the one this corrects.
+
+    Returns None when `seconds` is None, so the caller renders ITS OWN reason (`#187`): why an
+    age is missing differs by surface, and a producer that guessed the sentence would be
+    answering a question it cannot see.
+    """
+    if seconds is None:
+        return None
+    seconds = max(0.0, float(seconds))
+    if finest == AGE_SECONDS and seconds < 60:
+        return f"{int(seconds)}s ago"
+    minutes = int(seconds // 60)
+    if minutes < 1:
+        return "moments ago"
+    if minutes < 60:
+        return f"{minutes}m ago"
+    hours = minutes // 60
+    return f"{hours}h ago" if hours < 48 else f"{hours // 24}d ago"
+
+
 # ---------------------------------------------------------------------------------------------
 # PRICING (`#359`) -- assembled in PRODUCTION'S SHAPE, because the shape is what goes wrong.
 #
@@ -1685,7 +1737,9 @@ def live_chrome(pairs, identity, merger=None) -> dict:
     So the league rows were real and EVERYTHING FRAMING THEM WAS THE FIXTURE'S, rendered as fact:
 
       * "cincandella" and "synced 4 hours ago" -- the fixture's `sleeper` block. The owner typed
-        a different username and the page never read it. `synced_at_human` is a hardcoded string.
+        a different username and the page never read it. `synced_at_human` is a hardcoded string
+        -- that key is `synced_oldest_human` since `#448`, named here as it was then because
+        this paragraph is an account of what happened, not a description of what exists.
       * "Claude  configured" -- the fixture's `configured_credentials`. The owner has no
         Anthropic key. The page asserted a credential that does not exist.
       * the Draft Sharks dates and "62d" -- the fixture's `sources`.
@@ -1700,8 +1754,14 @@ def live_chrome(pairs, identity, merger=None) -> dict:
     absence carrying its reason, never as a fixture's plausible stand-in.
     """
     import providers
-    newest = max((fx.get("_provenance", {}).get("synced_at") or 0 for _lid, fx in pairs),
-                 default=None)
+    # `#448`: THE HEADER REPORTED THE NEWEST, which answers the wrong question. "Is my data
+    # current?" is answered by the WORST league, not the best -- and with the max, a league
+    # synced four days ago sat under a headline reading "synced 1m ago". Both are kept and the
+    # page says which is which; the figure it leads with is the oldest.
+    stamps = [fx.get("_provenance", {}).get("synced_at") for _lid, fx in pairs]
+    known = [t for t in stamps if t]
+    newest = max(known, default=None)
+    oldest = min(known, default=None)
     age = age_seconds(newest) if newest else None
     sources = []
     if merger is not None:
@@ -1719,10 +1779,20 @@ def live_chrome(pairs, identity, merger=None) -> dict:
             # A BUILT FILE HAS NO CLOCK, but a SERVER DOES -- this is the one place the round-7
             # restraint (`#345d`) legitimately lifts, because the age is measured at request
             # time from the snapshot's own `synced_at` rather than implied by a static page.
-            "synced_at_human": (f"{int(age // 3600)}h ago" if age and age >= 3600 else
-                                f"{int(age // 60)}m ago" if age else "&mdash;"),
-            "synced_at_basis": ("measured -- the newest snapshot's own synced_at, read at "
-                                "request time" if newest else
+            #
+            # `#448` RENAMED THIS KEY RATHER THAN REDEFINING IT. It was `synced_at_human` and
+            # it meant the NEWEST; it now means the OLDEST. A key that keeps its name and
+            # changes its meaning is the worst of both -- every reader still compiles and every
+            # reader is now wrong -- so the rename forces each consumer to be looked at, and
+            # `page_contract` fails on any builder still asking the old question.
+            "synced_oldest_human": age_phrase(age_seconds(oldest)) or "&mdash;",
+            "synced_newest_human": age_phrase(age) or "&mdash;",
+            #: HOW MANY LEAGUES THAT OLDEST IS THE OLDEST OF. With one league there is no
+            #: "oldest" to speak of and the page says so by not saying it.
+            "synced_count": len(known),
+            "synced_at_basis": ("measured -- the OLDEST snapshot's own synced_at, read at "
+                                "request time; the newest is carried beside it"
+                                if oldest else
                                 "ABSENT -- no snapshot carries a sync time"),
         },
         "sources": sources,

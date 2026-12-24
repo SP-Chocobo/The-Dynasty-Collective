@@ -28960,3 +28960,155 @@ after your fix. `_provenance.synced_at` exists per league and the landing reduce
 one global `newest`, so a row that is four days stale sits beside one synced a minute ago and
 looks identical. The accepted CARD now carries `accepted_on`, which is the decision's date, not
 the measurement's. This is the next item, not a gap in this one.
+
+---
+
+## #448 — "HOW OLD IS THIS" HAD FIVE HOMES AND THREE ANSWERS, AND THE LEAGUE LIST HAD NONE
+
+This item opened as "a claim row never says when it was measured", which was true and was the
+smaller half. Measuring it first — the rule this file keeps earning — found the larger one.
+
+### WHAT WAS MEASURED, BEFORE ANYTHING WAS WRITTEN
+
+Every age formatter in the tree, run on the same inputs:
+
+| age | `live_chrome` | `build_audit` | `build_draft` + `server.py:927` |
+|---|---|---|---|
+| 0s | **`&mdash;`** | moments ago | 0s ago |
+| 45s | 0m ago | moments ago | 45s ago |
+| 90s | 1m ago | 1m ago | **2m ago** |
+| 3d | 72h ago | 3d ago | 4320m ago |
+| 21d | **504h ago** | 21d ago | **30240m ago** |
+
+`build_draft` and `server.py:927` were **byte-identical copies** of one expression. Two of the
+three answers become unreadable at exactly the ages that matter most. And `live_chrome`'s
+`&mdash;` for a MEASURED ZERO is `#187` run backwards — the absence mark standing in for a
+value that was measured and is simply small.
+
+One ROUNDS where two TRUNCATE. At 90 seconds "2m ago" says two minutes have passed, and they
+have not.
+
+### AND THE LEAGUE LIST ANSWERED THE WRONG QUESTION
+
+Two leagues, one synced 60s ago and one 4 days ago:
+
+```
+header reads    "synced 1m ago"          <- max() across every league
+header basis    "measured -- the newest snapshot's own synced_at"
+row "fresh"     carries NO time key
+row "stale"     carries NO time key, and renders no as-of in its markup
+```
+
+`live_chrome` already walked every `_provenance.synced_at` to take that max and threw the
+individual values away. **"Is my data current?" is answered by the WORST league, not the best.**
+
+A note on my own measuring: a first probe reported `row markup mentions a time: True`. It was a
+substring hit on "un**synced**" inside the delete-cost prose. Checked, and corrected here rather
+than left standing.
+
+### THE COLLAPSE
+
+`live_source.age_phrase(seconds, *, finest=)`, beside `age_seconds` which was already the one
+home for the NUMBER. It returns the buckets and **never the verb** — "synced" and "pulled" are
+the surfaces' words, which is the rule `front_claims` already states: the engine returns the
+label, the surface writes the sentence.
+
+`finest` is the one real difference, not drift: a board pulled 45 seconds ago is a different
+thing from one pulled 5 minutes ago; a league synced 45 seconds ago is not. One parameter, so
+the buckets stay in one home while the granularity stays the caller's.
+
+**THE RATCHET IS A SCANNER, NOT A LIST.** `NoSurfaceSpellsItsOwnBuckets` greps the tree, so a
+sixth home is caught by default — which is the `#393`/`#394` lesson, where a guard derived from
+one module shipped with five more holes.
+
+**IT FOUND THREE MORE ON ITS FIRST RUN, IN `app.py`** — and they are NOT this defect.
+`merger.staleness_days` and `merger.free_agents_staleness_days` are already a DAY COUNT from
+`data_merger`, not a duration anybody buckets, so `age_phrase` is not their one home. Exempted
+with that reason, and `test_the_app_py_exemption_is_what_it_claims_to_be` CHECKS it: every hit
+in `app.py` must be a `d ago` within four lines of a `*_staleness_days` producer. An exemption
+nobody checks is a hole.
+
+### WHAT THE PAGES SAY NOW
+
+The header leads with the oldest and names what it is comparing:
+
+> Sleeper **cincandella** · oldest of 9 synced **21d ago** · newest moments ago
+
+**NO THRESHOLD** (`#56`: a bound is not a threshold). The contrast clause appears on a
+difference of FACT — more than one league AND the two phrases differ — never on a magnitude
+nobody has argued for.
+
+The per-league as-of is in the row popover, **beside the Resync that fixes it**, not on the row.
+Twelve repetitions of a fact that matters for the one league you are looking at is what the
+owner's standing rule singles out: "I dont need all the variables, i dont need every
+everything."
+
+**A BUILT FILE HAS NO CLOCK.** The committed landing page passes no `as_of` and its rows make no
+claim — not an empty element, not a stale date. `make_draft_fixture` rendered "pulled 535339m
+ago" on picks ninety seconds old by computing an age against a frozen fixture; a landing page
+doing the same would say "847d ago" on twelve example rows.
+
+### ONE DEFECT FOUND BY RENDERING, AND ONE THING I WAS WRONG ABOUT
+
+**THE DEFECT.** The absent as-of rendered as a **bare em dash alone on a line**, under a
+sentence about resyncing, saying neither what was missing nor why without a hover. `absent()` is
+right beside a named field and wrong on its own. Both branches carry the label now — "Last
+synced 4h ago." / "Last synced —" — so the label says WHAT, the dash says it is unknown, and
+`#429`'s affordance says the reason is there. **This is `#409` again**: an empty-state page that
+rendered its entire reason as an em dash.
+
+**WHAT I WAS WRONG ABOUT, recorded because the method matters more than the verdict.** I
+screenshotted `header.top` at 390px, saw "cincandella" cut at the image edge, and called it a
+clipping defect. It was not: the element is wider than the content column, so the ELEMENT
+screenshot cut the image, not the page. Measured properly — `scrollWidth` vs `clientWidth` on
+every element with a clipping `overflow-x`, at 1280 and 390 — **zero clips, no sideways scroll,
+and a 22px right gutter**. A screenshot of an element is not a screenshot of a page, and the
+gate measures the page.
+
+What the render DID legitimately show was a widow: right-aligned in a narrow column, "ago" was
+left alone on its own line. The contrast clause is non-breaking now.
+
+**TALLY:** `#447` put it at twenty-two. The absent-as-of dash is **twenty-three**.
+
+### VERIFICATION
+
+| | |
+|---|---|
+| new tests | 44, in `test_how_old_is_this_has_one_answer.py` |
+| mutation | **18/18 caught, 0 survived**, every arm with `-B` (`#443`) |
+| gates | twelve green |
+
+The arms covered: the day bucket removed; rounding restored; a measured zero made an absence
+again; the seconds bucket leaking into the minutes granularity; a negative age; the header
+leading with the newest; the count counting unmeasured leagues; the sentence claiming a
+comparison it is not making, and dropping the one it is; a blank where a reason belongs; the
+widow returning; the row dropping its as-of; an empty as-of element on a clockless page; the
+absent as-of losing its label; the absence losing its reason; the draft strip losing its
+seconds; the audit row re-spelling its own buckets; and an unmeasured audit age printed as zero.
+
+### WHAT MOVED, AND WHAT DELIBERATELY DID NOT
+
+`audit.html` did **not** move: 540s reads "synced 9m ago" before and after, which is the proof
+the collapse is behaviour-preserving where the old answer was already right.
+
+`draft.html` **did**: "pulled 2m ago" → **"pulled 1m ago"** on a board 100.35 seconds old. The
+old expression rounded. This is the correction, stated rather than hidden.
+
+### THE FAST TIER CAUGHT TWO MORE, BOTH RATCHETS WORKING ON THE SESSION THAT WROTE THEM
+
+**`test_ui_source` caught `#390` in this item's own new module.** The exemption check read
+`app.py` off disk. `#390`'s rule is that a test never does: `ui_source.text()` is the one home
+for the UI surface, and an `app.py` read "stops covering anything the moment a view is
+extracted" — which is precisely what this project is doing to that file, item by item. Reading
+through `ui_source` now.
+
+**A pinned test asserted the bucket one short of readable.**
+`test_old_picks_read_in_minutes_rather_than_a_four_figure_second_count` asserted
+`"pulled 90m ago"`. That honoured the spirit — do not print an unreadable number — exactly one
+bucket short, because at 90 minutes "90m ago" is still arithmetic the reader has to do. It is
+`..._read_in_HOURS_...` now and asserts `"pulled 1h ago"`, with a second case for the figure its
+old name was reaching for: a board three weeks old, which read `30240m ago`. **A renamed test is
+how a strengthening stays reviewable** rather than looking like a weakened assertion.
+
+Neither was found by a targeted run. That is the fast tier earning its four minutes again, for
+the third item running.

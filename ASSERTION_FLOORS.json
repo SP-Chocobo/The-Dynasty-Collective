@@ -9705,6 +9705,167 @@
         "early_returns": 0
       }
     },
+    "test_how_old_is_this_has_one_answer.py": {
+      "test_methods": 44,
+      "asserts": {
+        "assertEqual": 35,
+        "assertIn": 19,
+        "assertIsNone": 3,
+        "assertNotIn": 14,
+        "assertRegex": 2,
+        "assertTrue": 1
+      },
+      "by_method": {
+        "EachLeaguesOwnAgeReachesItsPopover.test_a_page_with_no_clock_renders_no_as_of_AT_ALL": {
+          "assertIsNone": 1,
+          "assertNotIn": 1
+        },
+        "EachLeaguesOwnAgeReachesItsPopover.test_and_it_does_not_name_a_key_the_producer_stopped_writing": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "EachLeaguesOwnAgeReachesItsPopover.test_it_is_PER_LEAGUE_not_one_figure_for_all_of_them": {
+          "assertEqual": 1
+        },
+        "EachLeaguesOwnAgeReachesItsPopover.test_the_COMMITTED_landing_page_makes_no_as_of_claim": {
+          "assertNotIn": 1
+        },
+        "EachLeaguesOwnAgeReachesItsPopover.test_the_popover_places_it": {
+          "assertIn": 1
+        },
+        "EachLeaguesOwnAgeReachesItsPopover.test_the_row_carries_what_it_was_given": {
+          "assertEqual": 1
+        },
+        "NoSurfaceSpellsItsOwnBuckets.test_nothing_outside_the_producer_formats_an_age": {
+          "assertEqual": 1
+        },
+        "NoSurfaceSpellsItsOwnBuckets.test_the_app_py_exemption_is_what_it_claims_to_be": {
+          "assertEqual": 1
+        },
+        "NoSurfaceSpellsItsOwnBuckets.test_the_scanner_can_actually_see_one": {
+          "assertRegex": 2
+        },
+        "TheBucketsHaveOneHome.test_THE_DAY_BUCKET_EXISTS_which_is_the_504h_fix": {
+          "assertEqual": 2,
+          "assertNotIn": 1
+        },
+        "TheBucketsHaveOneHome.test_a_MEASURED_zero_is_a_value_not_an_absence": {
+          "assertEqual": 2
+        },
+        "TheBucketsHaveOneHome.test_a_clock_that_ran_backwards_does_not_print_a_negative_age": {
+          "assertEqual": 2
+        },
+        "TheBucketsHaveOneHome.test_above_a_minute_the_two_granularities_agree": {
+          "assertEqual": 1
+        },
+        "TheBucketsHaveOneHome.test_an_unmeasured_age_is_None_not_a_zero_and_not_a_blank": {
+          "assertIsNone": 2
+        },
+        "TheBucketsHaveOneHome.test_it_TRUNCATES_and_never_rounds": {
+          "assertEqual": 3
+        },
+        "TheBucketsHaveOneHome.test_it_never_ships_the_verb": {
+          "assertNotIn": 2
+        },
+        "TheBucketsHaveOneHome.test_the_hour_bucket_runs_to_48_and_then_stops": {
+          "assertEqual": 2
+        },
+        "TheBucketsHaveOneHome.test_the_minute_bucket_runs_to_60_and_then_stops": {
+          "assertEqual": 2
+        },
+        "TheBucketsHaveOneHome.test_the_seconds_bucket_only_when_the_caller_asks": {
+          "assertEqual": 2
+        },
+        "TheHeaderLeadsWithTheWORSTLeague.test_a_three_week_old_league_is_readable": {
+          "assertEqual": 1
+        },
+        "TheHeaderLeadsWithTheWORSTLeague.test_and_the_newest_is_carried_beside_it_not_discarded": {
+          "assertEqual": 1
+        },
+        "TheHeaderLeadsWithTheWORSTLeague.test_nothing_carrying_a_time_is_an_absence_with_its_reason": {
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheHeaderLeadsWithTheWORSTLeague.test_one_league_is_its_own_oldest_and_newest": {
+          "assertEqual": 2
+        },
+        "TheHeaderLeadsWithTheWORSTLeague.test_the_basis_says_WHICH_figure_leads": {
+          "assertIn": 1
+        },
+        "TheHeaderLeadsWithTheWORSTLeague.test_the_count_is_the_leagues_that_HAVE_a_time": {
+          "assertEqual": 1
+        },
+        "TheHeaderLeadsWithTheWORSTLeague.test_the_figure_it_leads_with_is_the_oldest": {
+          "assertEqual": 1
+        },
+        "TheOtherSurfacesPlaceTheSamePhrase.test_an_unmeasured_audit_age_says_nothing_rather_than_zero": {
+          "assertEqual": 1
+        },
+        "TheOtherSurfacesPlaceTheSamePhrase.test_and_gains_the_buckets_it_never_had": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheOtherSurfacesPlaceTheSamePhrase.test_the_audit_row_keeps_its_verb_and_loses_its_buckets": {
+          "assertEqual": 2
+        },
+        "TheOtherSurfacesPlaceTheSamePhrase.test_the_committed_audit_page_did_not_move": {
+          "assertIn": 1
+        },
+        "TheOtherSurfacesPlaceTheSamePhrase.test_the_committed_draft_page_moved_and_this_is_why": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheOtherSurfacesPlaceTheSamePhrase.test_the_draft_strip_keeps_its_SECONDS_because_a_board_is_seconds_old": {
+          "assertIn": 1
+        },
+        "TheSentenceStatesWhatItIsComparing.test_a_chrome_block_missing_the_keys_entirely_does_not_crash": {
+          "assertIn": 1
+        },
+        "TheSentenceStatesWhatItIsComparing.test_no_sync_time_anywhere_is_an_absence_carrying_its_reason": {
+          "assertIn": 2
+        },
+        "TheSentenceStatesWhatItIsComparing.test_one_league_claims_no_comparison": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheSentenceStatesWhatItIsComparing.test_several_that_agree_claim_no_comparison_either": {
+          "assertNotIn": 2
+        },
+        "TheSentenceStatesWhatItIsComparing.test_several_that_differ_name_both_and_how_many": {
+          "assertIn": 3
+        },
+        "TheSentenceStatesWhatItIsComparing.test_the_contrast_clause_does_not_break_across_lines": {
+          "assertNotIn": 1
+        },
+        "TheSentenceStatesWhatItIsComparing.test_the_oldest_is_the_emphasised_figure": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheServerMeasuresEachLeagueAtRequestTime.test_a_known_stamp_becomes_a_labelled_sentence": {
+          "assertEqual": 1
+        },
+        "TheServerMeasuresEachLeagueAtRequestTime.test_a_missing_stamp_KEEPS_THE_LABEL": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheServerMeasuresEachLeagueAtRequestTime.test_and_that_absence_carries_its_reason": {
+          "assertIn": 1
+        },
+        "TheServerMeasuresEachLeagueAtRequestTime.test_it_places_the_producers_phrase_rather_than_spelling_one": {
+          "assertIn": 1
+        },
+        "TheServerMeasuresEachLeagueAtRequestTime.test_one_entry_per_league_each_measured_separately": {
+          "assertEqual": 3
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_identity_before_dedup.py": {
       "test_methods": 22,
       "asserts": {
@@ -11541,21 +11702,21 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 251,
+      "test_methods": 252,
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 182,
         "assertFalse": 9,
         "assertGreater": 3,
         "assertGreaterEqual": 10,
-        "assertIn": 154,
+        "assertIn": 155,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 20,
         "assertIsNotNone": 11,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 55,
+        "assertNotIn": 56,
         "assertRaises": 4,
         "assertRegex": 1,
         "assertTrue": 32
@@ -12366,7 +12527,11 @@
         "TheStatusSurfaceSaysWHENTheDraftPicksWerePulled.test_an_uncaptured_draft_renders_NO_row_rather_than_an_empty_one": {
           "assertEqual": 2
         },
-        "TheStatusSurfaceSaysWHENTheDraftPicksWerePulled.test_old_picks_read_in_minutes_rather_than_a_four_figure_second_count": {
+        "TheStatusSurfaceSaysWHENTheDraftPicksWerePulled.test_and_a_board_three_weeks_old_is_readable_at_all": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheStatusSurfaceSaysWHENTheDraftPicksWerePulled.test_old_picks_read_in_HOURS_rather_than_a_four_figure_second_count": {
           "assertIn": 1
         },
         "TheStatusSurfaceSaysWHENTheDraftPicksWerePulled.test_one_pick_is_not_one_picks": {

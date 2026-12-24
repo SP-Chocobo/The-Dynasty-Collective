@@ -259,7 +259,7 @@ def league_rows(paths, archived_ids):
         archived_ids)
 
 
-def league_rows_from(pairs, archived_ids, accepted=None):
+def league_rows_from(pairs, archived_ids, accepted=None, as_of=None):
     """The same arrangement, over `(id, fixture)` pairs ALREADY IN MEMORY.
 
     `league_rows` reads fixtures off disk, which is right for the committed page and wrong for a
@@ -310,6 +310,12 @@ def league_rows_from(pairs, archived_ids, accepted=None):
             # the same state as a row with nothing open, and printing one as the other is the
             # `#187` failure with the reason removed instead of the value.
             "accepted": [c for c in shown if c.get("accepted")],
+            # `#448`: WHEN THIS LEAGUE WAS LAST SYNCED, placed where the verb that fixes it
+            # already lives. It arrives as a PHRASE from the server, measured at request time,
+            # because a committed page has no clock -- `make_draft_fixture` rendered
+            # "pulled 535339m ago" by computing an age against a frozen fixture, and a landing
+            # page doing the same would say "847d ago" on twelve example rows.
+            "as_of": (as_of or {}).get(stem),
         })
 
     live = [r for r in rows if not r["archived"]]
@@ -447,6 +453,32 @@ def standing_block(row):
     return "".join(out)
 
 
+def sync_sentence(sl) -> str:
+    """How fresh the league list is, IN ONE LINE, leading with the worst.
+
+    `#448`. This said `synced {synced_at_human}` over a figure that was the NEWEST of every
+    league -- so one league synced a minute ago made nine stale ones look current. "Is my data
+    current?" is answered by the worst league, and the producer carries both figures now.
+
+    NO THRESHOLD (`#56`: a bound is not a threshold). The newest is named only when there is
+    more than one league AND the two phrases differ, which is a statement of fact rather than a
+    magnitude nobody has argued for -- if every league says "1m ago" there is nothing to
+    contrast and the second clause would be noise.
+    """
+    oldest, newest = sl.get("synced_oldest_human"), sl.get("synced_newest_human")
+    n = sl.get("synced_count") or 0
+    if not oldest or oldest == "&mdash;":
+        # NOT a blank and not a zero: the producer's own basis says why (`#187`).
+        return absent("no league on this list carries a sync time")
+    if n > 1 and newest and newest != oldest:
+        # THE SECOND CLAUSE WRAPS AS A UNIT. Right-aligned in a narrow column it otherwise
+        # left "ago" alone on its own line -- found by rendering at 390px, which is also where
+        # `#445` found the only real clip the desktop pass had ever missed.
+        return (f'oldest of {n} synced <b>{esc(oldest)}</b> '
+                f'<span class="dimr">&middot;&nbsp;newest&nbsp;{esc(newest).replace(" ", "&nbsp;")}</span>')
+    return f'synced <b>{esc(oldest)}</b>'
+
+
 def row_html(row, idx, link=seat_fragment):
     """One league line: identity, what is open, and the verbs that act on it."""
     kind = RUNG_CLASS.get(row["top"]["kind"], "") if row["top"] else "quiet"
@@ -474,6 +506,7 @@ def row_html(row, idx, link=seat_fragment):
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    {f'<p class="asof">{row["as_of"]}</p>' if row.get("as_of") else ""}
     {standing_block(row)}
     <form method="post" action="/archive">
       <input type="hidden" name="league_id" value="{esc(row['seat'])}">
@@ -812,6 +845,14 @@ a{color:inherit}
     rgba(11,11,13,0) 84%);pointer-events:none}
 .who{font:400 .82rem/1.45 var(--mono);color:var(--muted);text-align:right}
 .who b{color:var(--ink)}
+/* `#448`: the NEWEST sync, named only to give the oldest a contrast. Quieter than the
+   figure it qualifies, because the figure is the answer and this is the context. */
+.who .dimr{color:var(--dim)}
+/* `#448`: THIS league's own age, in the popover beside the Resync that fixes it. Not on
+   the row: twelve of these would be twelve repetitions of a fact that is only
+   interesting for the league you are looking at, which is the owner's standing rule
+   about clean dissemination over everything that fits. */
+.pop .asof{margin:4px 0 0;font:400 .78rem/1.5 var(--mono);color:var(--dim)}
 .btn{display:inline-flex;align-items:center;gap:9px;
   font:600 .78rem/1 var(--display);letter-spacing:.17em;text-transform:uppercase;
   padding:13px 17px;min-height:44px;border-radius:6px;cursor:pointer;
@@ -1157,7 +1198,7 @@ def topbar(sl=None, uri=None, home=True, active=None, home_href=None, unbuilt=()
     conn = ""
     if sl:
         conn = (f'<div class="conn"><p class="who">Sleeper <b>{esc(sl["username"])}</b><br>'
-                f'synced {esc(sl["synced_at_human"])}</p>'
+                f'{sync_sentence(sl)}</p>'
                 f'<form method="post" action="/resync">'
                 f'<button class="btn" type="submit">{icon("refresh", 17)}Resync all</button>'
                 f'</form></div>')
@@ -1416,7 +1457,7 @@ def upload_forms(leagues=()) -> str:
 
 
 def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
-          link=seat_fragment, unbuilt=(), accepted=None) -> str:
+          link=seat_fragment, unbuilt=(), accepted=None, as_of=None) -> str:
     """`seat_pairs` is the in-memory form, for a server rendering live snapshots.
 
     Exactly one of the two is supplied. The committed page passes paths and rebuilds
@@ -1432,7 +1473,7 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
     if (seat_paths is None) == (seat_pairs is None):
         raise ValueError("pass exactly one of seat_paths / seat_pairs")
     attention, quiet, archived = (league_rows(seat_paths, arch) if seat_pairs is None
-                                  else league_rows_from(seat_pairs, arch, accepted))
+                                  else league_rows_from(seat_pairs, arch, accepted, as_of))
     total = len(attention) + len(quiet)
     sl, left = fx["sleeper"], (fx.get("left_leagues") or [])
     uri = banner_data_uri()

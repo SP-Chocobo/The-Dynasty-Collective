@@ -3348,9 +3348,24 @@ class TheStatusSurfaceSaysWHENTheDraftPicksWerePulled(unittest.TestCase):
         self.assertIn("pulled 45s ago", row)
         self.assertIn("drafting", row)
 
-    def test_old_picks_read_in_minutes_rather_than_a_four_figure_second_count(self):
+    def test_old_picks_read_in_HOURS_rather_than_a_four_figure_second_count(self):
+        """`#448` MOVED THIS ONE BUCKET FURTHER, and the rename is the point.
+
+        It asserted "pulled 90m ago". That honoured the spirit -- do not print an unreadable
+        number -- exactly one bucket short: at 90 minutes "90m ago" is still arithmetic the
+        reader has to do. This row shared a byte-identical expression with `build_draft` that
+        had only seconds and minutes, so a board pulled three hours ago read "180m ago" and one
+        pulled three weeks ago read "30240m ago". Both place `live_source.age_phrase` now.
+        """
         server, report = self._report(pulled_at=time.time() - 5400)
-        self.assertIn("pulled 90m ago", server._draft_row(report))
+        self.assertIn("pulled 1h ago", server._draft_row(report))
+
+    def test_and_a_board_three_weeks_old_is_readable_at_all(self):
+        """The figure this test's old name was reaching for: 30240m ago."""
+        server, report = self._report(pulled_at=time.time() - 21 * 86400)
+        row = server._draft_row(report)
+        self.assertIn("pulled 21d ago", row)
+        self.assertNotIn("30240", row)
 
     def test_picks_with_no_timestamp_say_so_LOUDLY_rather_than_omitting_it(self):
         """`#187`: the absence of the one fact that makes a board trustworthy is not a blank."""

@@ -120,7 +120,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 199 modules, ~4.5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 200 modules, ~5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -135,9 +135,24 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-23 at `#445`, `__pycache__` cleared first: the fast tier is **3653 tests in
-541.2s** and the full suite is **5228 in 3227.3s** -- the fast tier is 70% of the tests for 17%
-of the time, which is the ratio every pair in this list has held.
+Re-measured 2026-12-24 at `#447`, `__pycache__` cleared first: the fast tier is **3756 tests in
+285.5s** and the full suite is **5331 in 1536.5s**.
+
+**THE MACHINE CAME BACK, WHICH CONFIRMS `#445`'s READING.** `#445` measured 541.2s/3227.3s and
+attributed it to the container on the strength of a control; this pair, on the same tree plus
+one item, is **1.9x and 2.1x faster** with the test counts 2.8% and 2.0% HIGHER. Per-test cost:
+fast tier 76.0ms here against 148.2ms at `#445` and 73.5ms at `#442`. A test that had become
+slower would not un-slow itself. **`#445`'s figures are a slow container, not a trend; do not
+budget from them.**
+
+ONE CAVEAT, STATED BECAUSE IT IS NOT EXPLAINED. The fast tier is back to `#442`'s per-test cost
+(+3.4%) but the FULL suite is not: 288.2ms per test here against 257.3ms at `#446`, 12% up for
+1.4% more tests. The difference is in the slow tier, and this session did not isolate it.
+Re-measure before treating it as a trend.
+
+Previously, 2026-12-23 at `#445`: the fast tier was **3653 tests in 541.2s** and the full suite
+**5228 in 3227.3s** -- the fast tier is 70% of the tests for 17% of the time, which is the ratio
+every pair in this list has held.
 
 **BOTH TOTALS ARE 2.3x THE PAIR TWO COMMITS EARLIER, AND IT IS THE MACHINE.** At `#444b`:
 3647/225.0s and 5222/1416.8s. The test counts moved 0.2%. What makes this attributable, where

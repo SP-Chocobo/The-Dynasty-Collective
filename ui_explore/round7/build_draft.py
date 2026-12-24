@@ -42,6 +42,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import design_system as ds
+import live_source as ls
 import pick_synthesis as ps
 
 
@@ -181,7 +182,11 @@ def clock_strip(board) -> str:
     age = board.get("picks_age_seconds")
     when = (absent("these picks carry no timestamp, so there is no way to tell how much of "
                    "this draft this board has seen") if age is None
-            else esc(f"pulled {age / 60:.0f}m ago" if age >= 60 else f"pulled {age:.0f}s ago"))
+            # `#448`: the SECONDS bucket, because a board pulled 45 seconds ago is a different
+            # thing from one pulled 5 minutes ago -- the one real difference between this
+            # surface's question and the league list's. The buckets above it are shared, so a
+            # board pulled three hours ago no longer reads "180m ago".
+            else esc(f"pulled {ls.age_phrase(age, finest=ls.AGE_SECONDS)}"))
     turn = ("<b>it is your pick</b>" if board.get("is_my_turn") else
             f'<b>{board["waiting_picks"]}</b> pick' +
             ("" if board["waiting_picks"] == 1 else "s") + " before yours")

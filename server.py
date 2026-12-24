@@ -456,6 +456,34 @@ def _where(request) -> str:
     return f"{host} &mdash; PUBLICLY REACHABLE"
 
 
+def _as_of_phrases(pairs):
+    """`{league_id: html}` -- when each league was last synced, or why that is not known.
+
+    `#448`. `live_chrome` already walked these same timestamps to take a max and threw the
+    individual values away, so a league synced four days ago rendered identically to one
+    synced a minute ago, under a header reporting the fresher of the two.
+
+    MEASURED AT REQUEST TIME, never written into the fixture. `#414` and `make_draft_fixture`
+    are the same trap from two directions: an age frozen into a built file rendered
+    "pulled 535339m ago" on picks ninety seconds old. The committed landing page passes no
+    `as_of` at all and its rows simply carry none, which is correct -- a standalone example
+    page has no clock to be stale against.
+    """
+    out = {}
+    for lid, fx in pairs:
+        stamp = (fx.get("_provenance") or {}).get("synced_at")
+        phrase = ls.age_phrase(ls.age_seconds(stamp)) if stamp else None
+        # BOTH BRANCHES CARRY THE LABEL. `absent()` is an em dash whose reason lives in a
+        # `title`, which is right beside a named field and wrong on its own: rendered bare it
+        # was a dash alone on a line under a sentence about resyncing, saying neither what was
+        # missing nor why without a hover. `#409` is the same defect -- an empty-state page
+        # that rendered its entire reason as an em dash -- and it was found the same way.
+        out[lid] = "Last synced " + (
+            f'{html.escape(phrase)}.' if phrase else
+            LAND.absent("this snapshot carries no sync time, so its age cannot be measured"))
+    return out
+
+
 def _priced(league_id):
     """ONE league's fixture off its snapshot, or None if the cache cannot be read. Read-only.
 
@@ -512,7 +540,12 @@ async def landing(request):
         page = LAND.build(ls.live_chrome(pairs, ls.load_identity(), ENGINE.merger),
                           link=LAND.seat_route, unbuilt=UNBUILT_ROOMS,
                           seat_pairs=pairs, standin=None,
-                          accepted={lid: claim_standing.accepted_for(lid) for lid, _ in pairs})
+                          accepted={lid: claim_standing.accepted_for(lid) for lid, _ in pairs},
+                          # `#448`: EACH LEAGUE'S OWN AGE, measured HERE because a built file
+                          # has no clock. The phrase is the producer's (`ls.age_phrase`); the
+                          # absence reason is this route's, because only the server knows the
+                          # snapshot was read and carried no time.
+                          as_of=_as_of_phrases(pairs))
     else:
         # DERIVED HERE TOO (`#370`). The branch above carries a comment saying "DERIVED CHROME,
         # never the fixture's" -- and this branch, two lines below it, read the fixture. It is
@@ -923,8 +956,11 @@ def _draft_row(report) -> str:
         return ""
     d = field.value
     age = ls.age_seconds(d.get("pulled_at"))
+    # `#448`: THIS WAS A BYTE-IDENTICAL COPY of `build_draft`'s expression -- the same two
+    # buckets, the same rounding, spelled twice. Both place `age_phrase` now; the verb and the
+    # absence wording stay here, because this is a status table and that one is a draft strip.
     when = ('<span class="warn">unknown when</span>' if age is None
-            else f"pulled {age / 60:.0f}m ago" if age >= 60 else f"pulled {age:.0f}s ago")
+            else f"pulled {ls.age_phrase(age, finest=ls.AGE_SECONDS)}")
     extra = f" (+{d['other_drafts']} other)" if d.get("other_drafts") else ""
     n = d["pick_count"]
     return (f'<tr><th>draft picks</th><td>{n} pick{"" if n == 1 else "s"} &mdash; {when}</td>'

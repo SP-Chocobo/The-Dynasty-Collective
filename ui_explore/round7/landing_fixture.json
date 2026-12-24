@@ -16,8 +16,10 @@
     }
   ],
   "sleeper": {
-    "synced_at_basis": "CONSTRUCTED -- the app reads this from snapshot['synced_at'] via league_config.describe_config_age, which needs a clock a built file does not have",
-    "synced_at_human": "4 hours ago",
+    "synced_at_basis": "CONSTRUCTED -- a built file has no clock. The server measures both figures from each snapshot's own synced_at at request time (`#448`).",
+    "synced_count": 12,
+    "synced_newest_human": "11m ago",
+    "synced_oldest_human": "4h ago",
     "user_id": "CONSTRUCTED",
     "username": "cincandella"
   },

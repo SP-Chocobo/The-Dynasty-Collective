@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import design_system as ds
+import live_source as ls
 
 
 def _by_path(name, path):
@@ -77,16 +78,15 @@ def assert_sheet_ships(page: str, sheet: str):
 
 def age_text(seconds) -> str:
     """The producer measured it; this only spells it. A `None` is an absence with a reason,
-    never a 0 (`#187`)."""
-    if seconds is None:
-        return ""
-    minutes = int(seconds // 60)
-    if minutes < 1:
-        return "synced moments ago"
-    if minutes < 60:
-        return f"synced {minutes}m ago"
-    hours = minutes // 60
-    return f"synced {hours}h ago" if hours < 48 else f"synced {hours // 24}d ago"
+    never a 0 (`#187`).
+
+    `#448`: THE BUCKETS MOVED OUT, THE VERB STAYED. This function used to own both, and so did
+    four other places, which disagreed -- the same 21-day-old snapshot read "21d ago" here,
+    "504h ago" in the league list and "30240m ago" on the draft strip. `age_phrase` is the one
+    home for the buckets now; "synced" is this page's word and belongs to this page.
+    """
+    phrase = ls.age_phrase(seconds)
+    return f"synced {phrase}" if phrase else ""
 
 
 def line(row) -> str:
