@@ -24,6 +24,7 @@ which found both committed front pages painted in a palette `design_system` had 
 shipped the guard that now holds them. Doing this refactor first would have had no baseline to
 stand on -- the baseline was already broken and nothing said so.
 """
+import claim_standing
 import lineup_optimizer as lo
 
 #: The claim ladder, highest cost-to-ignore first, with the reason each rung outranks the next.
@@ -189,8 +190,13 @@ def thin_sort_key(entry):
     return (n, str(entry.get("position") or ""))
 
 
-def compose(fx):
+def compose(fx, accepted=None):
     """The claim band for one roster: `{"shown", "hidden", "bye_profile"}`.
+
+    `accepted` is `{signature: record}` from `claim_standing.accepted_for`, or None. A claim
+    the owner has accepted is MARKED, never dropped (`#447`): it stays in the band, stays true
+    and stays readable, and only stops asking to be acted on. Dropping it would be the page
+    agreeing the problem is gone, which is not what accepting it means.
 
     EVERY top-level read is tolerant. The fixture is hand-maintainable and the builder's own
     docstring invites editing it, so a missing key must not be a traceback: a page that fails to
@@ -251,6 +257,27 @@ def compose(fx):
     rank = {k: i for i, (k, _) in enumerate(LADDER)}
     # Stable sort, so the within-rung order `thin_sort_key` established survives the ranking.
     claims.sort(key=lambda c: rank[c["kind"]])
+
+    # `#447`. EVERY CLAIM CARRIES ITS OWN IDENTITY, whether or not anyone has a standing to
+    # look up. A surface that offers "accept this" needs something to name in the form, and
+    # `#338` forbids the page deriving it -- so the signature is composed here, beside the
+    # claim it identifies, exactly once.
+    for c in claims:
+        c["signature"] = claim_standing.signature(c)
+
+    # THE OWNER'S STANDING, STAMPED ON THE CLAIM IT IS ABOUT.
+    #
+    # UNACCEPTED CLAIMS SORT FIRST, within their rung. An accepted claim keeps its place in
+    # the band and loses its place in the QUEUE -- so the three-card cap spends itself on the
+    # questions still open, and a roster whose every claim is accepted shows them all without
+    # any of them reaching the top. Stable, so `thin_sort_key`'s order survives this too.
+    if accepted:
+        for c in claims:
+            got = accepted.get(c["signature"])
+            if got:
+                c["accepted"] = got
+        claims.sort(key=lambda c: (bool(c.get("accepted")), rank[c["kind"]]))
+
     return {"shown": claims[:CAP], "hidden": claims[CAP:], "bye_profile": bp,
             # WHAT WAS EXAMINED, not only what was found (`#338`). Most weeks the band
             # is empty and this is the ENTIRE content of the page, so it is the quiet

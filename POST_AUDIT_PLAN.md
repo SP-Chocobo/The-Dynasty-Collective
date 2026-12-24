@@ -28807,3 +28807,156 @@ own file through a helper), and the real-route write test checks the path the wr
 takes. One more — `test_ui_source`'s scanner — flagged this item's own new module for building
 a path from `"app.py"`; it was a label comparison, rewritten as one, because that rule is right
 about how a test comes to read the UI surface off disk.
+
+---
+
+## #447 — THE CLAIM BAND HAD NO VERB BUT "GO FIX IT", AND THE OWNER HAD RULED OTHERWISE
+
+The owner's standing rule has governed every surface in this app except the one a session
+starts on:
+
+> "for any pick you make, there are going to be multiple valid options, which means that not
+> taking the engine's #1 isn't inherently wrong"
+
+`#385` served it in the Matchup room in words ("taking none of them is also valid — the cost is
+what it costs, not a verdict"). `#397` served it in the Draft Room with the engine's own
+`necessity_label`. The CLAIM BAND — the first thing on the first screen, and the thing that
+decides which league the owner opens — served neither. "No K on the roster" and "thin at RB"
+sat there as tasks with exactly one verb: go fix it. A roster the owner had built on purpose
+stayed flagged forever.
+
+### WHAT THE OWNER ACTUALLY ASKED FOR, AND WHAT THIS ITEM WAS BEFORE THEY DID
+
+This item was opened as **"the league order the owner set reaches no served page"** — `#446`
+collapsed two archive stores into `league_prefs`, which carries a display ORDER the server has
+no field for, and the obvious next step was to serve it. The owner ruled on 2026-12-24 that it
+is not the next step:
+
+> "I don't mind the reordering happening in favor of severity as needed. Because once you
+> address something and refresh, it should make that go away as no longer a highlighted thing
+> you need to do. The order of tasks that it presents to you as needing your attention needs to
+> update in real-time as you clear them."
+
+> "But that should also be filtered by the fact that not 100% agreeing with what the dashboard
+> thinks is the most optimal variant is not inherently a wrong decision, so there should also be
+> a manual override on a decision that it is recommending to let that be cleared out."
+
+So **severity ordering wins and the manual reorder is not ported** — that half of League
+Controls is a decision now, not a retirement gap, and `CLAUDE.md` said otherwise until this
+item. What the ruling required instead was a way to CLEAR a call, and that is what landed.
+
+### MEASURED FIRST: THE LADDER ALREADY RE-RANKS, AND THERE WAS NOTHING TO CLEAR WITH
+
+`league_rows_from` re-ranks correctly as checks clear — hole (rung 1) → thin (rung 3) → quiet,
+on the same fixture with claims removed one at a time. The owner's "update in real-time as you
+clear them" was already true for claims that **stop being true**. It was unreachable for claims
+the owner has looked at and decided to live with, because there was no way to say so.
+
+### THE PRODUCER, AND WHY IT IS NOT `todo_log`
+
+`claim_standing.py`. Checked before it was written, because `#446` is the item that taught this
+project to look first: `todo_log` is the right SHAPE — per league, archived with a reason and a
+date, "never silently close or delete one", the user has final say — and the wrong SUBJECT.
+
+| | a todo | a claim |
+|---|---|---|
+| origin | CREATED by someone | DERIVED from the roster every render |
+| identity | a stable small id | none — it exists only while it is true |
+| dismissing it | retires the thing | must NOT make it go away |
+
+That last row is the whole design. **Accepting a claim does not hide it.** The claim stays on
+the page, keeps its figure and keeps its basis note; what changes is that it stops ASKING. A
+surface that deleted the row would be agreeing with the owner that the problem is gone, which is
+the opposite of what they said.
+
+A claim has no id, so identity is a SIGNATURE over the fields that make it a different problem:
+
+| kind | signature | an acceptance lapses when |
+|---|---|---|
+| hole | `hole:<positions, sorted>` | a second position empties |
+| thin | `thin:<pos>:<count>` | the room gets thinner |
+| bye | `bye:<week>:<starters_out>` | that week's cost grows |
+
+**What it deliberately does not notice, stated because a signature's blind spots are what
+bites:** a thin room whose COUNT holds but whose quality falls keeps its signature, so the
+acceptance survives it. The engine's `label` is excluded on purpose — it is a ratio band against
+a league mean that moves every week, so including it would expire acceptances for reasons that
+have nothing to do with this roster. This tracks the SHAPE of a problem, not its severity.
+
+### WHERE IT REACHES
+
+* `front_claims.compose` stamps **every** claim with its signature, standings or not (`#338`: a
+  form needs something to name, and the page must not derive it), MARKS an accepted claim, and
+  sorts accepted claims last within the ladder — so the three-card cap spends itself on what is
+  still asking.
+* `build_landing.league_rows_from` takes the top from the first claim **still asking**. A league
+  whose every claim is accepted goes quiet — and its quiet line says `2 calls accepted — nothing
+  is asking`, never "Nothing open", which would be `#187` with the reason removed instead of the
+  value.
+* The row popover gains "Accept this call", and a "Reopen" per accepted call.
+* The league's own dashboard keeps the accepted card with its figure, its basis note and its
+  route, adds the date the owner decided and their note, and offers the way back.
+* `server.WRITES` gains `/claim-standing` — the only row in that map that is the owner's
+  OPINION rather than their data.
+
+### TWO DEFECTS FOUND BY RENDERING, BOTH IN WORK THIS ITEM HAD JUST WRITTEN
+
+All twelve gates were green across both.
+
+1. **The popover's claim line painted the position pill ON TOP of its own sentence**, and
+   crammed `+2 MORE` against it. Every rule that makes a claim line legible — the flex row, the
+   9px gap, the mono figures — hangs off `.lclaim`, and the popover copy wore a new class. Fixed
+   by wearing `.lclaim` too and overriding only the padding: a second rule set would have been a
+   second home for the layout (`#126`).
+2. **`+2 MORE` directly above a button that accepts ONE call** read as the button's scope, and
+   was wrong by two. The badge is the ROW's summary and is right there; `claim_line` grew a
+   `more=False` and the popover states the scope in words instead: *"This accepts this one call.
+   The other 2 stay open — they are separate decisions."*
+
+A third was caught by reading the render rather than the code: **the forty-word explanation of
+what accepting means printed once per accepted card.** That is `#444`'s fourth mutation arm
+exactly — a page-level note a test checked appeared and never checked stopped repeating. It is
+now said once, at the boundary into the accepted block, which also makes the sort visible
+instead of leaving a reader to infer why the order changed.
+
+**THE RUNNING TALLY, with its arithmetic so the next reader can check it rather than trust it:**
+`#430` was the eighteenth found only by rendering; `#445` found two more (the dashboard and its
+quiet variant, clipped at 390px by a gate that only ever measured 1280); these are two more.
+**Twenty-two.**
+
+### A FOURTH COMMITTED DASHBOARD
+
+`dashboard_accepted.html`. `#445` made three geometry gates read every committed page in
+`round7/`, so a visual state with no page there is a state nothing measures — and the accepted
+card is new geometry: an extra paragraph and an extra control inside a card that already wraps
+at phone width. Its standing is SYNTHESIZED from the fixture's own claims by asking
+`front_claims` for the signature, never spelled in the builder, so the page cannot come to
+render a card the real matcher would no longer match. A test asserts that.
+
+### VERIFICATION
+
+| | |
+|---|---|
+| new tests | 72, in `test_the_owner_may_accept_a_call_the_engine_makes.py` |
+| mutation | **18/18 caught, 0 survived**, every arm run with `-B` (`#443`) |
+| gates | twelve green |
+| fast tier | 199 modules |
+
+The arms covered: a signature that forgets the thin count; an unknown kind collapsing onto one
+identity; `_save_all` always claiming success; `clear` leaving an empty husk; `compose` dropping
+an accepted claim instead of marking it; `compose` not sorting accepted last; no claim carrying
+a signature; the top taken from `shown[0]`; a quiet row saying "Nothing open" whatever its quiet
+is made of; the popover repeating the `+N more` badge; the popover not naming what it accepts;
+the scope sentence removed; the explanation repeated per card; the card dropping its date; a
+standalone page getting a control with no server; the route accepting a signature no live claim
+makes; the route taking its redirect from the form; and the route redirecting over a write that
+declined.
+
+### WHAT IS NOT BUILT, AND WHY IT IS RECORDED RATHER THAN HALF-DONE
+
+**A claim row still never says WHEN it was measured.** The owner's model is "address something
+and refresh" — which only works if the page says whether what you are reading is from before or
+after your fix. `_provenance.synced_at` exists per league and the landing reduces all of them to
+one global `newest`, so a row that is four days stale sits beside one synced a minute ago and
+looks identical. The accepted CARD now carries `accepted_on`, which is the decision's date, not
+the measurement's. This is the next item, not a gap in this one.

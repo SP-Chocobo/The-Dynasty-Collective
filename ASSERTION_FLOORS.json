@@ -21128,6 +21128,263 @@
         "early_returns": 0
       }
     },
+    "test_the_owner_may_accept_a_call_the_engine_makes.py": {
+      "test_methods": 72,
+      "asserts": {
+        "assertEqual": 50,
+        "assertFalse": 4,
+        "assertGreaterEqual": 1,
+        "assertIn": 37,
+        "assertIsInstance": 1,
+        "assertNotEqual": 6,
+        "assertNotIn": 13,
+        "assertRegex": 1,
+        "assertTrue": 6
+      },
+      "by_method": {
+        "ASignatureTracksTheSHAPEOfAProblem.test_a_bye_week_whose_cost_grows_asks_again": {
+          "assertNotEqual": 1
+        },
+        "ASignatureTracksTheSHAPEOfAProblem.test_a_different_position_is_a_different_claim": {
+          "assertNotEqual": 1
+        },
+        "ASignatureTracksTheSHAPEOfAProblem.test_a_hole_that_grows_is_a_different_hole": {
+          "assertNotEqual": 1
+        },
+        "ASignatureTracksTheSHAPEOfAProblem.test_a_thin_room_that_gets_thinner_asks_again": {
+          "assertNotEqual": 1
+        },
+        "ASignatureTracksTheSHAPEOfAProblem.test_an_unknown_kind_gets_its_own_identity_not_another_claims": {
+          "assertIn": 1,
+          "assertNotEqual": 1
+        },
+        "ASignatureTracksTheSHAPEOfAProblem.test_the_engines_label_is_deliberately_not_part_of_it": {
+          "assertEqual": 1
+        },
+        "ASignatureTracksTheSHAPEOfAProblem.test_the_same_hole_in_a_different_order_is_the_same_hole": {
+          "assertEqual": 1
+        },
+        "AStandingIsRecordedWithItsReasoning.test_a_write_that_declines_is_REPORTED_not_swallowed": {
+          "assertFalse": 1
+        },
+        "AStandingIsRecordedWithItsReasoning.test_accept_then_read_it_back": {
+          "assertEqual": 3,
+          "assertTrue": 1
+        },
+        "AStandingIsRecordedWithItsReasoning.test_clearing_puts_the_claim_back_in_the_queue": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "AStandingIsRecordedWithItsReasoning.test_clearing_something_that_is_not_there_reports_so": {
+          "assertFalse": 1
+        },
+        "AStandingIsRecordedWithItsReasoning.test_forgetting_a_league_drops_every_standing_it_had": {
+          "assertEqual": 2
+        },
+        "AStandingIsRecordedWithItsReasoning.test_one_leagues_standing_is_not_anothers": {
+          "assertEqual": 1
+        },
+        "AStandingIsRecordedWithItsReasoning.test_the_last_standing_leaves_no_empty_husk": {
+          "assertEqual": 1
+        },
+        "AStandingIsRecordedWithItsReasoning.test_the_record_carries_a_date_so_its_age_can_be_judged": {
+          "assertIsInstance": 1,
+          "assertRegex": 1
+        },
+        "AnAcceptedClaimIsMarkedNeverDropped.test_a_standing_that_is_not_ACCEPTED_is_not_read_back": {
+          "assertEqual": 1
+        },
+        "AnAcceptedClaimIsMarkedNeverDropped.test_a_standing_that_matches_nothing_marks_nothing": {
+          "assertFalse": 1
+        },
+        "AnAcceptedClaimIsMarkedNeverDropped.test_accepted_claims_sort_LAST": {
+          "assertEqual": 2,
+          "assertNotEqual": 1
+        },
+        "AnAcceptedClaimIsMarkedNeverDropped.test_it_is_marked": {
+          "assertEqual": 1
+        },
+        "AnAcceptedClaimIsMarkedNeverDropped.test_the_claim_is_still_in_the_band": {
+          "assertEqual": 1
+        },
+        "AnAcceptedClaimIsMarkedNeverDropped.test_the_ladder_still_orders_what_is_still_asking": {
+          "assertEqual": 1
+        },
+        "EveryClaimCarriesItsOwnIdentity.test_the_signature_is_the_one_the_store_would_match": {
+          "assertEqual": 1
+        },
+        "EveryClaimCarriesItsOwnIdentity.test_with_no_standings_at_all": {
+          "assertTrue": 2
+        },
+        "RedirectingTheStandingStoreIsEnough.test_accepting_under_the_redirect_writes_only_the_redirected_file": {
+          "assertFalse": 1,
+          "assertTrue": 1
+        },
+        "RedirectingTheStandingStoreIsEnough.test_and_every_write_goes_through_the_one_saver": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
+        },
+        "RedirectingTheStandingStoreIsEnough.test_the_producer_writes_through_exactly_one_path_constant": {
+          "assertEqual": 2
+        },
+        "TheAcceptedStateHasACommittedPage.test_it_actually_shows_an_accepted_card": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheAcceptedStateHasACommittedPage.test_it_exists": {
+          "assertTrue": 1
+        },
+        "TheAcceptedStateHasACommittedPage.test_it_shows_the_control_too_which_is_why_it_carries_a_league_id": {
+          "assertIn": 1
+        },
+        "TheAcceptedStateHasACommittedPage.test_the_builder_asks_front_claims_for_the_signature_rather_than_spelling_one": {
+          "assertIn": 1,
+          "assertNotIn": 2
+        },
+        "TheCardSurvivesBeingAccepted.test_a_page_with_no_league_id_marks_the_card_and_offers_NO_control": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheCardSurvivesBeingAccepted.test_a_page_with_nothing_accepted_says_none_of_it": {
+          "assertNotIn": 3
+        },
+        "TheCardSurvivesBeingAccepted.test_a_record_with_no_date_says_so_rather_than_printing_a_blank": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheCardSurvivesBeingAccepted.test_the_card_is_still_there_with_its_figure": {
+          "assertIn": 2
+        },
+        "TheCardSurvivesBeingAccepted.test_the_card_says_WHEN_the_owner_decided": {
+          "assertIn": 1
+        },
+        "TheCardSurvivesBeingAccepted.test_the_owners_own_reason_is_placed": {
+          "assertIn": 1
+        },
+        "TheCardSurvivesBeingAccepted.test_the_way_back_is_on_the_card": {
+          "assertIn": 3
+        },
+        "TheCardSurvivesBeingAccepted.test_what_accepting_MEANS_is_said_ONCE_however_many_cards_carry_it": {
+          "assertEqual": 2
+        },
+        "TheControlNamesWhatItActsOn.test_a_row_with_no_standings_offers_no_way_back": {
+          "assertNotIn": 1
+        },
+        "TheControlNamesWhatItActsOn.test_an_accepted_call_gets_a_way_back": {
+          "assertIn": 2
+        },
+        "TheControlNamesWhatItActsOn.test_and_states_the_scope_in_words_instead": {
+          "assertIn": 1
+        },
+        "TheControlNamesWhatItActsOn.test_it_NAMES_the_call_because_the_popover_covers_the_row": {
+          "assertIn": 3
+        },
+        "TheControlNamesWhatItActsOn.test_it_says_the_claim_can_come_back": {
+          "assertIn": 1
+        },
+        "TheControlNamesWhatItActsOn.test_it_says_what_accepting_does_and_does_not_do": {
+          "assertIn": 2
+        },
+        "TheControlNamesWhatItActsOn.test_the_accept_form_carries_the_TOP_claims_signature": {
+          "assertIn": 2
+        },
+        "TheControlNamesWhatItActsOn.test_the_control_reaches_the_rendered_row": {
+          "assertIn": 1
+        },
+        "TheControlNamesWhatItActsOn.test_the_form_names_the_league_it_acts_on": {
+          "assertIn": 1
+        },
+        "TheControlNamesWhatItActsOn.test_the_popovers_claim_line_drops_the_plus_N_MORE_badge": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheControlNamesWhatItActsOn.test_with_nothing_else_open_it_claims_no_scope_at_all": {
+          "assertNotIn": 1
+        },
+        "TheQueueReordersAsCallsAreCleared.test_a_league_with_genuinely_nothing_open_still_says_nothing_open": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheQueueReordersAsCallsAreCleared.test_a_quiet_league_whose_quiet_is_a_DECISION_says_so": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheQueueReordersAsCallsAreCleared.test_accepting_every_call_moves_the_league_to_quiet": {
+          "assertEqual": 2
+        },
+        "TheQueueReordersAsCallsAreCleared.test_the_row_carries_what_was_accepted_so_the_popover_can_offer_the_way_back": {
+          "assertEqual": 1
+        },
+        "TheQueueReordersAsCallsAreCleared.test_the_top_is_the_first_claim_still_asking": {
+          "assertEqual": 2
+        },
+        "TheQueueReordersAsCallsAreCleared.test_with_no_standings_the_row_reports_none": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_a_double_submit_of_a_clear_is_not_an_error": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_a_form_from_the_leagues_own_page_goes_back_there": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_a_league_with_no_readable_snapshot_is_refused": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_a_signature_NO_LIVE_CLAIM_MATCHES_is_refused_and_stores_nothing": {
+          "assertEqual": 2,
+          "assertIn": 1
+        },
+        "TheRouteRecordsTheDecision.test_a_submission_naming_no_claim_is_named_rather_than_silently_ignored": {
+          "assertEqual": 2
+        },
+        "TheRouteRecordsTheDecision.test_a_write_that_declines_is_reported_rather_than_redirected_over": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRouteRecordsTheDecision.test_a_write_that_did_NOT_land_is_not_recorded_as_one": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_accepting_lands_in_the_store": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRouteRecordsTheDecision.test_and_it_goes_back_to_the_league_list_by_default": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_back_is_a_CLOSED_VOCABULARY_never_a_url_from_the_form": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_clearing_does_NOT_require_the_claim_to_still_be_live": {
+          "assertEqual": 2
+        },
+        "TheRouteRecordsTheDecision.test_clearing_removes_it": {
+          "assertEqual": 2
+        },
+        "TheRouteRecordsTheDecision.test_it_does_NOT_reach_sleeper": {
+          "assertNotIn": 1
+        },
+        "TheRouteRecordsTheDecision.test_the_owners_note_reaches_the_record": {
+          "assertEqual": 1
+        },
+        "TheRouteRecordsTheDecision.test_the_route_is_in_the_one_home_for_what_this_server_writes": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "TheRouteRecordsTheDecision.test_the_write_is_recorded_where_the_owner_can_see_it": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "TheRouteRecordsTheDecision.test_without_the_token_nothing_is_recorded": {
+          "assertEqual": 2
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_thin_positions_cross_interface.py": {
       "test_methods": 13,
       "asserts": {

@@ -39,6 +39,9 @@ from `WRITES` or from `writes_html`, never from here.
     /format            ->  league_format.set_format_override     Best Ball / Chopped, which
                                                                  decides whether a room has an
                                                                  opponent or a lineup to choose
+    /claim-standing    ->  claim_standing.accept       which claims the owner has ACCEPTED --
+                                                       the only row here that is their opinion
+                                                       rather than their data (`#447`)
 
 THREE ROUTES REACH SLEEPER -- `/add`, `/resync` AND `/discover` -- and `REACHES_SLEEPER` is the
 one home for which (`#419`). Every other route touches local files only.
@@ -110,6 +113,7 @@ from starlette.routing import Route
 
 import attachments
 import bot_config
+import claim_standing
 import data_merger as dm
 import front_claims as fc
 import decision_log
@@ -234,6 +238,19 @@ WRITES = {
                 "the Best Ball / Chopped label in data/league_formats.json, which decides "
                 "whether the rooms believe this league has an opponent or a lineup to choose"),
     "/routing": ("bot_config.set_role_provider", "which provider answers for one chair"),
+    #: `#447`. THE ONLY WRITE HERE THAT IS THE OWNER'S OPINION rather than their data. Every
+    #: other row records something measured or fetched; this records that the owner looked at
+    #: a claim and chose to live with it. It changes what the pages ASK for, never what they
+    #: report -- an accepted claim keeps its card, its figure and its basis note.
+    "/claim-standing": ("claim_standing.accept",
+                        "which claims the owner has accepted, in "
+                        # THE PATH IS ITS OWN LITERAL on purpose: the runtime-store scanner in
+                        # `test_live_source` reads any string that BEGINS with `data/` as a
+                        # path, so a path followed by prose in one literal becomes a path
+                        # nobody can check the .gitignore against. Alone, it is checked.
+                        "data/claim_standing.json"
+                        " -- it stops them asking, and does not hide them or mark them "
+                        "resolved"),
 }
 
 #: WHICH POST ROUTES REACH SLEEPER -- the one home (`#419`), for the same reason `WRITES` is one.
@@ -439,19 +456,34 @@ def _where(request) -> str:
     return f"{host} &mdash; PUBLICLY REACHABLE"
 
 
+def _priced(league_id):
+    """ONE league's fixture off its snapshot, or None if the cache cannot be read. Read-only.
+
+    `#447` extracted this from `_snapshot_pairs` rather than writing the sequence a second
+    time (`#126`). `/claim-standing` needs exactly one league priced -- it has a league id from
+    a form, not a path param, so `_fx_for_league` (which reads `request.path_params`) does not
+    reach -- and the lock is not optional here either: `from_snapshot` calls
+    `set_league_format`, which mutates the merger every other route shares.
+    """
+    try:
+        snap = json.loads(ls.snapshot_path(league_id).read_text())
+    except (json.JSONDecodeError, OSError):
+        return None           # a corrupt cache is a cache miss; /status reports it
+    with ENGINE._price_lock:
+        fx, _report = ls.from_snapshot(snap, ENGINE.players_db, ENGINE.byes,
+                                       capture_prov=ENGINE.players_prov,
+                                       owner_id=ls.load_identity().get("user_id"),
+                                       merger=ENGINE.merger)
+    return fx
+
+
 def _snapshot_pairs():
     """`(league_id, fixture)` for every snapshot on disk, priced. Read-only."""
     pairs = []
     for league_id in ls.available_snapshots():
-        try:
-            snap = json.loads(ls.snapshot_path(league_id).read_text())
-        except (json.JSONDecodeError, OSError):
-            continue          # a corrupt cache is a cache miss; /status reports it
-        with ENGINE._price_lock:
-            fx, _report = ls.from_snapshot(snap, ENGINE.players_db, ENGINE.byes, capture_prov=ENGINE.players_prov,
-                                           owner_id=ls.load_identity().get("user_id"),
-                                           merger=ENGINE.merger)
-        pairs.append((league_id, fx))
+        fx = _priced(league_id)
+        if fx is not None:
+            pairs.append((league_id, fx))
     return pairs
 
 
@@ -473,9 +505,14 @@ async def landing(request):
         # `link=LAND.seat_route` is `#365`: each league row opens THAT league's dashboard.
         # Without it the rows carry the committed page's fragment hrefs, which resolve to
         # nothing -- measured: 0 of 18 fragment links on that page hit an id that exists.
+        # `#447`: THE OWNER'S STANDINGS, PER LEAGUE. A claim they have accepted stops ranking
+        # the row it is on, so the queue reorders itself as calls are cleared -- which is the
+        # ruling: "the order of tasks that it presents to you as needing your attention needs
+        # to update in real-time as you clear them".
         page = LAND.build(ls.live_chrome(pairs, ls.load_identity(), ENGINE.merger),
                           link=LAND.seat_route, unbuilt=UNBUILT_ROOMS,
-                          seat_pairs=pairs, standin=None)
+                          seat_pairs=pairs, standin=None,
+                          accepted={lid: claim_standing.accepted_for(lid) for lid, _ in pairs})
     else:
         # DERIVED HERE TOO (`#370`). The branch above carries a comment saying "DERIVED CHROME,
         # never the fixture's" -- and this branch, two lines below it, read the fixture. It is
@@ -660,9 +697,15 @@ async def league(request):
     fx, report, refusal, snap = _fx_for_league(request)
     if refusal is not None:
         return refusal
-    href = _room_href(request.path_params["league_id"])
+    league_id = request.path_params["league_id"]
+    href = _room_href(league_id)
+    # `#447`: the dashboard is where an accepted claim KEEPS its card -- with its figure, its
+    # basis note and the way back. The landing row only ever shows the top claim, so a surface
+    # that merely stopped asking would have no page left saying the claim is still true.
+    standings = claim_standing.accepted_for(league_id)
     return _render(fx, report,
-                   build=lambda f: DASH.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+                   build=lambda f: DASH.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href,
+                                              accepted=standings))
 
 
 async def roster(request):
@@ -1212,6 +1255,73 @@ async def archive(request):
     return RedirectResponse("/", status_code=303)
 
 
+async def claim_standing_route(request):
+    """THE OWNER'S OVERRIDE on a claim this server is making. Local only, no network.
+
+    The owner ruled on 2026-12-24 that "not 100% agreeing with what the dashboard thinks is the
+    most optimal variant is not inherently a wrong decision, so there should also be a manual
+    override on a decision that it is recommending to let that be cleared out". This is it.
+
+    THE CLAIM IS RE-COMPOSED BEFORE IT IS ACCEPTED, rather than taking the form's word for it.
+    The form carries a signature; `front_claims.compose` carries the claims. Accepting a
+    signature that no live claim matches would record a standing on a problem the engine is not
+    reporting -- a decision about nothing, which would then sit in the store forever waiting for
+    a claim of that shape to appear and arrive pre-dismissed. CLEARING skips that check on
+    purpose: withdrawing an acceptance must work even when the claim it was about has already
+    gone, or a stale record would be unremovable.
+    """
+    ok, form = await _csrf_ok(request)
+    if not ok:
+        return _notice("Refused", "<h1>Refused</h1><p class=\"bad\">This form did not carry "
+                       "this server's token.</p>", 403)
+    lid = str(form.get("league_id") or "").strip()
+    sig = str(form.get("signature") or "").strip()
+    if not lid or not sig:
+        return _notice("Nothing named", '<h1>No claim named</h1><p class="bad">A standing needs '
+                       'both a league and a claim.</p><p><a href="/">back</a></p>', 400)
+    # A CLOSED VOCABULARY, never a URL from the form. `back` decides which of the two surfaces
+    # that carry this control to return to; anything unrecognised goes to the league list.
+    where = f"/league/{lid}" if str(form.get("back") or "") == "league" else "/"
+    clearing = str(form.get("action") or "").strip() == "clear"
+
+    if clearing:
+        landed = claim_standing.clear(lid, sig)
+        if not landed:
+            # NOT AN ERROR BY ITSELF. `clear` returns False both when the write declined and
+            # when there was no such standing -- and the second is the common case of a double
+            # submit, where the page the owner is sent back to is already correct.
+            if sig in claim_standing.accepted_for(lid):
+                return _notice("Could not save", '<h1>The standing did not save</h1>'
+                               '<p class="bad">Nothing changed. <code>data/</code> may not be '
+                               f'writable.</p><p><a href="{html.escape(where)}">back</a></p>', 500)
+        else:
+            ENGINE.record_write(f"/claim-standing -- reopened {sig} in {lid}")
+        return RedirectResponse(where, status_code=303)
+
+    ENGINE.ensure_warm()
+    fx = _priced(lid)
+    if fx is None:
+        return _notice("No snapshot", '<h1>That league has no readable snapshot</h1>'
+                       '<p class="bad">A claim can only be accepted while the engine is making '
+                       f'it.</p><p><a href="{html.escape(where)}">back</a></p>', 404)
+    band = fc.compose(fx)
+    claim = next((c for c in band["shown"] + band["hidden"] if c.get("signature") == sig), None)
+    if claim is None:
+        # THE CLAIM STOPPED BEING TRUE BETWEEN RENDER AND SUBMIT, which is the good outcome:
+        # the roster changed and the thing resolved itself. Saying so is better than recording
+        # a standing nobody will ever see, and better than a silent redirect.
+        return _notice("Already gone", '<h1>That call is no longer open</h1>'
+                       '<p>The engine is not making this claim any more, so there is nothing '
+                       'to accept. Nothing was recorded.</p>'
+                       f'<p><a href="{html.escape(where)}">back</a></p>', 409)
+    if not claim_standing.accept(lid, claim, str(form.get("note") or "")):
+        return _notice("Could not save", '<h1>The standing did not save</h1>'
+                       '<p class="bad">Nothing changed. <code>data/</code> may not be '
+                       f'writable.</p><p><a href="{html.escape(where)}">back</a></p>', 500)
+    ENGINE.record_write(f"/claim-standing -- accepted {sig} in {lid}")
+    return RedirectResponse(where, status_code=303)
+
+
 def _reprice_from_new_files(what: str) -> None:
     """Tell the warm engine that the files underneath it changed, and record the write.
 
@@ -1498,6 +1608,7 @@ app = Starlette(
         Route("/add", add, methods=["POST"]),
         Route("/resync", resync, methods=["POST"]),
         Route("/archive", archive, methods=["POST"]),
+        Route("/claim-standing", claim_standing_route, methods=["POST"]),
         Route("/upload", upload, methods=["POST"]),
         Route("/external-source", external_source, methods=["POST"]),
         Route("/routing", routing, methods=["POST"]),

@@ -66,6 +66,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
+import claim_standing as CS
 import design_system as ds
 import front_claims as fc
 # THE PROVIDER LIST IS READ, NEVER TYPED (`#348`, and the owner's rule that made it):
@@ -258,7 +259,7 @@ def league_rows(paths, archived_ids):
         archived_ids)
 
 
-def league_rows_from(pairs, archived_ids):
+def league_rows_from(pairs, archived_ids, accepted=None):
     """The same arrangement, over `(id, fixture)` pairs ALREADY IN MEMORY.
 
     `league_rows` reads fixtures off disk, which is right for the committed page and wrong for a
@@ -272,9 +273,13 @@ def league_rows_from(pairs, archived_ids):
     """
     rows = []
     for stem, fx in sorted(pairs, key=lambda kv: kv[0]):
-        band = fc.compose(fx)
+        band = fc.compose(fx, accepted=(accepted or {}).get(stem))
         shown, hidden = band["shown"], band["hidden"]
-        top = shown[0] if shown else None
+        # `#447`: THE TOP IS THE FIRST CLAIM STILL ASKING. An accepted claim is still shown and
+        # still true; it is not what this league WANTS from the owner, so it cannot be what
+        # ranks the row. A roster whose every claim is accepted has no top and goes quiet --
+        # which is the owner's decision taking effect, not a problem disappearing.
+        top = next((c for c in shown if not c.get("accepted")), None)
         rows.append({
             "seat": stem,
             # `#366`: the LEAGUE's name, which is what a list of leagues is a list OF. `team` is
@@ -300,6 +305,11 @@ def league_rows_from(pairs, archived_ids):
             "summary": summary_sentence(fc.checks_summary(band["checks"])),
             "rung": RUNG_ORDER.get(top["kind"], 99) if top else 99,
             "archived": stem in archived_ids,
+            # `#447`: WHAT THE OWNER HAS ALREADY RULED ON, so the row can say that its quiet is
+            # a DECISION rather than an all-clear. A row with accepted claims and no top is not
+            # the same state as a row with nothing open, and printing one as the other is the
+            # `#187` failure with the reason removed instead of the value.
+            "accepted": [c for c in shown if c.get("accepted")],
         })
 
     live = [r for r in rows if not r["archived"]]
@@ -314,10 +324,25 @@ def league_rows_from(pairs, archived_ids):
 # render helpers
 
 
-def claim_line(row):
-    """One line naming WHAT is open, by kind. Never a size, never a comparison."""
+def claim_line(row, *, more=True):
+    """One line naming WHAT is open, by kind. Never a size, never a comparison.
+
+    `more=False` drops the `+N more` badge. The badge counts the league's OTHER open claims,
+    which is right on the row -- it is the row's whole summary -- and wrong inside the popover
+    that offers to accept THIS one, where it reads as the scope of the button sitting under it
+    (`#447`). A parameter rather than a second builder, because the sentence is the same
+    sentence and two of them would drift (`#126`).
+    """
     top = row["top"]
     if top is None:
+        acc = row.get("accepted") or []
+        if acc:
+            # `#447`: NOT "Nothing open". Something IS open; the owner decided it does not need
+            # acting on. Those are different states and the page owes the reader the difference.
+            n = len(acc)
+            return ('<span class="ok">&#10003;</span> <span class="txt">'
+                    f'<b>{n}</b> {"call" if n == 1 else "calls"} accepted &mdash; nothing is '
+                    f'asking. {row["summary"]}</span>')
         return ('<span class="ok">&#10003;</span> <span class="txt">Nothing open. '
                 f'{row["summary"]}</span>')
     kind, label = top["kind"], top.get("label") or top.get("position") or ""
@@ -350,9 +375,9 @@ def claim_line(row):
                     f'<b>{esc(top.get("slot") or top.get("position") or "")}</b></span>')
     else:
         bits.append(f'<span class="txt">{esc(label)}</span>')
-    more = row["open"] - 1
-    if more > 0:
-        bits.append(f'<span class="more">+{more} more</span>')
+    rest = row["open"] - 1
+    if more and rest > 0:
+        bits.append(f'<span class="more">+{rest} more</span>')
     return "".join(bits)
 
 
@@ -370,6 +395,56 @@ def seat_fragment(seat):
 def seat_route(seat):
     """The server's answer: the dashboard for this league, which `/league/{id}` already serves."""
     return f"/league/{esc(seat)}"
+
+
+#: `#447`: WHAT ACCEPTING A CALL MEANS AND WHY IT CAN COME BACK -- the producer's words, placed
+#: here, not rewritten. The owner's ruling was that deviating from the engine's recommendation is
+#: not inherently wrong, so the control that records the deviation has to say what it does and
+#: what it does NOT do, or it reads as a way to make a problem disappear.
+STANDING_MEANS = CS.ACCEPTING_MEANS
+STANDING_RETURNS = CS.WHY_IT_CAN_RETURN
+
+
+def standing_block(row):
+    """The owner's override on this league's claims: accept the one asking, reopen any accepted.
+
+    ONE FORM PER CLAIM, naming the claim's own signature -- composed by `front_claims`, never
+    derived here (`#338`). A signature describes the SHAPE of a problem, so a claim that comes
+    back in a different shape is a different claim and asks again; that is the producer's rule
+    and `STANDING_RETURNS` is the producer's sentence saying so.
+    """
+    out, top = [], row["top"]
+    rest = row["open"] - 1
+    # ONE CALL, NOT THE LEAGUE. The row's `+N more` badge is deliberately not repeated here
+    # (see `claim_line`), so the scope has to be stated instead of implied by a count.
+    scope = ("" if rest < 1 else
+             f' This accepts this one call. The other {rest} stay open &mdash; they are '
+             'separate decisions.')
+    if top is not None and top.get("signature"):
+        # NAME THE CALL. A popover covers the row that it opened from, so "Accept this call"
+        # with nothing named is a button whose subject is on the screen it just hid. This is
+        # the SAME sentence the row shows, from `claim_line` -- one home (`#126`), so the
+        # two can never describe the claim differently.
+        out.append(f'\n    <p class="lclaim popclaim">{claim_line(row, more=False)}</p>')
+        out.append(f"""
+    <form method="post" action="/claim-standing">
+      <input type="hidden" name="league_id" value="{esc(row['seat'])}">
+      <input type="hidden" name="signature" value="{esc(top['signature'])}">
+      <input type="hidden" name="action" value="accept">
+      <button class="pact" type="submit">Accept this call</button>
+    </form>
+    <p class="pcost">{STANDING_MEANS} {STANDING_RETURNS}{scope}</p>""")
+    for c in row.get("accepted") or []:
+        out.append(f"""
+    <form method="post" action="/claim-standing">
+      <input type="hidden" name="league_id" value="{esc(row['seat'])}">
+      <input type="hidden" name="signature" value="{esc(c['signature'])}">
+      <input type="hidden" name="action" value="clear">
+      <button class="pact" type="submit">Reopen &ldquo;{esc(c['signature'])}&rdquo;</button>
+    </form>
+    <p class="pcost">Puts this call back in the queue. It was never hidden &mdash; it is on the
+      league&rsquo;s own page either way.</p>""")
+    return "".join(out)
 
 
 def row_html(row, idx, link=seat_fragment):
@@ -399,6 +474,7 @@ def row_html(row, idx, link=seat_fragment):
       <button class="pact" type="submit">Resync this league</button>
     </form>
     <p class="pcost">Re-pulls rosters and this week&rsquo;s projections for this league only.</p>
+    {standing_block(row)}
     <form method="post" action="/archive">
       <input type="hidden" name="league_id" value="{esc(row['seat'])}">
       <input type="hidden" name="action" value="{'unarchive' if row['archived'] else 'archive'}">
@@ -856,6 +932,14 @@ a{color:inherit}
 .go{font-size:1.35rem}
 
 /* ---- popovers: a popout, never inline disclosure ---- */
+/* `#447`: the claim named inside the popover that offers to accept it. Quieter than the
+   row's own copy, because here it is the SUBJECT of a control, not the headline. */
+/* IT WEARS `.lclaim` TOO, and that is the point: every rule that makes a claim line legible
+   -- the flex row, the 9px gap between pill and words, the mono figures, the +N badge --
+   hangs off that class. A second set of rules here would be a second home for the layout
+   (`#126`), and the first render without them put the position pill ON TOP of its own
+   sentence. This resets only the padding the ROW needs and the popover does not. */
+.pop .popclaim{margin:14px 0 0;padding:0}
 .pop{border:1px solid var(--line-2);border-radius:9px;padding:19px 21px;max-width:28rem;
   background:linear-gradient(180deg,var(--surface),var(--surface-2));color:var(--ink);
   box-shadow:0 18px 60px rgba(0,0,0,.66)}
@@ -1332,7 +1416,7 @@ def upload_forms(leagues=()) -> str:
 
 
 def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
-          link=seat_fragment, unbuilt=()) -> str:
+          link=seat_fragment, unbuilt=(), accepted=None) -> str:
     """`seat_pairs` is the in-memory form, for a server rendering live snapshots.
 
     Exactly one of the two is supplied. The committed page passes paths and rebuilds
@@ -1348,7 +1432,7 @@ def build(fx, seat_paths=None, *, seat_pairs=None, standin=STANDIN,
     if (seat_paths is None) == (seat_pairs is None):
         raise ValueError("pass exactly one of seat_paths / seat_pairs")
     attention, quiet, archived = (league_rows(seat_paths, arch) if seat_pairs is None
-                                  else league_rows_from(seat_pairs, arch))
+                                  else league_rows_from(seat_pairs, arch, accepted))
     total = len(attention) + len(quiet)
     sl, left = fx["sleeper"], (fx.get("left_leagues") or [])
     uri = banner_data_uri()

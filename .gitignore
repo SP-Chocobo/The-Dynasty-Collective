@@ -130,3 +130,8 @@ evidence/batteries/vds_shards/
 # agents were told to render and LOOK, and one wrote its captures into the repo while the
 # others used the scratchpad. 3.9MB of PNGs that no reader opens and no builder reads.
 ui_explore/round*/*/shots/
+# `#447`: WHERE THE OWNER STANDS ON A CLAIM. Written by `/claim-standing` when they accept a
+# call the engine is making, keyed by league id. It is their OPINION about their own roster --
+# the one store here whose contents nobody but them could have produced -- and it carries their
+# league ids, which `#393` already ruled must not reach GitHub.
+data/claim_standing.json

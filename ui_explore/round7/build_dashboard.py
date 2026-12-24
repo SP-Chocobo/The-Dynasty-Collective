@@ -53,6 +53,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 sys.path.insert(0, str(HERE))
 
+import claim_standing as CS
 import design_system as ds
 import front_claims as fc
 
@@ -99,6 +100,11 @@ room_fragment = _r7l.room_fragment
 LOUD = ROOT / "ui_explore" / "front_fixture.json"
 QUIET = ROOT / "ui_explore" / "seats" / "seat11.json"
 PAGES = ((HERE / "dashboard.html", LOUD), (HERE / "dashboard_quiet.html", QUIET))
+#: `#447`: THE ACCEPTED STATE GETS A COMMITTED PAGE OF ITS OWN. Built by `main` rather
+#: than listed above, because what distinguishes it is a STANDING, not a fixture -- and
+#: `#445` is why it exists at all: three geometry gates now read every committed page in
+#: this directory, so a visual state with no page here is a state nothing measures.
+OUT_ACCEPTED = HERE / "dashboard_accepted.html"
 
 #: This page is a ROOM, and the room is Matchup. The crest is the tribal mark banked in `#349i`;
 #: it is drawn at 96px because `#349f` measured the medallion format dying below about 48.
@@ -237,6 +243,15 @@ def dash_css() -> str:
 .dash .chead h3{font:400 1.04rem/1.3 var(--sans);color:var(--ink);margin:0}
 .dash .claim p{margin:9px 0 0;color:var(--muted);font-size:.9rem;line-height:1.55}
 .dash .row{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+/* `#447`: AN ACCEPTED CALL IS QUIETER, NOT GONE. The left rail -- which is what says "this
+   is a hole / a bye / a thin room" -- goes neutral, because the claim has stopped asking;
+   the card keeps its figure, its basis note and its route, because the claim is still true. */
+.dash .claim.isaccepted{border-left-color:var(--line-2);background:var(--surface)}
+.dash .claim p.accepted{color:var(--dim);font-size:.84rem}
+.dash .standnote{margin:12px 0 0;color:var(--dim);font-size:.84rem;line-height:1.55;
+  max-width:72ch}
+.dash .claim p.accepted i{color:var(--muted);font-style:italic}
+.dash .inlineform{display:contents}
 .dash .basis{display:block;margin-top:9px;font:400 .78rem/1.5 var(--mono);color:var(--dim)}
 .dash .stamp{display:block;font:400 .83rem/1.55 var(--sans);color:var(--dim);margin:12px 0 0;
   border:0;padding:0;letter-spacing:0;text-transform:none}
@@ -342,7 +357,8 @@ def room_title(fx: dict) -> str:
     return str(fx.get("league_name") or "").strip() or ROOM
 
 
-def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None) -> str:
+def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
+          accepted=None) -> str:
     """`room_href` is `#381`: the served page's room tabs need real URLs, and only the
     server knows the league id they belong to. None keeps the committed mockups on
     `room_fragment`, whose tabs are dead BY DESIGN (`#365`), so those pages do not move."""
@@ -354,7 +370,12 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None) -> s
     # Matchup room, no room is current, and highlighting one would be a claim about where you are
     # that is not true.
     active = ROOM if title == ROOM else None
-    band = fc.compose(fx)
+    # `#447`: A FORM MUST NAME THE LEAGUE IT ACTS ON, and only the live path knows one.
+    # `live_source` writes `league_id` (`#442`); the committed fixtures carry none, so
+    # those pages get the accepted MARK with no control -- correct, because a standalone
+    # file has no server to post to and a dead button is worse than no button (`#365`).
+    league_id = str(fx.get("league_id") or "").strip()
+    band = fc.compose(fx, accepted=accepted)
     shown, hidden = band["shown"], band["hidden"]
     summary = fc.checks_summary(band["checks"])
     basis = (fx.get("_provenance") or {}).get("basis") or {}
@@ -401,7 +422,16 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None) -> s
                else "")
 
     cards, pops = [], []
+    # `#447`: ONE SENTENCE FOR THE WHOLE BAND, AT THE BOUNDARY IT DESCRIBES. `front_claims`
+    # sorts accepted claims last, so they are a contiguous block and this reads as the divider
+    # into it -- which also makes that sort visible instead of leaving a reader to infer why
+    # the order changed. Said once however many cards follow it (`#444`).
+    said_it = False
     for i, c in enumerate(shown):
+        if c.get("accepted") and not said_it:
+            said_it = True
+            cards.append(f'<p class="standnote">{esc(CS.ACCEPTING_MEANS)} '
+                         f'{esc(CS.WHY_IT_CAN_RETURN)}</p>')
         # `detail=True` is `#375`: the bye popover becomes the worst week's six measured figures
         # instead of a week table that was a strict SUBSET of the ledger 400px below it.
         # Round 5 keeps the old behaviour on the default, so its committed pages do not move.
@@ -417,11 +447,41 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None) -> s
                         f'popovertargetaction="hide">Close</button></div></div>')
         key = {"bye": "bye_profile", "thin": "thin_positions",
                "hole": "structural_holes"}.get(c["kind"], "")
+        # `#447`: AN ACCEPTED CALL STILL GETS ITS CARD, with its figure and its basis note
+        # intact. The owner ruled that deviating from the engine's recommendation is not
+        # inherently wrong, so what accepting changes is whether the claim is ASKING -- not
+        # whether it is true, and not whether it is readable. The producer's own sentence
+        # says so; this places it rather than rewriting it.
+        got = c.get("accepted")
+        stand = ""
+        if got:
+            note = str(got.get("note") or "").strip()
+            # WHEN, not only THAT. A standing with no date is a decision whose age cannot be
+            # judged, and the owner's ruling is about keeping the queue current. `accepted_on`
+            # is the producer's field; a record without one says so rather than printing a
+            # blank or today's date (`#187`).
+            when = str(got.get("accepted_on") or "").strip()
+            stamp = (f'Accepted {esc(when)}' if when
+                     else 'Accepted &middot; <i>no date on this record</i>')
+            # WHAT ACCEPTING MEANS IS SAID ONCE, ABOVE THE BAND, NOT ONCE PER CARD. `#444`'s
+            # fourth mutation arm is exactly this shape: a page-level note that a test checked
+            # appeared, and never checked stopped repeating. Two accepted claims would have
+            # printed the same forty-word paragraph twice, three lines apart.
+            stand = (f'<p class="accepted"><b>{stamp}</b>'
+                     + (f' &middot; <i>{esc(note)}</i>' if note else "") + '</p>')
+        if got and league_id:
+            controls.append(
+                f'<form method="post" action="/claim-standing" class="inlineform">'
+                f'<input type="hidden" name="league_id" value="{esc(league_id)}">'
+                f'<input type="hidden" name="signature" value="{esc(c["signature"])}">'
+                f'<input type="hidden" name="action" value="clear">'
+                f'<input type="hidden" name="back" value="league">'
+                f'<button class="btn ghost" type="submit">Reopen this call</button></form>')
         cards.append(
-            f'<article class="claim {esc(c["kind"])}">'
+            f'<article class="claim {esc(c["kind"])}{" isaccepted" if got else ""}">'
             f'<div class="chead">{pill(pos) if pos else ""}'
             f'<h3>{parts["headline"]} &middot; {parts["figure"]} {parts["unit"]}</h3></div>'
-            f'<p>{parts["body"]}</p>{basis_note(basis, key)}'
+            f'<p>{parts["body"]}</p>{stand}{basis_note(basis, key)}'
             f'<div class="row">{"".join(controls)}</div></article>')
     if not cards:
         # "Nothing is standing" is a RESULT, and it needs something to have run. With every
@@ -518,6 +578,22 @@ def main(argv=None):
     for out, fixture in PAGES:
         out.write_text(build(json.loads(fixture.read_text())))
         print(f"{out}  {len(out.read_text()):,} bytes  from {fixture.name}")
+
+    # `#447`. THE STANDING IS SYNTHESIZED FROM THE FIXTURE'S OWN CLAIMS, never written out by
+    # hand: the signature is `front_claims`' to compute and this asks it for one, so the page
+    # cannot come to disagree with what the producer would actually match (`#126`). The league
+    # id is injected because only a live league has one, and without it the card renders the
+    # mark with no control -- which is the state this page exists to show WITH the control.
+    loud = json.loads(LOUD.read_text())
+    loud["league_id"] = "committed-example"
+    first = (fc.compose(loud)["shown"] or [None])[0]
+    standing = {} if first is None else {first["signature"]: {
+        "standing": CS.ACCEPTED, "kind": first["kind"], "signature": first["signature"],
+        "note": "carrying this on purpose \u2014 the waiver cost is worse than the hole",
+        "accepted_on": "2026-12-24"}}
+    OUT_ACCEPTED.write_text(build(loud, accepted=standing))
+    print(f"{OUT_ACCEPTED}  {len(OUT_ACCEPTED.read_text()):,} bytes  "
+          f"from {LOUD.name} + one accepted standing")
     return 0
 
 

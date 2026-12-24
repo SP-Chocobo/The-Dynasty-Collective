@@ -221,6 +221,14 @@ a{color:inherit}
 .go{font-size:1.35rem}
 
 /* ---- popovers: a popout, never inline disclosure ---- */
+/* `#447`: the claim named inside the popover that offers to accept it. Quieter than the
+   row's own copy, because here it is the SUBJECT of a control, not the headline. */
+/* IT WEARS `.lclaim` TOO, and that is the point: every rule that makes a claim line legible
+   -- the flex row, the 9px gap between pill and words, the mono figures, the +N badge --
+   hangs off that class. A second set of rules here would be a second home for the layout
+   (`#126`), and the first render without them put the position pill ON TOP of its own
+   sentence. This resets only the padding the ROW needs and the popover does not. */
+.pop .popclaim{margin:14px 0 0;padding:0}
 .pop{border:1px solid var(--line-2);border-radius:9px;padding:19px 21px;max-width:28rem;
   background:linear-gradient(180deg,var(--surface),var(--surface-2));color:var(--ink);
   box-shadow:0 18px 60px rgba(0,0,0,.66)}
