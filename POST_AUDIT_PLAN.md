@@ -28677,3 +28677,133 @@ derived is one edit from a hand-list again**, and nothing required the clip gate
 measuring a phone. The third was a BAD ARM — it widened the thumb gate's coverage, which is
 not a regression, so no test should fail. Replaced with one that NARROWS it, which is the
 direction that loses coverage, and that fires.
+
+---
+
+## #446 — "WHICH LEAGUES ARE HIDDEN" HAD TWO HOMES, AND NEITHER SURFACE COULD SEE THE OTHER
+
+Two files, two shapes, one fact:
+
+| | file | shape | written by |
+|---|---|---|---|
+| `league_prefs` | `data/league_prefs.json` | `prefs[user]["archived"]` **and an order** | `app.py` |
+| `live_source` | `data/archived_leagues.json` | a flat set, no user, no order | `server.py` |
+
+`app.py` was the only importer of `league_prefs`; `server.py` wrote the other through
+`live_source.save_archived`. Measured on two leagues, before any change:
+
+```
+the owner archives Bravo in STREAMLIT
+   app.py sees   visible=[Alpha]  archived=[Bravo]
+   server sees   archived=[]                         <- never looks at that store
+
+the owner archives Alpha on the SERVER
+   server sees   archived=[A]
+   app.py sees   visible=[Alpha]  archived=[Bravo]   <- the opposite, both ways
+```
+
+Each surface reported the opposite of the other about the same two leagues. `#126` says most
+defects here are a second copy that drifted; this one had drifted **by construction**, from the
+day the second store was written.
+
+### `league_prefs` WINS BECAUSE IT IS A SUPERSET, NOT BECAUSE IT IS OLDER
+
+It carries the display ORDER the server's file has no field for. `live_source.load_archived`
+and `save_archived` keep their names and delegate, because `server.WRITES`, the `/archive`
+route and the landing page all speak in them and a rename would have been a second vocabulary
+for one collapse.
+
+**THE RETIRED FILE IS ABSORBED ONCE AND NEVER DELETED.** An owner who archived leagues on the
+server before this has them in `data/archived_leagues.json` and nowhere else, so the first read
+folds them in and marks the key. The marker is the half that matters: re-reading on every load
+would bring back a league the owner had just un-hidden, on the very next render. The file stays
+where it is — deleting the owner's data to tidy up is not that function's call to make.
+
+**TWO IDENTITY STATES, BOTH NAMED.** The landing page renders, and leagues can be archived,
+before `/discover` has run. Those ids key on `league_prefs.NO_IDENTITY` (`""`, which no Sleeper
+user_id can collide with) and `/discover` moves them onto the owner — merging the hidden sets
+and never clobbering an order the identity already chose, because an identity with an order
+chose it and a sentinel key never did.
+
+### A HOLE THE DELEGATION SURFACED: `league_prefs` THREW AWAY ITS WRITE VERDICT
+
+`store_io.write` returns a bool **deliberately** — it "can decline, and used to decline in
+silence (`#52` phase 7.5)", and its own docstring argues "a store the app quietly works around
+is exactly the failure that looks handled". `league_prefs._save_all` discarded it, so no caller
+of that module could tell a landed write from a declined one. It propagates now.
+
+Stated as what was measured and no more: the bool was **discarded**. No instance of a prefs
+write actually declining has been observed, and claiming one would be inventing evidence for a
+fix that needs none.
+
+### THREE OF MY OWN PREMISES WERE WRONG, AND THE TESTS ARE WHERE THEY SHOWED
+
+1. **A missing parent directory is not an unwritable path.** `store_io.write` CREATES parents,
+   so the first failed-write test asserted False against a write that had landed.
+2. **A read-only directory is not either** — this container runs as root, which bypasses the
+   permission. The path that works is one whose parent is a regular FILE, where
+   `store_io.write` RAISES rather than returning its documented bool, which is what
+   `save_archived`'s `except (OSError, ValueError)` is for.
+3. **`boundary_census` never saw this change at all.** `HULL` is `app.py`, so the census
+   measures ONE file's reaches; `live_source` calling `league_prefs` is outside it. That also
+   makes `#442`'s census note wrong where it said "`from_snapshot` asks once per fixture build"
+   — the counted reach is `app.py`'s. Corrected there, and `league_prefs` was considered for
+   `DATA_MODULES` and deliberately left out: it is per-user app state, like `decision_log` and
+   `draft_history`, neither of which is counted. That decision is now a test, because a
+   decision with no check behind it is one someone re-makes the other way.
+
+### WHAT IS NOT DONE
+
+**The ORDER is still served nowhere.** `league_prefs` holds it, `move_league` sets it, and no
+served page reads it — the same shape `#442` found for the format override, recorded rather
+than half-built. Serving it, with the reorder control, is the next item and the last of League
+Controls besides the delete the owner ruled out.
+
+### VERIFICATION
+
+25 tests in a new module; mutation **9/9 arms fired**.
+
+| arm | |
+|---|---|
+| the server writes the retired flat file again | 1 failing |
+| the legacy file is never absorbed | 2 |
+| the legacy file is absorbed on EVERY read | 2 |
+| the write verdict is discarded again | 1 |
+| adopt clobbers an order the identity chose | 1 |
+| adopt replaces rather than merges the hidden set | 1 |
+| the server keys everything on the sentinel | 1 |
+| `/discover` stops handing preferences over | 1 (survived until the test ran the route) |
+| the legacy file is deleted after absorbing | 1 |
+
+**ARM 8 SURVIVED A TEXT GUARD.** It asserted a call's source text appears in `server.py`, and
+`if False and <that call>` keeps the text while killing the behaviour. `#443` found the same
+shape in a comment and `#444b` in a docstring; this is the third, in a disabled call site. The
+test runs `/discover` against a stubbed Sleeper client now, so it executes the thing it claims.
+
+### `#446` CAUSED A POLLUTION HAZARD AND THE SUITE CAUGHT IT — ADDENDUM
+
+The collapse made `live_source.ARCHIVED` and `league_prefs.PREFS_PATH` **two halves of one
+path**: archiving reads the first and writes the second. Every test that redirected only
+`ARCHIVED` — which was correct before this item — began writing the real
+`data/league_prefs.json`. That file is **gitignored**, so `git status` showed nothing. `#432`
+is the entry about what an invisible write into the tree costs; `#393` records the same cost
+for the other file. This item reproduced it.
+
+Measured by running each fast-tier test in isolation and watching the real path: **three tests
+in `test_live_source`** wrote it. All three redirect both now, and a new rule
+(`ARedirectOfOneStoreReachesTheOther`) derives the pairing from the modules' own source so a
+fourth cannot appear. A sweep of all 198 fast-tier modules afterwards: **none pollutes**.
+
+**THE FIRST DESIGN WAS THE CAUSE, AND IT MOVED TWICE.** The legacy absorb began inside
+`load_archived`, which made a READ mutate a store. Moving it to the first WRITE fixed the
+pollution and left a window where the server honoured the retired file and `app.py` did not —
+the very disagreement this item removes. It happens at **startup** now: one write, before any
+request, closing the window rather than narrowing it. A read has no side effect at all.
+
+Six tests of the old behaviour had to be corrected rather than silenced, each keeping its
+intent: `test_archiving_goes_through_store_io` follows the delegation one hop (both ends
+checked, because asserting on `save_archived` alone would now pass on a function that wrote its
+own file through a helper), and the real-route write test checks the path the write actually
+takes. One more — `test_ui_source`'s scanner — flagged this item's own new module for building
+a path from `"app.py"`; it was a label comparison, rewritten as one, because that rule is right
+about how a test comes to read the UI surface off disk.

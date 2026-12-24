@@ -1128,15 +1128,24 @@ class LeagueManagementIsAControlNotASetupStep(unittest.TestCase):
     def setUp(self):
         import tempfile
         from starlette.testclient import TestClient
+        import league_prefs
         import server
         self.server = server
         self.client = TestClient(server.app)
-        self._real = ls.ARCHIVED
-        self.tmp = pathlib.Path(tempfile.mkdtemp()) / "archived_leagues.json"
+        # `#446`: BOTH STORES. Archiving writes through `league_prefs` now, so redirecting
+        # only the retired path leaves these cases writing the real, GITIGNORED
+        # `data/league_prefs.json` -- invisible to `git status`, which is what made `#432`
+        # expensive. Measured: two tests in this class did exactly that.
+        self._prefs = league_prefs
+        self._real, self._real_prefs = ls.ARCHIVED, league_prefs.PREFS_PATH
+        root = pathlib.Path(tempfile.mkdtemp())
+        self.tmp = root / "archived_leagues.json"
         ls.ARCHIVED = self.tmp
+        league_prefs.PREFS_PATH = root / "league_prefs.json"
 
     def tearDown(self):
         ls.ARCHIVED = self._real
+        self._prefs.PREFS_PATH = self._real_prefs
 
     def _post(self, path, data, token=True):
         if token:
@@ -1231,24 +1240,44 @@ class TheServerStillHasOnlyNamedWritePaths(unittest.TestCase):
             self.assertIn("data", path.parts, f"{path} is written outside data/")
 
     def test_archiving_goes_through_store_io(self):
+        """`#351`: a store must not write its own file.
+
+        `#446` MADE THIS ONE HOP LONGER and the test follows it rather than being relaxed.
+        `save_archived` delegates to `league_prefs`, which is the one home for which leagues
+        are hidden; `league_prefs` is what reaches `store_io`. Asserting on `save_archived`
+        alone would now pass on a function that wrote its own file through a helper, so both
+        ends are checked.
+        """
         import ast
         import inspect
+        import league_prefs
         code = ast.unparse(ast.parse(inspect.getsource(ls.save_archived)))
-        self.assertIn("store_io.write", code,
+        self.assertIn("league_prefs.set_archived", code,
+                      "archiving no longer goes through the one home (`#446`)")
+        self.assertNotIn("ARCHIVED", code,
+                         "the server writes the retired flat file again (`#446`)")
+        prefs_code = ast.unparse(ast.parse(inspect.getsource(league_prefs._save_all)))
+        self.assertIn("store_io.write", prefs_code,
                       "a store wrote its own file -- `#351` exists because that drifted once")
 
     def test_an_unreadable_archive_file_hides_nothing(self):
         """A degraded read must not hide a league the owner can still see. Failing CLOSED here
         would make leagues vanish for a reason the page could not explain."""
+        import league_prefs
         import tempfile
-        real = ls.ARCHIVED
+        real, real_prefs = ls.ARCHIVED, league_prefs.PREFS_PATH
         try:
-            bad = pathlib.Path(tempfile.mkdtemp()) / "nope.json"
+            tmp = pathlib.Path(tempfile.mkdtemp())
+            bad = tmp / "nope.json"
             bad.write_text("{not json")
             ls.ARCHIVED = bad
+            # `#446`: the one home is redirected too, so this measures a degraded read of the
+            # RETIRED file rather than whatever the real prefs store happens to hold.
+            league_prefs.PREFS_PATH = tmp / "league_prefs.json"
             self.assertEqual(ls.load_archived(), set())
         finally:
             ls.ARCHIVED = real
+            league_prefs.PREFS_PATH = real_prefs
 
 
 
@@ -1443,10 +1472,22 @@ class TheFirstScreenReadsItsOwnDisk(unittest.TestCase):
                          "the front door reads a committed fixture off disk again")
 
     def test_live_chrome_works_with_no_leagues_at_all(self):
-        """Which is the whole case: this path exists precisely when nothing has been synced."""
-        chrome = ls.live_chrome([], {}, None)
-        self.assertIn("sources", chrome)
-        self.assertEqual(chrome["archived_seats"], [])
+        """Which is the whole case: this path exists precisely when nothing has been synced.
+
+        `#446`: the prefs store is redirected because `archived_seats` reads it now, and a
+        fresh install is the state being described -- without this, whatever another test
+        happened to leave on disk would decide the answer.
+        """
+        import league_prefs
+        import tempfile
+        real = league_prefs.PREFS_PATH
+        try:
+            league_prefs.PREFS_PATH = pathlib.Path(tempfile.mkdtemp()) / "league_prefs.json"
+            chrome = ls.live_chrome([], {}, None)
+            self.assertIn("sources", chrome)
+            self.assertEqual(chrome["archived_seats"], [])
+        finally:
+            league_prefs.PREFS_PATH = real
 
     def test_with_no_merger_the_manifest_is_never_consulted(self):
         """A GUARD, not a rescue, and the first version of this test said otherwise.
@@ -2642,9 +2683,15 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
         # that costs: the first draft of this test created `data/archived_leagues.json`, and
         # `git add -A`, which this repo's own staging procedure prescribes, committed it.
         # A test that exercises a write path points that path somewhere disposable.
-        real = ls.ARCHIVED
+        # `#446`: BOTH STORES. `save_archived` writes through `league_prefs` now, so
+        # redirecting only the path below leaves this test writing the real, GITIGNORED
+        # `data/league_prefs.json` -- the same cost `#393` records for the other file, which
+        # is why that paragraph is above and this one is here.
+        import league_prefs
+        real, real_prefs = ls.ARCHIVED, league_prefs.PREFS_PATH
         with tempfile.TemporaryDirectory() as tmp:
             ls.ARCHIVED = pathlib.Path(tmp) / "archived_leagues.json"
+            league_prefs.PREFS_PATH = pathlib.Path(tmp) / "league_prefs.json"
             try:
                 before = self.server.ENGINE.writes
                 r = self.client.post("/archive", data={"league_id": "9876543210",
@@ -2656,10 +2703,17 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
                 self.assertEqual(before + 1, self.server.ENGINE.writes,
                                  "a write landed through /archive and the counter did not move")
                 self.assertIn("/archive", self.server.ENGINE.last_write or "")
-                self.assertTrue(ls.ARCHIVED.exists(), "the write did not land where it was "
-                                                      "pointed, so this test proved nothing")
+                # `#446`: the write lands in the ONE HOME now, not in the retired flat file.
+                # The claim is unchanged -- it landed where it was pointed, so this test
+                # proved something -- and it is checked at the path the write actually takes.
+                self.assertTrue(league_prefs.PREFS_PATH.exists(),
+                                "the write did not land where it was pointed, so this test "
+                                "proved nothing")
+                self.assertFalse(ls.ARCHIVED.exists(),
+                                 "the server recreated the store `#446` collapsed")
             finally:
                 ls.ARCHIVED = real
+                league_prefs.PREFS_PATH = real_prefs
         self.assertFalse((pathlib.Path(__file__).resolve().parent / "data"
                           / "archived_leagues.json").exists(),
                          "this test left state in the working tree (`#393`)")

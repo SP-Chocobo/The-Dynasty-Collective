@@ -11545,17 +11545,17 @@
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 182,
-        "assertFalse": 8,
+        "assertFalse": 9,
         "assertGreater": 3,
         "assertGreaterEqual": 10,
-        "assertIn": 153,
+        "assertIn": 154,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 20,
         "assertIsNotNone": 11,
         "assertLess": 3,
         "assertNotEqual": 5,
-        "assertNotIn": 54,
+        "assertNotIn": 55,
         "assertRaises": 4,
         "assertRegex": 1,
         "assertTrue": 32
@@ -11920,7 +11920,7 @@
         },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_a_REAL_write_through_a_real_route_moves_the_counter": {
           "assertEqual": 1,
-          "assertFalse": 1,
+          "assertFalse": 2,
           "assertIn": 2,
           "assertTrue": 1
         },
@@ -12271,7 +12271,8 @@
           "assertEqual": 1
         },
         "TheServerStillHasOnlyNamedWritePaths.test_archiving_goes_through_store_io": {
-          "assertIn": 1
+          "assertIn": 2,
+          "assertNotIn": 1
         },
         "TheServerStillHasOnlyNamedWritePaths.test_the_three_stores_are_all_under_data": {
           "assertIn": 1
@@ -13342,6 +13343,130 @@
         },
         "TheRateIsDerivedNotChosenTests.test_the_priced_set_and_the_rate_set_cannot_drift_apart": {
           "assertEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_one_home_for_a_hidden_league.py": {
+      "test_methods": 31,
+      "asserts": {
+        "assertEqual": 29,
+        "assertFalse": 12,
+        "assertIn": 4,
+        "assertIs": 2,
+        "assertNotIn": 3,
+        "assertTrue": 7
+      },
+      "by_method": {
+        "ARedirectOfOneStoreReachesTheOther.test_every_module_that_redirects_one_redirects_the_other": {
+          "assertEqual": 1
+        },
+        "ARedirectOfOneStoreReachesTheOther.test_the_rule_is_not_vacuous": {
+          "assertTrue": 1
+        },
+        "ARedirectOfOneStoreReachesTheOther.test_the_two_paths_are_still_two_halves_of_one_write": {
+          "assertIn": 2
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_adopt_moves_what_was_set_before_sign_in": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_adopting_merges_rather_than_replaces_the_hidden_set": {
+          "assertEqual": 1
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_adopting_never_clobbers_an_order_the_identity_already_chose": {
+          "assertEqual": 2
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_adopting_onto_yourself_is_refused": {
+          "assertEqual": 1,
+          "assertFalse": 1
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_adopting_twice_changes_nothing": {
+          "assertEqual": 1,
+          "assertFalse": 1
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_the_discover_route_hands_the_preferences_over": {
+          "assertEqual": 2
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_the_sentinel_is_a_key_no_real_user_can_collide_with": {
+          "assertEqual": 1,
+          "assertFalse": 1
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_the_server_keys_on_the_identity_once_there_is_one": {
+          "assertEqual": 2
+        },
+        "PreferencesSetBeforeSignInFollowTheOwner.test_the_streamlit_app_grew_no_second_handover": {
+          "assertNotIn": 1
+        },
+        "TheCensusWasAskedAboutThisAndSaidNo.test_app_state_stores_are_not_counted_as_data_reaches": {
+          "assertNotIn": 1
+        },
+        "TheCensusWasAskedAboutThisAndSaidNo.test_the_hull_the_census_measures_is_still_the_streamlit_app": {
+          "assertEqual": 1
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_an_unarchive_after_absorption_sticks": {
+          "assertEqual": 2
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_an_unreadable_legacy_file_hides_nothing": {
+          "assertEqual": 2
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_either_surface_saying_what_it_wants_supersedes_the_retired_file": {
+          "assertEqual": 1,
+          "assertFalse": 1
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_reading_the_archive_never_writes_anything": {
+          "assertEqual": 1,
+          "assertFalse": 2
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_startup_folds_the_legacy_ids_into_the_one_home": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_startup_is_idempotent_and_silent_with_nothing_to_do": {
+          "assertFalse": 3,
+          "assertTrue": 1
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_the_legacy_file_is_read_and_never_deleted": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "TheRetiredFileIsAbsorbedExactlyOnce.test_the_server_absorbs_at_startup": {
+          "assertIn": 1
+        },
+        "TheTwoSurfacesNowAgree.test_archiving_in_the_streamlit_app_is_visible_to_the_server": {
+          "assertEqual": 1
+        },
+        "TheTwoSurfacesNowAgree.test_archiving_on_the_server_is_visible_to_the_streamlit_app": {
+          "assertEqual": 1
+        },
+        "TheTwoSurfacesNowAgree.test_the_order_the_owner_set_is_still_only_in_one_store": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "TheTwoSurfacesNowAgree.test_the_server_no_longer_writes_the_retired_flat_file": {
+          "assertFalse": 2,
+          "assertTrue": 1
+        },
+        "TheTwoSurfacesNowAgree.test_unarchiving_on_either_side_reaches_the_other": {
+          "assertEqual": 2
+        },
+        "TheWriteStillReportsWhetherItLanded.test_a_successful_write_reports_true": {
+          "assertTrue": 1
+        },
+        "TheWriteStillReportsWhetherItLanded.test_a_write_that_cannot_land_reports_false": {
+          "assertFalse": 1
+        },
+        "TheWriteStillReportsWhetherItLanded.test_the_prefs_module_passes_its_stores_verdict_back": {
+          "assertIs": 2
+        },
+        "TheWriteStillReportsWhetherItLanded.test_the_writes_map_still_names_this_route": {
+          "assertEqual": 1,
+          "assertIn": 1
         }
       },
       "disabled": {

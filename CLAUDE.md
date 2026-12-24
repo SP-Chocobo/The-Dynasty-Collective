@@ -93,9 +93,11 @@ a source: saved under any other name a refresh becomes a second opinion from the
 counted twice.
 
 **Adding a room: read `#381` first.** It built the gates that make one safe to add, and four of
-its defects passed every green gate and were found only by rendering the page. Across `#381`,
-`#383`, `#389`, `#397` and `#409` that count is now **SIXTEEN** -- the fifth room contributed
-four more, including an empty-state page that rendered its entire reason as an em dash.
+its defects passed every green gate and were found only by rendering the page. Every room since
+has added to that count, including an empty-state page that rendered its entire reason as an em
+dash. **The running total is in the register's latest entry, not here** -- `#445` ruled that a
+tally in this file is a number in prose, which is the thing that rots, and then left two copies
+of the old one behind. `#446` removed them.
 
 ## Where current state lives
 
@@ -110,7 +112,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 197 modules, ~4 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 198 modules, ~4.5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -243,12 +245,14 @@ a scolding rather than as options. A test asserts it is on the page.
 wrong" arrives as a MEASURED verdict rather than as a caveat beside the costs. Where a page can
 place the engine's own word, it should, rather than restate the rule (`#338`).
 
-**BREADTH IS DONE** (`#409`, 2026-12-13): every room in `build_landing.ROOMS` is served, and
-`#440` added a sixth -- the Decision Log -- which is the last reference surface that lived only
-inside `app.py`. Before adding a surface,
-read `#381`, `#383`, `#389`, `#397` and `#409` -- between them, SIXTEEN defects passed every
-green gate and were found only by rendering the page. That ratio has not improved with
-practice, which is the argument for looking every time rather than for looking once.
+**BREADTH IS DONE** (`#409`, 2026-12-13): every room in `build_landing.ROOMS` is served.
+`#440` added a sixth, the Decision Log, and `#444` a seventh, Draft History -- **so the line
+that called the Decision Log "the last reference surface that lived only inside `app.py`" was
+wrong four days later**, which is the same rot this file keeps recording about itself. Before
+adding a surface, read `#381`, `#383`, `#389`, `#397`, `#409`, `#440` and `#444`: between them,
+a defect count the register keeps and this file does not passed every green gate and was found
+only by rendering the page. That ratio has not improved with practice, which is the argument
+for looking every time rather than for looking once.
 
 **AND IT HOLDS FOR PANELS, NOT JUST ROOMS**: `#416` and `#421` each added one, and the running
 tally across all surfaces is in the register rather than here -- `#444b` is the latest to move

@@ -34,6 +34,12 @@ HULL = pathlib.Path("app.py")
 #: a judgement about what a module is FOR, and a derived rule (does it read a file? live at
 #: root?) would mis-sort most of them.
 DATA_MODULES = frozenset({"data_merger", "sleeper_client", "league_format"})
+#: `#446` CONSIDERED `league_prefs` FOR THIS SET AND LEFT IT OUT, recorded so the next reader
+#: does not have to re-decide it. That item made `live_source` read and write league archiving
+#: through `league_prefs`, which is a new dependency and not a new DATA reach: this file asks
+#: how far the hull reaches past the ENGINE, and `league_prefs` is per-user app state, the same
+#: kind of thing as `decision_log` and `draft_history`, neither of which is counted either.
+#: Adding it would make the number measure something else without saying so.
 
 #: Instance names in `app.py` that hold a data-layer object. `merger.merge_player(...)` is a reach
 #: and is invisible to a module-level scan, which is how an earlier count of this boundary missed
@@ -125,12 +131,17 @@ CENSUS: dict[str, int] = {
     #: who said so, and what the format removes. Tightened rather than left loose, because a
     #: ceiling above the measurement is a ratchet with slack in it.
     "league_format.get_format_override": 1,
-    # `#442`. The hull now asks the data layer whether this league carries a special format,
-    # and that is the POINT of the item rather than a widening to be routed away: until it,
+    # `#442`. The hull asks the data layer whether this league carries a special format, and
+    # that is the POINT of the item rather than a widening to be routed away: until it,
     # `app.py` was the only importer of `league_format`, so the owner's Best Ball / Chopped
-    # toggle reached no served room at all. `from_snapshot` asks once per fixture build, and
-    # every room reads the answer off the fixture rather than asking again -- one producer,
-    # six consumers, which is the shape `#411` set.
+    # toggle reached no served room at all.
+    #
+    # `#446` CORRECTED THIS NOTE. It said "`from_snapshot` asks once per fixture build", which
+    # describes the design correctly and names the WRONG CALL for this number. `HULL` is
+    # `app.py`: the reach counted here is `app.py`'s own, at its debate-context builder.
+    # `live_source`'s call is real and is not counted, because this file measures how far ONE
+    # file reaches, not how many callers a function has. A census entry that names a caller
+    # the census cannot see is the next reader's trap.
     "league_format.format_state": 1,
     "league_format.set_format_override": 2,
 }

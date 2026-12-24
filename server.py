@@ -114,6 +114,7 @@ import data_merger as dm
 import front_claims as fc
 import decision_log
 import league_format
+import league_prefs
 import live_source as ls
 import pick_synthesis
 import page_assets as pa
@@ -353,6 +354,14 @@ class Engine:
 
 
 ENGINE = Engine()
+
+# `#446`. THE RETIRED ARCHIVE FILE IS FOLDED IN ONCE, HERE, before any request is served.
+# An owner upgrading from the build where this server kept its own `data/archived_leagues.json`
+# has those ids nowhere else; absorbing at startup means `app.py` and this server agree about
+# hidden leagues from the first page either of them renders, rather than only after the next
+# write. Silent and idempotent when there is nothing to absorb.
+if ls.absorb_retired_archive():
+    ENGINE.record_write("startup -- the retired archive file was folded into league preferences")
 
 
 def _shell(title: str, body: str) -> str:
@@ -1012,6 +1021,13 @@ async def discover(request):
     # whichever roster Sleeper listed first.
     if ls.save_identity(user["user_id"], username):
         ENGINE.record_write("/discover -- who you are")
+    # `#446`. ANY PREFERENCES SET BEFORE THIS MOMENT BELONG TO THE OWNER NOW. The landing page
+    # renders, and leagues can be archived, before `/discover` has ever run -- those ids are
+    # keyed under `league_prefs.NO_IDENTITY`, and without this they would appear to vanish the
+    # instant an account was found. Reported rather than silent: a write the owner did not ask
+    # for is still a write.
+    if league_prefs.adopt_prefs(league_prefs.NO_IDENTITY, str(user["user_id"])):
+        ENGINE.record_write("/discover -- league preferences set before sign-in moved to you")
 
     have = set(ls.available_snapshots())
     listed = {str(l.get("league_id")): l for l in leagues}

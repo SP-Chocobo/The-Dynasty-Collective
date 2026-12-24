@@ -1562,11 +1562,54 @@ def save_identity(user_id: str, username: str) -> bool:
 ARCHIVED = ROOT / "data" / "archived_leagues.json"
 
 
-def load_archived() -> set:
-    """The set of league ids hidden from the list, or an empty set.
+def absorb_retired_archive() -> bool:
+    """Fold the retired flat file into the one home, ONCE, at startup (`#446`).
 
-    Never raises. An unreadable file means nothing is archived, which is the same thing the page
-    renders on a fresh install -- a degraded read must not hide a league the owner can still see.
+    WHY STARTUP AND NOT A READ. The first version did this inside `load_archived`, which made a
+    READ mutate a store: every test redirecting only `ARCHIVED` began writing the real,
+    gitignored `data/league_prefs.json`, polluting the tree invisibly -- `#432`'s shape,
+    reproduced by this item.
+
+    WHY NOT THE FIRST WRITE EITHER. `load_archived` merges the legacy set in memory meanwhile,
+    so the SERVER honours it -- but `league_prefs.sorted_leagues`, which `app.py` reads, does
+    not, and the two surfaces disagreeing about hidden leagues is the defect this item exists
+    to remove. Absorbing at startup closes that window instead of narrowing it.
+
+    Idempotent and silent when there is nothing to do: an owner with no retired file, or one
+    whose preferences already supersede it, writes nothing. Returns whether anything moved, so
+    the caller can report a write the owner did not ask for rather than making it quietly.
+    """
+    import league_prefs
+    legacy = legacy_archived()
+    if not legacy:
+        return False
+    key = _prefs_key()
+    prefs = league_prefs.get_prefs(key)
+    if prefs.get(league_prefs.SUPERSEDES_LEGACY):
+        return False
+    return bool(league_prefs.set_archived(
+        key, {str(x) for x in (prefs.get("archived") or [])} | legacy))
+
+
+def _prefs_key() -> str:
+    """Which `league_prefs` key this server's archiving belongs to (`#446`).
+
+    The identity, when there is one; `league_prefs.NO_IDENTITY` before `/discover` has run.
+    Both states are real -- the landing page renders either way -- and naming the second is
+    what lets `adopt_prefs` move those ids onto the owner once they are known, instead of
+    them appearing to vanish.
+    """
+    import league_prefs
+    return str(load_identity().get("user_id") or "") or league_prefs.NO_IDENTITY
+
+
+def legacy_archived() -> set:
+    """What the RETIRED flat file holds, read directly and never written (`#446`).
+
+    `data/archived_leagues.json` was this server's own archive store until `#446` found it was
+    the second of two and that the two had drifted completely. It is still read ONCE, by
+    `load_archived`, so an owner who archived leagues here does not silently get them back.
+    Never raises: an unreadable file means nothing to absorb, which is what a fresh install has.
     """
     try:
         got = json.loads(ARCHIVED.read_text()) or {}
@@ -1575,21 +1618,62 @@ def load_archived() -> set:
     return {str(x) for x in (got.get("league_ids") or [])}
 
 
+def load_archived() -> set:
+    """The set of league ids hidden from the list, or an empty set.
+
+    THROUGH `league_prefs` SINCE `#446`, which is the one home for this fact. This function
+    keeps its name and shape because `server.WRITES`, the `/archive` route and the landing
+    page all speak in it, and a rename would have been a second vocabulary for the same
+    collapse.
+
+    IT ABSORBS THE LEGACY FILE ONCE. An owner who archived leagues on this server before the
+    collapse has them in `data/archived_leagues.json` and nowhere else, so the first read folds
+    those ids into the prefs and marks the key as absorbed. The legacy file is NOT deleted: it
+    is evidence of what was there, and deleting the owner's data to tidy up is not this
+    function's call to make.
+
+    Never raises. A degraded read means nothing is archived, which is what a fresh install
+    renders -- a failed read must not hide a league the owner can still see.
+    """
+    import league_prefs
+    try:
+        prefs = league_prefs.get_prefs(_prefs_key())
+        current = {str(x) for x in (prefs.get("archived") or [])}
+        # THE LEGACY SET IS MERGED IN MEMORY, AND THIS FUNCTION WRITES NOTHING. The first
+        # version absorbed on read, which is how a READ came to mutate a store: every test in
+        # the suite that redirected `ARCHIVED` but not `league_prefs.PREFS_PATH` started
+        # writing into the real `data/league_prefs.json`, and because that file is gitignored
+        # it polluted the tree invisibly -- `#432`'s shape exactly, caused by this item.
+        #
+        # Merging instead is also the better contract: the owner's old ids are honoured until
+        # they say otherwise IN EITHER SURFACE, and `supersedes_legacy` is set by the writes
+        # that say so. Nothing is lost and no read has a side effect.
+        if not prefs.get("supersedes_legacy"):
+            current |= legacy_archived()
+        return current
+    except (OSError, ValueError):
+        return set()
+
+
 def save_archived(ids) -> bool:
-    """Through `store_io`, like every other store here. Returns whether it landed.
+    """Through `league_prefs` since `#446`, which is the one home. Returns whether it landed.
+
+    IT USED TO WRITE `data/archived_leagues.json`, a flat set with no user and no order, while
+    `app.py` wrote `prefs["archived"]` -- two stores for one fact, drifted completely. Writing
+    the legacy file as WELL would have been the worst of both: a third state to reconcile and
+    a second thing to keep in step. It is left exactly as it was, and read once by
+    `load_archived`.
 
     One of the server's named write paths, beside `sleeper_client.sync_league` and
-    `save_identity` (`server.WRITES` is the one home for which routes reach them, `#392`). It
-    writes a list of ids and nothing else: no league data is copied here, so
-    an archived league's snapshot stays exactly as it was and unarchiving restores the row with
-    no refetch.
+    `save_identity` (`server.WRITES` is the one home for which routes reach them, `#392`). No
+    league data is copied: an archived league's snapshot stays as it was, and unarchiving
+    restores the row with no refetch.
     """
-    import store_io
-    return store_io.write(ARCHIVED, {
-        "_comment": ("League ids hidden from the landing list. LOCAL ONLY -- Sleeper has no "
-                     "concept of archiving, nothing is deleted, and removing an id here brings "
-                     "the league back exactly as it was."),
-        "league_ids": sorted(str(i) for i in ids)})
+    import league_prefs
+    try:
+        return bool(league_prefs.set_archived(_prefs_key(), ids))
+    except (OSError, ValueError):
+        return False
 
 
 def live_chrome(pairs, identity, merger=None) -> dict:
