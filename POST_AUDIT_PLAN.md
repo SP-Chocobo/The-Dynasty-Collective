@@ -29199,3 +29199,122 @@ really makes it hold.
 Six arms revert a document to the claim it carried this morning; eight blind a guard while the
 tree stays clean. The second kind is the one that matters: a guard that has gone blind passes
 exactly like one that works.
+
+---
+
+## #450 — A SLOT THAT IS NOT A POSITION, AND AN ENGINE THAT PUT 18 KICKERS IN THE TOP 40
+
+The owner joined a 16-team league drafting in spring 2027: QB / 2 RB / 2 WR / TE / 3 FLEX / SF /
+2 DL / 2 LB / 2 DB / 4 IDP FLEX — **and kicker slots used as placeholders for 2027 rookie picks
+in the take order.** Sleeper has no field for that; the slot code is `K` and the API is telling
+the truth about what the league was built with. The owner ruled on 2026-12-25 that it belongs in
+`league_format` beside Best Ball and Chopped rather than in a new pseudo-position.
+
+### MEASURED FIRST, AND IT WAS WORSE THAN THE SCOPING SAID
+
+`#450`'s own task entry predicted "the Draft Room will price actual kickers into those slots".
+Against the real universe, the league's own format set, nothing drafted:
+
+| | top-40 mix | best kicker | board rows |
+|---|---|---|---|
+| **as it was** | QB 20, **K 18**, TE 2 | **row 18 of 1908** | 1908 |
+| **with the arrangement set** | QB 25, WR 6, RB 6, TE 3 | none on the board | 1858 |
+
+**Eighteen of the first forty considerations were kickers.** `fills_required_slot` sees three K
+slots that only kickers are eligible for and ranks them as unopposed — so this is not a near
+miss at the margin, it is the top of the board being wrong. The 50-row drop is exactly the 50
+kickers: in this league a kicker is not a draftable asset, because there is no slot to start one
+in.
+
+Separately, `holes_from` reported the empty slot as a structural hole, which renders as "No K on
+the roster" when what is missing is a pick — an accidentally-right alarm with a wrong value
+behind it.
+
+### WHY IT IS NOT A FOURTH `FORMAT_OPTION`
+
+The format list is single-choice and **these axes are independent**: a Chopped league can also
+run kicker slots as pick placeholders, and one list would make the owner choose which truth to
+record. So it is a second per-league setting in the same module — one home for manual facts
+Sleeper does not expose — set from the same panel and the same write.
+
+`WHY_PLACEHOLDERS_ARE_MANUAL` is deliberately NOT `WHY_MANUAL`: that one is about a format
+Sleeper encodes *unreliably*, this one about a fact Sleeper *cannot encode at all*. One sentence
+doing both jobs would be true of neither.
+
+### THE STORE CARRIES TWO AXES WITHOUT BREAKING THE ONE `app.py` WRITES
+
+`data/league_formats.json` was `{league_id: "Chopped"}` for as long as the format was the only
+manual fact. It is read in **both** shapes now and written in the narrowest one that holds the
+data — a league with only a format keeps the bare string, and the dict appears only when there
+is a second fact. A migration only one of two writers knows about is how `#446` produced two
+stores that could not see each other.
+
+### REMOVED, NOT REMAPPED
+
+`without_placeholder_slots` takes the slots out rather than mapping them onto `BN`. Remapping
+would hand the league three bench seats it does not have — trading a wrong valuation for a wrong
+roster size. What is true is twenty real starting slots and three placeholders.
+
+**THE STRIP HAPPENS BEFORE THE BOARD IS PRICED, NOT AFTER.** Filtering kickers out of a finished
+board would leave every other row scored against a demand that is not real. And it strips a
+**copy**: `league` is the snapshot payload every other room reads, so stripping in place would
+make the Roster room's slot list disagree with the snapshot it came from (`#391`'s shape).
+
+### THE REASON OUTLIVES THE CLAIM
+
+`holes_from` drops K, so without more a reader sees an empty kicker slot and no claim about it
+anywhere — a silent absence, which is what `#187` exists to forbid. `fx["placeholder_slots"]`
+carries the slot and its sentence to the League room, which prints it under the control.
+
+### ONE DEFECT FOUND BY RENDERING
+
+**The checkbox rendered SYSTEM BLUE** — the one control on that page not wearing the palette,
+beside a gold select and a gold button. No gate measures a colour nobody declared.
+`accent-color: var(--gold)`. **Tally: twenty-four.**
+
+### VERIFICATION
+
+| | |
+|---|---|
+| new tests | 40, in `test_a_slot_that_is_not_a_position.py` |
+| mutation | **19/19 caught, 0 survived**, every arm with `-B` (`#443`) |
+| gates | twelve green |
+
+**ONE ARM SURVIVED THE FIRST RUN** and was a real untested guard rather than dead code — unlike
+`#449`'s lookbehind, which measurement showed was dead and which was removed. `set_placeholder_
+arrangement` refuses an unknown value, so nothing unknown gets in through the API; but this file
+is hand-editable and shared with `app.py`, so one can get in another way, and read back
+unvalidated it is a truthy name that the next surface to print the arrangement would print as
+fact. Tested rather than removed, and the distinction between the two cases is the point.
+
+### WHAT IS NOT BUILT
+
+**The IDP half.** The same measurement pass found the league needs **160 IDP starting slots and
+the engine can price 76** — DL 14%, LB 31%, DB 15% coverage, against 91–98% on offense. Every
+IDP depth rating will come back a `#439` priced-floor, which is the system being honest rather
+than broken, and it means half the board carries a caveat. The slot structure is already there:
+`FLEX_SLOT_POSITIONS` maps `SUPER_FLEX` and `IDP_FLEX`, and `league_format_hint` got superflex
+right. What is missing is a pricing source, which is not something this item can invent.
+
+### TWO GATES CAUGHT THIS ITEM, BOTH ON THE SESSION THAT WROTE IT
+
+**`page_contract`: `placeholder_why_manual` was produced every request and no page showed it.**
+The panel read `LF.WHY_PLACEHOLDERS_ARE_MANUAL` directly while the producer wrote the same
+sentence into `fx` — so one of the two was dead, and a field written and never read is `#366`
+exactly. The page reads the produced field now, with the constant as a fallback, which is
+precisely how the `special_format_why` line one row above it already worked.
+
+**`prose_names`: a comment of mine said `FORMAT_OPTION` and the constant is `FORMAT_OPTIONS`.**
+A backticked name in prose that exists nowhere in the repository, found across 23,775 comments
+and docstrings.
+
+**AND THE FAST TIER CAUGHT `#448`'s OWN LESSON BEING FORGOTTEN THREE ITEMS LATER.** The reworded
+`/format` row in `server.WRITES` started a string literal with `data/league_formats.json` and
+ran on into prose — which is precisely what `#448` fixed on the `/claim-standing` row, with a
+comment above it saying why. The runtime-store scanner reads any literal beginning with `data/`
+as a path, so the "path" became a sentence fragment that no `.gitignore` check could match.
+
+That is worth recording rather than quietly fixing: the register entry existed, the comment
+existed one row above in the same dict, and the defect went in anyway. **The scanner is what
+caught it, not the knowledge** — which is the argument this file keeps making for ratchets over
+documentation.

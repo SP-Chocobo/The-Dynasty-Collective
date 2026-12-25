@@ -50,6 +50,7 @@ import pathlib
 import time
 from typing import Any, NamedTuple
 
+import league_format
 import league_standings
 import lineup_optimizer as lo
 import player_universe as pu
@@ -630,6 +631,21 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
     slot = (target % num_teams) + 1 if num_teams else None
     label = f"{rnd}.{slot:02d}" if rnd and slot else "?"
 
+    # `#450`: THE PLACEHOLDER SLOTS COME OUT BEFORE THE BOARD IS PRICED, not after.
+    # `fills_required_slot` ranks a position that is the ONLY one eligible for a required slot
+    # as unopposed, so three kicker slots put 18 kickers in the top 40 of this league's board
+    # and the best of them at row 18 of 1908. Measured ON and OFF in one process against the
+    # real universe: with the arrangement set, kickers leave the board entirely (1908 -> 1858
+    # rows, exactly the 50 kickers) and the top 40 becomes QB 25 / WR 6 / RB 6 / TE 3.
+    #
+    # A COPY, never a mutation: `league` is the caller's snapshot payload and every other room
+    # reads it. Stripping it in place would make the Roster room's slot list disagree with the
+    # snapshot it came from, which is `#391`'s shape.
+    _kept = league_format.without_placeholder_slots(
+        str(league.get("league_id") or "") or None, league.get("roster_positions") or [])
+    if _kept != list(league.get("roster_positions") or []):
+        league = dict(league, roster_positions=_kept)
+
     merger.set_league_format(db.league_format_hint(league))   # AFTER every refusal above
     board = ps.build_snapshot(
         merger, players_db, picks[:target], order, target, my_roster_id, league,
@@ -837,19 +853,29 @@ def import_audit_from(snap: dict) -> tuple[dict | None, str]:
     return {"rows": rows, "age_seconds": age_seconds(snap.get("synced_at"))}, ""
 
 
-def holes_from(rows: list[dict], roster_positions: list[str]) -> list[str]:
+def holes_from(rows: list[dict], roster_positions: list[str],
+               placeholders: dict | None = None) -> list[str]:
     """`structural_holes` -- the engine's answer, not a count derived here.
 
     `slot_coverage` takes NO `value` by design: whether a player is legal in a slot has nothing
     to do with his price, so this claim is computable from an unpriced roster. That is why it is
     the one claim this pass can supply from a snapshot.
+
+    `placeholders` is `league_format.placeholder_slots` -- `{label: why}` for slots that are not
+    positions in this league (`#450`). A SLOT THAT HOLDS A 2027 ROOKIE PICK IS NOT A HOLE AT A
+    POSITION: reporting it as one renders as "No K on the roster" when what is missing is a
+    pick, and sends the Draft Room looking for a kicker to fill it. Dropped here rather than
+    filtered by the page, because which slots mean what is a fact about the league and a page
+    derives nothing (`#338`).
     """
     slots = lo.slots_from_roster_positions(list(roster_positions or []))
     if not slots:
         return []
     cover = lo.slot_coverage([{"id": r["id"], "eligible": r["eligible"]} for r in rows], slots)
     occupied = {a["slot_id"] for a in cover["occupied"]}
-    return sorted({s["label"] for s in slots if s["slot_id"] not in occupied})
+    skip = set(placeholders or {})
+    return sorted({s["label"] for s in slots
+                   if s["slot_id"] not in occupied and s["label"] not in skip})
 
 
 def bye_profile_from(rows: list[dict], roster_positions: list[str]) -> tuple[dict | None, str]:
@@ -1050,10 +1076,15 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     #
     # An empty list is not a measurement of anything. These become READ_FAILED carrying the same
     # reason the banner carries, so the page cannot contradict its own header.
+    # `#450`: WHICH SLOTS ARE NOT POSITIONS IN THIS LEAGUE. Read here, beside the claim it
+    # changes, rather than threaded in as a parameter: the id is already derivable from the
+    # league payload, and `league_format` is the one home for manual per-league facts.
+    _holes_lid = str(league.get("league_id") or "")
+    placeholders = league_format.placeholder_slots(_holes_lid or None)
     if owner_unresolved:
         holes, profile, refusal = None, None, ""
     else:
-        holes = holes_from(rows, positions)
+        holes = holes_from(rows, positions, placeholders)
         profile, refusal = bye_profile_from(rows, positions)
 
     fields = [
@@ -1241,6 +1272,17 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # Keyed by the QUESTION each room asks, so a page tests its own headline rather than
     # matching on a format name it would then have to know the meaning of (`#338`).
     fx["format_removes"] = dict(_fmt.removed)
+    # `#450`: WHICH SLOTS THIS LEAGUE USES AS PLACEHOLDERS, and why each one is not a position.
+    # Keyed by SLOT LABEL for the same reason `format_removes` is keyed by question: a page
+    # tests the thing it is about to print rather than matching on an arrangement name whose
+    # meaning it would then have to know (`#338`).
+    #
+    # THE REASON TRAVELS EVEN THOUGH THE CLAIM IS GONE. `holes_from` has already dropped K from
+    # `structural_holes`, so without this a reader sees a roster with an empty kicker slot and
+    # no claim about it, which is a silent absence -- the thing `#187` exists to forbid. With
+    # it, a room can say the slot holds a 2027 pick and the engine is not pricing one.
+    fx["placeholder_slots"] = dict(placeholders)
+    fx["placeholder_why_manual"] = _lf.WHY_PLACEHOLDERS_ARE_MANUAL
     return fx, report
 
 

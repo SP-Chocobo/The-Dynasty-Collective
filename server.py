@@ -234,9 +234,17 @@ WRITES = {
     #: `#442`. The only write here that changes what a room CONCLUDES rather than what it is
     #: built from -- a Chopped league stops having an opponent, a Best Ball league stops
     #: pricing a lineup decision. Named as the file because that is what the owner can back up.
+    #: `#450` ADDED A SECOND AXIS TO THIS ROUTE. Both land in the same file and both change
+    #: what a room CONCLUDES, which is what this row has always been about.
     "/format": ("league_format.set_format_override",
-                "the Best Ball / Chopped label in data/league_formats.json, which decides "
-                "whether the rooms believe this league has an opponent or a lineup to choose"),
+                "the Best Ball / Chopped label AND which slots are pick placeholders, in "
+                # THE PATH IS ITS OWN LITERAL, for the reason `#448` recorded three items ago
+                # and this line promptly forgot: the runtime-store scanner reads any string
+                # that BEGINS with `data/` as a path, so a path followed by prose in one
+                # literal becomes a path nobody can check the .gitignore against.
+                "data/league_formats.json"
+                " -- between them they decide whether the rooms believe this league has an "
+                "opponent, a lineup to choose, and a kicker to draft"),
     "/routing": ("bot_config.set_role_provider", "which provider answers for one chair"),
     #: `#447`. THE ONLY WRITE HERE THAT IS THE OWNER'S OPINION rather than their data. Every
     #: other row records something measured or fetched; this records that the owner looked at
@@ -1605,8 +1613,33 @@ async def set_format(request):
         return _notice("Could not save", '<h1>The format did not change</h1>'
                        '<p class="bad">Nothing was written. <code>data/</code> may not be '
                        'writable.</p><p><a href="/">back</a></p>', 500)
+    # `#450`: THE SECOND AXIS, ON THE SAME FORM. A league can be Chopped AND run its kicker
+    # slots as pick placeholders, so this is NOT a fourth format option -- it is an independent
+    # setting that happens to be set from the same panel. Posted as its own field; an absent
+    # field clears it, which is what an unchecked checkbox sends.
+    #
+    # REFUSED RATHER THAN STORED when unknown, for `set_format_override`'s own reason: a stored
+    # value this app cannot interpret reaches `PLACEHOLDER_SLOTS` as a silent no-op and looks
+    # exactly like "no arrangement set".
+    arrangement = str(form.get("placeholders") or "").strip() or None
+    if arrangement is not None and arrangement not in league_format.PLACEHOLDER_OPTIONS:
+        return _notice("Unknown arrangement", '<h1>Not an arrangement this app knows</h1>'
+                       f'<p class="warn">{html.escape(arrangement)} is not one of '
+                       + ", ".join("<code>%s</code>" % html.escape(o)
+                                   for o in league_format.PLACEHOLDER_OPTIONS)
+                       + '. The format was saved; this was not.</p>'
+                       f'<p><a href="/league/{html.escape(league_id)}/league">back</a></p>', 400)
+    try:
+        league_format.set_placeholder_arrangement(league_id, arrangement)
+    except Exception:
+        return _notice("Could not save", '<h1>The placeholder setting did not change</h1>'
+                       '<p class="bad">The format was saved; this was not. <code>data/</code> '
+                       'may not be writable.</p><p><a href="/">back</a></p>', 500)
+
     state = league_format.format_state(league_id)
-    ENGINE.record_write(f"/format -- {league_id} -> {state.label or 'no special format'}")
+    slots = league_format.placeholder_slots(league_id)
+    ENGINE.record_write(f"/format -- {league_id} -> {state.label or 'no special format'}"
+                        + (f", placeholder slots {sorted(slots)}" if slots else ""))
     return RedirectResponse(f"/league/{league_id}/league", status_code=303)
 
 

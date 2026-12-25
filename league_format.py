@@ -67,20 +67,54 @@ def _save_all(data: dict) -> None:
     store_io.write(FORMATS_PATH, data)
 
 
+def _entry(data: dict, league_id: str) -> dict:
+    """One league's manual facts, read from EITHER shape (`#450`).
+
+    This store was `{league_id: "Chopped"}` -- a bare string -- for as long as the format was
+    the only manual fact about a league. A second, INDEPENDENT axis arrived with `#450`, so a
+    league can now carry a dict. Both shapes are read rather than migrated, because `app.py`
+    still writes the old one and a migration that only one of two writers knows about is how
+    `#446` produced two stores that could not see each other.
+    """
+    got = data.get(str(league_id))
+    if isinstance(got, str):
+        return {"format": got}
+    return dict(got or {})
+
+
 def get_format_override(league_id: str) -> Optional[str]:
     """None means no override — treat the league as standard (normal week-to-week management)."""
-    return _load_all().get(league_id)
+    return _entry(_load_all(), league_id).get("format")
 
 
 @store_io.atomic(lambda *a, **k: FORMATS_PATH)
 def set_format_override(league_id: str, format_value: Optional[str]) -> None:
     """Pass None or STANDARD to clear the override."""
     data = _load_all()
+    entry = _entry(data, league_id)
     if not format_value or format_value == STANDARD:
-        data.pop(league_id, None)
+        entry.pop("format", None)
     else:
-        data[league_id] = format_value
+        entry["format"] = format_value
+    _write_entry(data, league_id, entry)
     _save_all(data)
+
+
+def _write_entry(data: dict, league_id: str, entry: dict) -> None:
+    """Store one league's facts in the NARROWEST shape that holds them.
+
+    A league with only a format keeps the bare string `app.py` has always written, so nothing
+    this item does makes the file unreadable to the program it is shared with. The dict appears
+    only when there is a second fact to hold.
+    """
+    key = str(league_id)
+    entry = {k: v for k, v in entry.items() if v}
+    if not entry:
+        data.pop(key, None)
+    elif set(entry) == {"format"}:
+        data[key] = entry["format"]
+    else:
+        data[key] = entry
 
 
 # ---------------------------------------------------------------------------
@@ -175,6 +209,119 @@ def format_state(league_id: str | None) -> FormatState:
     if not label or label == STANDARD:
         return FormatState("", "", WHY_MANUAL, {})
     return FormatState(str(label), USER_SET, WHY_MANUAL, dict(REMOVED_BY.get(label, {})))
+
+
+# ---------------------------------------------------------------------------
+# `#450`. A SLOT THAT IS NOT A POSITION.
+#
+# The owner's 16-team league runs KICKER SLOTS AS PLACEHOLDERS FOR 2027 ROOKIE PICKS, in the
+# take order. Sleeper has no way to say that -- the slot code is `K` and the API is telling the
+# truth about what it is -- so, like Best Ball and Chopped, it is a manual per-league fact.
+# The owner ruled on 2026-12-25 that it belongs here rather than in a new pseudo-position.
+#
+# NOT A FOURTH `FORMAT_OPTIONS` ENTRY, and this is the design, not a shortcut. That list is
+# single-choice, and these axes are INDEPENDENT: a Chopped league can also run kicker slots as
+# pick placeholders, and a single list would make the owner choose which truth to record.
+#
+# WHAT IT IS FOR. `league_usable_positions` expands `roster_positions`, so `K` is a real
+# position to this engine: `holes_from` reports an empty K slot as a structural hole, which
+# renders as "No K on the roster" when what is missing is 2027 picks. The alarm is accidentally
+# right and the VALUE behind it is wrong -- the engine would price actual kickers into those
+# slots. Measured at `#450`: 13 kickers carry a trade value in the committed baseline, and not
+# one of them is a draft pick.
+
+K_AS_PICKS = "k_as_picks"
+
+#: Which slot labels each placeholder arrangement makes meaningless, and the sentence saying
+#: why. A MAP RATHER THAN A SET, because `#187` requires the absence to carry its reason and
+#: the reason differs per arrangement, not per league.
+PLACEHOLDER_SLOTS = {
+    K_AS_PICKS: {
+        "K": (
+            "This league uses its kicker slots as placeholders for 2027 rookie picks in the "
+            "take order, so an empty one is a missing PICK, not a missing kicker -- and no "
+            "kicker's value says anything about what belongs there."
+        ),
+    },
+}
+
+PLACEHOLDER_OPTIONS = tuple(PLACEHOLDER_SLOTS)
+
+#: Why this is typed in rather than read. Same argument as `WHY_MANUAL` and deliberately NOT
+#: the same sentence: that one is about a format Sleeper encodes unreliably, this one is about
+#: a fact Sleeper cannot encode at all.
+WHY_PLACEHOLDERS_ARE_MANUAL = (
+    "Sleeper has no field for \"this slot is a placeholder\" -- it reports the slot code the "
+    "league was built with, which here is K, and that is a true answer to a different question. "
+    "So this is set by hand, and the rooms believe it because you said it."
+)
+
+
+def get_placeholder_arrangement(league_id: str | None) -> Optional[str]:
+    """Which placeholder arrangement this league uses, or None."""
+    if not league_id:
+        return None
+    got = _entry(_load_all(), league_id).get("placeholders")
+    return got if got in PLACEHOLDER_SLOTS else None
+
+
+@store_io.atomic(lambda *a, **k: FORMATS_PATH)
+def set_placeholder_arrangement(league_id: str, arrangement: Optional[str]) -> None:
+    """Pass None to clear. An unknown arrangement is refused rather than stored: a stored value
+    nothing can interpret is a setting that silently does nothing."""
+    if arrangement is not None and arrangement not in PLACEHOLDER_SLOTS:
+        raise ValueError(f"unknown placeholder arrangement {arrangement!r}")
+    data = _load_all()
+    entry = _entry(data, league_id)
+    if arrangement:
+        entry["placeholders"] = arrangement
+    else:
+        entry.pop("placeholders", None)
+    _write_entry(data, league_id, entry)
+    _save_all(data)
+
+
+def placeholder_slots(league_id: str | None) -> dict:
+    """`{slot_label: why}` for every slot in this league that is NOT a position.
+
+    Empty for a league with no arrangement set, which is the honest reading: nobody has said
+    these slots mean anything other than what Sleeper calls them.
+    """
+    return dict(PLACEHOLDER_SLOTS.get(get_placeholder_arrangement(league_id), {}))
+
+
+def placeholder_reason(league_id: str | None, slot_label: str) -> Optional[str]:
+    """Why `slot_label` is not a position in this league, or None if it is one.
+
+    None means the slot is a real position -- a caller asks this to decide whether its own
+    claim about that slot stands, and `#187` makes the two cases different objects rather than
+    a falsy string.
+    """
+    return placeholder_slots(league_id).get(str(slot_label))
+
+
+def without_placeholder_slots(league_id: str | None, roster_positions) -> list:
+    """`roster_positions` with this league's placeholder slots REMOVED.
+
+    THE OVERRIDE IS WORTHLESS IF IT ONLY REACHES THE CLAIM. Measured at `#450`, on the owner's
+    16-team league with three K slots, nothing drafted, the real universe and the league's own
+    format set:
+
+        top 40 of the board:  QB 20,  K 18,  TE 2
+        best kicker:          row 18 of 1908
+
+    Eighteen of the first forty considerations were kickers, because `fills_required_slot` sees
+    three K slots that only kickers are eligible for and ranks them as unopposed. In a league
+    where those slots hold 2027 rookie picks that is not a near miss, it is the top of the
+    board being wrong.
+
+    REMOVED RATHER THAN REMAPPED. Mapping them onto `BN` would hand the league three extra
+    bench seats it does not have, which trades a wrong valuation for a wrong roster size. What
+    is true is that this league has twenty real starting slots and three placeholders, so the
+    placeholders come out and the slot count comes down with them.
+    """
+    skip = set(placeholder_slots(league_id))
+    return [slot for slot in list(roster_positions or []) if slot not in skip]
 
 
 def removes(league_id: str | None, question: str) -> Optional[str]:

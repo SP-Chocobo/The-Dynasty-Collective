@@ -242,6 +242,18 @@ def css() -> str:
 .lgu .fhead{margin:0 0 6px;font:600 1rem/1.2 var(--display);color:var(--gold-b);letter-spacing:.03em}
 .lgu .fwhy{margin:0 0 14px;font:400 .85rem/1.5 var(--sans);color:var(--muted)}
 .lgu .fform{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* `#450`: the second axis, and -- when it is on -- the sentence saying what those slots
+   actually hold. `#187`: the claim leaves the board and the reason does not leave with
+   it, or a reader sees an empty kicker slot and no explanation anywhere. */
+.lgu .fchk{display:inline-flex;align-items:center;gap:7px;font:400 .85rem/1.3 var(--sans);
+  color:var(--muted)}
+/* `accent-color`, because a browser-default checkbox renders SYSTEM BLUE -- the one control
+   on this page not wearing the palette, beside a gold select and a gold button. Found by
+   looking at it; no gate measures a colour nobody declared. */
+.lgu .fchk input{accent-color:var(--gold);width:15px;height:15px}
+.lgu .fwhy2{margin:14px 0 0}
+.lgu .fheld{margin:8px 0 0;font:400 .82rem/1.55 var(--sans);color:var(--dim);
+  max-width:74ch}
 .lgu .fform select{font:400 .9rem/1.3 var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
 .lgu .mycard{margin:0 0 26px;padding:16px 18px;border-radius:8px;
   border:1px solid var(--line-2);border-left:3px solid var(--gold);
@@ -317,6 +329,13 @@ def format_panel(fx) -> str:
     opts = "".join(
         f'<option value="{esc(f)}"{" selected" if f == current else ""}>{esc(f)}</option>'
         for f in LF.FORMAT_OPTIONS)
+    # `#450`: THE SECOND AXIS, ON THE SAME FORM AND THE SAME WRITE. Independent of the format
+    # -- a Chopped league can also run its kicker slots as pick placeholders -- so it is its own
+    # control rather than a fourth option in the list above.
+    held = fx.get("placeholder_slots") or {}
+    on = " checked" if held else ""
+    held_note = ("".join(f'<p class="fheld">{esc(why)}</p>' for why in held.values())
+                 if held else "")
     return f"""
 <section class="fmtp">
   <p class="fhead">Special format</p>
@@ -324,8 +343,12 @@ def format_panel(fx) -> str:
   <form class="fform" method="post" action="/format">
     <input type="hidden" name="league_id" value="{esc(lid)}">
     <select name="format" aria-label="Special format for this league">{opts}</select>
-    <button class="btn ghost" type="submit">Set format</button>
+    <label class="fchk"><input type="checkbox" name="placeholders"
+      value="{esc(LF.K_AS_PICKS)}"{on}> Kicker slots hold rookie picks</label>
+    <button class="btn ghost" type="submit">Save</button>
   </form>
+  <p class="fwhy fwhy2">{esc(fx.get("placeholder_why_manual") or LF.WHY_PLACEHOLDERS_ARE_MANUAL)}</p>
+  {held_note}
 </section>"""
 
 

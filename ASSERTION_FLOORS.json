@@ -1748,6 +1748,161 @@
         "early_returns": 0
       }
     },
+    "test_a_slot_that_is_not_a_position.py": {
+      "test_methods": 40,
+      "asserts": {
+        "assertEqual": 31,
+        "assertIn": 19,
+        "assertIsNone": 9,
+        "assertIsNotNone": 1,
+        "assertLess": 1,
+        "assertNotEqual": 1,
+        "assertNotIn": 3,
+        "assertRaises": 1
+      },
+      "by_method": {
+        "AnEmptyPlaceholderSlotIsNotAStructuralHole.test_a_REAL_hole_is_still_reported": {
+          "assertEqual": 1
+        },
+        "AnEmptyPlaceholderSlotIsNotAStructuralHole.test_the_default_argument_changes_nothing_for_every_other_caller": {
+          "assertEqual": 1
+        },
+        "AnEmptyPlaceholderSlotIsNotAStructuralHole.test_with_it_the_claim_is_gone": {
+          "assertEqual": 1
+        },
+        "AnEmptyPlaceholderSlotIsNotAStructuralHole.test_without_the_arrangement_the_engine_reports_a_kicker_hole": {
+          "assertIn": 1
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_a_page_with_no_league_id_offers_no_control": {
+          "assertNotIn": 1
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_it_is_checked_and_explained_when_it_is_on": {
+          "assertIn": 2
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_it_is_unchecked_when_nothing_is_set": {
+          "assertNotIn": 1
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_it_posts_to_the_same_route_as_the_format": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_the_checkbox_wears_the_palette": {
+          "assertIn": 1
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_the_control_is_on_the_page": {
+          "assertIn": 2
+        },
+        "TheReasonTravelsEvenThoughTheClaimIsGone.test_it_is_NOT_the_same_sentence_as_the_format_one": {
+          "assertNotEqual": 1
+        },
+        "TheReasonTravelsEvenThoughTheClaimIsGone.test_the_board_path_copies_the_league_rather_than_mutating_it": {
+          "assertIn": 1
+        },
+        "TheReasonTravelsEvenThoughTheClaimIsGone.test_the_board_path_strips_placeholders_before_pricing_not_after": {
+          "assertLess": 1
+        },
+        "TheReasonTravelsEvenThoughTheClaimIsGone.test_the_producer_writes_both_fields": {
+          "assertIn": 2
+        },
+        "TheReasonTravelsEvenThoughTheClaimIsGone.test_the_sentence_says_why_it_is_typed_in_rather_than_read": {
+          "assertIn": 2
+        },
+        "TheRouteCarriesBothAxes.test_an_unchecked_box_clears_it": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheRouteCarriesBothAxes.test_an_unknown_arrangement_is_named_and_not_stored": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheRouteCarriesBothAxes.test_and_the_notice_says_the_format_WAS_saved": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRouteCarriesBothAxes.test_both_land_in_one_submission": {
+          "assertEqual": 3
+        },
+        "TheRouteCarriesBothAxes.test_the_write_is_recorded_where_the_owner_can_see_it": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRouteCarriesBothAxes.test_the_write_row_names_both": {
+          "assertIn": 2
+        },
+        "TheRouteCarriesBothAxes.test_without_the_token_nothing_is_written": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_a_format_alone_keeps_the_bare_string_app_py_writes": {
+          "assertEqual": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_a_legacy_bare_string_is_READ_not_rejected": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_a_value_the_API_refuses_is_also_refused_ON_THE_WAY_BACK": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_an_unknown_arrangement_is_REFUSED_not_stored": {
+          "assertEqual": 1,
+          "assertRaises": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_clearing_both_leaves_no_empty_husk": {
+          "assertEqual": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_one_leagues_arrangement_is_not_anothers": {
+          "assertEqual": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_the_entry_narrows_back_to_a_bare_string": {
+          "assertEqual": 1
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_the_second_axis_widens_the_entry_and_the_first_still_reads": {
+          "assertEqual": 2
+        },
+        "TheStoreHoldsBothAxesWithoutBreakingTheOldShape.test_the_two_axes_are_INDEPENDENT": {
+          "assertEqual": 2,
+          "assertIsNone": 2
+        },
+        "WhichSlotsAreNotPositions.test_EVERY_placeholder_slot_comes_out_not_just_one": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "WhichSlotsAreNotPositions.test_a_real_position_is_still_a_real_position": {
+          "assertIsNone": 1
+        },
+        "WhichSlotsAreNotPositions.test_and_nothing_else_moves": {
+          "assertEqual": 1
+        },
+        "WhichSlotsAreNotPositions.test_it_does_not_mutate_what_it_was_given": {
+          "assertEqual": 1
+        },
+        "WhichSlotsAreNotPositions.test_no_league_at_all_is_not_a_special_case": {
+          "assertEqual": 2
+        },
+        "WhichSlotsAreNotPositions.test_nothing_set_means_every_slot_is_what_sleeper_calls_it": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "WhichSlotsAreNotPositions.test_the_kicker_slot_carries_its_reason": {
+          "assertIn": 2,
+          "assertIsNotNone": 1
+        },
+        "WhichSlotsAreNotPositions.test_they_are_REMOVED_not_remapped_onto_the_bench": {
+          "assertEqual": 1
+        },
+        "WhichSlotsAreNotPositions.test_with_nothing_set_the_list_comes_back_unchanged": {
+          "assertEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_a_source_that_vanishes_says_so.py": {
       "test_methods": 21,
       "asserts": {
