@@ -23,8 +23,8 @@ THE SAME ABLATION WITH THE ARRANGEMENT SET:
     top 40 of the board:   QB 25,  WR 6,  RB 6,  TE 3
     kickers on the board:  none -- 1908 rows become 1858, exactly the 50 kickers
 
-NOT A FOURTH `FORMAT_OPTION`, and that is the design rather than a shortcut: the format list is
-single-choice and these axes are INDEPENDENT. A Chopped league can also run kicker slots as
+NOT A FOURTH `FORMAT_OPTIONS` ENTRY, and that is the design rather than a shortcut: that list
+is single-choice and these axes are INDEPENDENT. A Chopped league can also run kicker slots as
 pick placeholders, and one list would make the owner choose which truth to record.
 """
 import json

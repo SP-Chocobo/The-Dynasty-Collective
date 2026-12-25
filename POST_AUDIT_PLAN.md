@@ -29318,3 +29318,13 @@ That is worth recording rather than quietly fixing: the register entry existed, 
 existed one row above in the same dict, and the defect went in anyway. **The scanner is what
 caught it, not the knowledge** — which is the argument this file keeps making for ratchets over
 documentation.
+
+**AND THE SAME TYPO SURVIVED THE GATE AND WAS CAUGHT BY THE SUITE.** `prose_names.py --check`
+passed on a tree where `test_prose_names.py` failed: the new test module's own docstring still
+said `FORMAT_OPTION`. One run reads the test modules and the other does not, so the twelve-gate
+pass is NOT a superset of the suite — which is the whole reason `CLAUDE.md` says a full green
+suite licenses a push and a subset does not, stated there about hand-picked modules and true
+here about the gates.
+
+Three different checks caught one two-character slip: `prose_names` on the module, the full
+suite on the test file, and neither on the first pass.
