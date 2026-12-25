@@ -21482,6 +21482,161 @@
         "early_returns": 0
       }
     },
+    "test_the_next_placeholder_is_the_next_pick.py": {
+      "test_methods": 44,
+      "asserts": {
+        "assertEqual": 40,
+        "assertIn": 7,
+        "assertIsNone": 4,
+        "assertIsNotNone": 1,
+        "assertNotEqual": 2,
+        "assertNotIn": 3,
+        "assertRaises": 2
+      },
+      "by_method": {
+        "ASlotThisLeagueDraftsAndTheChartDoesNotPrice.test_a_league_the_chart_fully_covers_has_no_such_gap": {
+          "assertEqual": 1
+        },
+        "ASlotThisLeagueDraftsAndTheChartDoesNotPrice.test_and_the_reason_says_why_the_flat_price_was_refused": {
+          "assertIn": 1
+        },
+        "ASlotThisLeagueDraftsAndTheChartDoesNotPrice.test_it_comes_back_as_an_absence_carrying_its_reason": {
+          "assertIn": 2,
+          "assertIsNone": 1
+        },
+        "ASlotThisLeagueDraftsAndTheChartDoesNotPrice.test_it_is_NOT_given_the_rounds_flat_price": {
+          "assertIsNone": 1,
+          "assertNotEqual": 1
+        },
+        "ASlotThisLeagueDraftsAndTheChartDoesNotPrice.test_the_slot_is_still_NAMED_even_though_it_is_not_priced": {
+          "assertEqual": 1
+        },
+        "AgainstTheCommittedChart.test_a_twelve_team_league_has_none": {
+          "assertEqual": 1
+        },
+        "AgainstTheCommittedChart.test_the_chart_prices_twelve_slots_a_round": {
+          "assertEqual": 1
+        },
+        "AgainstTheCommittedChart.test_the_first_four_of_the_queue": {
+          "assertEqual": 1
+        },
+        "AgainstTheCommittedChart.test_the_one_oh_one_is_eighty_three": {
+          "assertEqual": 1
+        },
+        "AgainstTheCommittedChart.test_the_round_turns_over_to_a_real_price": {
+          "assertEqual": 1
+        },
+        "AgainstTheCommittedChart.test_this_leagues_four_unpriced_slots_a_round": {
+          "assertEqual": 1
+        },
+        "EveryPickNamesItsOwnSlot.test_an_exact_price_names_the_slot_it_came_from": {
+          "assertEqual": 1
+        },
+        "EveryPickNamesItsOwnSlot.test_even_though_they_share_a_price_and_say_so": {
+          "assertEqual": 3
+        },
+        "EveryPickNamesItsOwnSlot.test_two_picks_in_one_round_are_two_different_strings": {
+          "assertEqual": 1,
+          "assertNotEqual": 1
+        },
+        "EveryPriceCarriesWhatIsNotVerifiedAboutIt.test_and_does_not_reach_the_unwired_record_based_estimator": {
+          "assertNotIn": 2
+        },
+        "EveryPriceCarriesWhatIsNotVerifiedAboutIt.test_the_format_caveat_names_superflex": {
+          "assertIn": 2
+        },
+        "EveryPriceCarriesWhatIsNotVerifiedAboutIt.test_the_module_does_not_claim_to_model_the_rookie_class": {
+          "assertIn": 1
+        },
+        "TheChartsCoverageIsMeasuredNotAssumed.test_a_DEEPER_chart_reads_deeper": {
+          "assertEqual": 1
+        },
+        "TheChartsCoverageIsMeasuredNotAssumed.test_a_row_that_only_LOOKS_like_a_slot_is_not_counted": {
+          "assertEqual": 1
+        },
+        "TheChartsCoverageIsMeasuredNotAssumed.test_an_empty_chart_is_zero_and_not_a_guess": {
+          "assertEqual": 1
+        },
+        "TheChartsCoverageIsMeasuredNotAssumed.test_it_reads_the_deepest_slot_the_chart_actually_carries": {
+          "assertEqual": 1
+        },
+        "TheChartsCoverageIsMeasuredNotAssumed.test_rows_that_are_not_slots_are_not_counted": {
+          "assertEqual": 1
+        },
+        "TheCutIsTheChartsCoverage.test_by_default_a_round_three_slot_gets_its_OWN_price": {
+          "assertEqual": 1
+        },
+        "TheCutIsTheChartsCoverage.test_the_default_is_the_charts_coverage_and_not_a_round_number": {
+          "assertIsNone": 1
+        },
+        "TheCutIsTheChartsCoverage.test_the_round_based_cut_is_still_reachable_in_one_argument": {
+          "assertEqual": 1
+        },
+        "TheDashboardSaysThePickNotTheSlotStandingIn.test_it_never_says_the_placeholder_positions_name": {
+          "assertNotIn": 1
+        },
+        "TheDashboardSaysThePickNotTheSlotStandingIn.test_the_display_is_what_the_owner_asked_for": {
+          "assertEqual": 1
+        },
+        "TheDashboardSaysThePickNotTheSlotStandingIn.test_the_label_is_the_vendors_own_spelling": {
+          "assertEqual": 2
+        },
+        "TheLadderExplainsTheQueueRatherThanConsumingIt.test_a_roster_holds_PICKS_not_a_count_of_placeholders": {
+          "assertEqual": 1
+        },
+        "TheLadderExplainsTheQueueRatherThanConsumingIt.test_it_KEEPS_the_slots_the_chart_cannot_price": {
+          "assertEqual": 2
+        },
+        "TheLadderExplainsTheQueueRatherThanConsumingIt.test_it_runs_the_whole_queue_in_take_order": {
+          "assertEqual": 2
+        },
+        "TheLadderExplainsTheQueueRatherThanConsumingIt.test_priced_and_unpriced_partition_it": {
+          "assertEqual": 1
+        },
+        "TheLadderExplainsTheQueueRatherThanConsumingIt.test_priced_comes_back_best_first": {
+          "assertEqual": 3
+        },
+        "TheQueuesArithmeticIsTheLeaguesNotTheCharts.test_a_different_league_size_puts_the_same_ordinal_in_a_different_round": {
+          "assertEqual": 2
+        },
+        "TheQueuesArithmeticIsTheLeaguesNotTheCharts.test_a_league_with_no_teams_is_refused_rather_than_divided_by": {
+          "assertRaises": 1
+        },
+        "TheQueuesArithmeticIsTheLeaguesNotTheCharts.test_a_position_before_the_draft_starts_is_not_a_position": {
+          "assertRaises": 1
+        },
+        "TheQueuesArithmeticIsTheLeaguesNotTheCharts.test_the_first_placeholder_is_the_one_oh_one": {
+          "assertEqual": 1
+        },
+        "TheQueuesArithmeticIsTheLeaguesNotTheCharts.test_the_round_turns_over_at_the_LEAGUES_size": {
+          "assertEqual": 2
+        },
+        "WhatTheNextPlaceholderIsWorth.test_a_spent_queue_is_None_and_not_a_zero": {
+          "assertIsNone": 1
+        },
+        "WhatTheNextPlaceholderIsWorth.test_and_it_decays_as_the_queue_drains": {
+          "assertEqual": 1
+        },
+        "WhatTheNextPlaceholderIsWorth.test_the_cliff_inside_round_one_is_real_and_not_smoothed": {
+          "assertEqual": 1
+        },
+        "WhatTheNextPlaceholderIsWorth.test_the_exhausted_sentence_exists_for_a_caller_to_place": {
+          "assertIn": 1
+        },
+        "WhatTheNextPlaceholderIsWorth.test_the_last_pick_in_the_queue_still_answers": {
+          "assertIsNotNone": 1
+        },
+        "WhatTheNextPlaceholderIsWorth.test_with_none_taken_it_is_the_one_oh_one": {
+          "assertEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_the_owner_may_accept_a_call_the_engine_makes.py": {
       "test_methods": 72,
       "asserts": {

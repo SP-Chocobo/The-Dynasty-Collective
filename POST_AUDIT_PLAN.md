@@ -29328,3 +29328,136 @@ here about the gates.
 
 Three different checks caught one two-character slip: `prose_names` on the module, the full
 suite on the test file, and neither on the first pass.
+
+---
+
+## #451a — A PLACEHOLDER POSITION IS A QUEUE OF ROOKIE PICKS, NOT A POOL OF PLAYERS
+
+`#450` gave the owner a way to say "these slots are not a position" and then REMOVED them. They
+ruled on 2026-12-25 that removing is the wrong end of it:
+
+> "if kickers are replacing rookie picks, then it's just a matter of mapping kickers as rookies
+> instead ... the 1.01 needs to be valued as it should in the context of player value"
+
+> "ask up front, is any position actually a replacement placeholder for rookies, and replacing
+> that pool's values with rookies. in case it's team defenses, or kickers, or an idp player in
+> a league that doesn't use idp players, or anything else. clean replacement, and what is being
+> replaced with the rookies"
+
+and then gave the rule that makes it computable at all:
+
+> "have it just interpret kickers as those rookie picks. first kicker represents 1.01, second
+> kicker represents 1.02, etc"
+
+### THAT IS A QUEUE, AND THE DIFFERENCE IS THE WHOLE MODEL
+
+The placeholder position is not fifty interchangeable kickers competing for three slots. It is
+ONE asset at a time, whose identity is decided by how many have already gone. **"What is a
+kicker worth here" has no answer; "what is the NEXT kicker worth" has a precise one.** Measured
+against the committed chart, 16 teams:
+
+| already taken | the next one is | worth | priced from |
+|---|---|---|---|
+| 0 | Rookie Pick 1.01 | **83** | `1.01` |
+| 1 | Rookie Pick 1.02 | 40 | `1.02` |
+| 11 | Rookie Pick 1.12 | 19 | `1.12` |
+| 12–15 | Rookie Pick 1.13–1.16 | **—** | unpriced, with its reason |
+| 16 | Rookie Pick 2.01 | 18 | `2.01` |
+| 32 | Rookie Pick 3.01 | 9 | `3.01` |
+| 64 | the queue is spent | — | `WHY_QUEUE_EXHAUSTED` |
+
+`#450` measured what this replaces: three kicker slots put **18 kickers in the top 40** of this
+league's board, best at row 18 of 1908, every one priced as a kicker. The SHAPE of that was not
+even wrong — the first placeholder off the board really is a top-five asset at 83 — but the
+magnitude and the ordering both were.
+
+### THE VALUATION ALREADY EXISTED AND HAD ONE CONSUMER
+
+`merger.pick_value` prices 48 rookie pick slots and 10 future picks on the SAME 0-100 scale as
+players, `is_trade_values_loaded` is true at runtime, and **the 1.01 at 83 has only five named
+players above it in the whole chart.** Its sole production consumer was `app.py:2248` — the
+surface being retired. `#366` with a different subject.
+
+### THE CUT IS THE CHART'S COVERAGE, NOT A ROUND NUMBER
+
+The owner first said "exact slots for first 2 rounds or so, generic after that ... early rookie
+selections have more locked values, later on is more dart through ranges". Measured:
+
+| round | slot values | spread | spread ÷ flat |
+|---|---|---|---|
+| 1 | 83 40 36 33 30 30 29 25 22 21 20 19 | 64 | **2.21×** |
+| 2 | 18 … 11 | 7 | 0.50× |
+| 3 | 9 … 5 | 4 | 0.40× |
+| 4 | 4 … 2 | 2 | 0.33× |
+
+Their reasoning is confirmed and then some — the 1.01 against the 1.02 is a **43-point cliff
+inside one round**. But there is exactly ONE cliff and it is after round 1; rounds 2→3→4 decay
+smoothly with no natural boundary, so a round-2 cut was a threshold nobody could argue for
+(`#56`). They resolved it: *"so maybe use actual position exactly, if it's known, i guess is
+the only clean way to resolve it"* — so the chart's own coverage decides, and `EXACT_ROUNDS` is
+None. **The round-based path is kept as an opt-in parameter and tested**, because the reading
+reverses an explicit earlier instruction and reversing it back should cost one argument.
+
+### `#438` CAUGHT IN THIS ITEM'S OWN FIRST DRAFT
+
+Round-3 picks displayed as "Rookie Pick 2027 Rd 3", so **3.01 and 3.09 were the same string** —
+one rendering standing for two facts, and a roster holding both would have shown one pick twice.
+The slot is ALWAYS known here (the take order names it); only the PRICE is ever round-level. The
+label is exact always, and `priced_as` carries the basis separately (`#346`).
+
+### WHAT IS REFUSED, AND WHY
+
+* **The round's flat price for an unpriced slot.** The chart is a TWELVE-team chart and this
+  league drafts sixteen. The slots it omits are the WORST in the round, so the flat price would
+  OVERVALUE them — 1.13 is worse than 1.12 at 19 and the flat is 29. `#187`: an absence carrying
+  `WHY_UNPRICED`, which says that in so many words.
+* **Modelling the rookie class.** `data_merger`'s own parser already states the vendor's pick
+  price IS the class-strength signal, and there is no prospect database here to build a second
+  one from.
+* **`rookie_draft.estimate_future_pick_value`.** UNWIRED BY A RECORDED RULING: mean absolute
+  slot error 1.89 of 12 over 400 simulated seasons, 3.05 on the worst team, and it placed that
+  team within half a slot of the 1.01 in **0 of 400** leagues. Not reached, and a test asserts
+  it is not imported.
+* **A number for "the variance added potential to fix any holes".** An optionality premium on
+  top of a market price that may already embed it is a magnitude nobody has argued for (`#56`).
+  The register HAS measured the variance — 67% of round 1's spread sits in the 1.01 — so there
+  is something to argue from when the owner wants to.
+
+### A CAVEAT THAT RIDES ON EVERY PRICE
+
+The chart is Dynasty PPR and `data_merger`'s parser states it **does not say 1QB vs Superflex**,
+which "materially changes QB (and therefore pick) value". This league IS superflex, so every
+number is the vendor's and the match to the format is unverified. `WHY_FORMAT_UNVERIFIED`
+carries it, on `#341`'s currency-stamp precedent.
+
+### VERIFICATION
+
+| | |
+|---|---|
+| new tests | 45, in `test_the_next_placeholder_is_the_next_pick.py` |
+| mutation | **17/17 caught, 0 survived**, every arm with `-B` (`#443`) |
+| gates | twelve green |
+
+**TWO ARMS SURVIVED THE FIRST RUN, AND BOTH WERE THE TEST READING ITS INPUT RATHER THAN THE
+FUNCTION.** `priced()`'s sort could be deleted because the ladder arrives in take order and the
+real chart descends monotonically — take order and value order are the same list, so the
+assertion held either way. And `chart_depth`'s three-clause slot check could be loosened to
+"anything after a dot that is digits" because every row in the committed chart is either a clean
+`R.SS` or has no dot at all. Both now test shapes the real data does not happen to contain.
+
+### THIS IS THE PRODUCER ONLY
+
+`#451b` is the wiring: generalising `#450`'s fixed `K_AS_PICKS` into "which position stands in",
+counting placeholders taken from the draft, replacing that position's candidates in
+`build_available_pool`, and the surfaces. The producer lands first because it is self-contained,
+and because the queue it implements is the part the owner specified in four separate messages.
+
+**AND THE MODULE-COUNT RATCHET CAUGHT ME GUESSING, WHICH IS THE FOURTH TIME IT HAS.** I wrote
+202 on the assumption that a new test module adds one to the fast tier. `tier_census()` says
+**201**: this module builds a real `DataMerger` in `AgainstTheCommittedChart`, so the taxonomy
+classified it SLOW and the fast count never moved — the full tier went 67 to 68 instead.
+
+`CLAUDE.md` states the rule in the paragraph directly above the number — "ask `tier_census()`
+rather than reading this number" — and `#406`, `#411` and `#412` are three earlier sessions
+that wrote it wrong within hours. The figure is derived; a session that infers it from "I added
+a file" is reading its own expectation.
