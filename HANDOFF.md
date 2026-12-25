@@ -6,11 +6,12 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#442`, 2026-12-21 (`#411`-`#415` pushed; `#416`/`#417` this commit)
+## WHERE THINGS STAND — as of `#449`, 2026-12-25 (everything through `#448` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
-dashboard, each league is managed from its own row menu — **and ALL FIVE in-league ROOMS are
-now served**, so the nav is no longer five dead tabs.
+dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
+now served**, so the nav is no longer a row of dead tabs. This line said FIVE until `#449`, four
+days after `#444` made it seven; the count is DERIVED by a test now.
 
 **AND STREAMLIT IS NOW BEING RETIRED, NOT MERELY OUTGROWN.** The owner said so on 2026-12-13.
 That is a DIRECTION, and it decides ties: a fact or decision sitting inside `app.py`'s render
@@ -49,7 +50,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#394` `#393`'s guard derived from ONE module; five more stores open | **CLOSED** — scan walks the tree |
 | `#395` the snapshot never carried a draft, so no Draft Room was buildable | **CAPTURED** — room is next |
 | `#396` the pick order had two homes; 3RR read off `type` is the survival model's worst error | **ONE HOME** |
-| `#397` **THE DRAFT ROOM** | **BUILT AND SERVED** — four of five rooms |
+| `#397` **THE DRAFT ROOM** | **BUILT AND SERVED** — the fourth room |
 | `#398` a docstring named a caller that does not call it; the method has none | **CORRECTED** |
 | `#399` a reason outlived the absence it explains, 20 lines below its own correction | **REMOVED** — not corrected (`#126`) |
 | `#400` the art brief named the module that draws the nav; nothing calls it | **BRIEF CORRECTED, GUARDED** |
@@ -62,9 +63,9 @@ server. `#411` is the first one and the pattern for the rest.
 | `#341` grading currency | ruled; **conversion unbuilt, 2 owner rulings open** |
 | `#348` provider tables in `app.py` — **NINE, not three** | **CLOSED at `#407`** — all nine derive from the registry |
 | `#408` the fifth room, scoped from the producer's inputs | **MEASURED** — 4 of 6 probes already on disk |
-| `#409` **THE FIFTH ROOM** | **BUILT AND SERVED** — all five rooms, `UNBUILT_ROOMS` empty |
+| `#409` **THE FIFTH ROOM** | **BUILT AND SERVED** — `UNBUILT_ROOMS` empty from here |
 | `#410` the sync stopped discarding the players payload | **CLOSED** — the audit answers that row now |
-| the five rooms | **ALL FIVE SERVED** (`#409`). This row said "Import Audit unbuilt" while the `#409` row two lines up said the opposite — corrected 2026-12-17 |
+| the in-league rooms | **ALL SEVEN SERVED** — `#440` and `#444` added the sixth and seventh. This row said "Import Audit unbuilt" while the `#409` row two lines up said the opposite (corrected 2026-12-17), then said "the five rooms" until `#449` |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. **Breadth is DONE too** (`#409`) |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
 | delete-local-data | deliberately disabled; needs the owner present |
@@ -142,8 +143,8 @@ it, 2 tests fail on missing `streamlit` and 20 browser tests skip.
 
 Items 1–5 of the previous list are all done; what follows is what they unlocked.
 
-1. ~~**THE FIFTH ROOM — IMPORT AUDIT.**~~ **BUILT AND SERVED** (`#409`). All five rooms are
-   served and `UNBUILT_ROOMS` is empty for the first time. It asks a DIFFERENT question from
+1. ~~**THE FIFTH ROOM — IMPORT AUDIT.**~~ **BUILT AND SERVED** (`#409`), which is when
+   `UNBUILT_ROOMS` went empty for the first time. It asks a DIFFERENT question from
    `app.py`'s room of that name, which runs six live network probes: the served one reports
    what the last import brought back, off the snapshot, with every gap naming its reason.
    `#408` is the measurement that made that the obvious shape.

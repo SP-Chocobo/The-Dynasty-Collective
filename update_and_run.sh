@@ -49,8 +49,11 @@ fi
 # and kept ending there for a month after the web front end became the thing in use, so the one
 # launcher a returning user reaches for started the wrong program. `--streamlit` gets the old
 # interface, which still holds the surfaces the web server has not been given: key entry, The
-# Prytaneum, draft history, the Decision Log and parts of League Controls. NOT rooms -- all five
-# rooms have been served since `#409`, and this line said "rooms" until `#420`.
+# Prytaneum, and changing a previous pick. NOT rooms -- all seven rooms have been served since
+# `#444`, and this line said "rooms" until `#420`. It then named "draft history, the Decision Log
+# and parts of League Controls" and said "all five rooms" until `#449`: `#440` served the Decision
+# Log, `#444` served Draft History, and the owner ruled the League Controls halves out. The count
+# and the exclusivity list are both DERIVED by a test now, so the eighth room fails loudly.
 if [ "${1:-}" = "--streamlit" ]; then
     echo "Starting the old Streamlit interface..."
     streamlit run app.py

@@ -11702,14 +11702,14 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 252,
+      "test_methods": 262,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 182,
-        "assertFalse": 9,
+        "assertEqual": 188,
+        "assertFalse": 12,
         "assertGreater": 3,
-        "assertGreaterEqual": 10,
-        "assertIn": 155,
+        "assertGreaterEqual": 11,
+        "assertIn": 156,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 20,
@@ -11719,7 +11719,7 @@
         "assertNotIn": 56,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 32
+        "assertTrue": 38
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -12034,6 +12034,14 @@
           "assertIn": 1,
           "assertNotIn": 1
         },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_BOTH_scans_read_every_document_not_just_the_first": {
+          "assertEqual": 2,
+          "assertGreaterEqual": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_NO_document_lists_a_served_room_as_something_app_py_still_holds": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
         "NoDocumentClaimsTheServerIsMissingARoom.test_claude_mds_exclusivity_list_never_names_a_room_the_server_serves": {
           "assertIsNone": 1,
           "assertIsNotNone": 1,
@@ -12042,6 +12050,32 @@
         "NoDocumentClaimsTheServerIsMissingARoom.test_no_document_claims_the_server_is_missing_a_room": {
           "assertEqual": 1,
           "assertNotIn": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_no_document_states_a_ROOM_COUNT_that_disagrees_with_the_server": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_count_guard_can_actually_fire": {
+          "assertTrue": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_count_guard_does_not_fire_on_a_register_id": {
+          "assertFalse": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_document_set_the_scans_are_given_is_every_document": {
+          "assertEqual": 2
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_exclusivity_guard_can_actually_SEE_a_stale_claim": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_exclusivity_guard_does_not_fire_on_a_correction_or_a_longer_name": {
+          "assertFalse": 2
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_exclusivity_guard_still_sees_a_name_WRAPPED_ACROSS_A_COMMENT": {
+          "assertTrue": 1
+        },
+        "NoDocumentClaimsTheServerIsMissingARoom.test_the_exclusivity_guard_still_sees_a_room_FOLLOWED_BY_A_LOWERCASE_WORD": {
+          "assertTrue": 1
         },
         "NoDocumentClaimsTheServerIsMissingARoom.test_the_readme_names_every_room_the_server_actually_serves": {
           "assertIn": 2,

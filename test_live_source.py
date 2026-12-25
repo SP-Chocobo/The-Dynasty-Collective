@@ -1681,15 +1681,22 @@ class TheLauncherStartsTheAppThatIsActuallyInUse(unittest.TestCase):
 
     def test_streamlit_is_behind_a_flag_and_not_the_default(self):
         """The old interface is kept because it still holds surfaces the server has not been
-        given -- key entry, The Prytaneum, draft history, the Decision Log, parts of League
-        Controls -- but a user who asks for nothing gets the app they actually use.
+        given -- key entry, The Prytaneum, and changing a previous pick -- but a user who asks
+        for nothing gets the app they actually use.
 
         THE REASON, NOT THE ASSERTIONS, WAS WRONG (`#420`). This said "still holds the ROOMS the
         web server has not been given", false from `#409` on, when the fifth room landed and
         `UNBUILT_ROOMS` went empty. The assertions below were never affected, which is why
         nothing failed for eight days -- `#399`'s family: a reason outliving what it explained,
         and the worst place for one is a test, where it is read as the justification for a rule.
-        `test_no_document_claims_the_server_is_missing_a_room` now derives that half.
+
+        AND IT WENT STALE AGAIN, IN THE SAME SENTENCE, FOR THE SAME REASON (`#449`). `#420`
+        derived the ROOM half and left this list by hand, so it still named "draft history, the
+        Decision Log" after `#440` and `#444` served them. `#442` built the guard that catches
+        exactly this and pointed it at `CLAUDE.md` by name; three other documents carry the
+        sentence, including this docstring.
+        `test_NO_document_lists_a_served_room_as_something_app_py_still_holds` reads all of
+        them now.
         """
         for name in self.LAUNCHERS:
             text = (ROOT / name).read_text()
@@ -2987,6 +2994,277 @@ class NoDocumentClaimsTheServerIsMissingARoom(unittest.TestCase):
                     self.assertNotIn(claim, body,
                                      f"{name} says a room is missing from the server, and "
                                      f"UNBUILT_ROOMS is empty")
+
+    #: `#449`: HOW A DOCUMENT SPELLS THE COUNT. The guard above hand-lists the PHRASES that
+    #: assert a room is missing, and its own comment admits no exhaustive list exists -- so
+    #: when the count went from four to five to seven, the hand-list caught "four in-league
+    #: rooms" and nothing else. A number word qualifying "rooms" is a derivable shape.
+    COUNT_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+
+    #: Phrases that introduce a list of what `app.py` still holds. `#442` derived that list for
+    #: `CLAUDE.md` alone, by reading that one file by name; three other documents carry the
+    #: same sentence and went stale (`#449`).
+    EXCLUSIVITY_TRIGGERS = ("has not been given", "holds EXCLUSIVELY is", "still holds surfaces")
+
+    @classmethod
+    def _count_pattern(cls):
+        """A number word making a claim about THE SERVED SET -- never a bare count of rooms.
+
+        THREE SHAPES WERE MEASURED WRONG BEFORE THIS SETTLED (`#449`):
+
+          * `the two rooms open on the same ordering` is a true sentence about two rooms, not
+            a claim that two exist. A bare `<N> rooms` is not this guard's subject, so the
+            number must be qualified by "in-league" or by a preceding "all".
+          * "and **four** in-league rooms" is the spelling the register quotes, and markdown
+            emphasis sat between the number and its noun. The text is normalised first.
+            DOUBLE QUOTES, not backticks: `_unquoted` strips quoted spans because quoting is
+            this repo's marker for a correction, so a stale spelling cited in backticks trips
+            the guard reading the file it lives in. That is `#387` inside `#449`.
+          * "all five / # rooms have been served" spans a line break in `update_and_run.sh`.
+            Scanning per LINE missed it and per line found its `.ps1` twin, which is how one
+            of two copies of one sentence gets corrected (`#126`).
+        """
+        import re
+        # NO LOOKBEHIND. An earlier version carried `(?<![#\d`])` to reject a register id, and
+        # `#449` MEASURED IT AS DEAD: it changes the result on 0 of 7 documents, and the only
+        # spelling it rejects is "#five rooms", which nobody writes. What actually keeps `#409`
+        # out is the qualifier below -- the number must be introduced by "all" or followed by
+        # "in-league" -- plus the fact that items are referred to by ORDINAL ("the fifth room").
+        # `#399`: a reason that outlives its cause is removed, not carried.
+        return re.compile(
+            r"\b(?:(all)\s+)?(" + "|".join(cls.COUNT_WORDS) +
+            r")\b\s+(in-league\s+)?rooms?\b", re.I)
+
+    @staticmethod
+    def _flat(text):
+        """Markdown emphasis removed, LEADING comment markers removed, whitespace collapsed --
+        so a claim is one string however it was typeset or wrapped.
+
+        The comment markers matter: `update_and_run.sh` wraps its claim across two shell
+        comment lines, and a scan that keeps the `#` cannot see the sentence its `.ps1` twin
+        states on one line. Only LEADING markers go, so an inline register id keeps its `#`
+        and the pattern's lookbehind still rejects it.
+        """
+        import re
+        lines = [re.sub(r"^\s*(?:#+|//|<!--)\s*", "", ln) for ln in text.splitlines()]
+        return re.sub(r"\s+", " ", " ".join(lines).replace("*", ""))
+
+    def test_no_document_states_a_ROOM_COUNT_that_disagrees_with_the_server(self):
+        """`#449`. `#420` DERIVED THE NAMES AND HAND-LISTED THE COUNT, and the count is what
+        rotted next.
+
+        `MISSING_ROOM_CLAIMS` holds the literal string "four in-league rooms". When `#409` made
+        it five, that entry stopped matching anything; when `#440` and `#444` made it seven,
+        four documents still said FIVE and nothing failed. `README.md` and `CLAUDE.md` were
+        corrected because a DIFFERENT test derives their room NAMES -- `HANDOFF.md` and both
+        launchers had no such test and were not.
+
+        Derived, so the eighth room fails here instead of ageing into the document a returning
+        owner reads first.
+        """
+        import re
+        import server
+        expected = len(server.SERVED_ROOMS)
+        self.assertTrue(expected, "no room is served; this test reads nothing")
+        value = {w: i for i, w in enumerate(self.COUNT_WORDS, 1)}
+        # A number word directly qualifying "rooms" -- never a register id (`#420`, `#449`),
+        # which is why the lookbehind rejects a preceding `#`, digit or backtick.
+        pattern = self._count_pattern()
+        stale = self._count_hits(self._documents(), expected)
+        self.assertEqual([], stale,
+                         f"the server serves {expected} rooms and these say otherwise: {stale}")
+
+    def test_the_count_guard_can_actually_fire(self):
+        """`#352`: a verification that cannot fail is not one. The shapes below are the ones
+        that were really in the tree, and a guard that matched none of them would pass on the
+        documents it is supposed to police."""
+        import re
+        pattern = self._count_pattern()
+        for spelling in ("ALL FIVE in-league ROOMS are now served",
+                         "all five rooms have been served",
+                         "and **four** in-league rooms",
+                         "all five\n# rooms have been served since"):
+            with self.subTest(spelling=spelling):
+                self.assertTrue(pattern.search(self._flat(spelling)), spelling)
+
+    def test_the_count_guard_does_not_fire_on_a_register_id(self):
+        """`#409` is not a room count, and neither is `#420`. The first version of this scan
+        reported 120 stale claims, nearly all of them item numbers.
+
+        WHAT MAKES THIS HOLD is the qualifier -- "all" before the number, or "in-league" after
+        it -- not the lookbehind that used to sit in the pattern, which `#449` measured as dead
+        and removed. Items are referred to by ORDINAL in this repo ("the fifth room"), and an
+        ordinal is not a count word.
+        """
+        import re
+        pattern = self._count_pattern()
+        for safe in ("`#409` landed the fifth room", "`#397` **THE DRAFT ROOM**",
+                     "`#440` the sixth room",
+                     # NOT A COUNT CLAIM: a true sentence about two particular rooms.
+                     "so the two rooms open on the same ordering"):
+            with self.subTest(safe=safe):
+                m = pattern.search(self._flat(safe))
+                self.assertFalse(m and (m.group(1) or m.group(3)), safe)
+
+    def test_NO_document_lists_a_served_room_as_something_app_py_still_holds(self):
+        """`#449`. `#442` BUILT THIS GUARD AND POINTED IT AT ONE FILE.
+
+        Its docstring says the exclusivity sentence "rotted twice in a week", and it reads
+        `CLAUDE.md` by name. Three other documents carry the same sentence -- both launchers
+        and the stated reason of `test_streamlit_is_behind_a_flag_and_not_the_default` in this
+        very file -- and all three still named draft history and the Decision Log after `#440`
+        and `#444` served them.
+
+        The worst of the three is again the test docstring, which is `#399`'s family: a reason
+        outliving what it explained, in the one place it is read as the justification for a
+        rule.
+        """
+        import re
+        import server
+        self.assertTrue(server.SERVED_ROOMS, "no room is served; this test reads nothing")
+        bad = []
+        for name, text in self._documents():
+            bad += [(name, n, r) for n, r in self._exclusivity_hits(text)]
+        self.assertEqual([], bad,
+                         f"these say the server was not given a room it serves: {bad}")
+
+    @classmethod
+    def _documents(cls):
+        """`(name, text)` for every document this class polices.
+
+        A PAIR LIST RATHER THAN A LOOP OVER `DOCS` INSIDE EACH SCAN, so `#352` can aim a scan
+        at a synthetic set and prove it reads all of them. Two arms survived the first mutation
+        run by narrowing a scan to ONE document while the tree stayed clean -- which is `#445`
+        exactly (three gates hand-listed their pages) and `#442` exactly (the guard against
+        this rot, pointed at one file).
+        """
+        return [(name, (ROOT / name).read_text()) for name in cls.DOCS]
+
+    @classmethod
+    def _count_hits(cls, documents, expected):
+        """Every (name, value, context) stating a served-set size other than `expected`."""
+        value = {w: i for i, w in enumerate(cls.COUNT_WORDS, 1)}
+        pattern = cls._count_pattern()
+        hits = []
+        for name, text in documents:
+            body = cls._flat(cls._unquoted(text))
+            for m in pattern.finditer(body):
+                if not (m.group(1) or m.group(3)):
+                    continue        # a bare "<N> rooms" is not a claim about the served set
+                got = value[m.group(2).lower()]
+                if got != expected:
+                    hits.append((name, got, body[max(0, m.start() - 45):m.end() + 15]))
+        return hits
+
+    def test_BOTH_scans_read_every_document_not_just_the_first(self):
+        """`#352`, and the hole two surviving arms found.
+
+        A scan narrowed to one file passes on a clean tree exactly like one that reads them
+        all. Each document here carries its own planted claim, so a scan that reads fewer than
+        all of them reports fewer than all of them.
+        """
+        planted = [(f"doc{i}.md",
+                    "has not been given: key entry and the Decision Log everywhere.\n"
+                    "ALL FOUR in-league rooms are served.") for i in range(len(self.DOCS))]
+        self.assertGreaterEqual(len(planted), 3, "too few documents to prove coverage")
+        counts = self._count_hits(planted, expected=7)
+        self.assertEqual(len(planted), len({n for n, _v, _c in counts}),
+                         "the COUNT scan did not report every document it was given")
+        named = {n for n, text in planted if self._exclusivity_hits(text)}
+        self.assertEqual(len(planted), len(named),
+                         "the EXCLUSIVITY scan did not report every document it was given")
+
+    def test_the_document_set_the_scans_are_given_is_every_document(self):
+        """AND THE SET ITSELF, which the test above cannot see.
+
+        That test hands the scans a planted set, so narrowing `_documents()` to one file was
+        invisible to it -- an arm survived on exactly that. Both halves are needed: one proves
+        a scan reads everything it is GIVEN, this proves it is given everything.
+        """
+        got = self._documents()
+        self.assertEqual([n for n, _t in got], list(self.DOCS))
+        for name, text in got:
+            with self.subTest(doc=name):
+                self.assertEqual(text, (ROOT / name).read_text())
+
+    @classmethod
+    def _exclusivity_hits(cls, text):
+        """Every (line, room) where a SERVED room is listed as one the server lacks.
+
+        A classmethod over TEXT rather than a loop over files, so `#352` can aim it at a
+        planted claim: a guard that has gone blind passes on a clean tree exactly like one
+        that works, and this one went blind once already -- a stray `re.I` folded `[A-Z]`
+        and the negative lookahead rejected every room.
+        """
+        import re
+        import server
+        hits = []
+        lines = cls._unquoted(text).splitlines()
+        for i, line in enumerate(lines):
+            if any(t in line for t in cls.EXCLUSIVITY_TRIGGERS):
+                # The sentence, not the paragraph: a correction block beneath it legitimately
+                # names rooms while saying they were WRONGLY listed, which is the house style.
+                #
+                # NORMALISED, like the count guard: `update_and_run.ps1` wraps its list so a
+                # shell comment marker lands between "draft" and "history", and a raw scan
+                # reads that as neither. One of two copies of one sentence getting checked is
+                # how the other one rots (`#126`).
+                # NEWLINES, not spaces: `_flat` strips a LEADING comment marker per line,
+                # so joining first leaves the marker mid-string and splits a room name
+                # that wrapped across two comment lines.
+                window = cls._flat("\n".join(lines[i:i + 3]))
+                for room in server.SERVED_ROOMS:
+                    # A room name continuing into another capitalised word is a DIFFERENT name
+                    # (`#442`): "League Controls" is the Streamlit expander, not the League room.
+                    #
+                    # THE NAME IS CASE-INSENSITIVE AND THE LOOKAHEAD IS NOT, and mixing them
+                    # up cost a round here: a module-level `re.I` makes `[A-Z]` match lowercase
+                    # too, so the negative lookahead rejected EVERY room and the guard reported
+                    # one stale claim where there were five. `#442`'s version has no `re.I` at
+                    # all -- its case-sensitivity was load-bearing and silent. The launchers
+                    # spell the rooms lowercase, so the name has to be folded and the
+                    # capitalised-continuation test must not be.
+                    if re.search(rf"\b(?i:{re.escape(room)})\b(?!\s+[A-Z])", window):
+                        hits.append((i + 1, room))
+        return hits
+
+    def test_the_exclusivity_guard_can_actually_SEE_a_stale_claim(self):
+        """`#352`. The three spellings that were really in the tree, including the one that
+        wrapped across a comment marker and the one in lowercase."""
+        import server
+        self.assertIn("Decision Log", server.SERVED_ROOMS)
+        for planted in (
+                "# which still holds the surfaces the web server has not been given: key\n"
+                "# entry, The Prytaneum, draft history, the Decision Log and parts of it.",
+                "holds the surfaces the web server has not been given: The Prytaneum, draft\n"
+                "history, the Decision Log and parts of League Controls.",
+                "What it still holds EXCLUSIVELY is the Decision Log and nothing else."):
+            with self.subTest(planted=planted[:50]):
+                self.assertTrue(self._exclusivity_hits(planted), planted[:60])
+
+    def test_the_exclusivity_guard_still_sees_a_room_FOLLOWED_BY_A_LOWERCASE_WORD(self):
+        """THE ARM THAT SURVIVED. A stray `re.I` on the whole search folds `[A-Z]`, so the
+        "followed by another capitalised word" test rejects a room followed by ANY word -- and
+        every real claim in the tree is "the Decision Log and parts of ...". The first version
+        of the plant above ended in a full stop, which passes even when the guard is blind."""
+        self.assertTrue(self._exclusivity_hits(
+            "has not been given: The Prytaneum, the Decision Log and parts of it."))
+
+    def test_the_exclusivity_guard_still_sees_a_name_WRAPPED_ACROSS_A_COMMENT(self):
+        """THE OTHER ARM THAT SURVIVED. `update_and_run.ps1` wraps "draft history" across two
+        shell comment lines; a scan that skips normalisation reads neither half as the room."""
+        self.assertTrue(self._exclusivity_hits(
+            "# has not been given: key entry, The Prytaneum, draft\n"
+            "# history and parts of it."))
+
+    def test_the_exclusivity_guard_does_not_fire_on_a_correction_or_a_longer_name(self):
+        """Two things that look like the defect and are not: a quoted retraction, which is
+        this repo's house style for a correction, and "League Controls" -- the Streamlit
+        expander, which is a longer proper noun than the League room (`#442`)."""
+        self.assertFalse(self._exclusivity_hits(
+            'has not been given: it said "the Decision Log" until `#440` served it.'))
+        self.assertFalse(self._exclusivity_hits(
+            "has not been given: key entry and parts of League Controls."))
 
     def test_claude_mds_exclusivity_list_never_names_a_room_the_server_serves(self):
         """`#442`. THE HALF `#420` LEFT AS PROSE, AND IT ROTTED TWICE IN A WEEK.

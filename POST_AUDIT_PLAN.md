@@ -29112,3 +29112,90 @@ how a strengthening stays reviewable** rather than looking like a weakened asser
 
 Neither was found by a targeted run. That is the fast tier earning its four minutes again, for
 the third item running.
+
+---
+
+## #449 — THE GUARD AGAINST A ROTTING ROOM CLAIM DERIVED THE NAMES AND HAND-LISTED THE COUNT
+
+`#420` found "the old interface still holds the rooms the web server has not been given" false
+in five places and built a guard. `#442` found the neighbouring sentence — what `app.py` still
+holds EXCLUSIVELY — rotted twice in a week, and built a second guard. Both guards work. Both
+have a hole the other one's defect goes through.
+
+### MEASURED: ELEVEN STALE CLAIMS ACROSS FOUR DOCUMENTS
+
+| half | stale | where |
+|---|---|---|
+| the COUNT (`five`, should be seven) | 5 | `HANDOFF.md` ×3, `update_and_run.sh`, `update_and_run.ps1` |
+| the EXCLUSIVITY list (names a served room) | 6 | both launchers ×2 each, `test_live_source.py` ×2 |
+
+`README.md` and `CLAUDE.md` were **correct**, and that is the evidence for the diagnosis rather
+than a coincidence: each has a test deriving its room NAMES from `server.SERVED_ROOMS`.
+`HANDOFF.md` and the launchers have no such test, and they are the ones that aged.
+
+**Why each guard missed it:**
+
+* `#420`'s `MISSING_ROOM_CLAIMS` is a hand-list of PHRASES, and its own comment admits "no such
+  list exists". It holds the literal `"four in-league rooms"`. When `#409` made it five that
+  entry stopped matching anything; `#440` and `#444` made it seven and nothing failed.
+* `#442`'s exclusivity guard reads `CLAUDE.md` **by name**. Three other documents carry the
+  same sentence. The worst is the stated reason of
+  `test_streamlit_is_behind_a_flag_and_not_the_default` — `#399`'s family, in the one place a
+  false reason is read as the justification for a rule, in the very docstring that records
+  `#420` fixing this exact sentence.
+
+### WHAT LANDED
+
+Both halves derive now, over every document in `DOCS`:
+
+* `test_no_document_states_a_ROOM_COUNT_that_disagrees_with_the_server`
+* `test_NO_document_lists_a_served_room_as_something_app_py_still_holds`
+
+**THE SCAN'S SUBJECT IS A CLAIM ABOUT THE SERVED SET, NOT ANY MENTION OF A NUMBER.** A first
+version reported 120 hits, nearly all register ids; a second flagged "the two rooms open on the
+same ordering", which is a true sentence about two particular rooms and not a count of how many
+exist. The number must be introduced by "all" or followed by "in-league".
+
+### FOUR MEASUREMENT ERRORS IN MY OWN GUARD, ALL FOUND BY MUTATION
+
+1. **`re.I` SILENTLY DISABLED A NEGATIVE LOOKAHEAD.** `#442`'s rule is that a room name
+   continuing into another capitalised word is a different name — "League Controls" is the
+   Streamlit expander, not the League room. Under `re.I`, `[A-Z]` matches lowercase, so
+   `(?!\s+[A-Z])` rejected **every** room followed by any word, and the scan reported one stale
+   claim where there were five. `#442`'s original has no `re.I` at all: its case-sensitivity was
+   load-bearing and nothing said so. The name is folded with inline `(?i:...)` now and the
+   lookahead is not.
+2. **NORMALISING AFTER JOINING INSTEAD OF BEFORE.** `update_and_run.ps1` wraps its list so a
+   shell comment marker lands between "draft" and "history". Joining first leaves the marker
+   mid-string, so the `.sh` twin was caught and the `.ps1` twin was not — **one of two copies of
+   one sentence getting checked is how the other one rots** (`#126`).
+3. **THE NON-VACUITY PLANTS WERE TOO EASY.** Two arms survived because a plant ended in a full
+   stop, which passes even when the lookahead is blind. The plants now end in a lowercase word,
+   which is how every real claim in the tree is written.
+4. **BOTH SCANS COULD BE NARROWED TO ONE DOCUMENT AND STILL PASS.** `README.md` alone is
+   correct, so a scan pointed at it reports nothing on a clean tree — which is `#445` exactly
+   (three gates hand-listed their pages) and `#442` exactly (the guard against this rot, pointed
+   at one file). Two tests close it: one hands the scans a planted set and requires every
+   document back, the other asserts the set they are GIVEN is every document. The first alone
+   left an arm alive, because it never calls `_documents()`.
+
+### ONE THING REMOVED RATHER THAN CARRIED
+
+The count pattern held `(?<![#\d`])` to reject a register id. **Measured: it changes the result
+on 0 of 7 documents, and the only spelling it rejects is `#five rooms`.** What actually keeps
+`#409` out is the qualifier, plus the fact that this repo refers to items by ORDINAL — "the
+fifth room" — and an ordinal is not a count word. `#399`: a reason that outlives its cause is
+removed, not carried. The test that pins the behaviour stays, with a docstring saying what
+really makes it hold.
+
+### VERIFICATION
+
+| | |
+|---|---|
+| new tests | 9, in `NoDocumentClaimsTheServerIsMissingARoom` |
+| mutation | **14/14 caught, 0 survived**, every arm with `-B` (`#443`) |
+| gates | twelve green |
+
+Six arms revert a document to the claim it carried this morning; eight blind a guard while the
+tree stays clean. The second kind is the one that matters: a guard that has gone blind passes
+exactly like one that works.
