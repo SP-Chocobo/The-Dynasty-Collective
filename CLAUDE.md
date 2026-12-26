@@ -136,14 +136,17 @@ still report green". The fast tier is derived, cannot rot, and **contains both m
 (`test_ui_source`, `test_quantity_readers`).
 
 Re-measured 2026-12-26 at `#451c`, `__pycache__` cleared first: the fast tier is **3970 tests
-in 251.5s**.
+in 251.5s** and the full suite is **5601 in 1299.3s**.
 
 **AND THAT SETTLES `#451b`'s PARAGRAPH IN ONE HOP, ON THE SAME TREE PLUS ONE ITEM.** `#451b`
 measured the fast tier at 96.6ms per test and could only infer the cause; three hours later it
 is **63.4ms**, with 1.1% MORE tests. A test that had become slower would not un-slow itself,
 so `#451b`'s figures were the container, exactly as the shape of the move suggested. This is
 also the lowest per-test cost in this whole list -- 64.2ms at `#411` was the previous floor --
-so **do not budget from any single reading here; re-measure.**
+so **do not budget from any single reading here; re-measure.** The full suite moved with it,
+as it has every time the cause was the machine: 357.4ms per test at `#451b` against **232.0ms**
+here, on 0.8% more tests. The fast tier is 71% of the tests for 19% of the time, which is the
+ratio every pair in this list has held.
 
 Previously, 2026-12-26 at `#451b`: the fast tier was **3925 tests in 379.1s** and the full
 suite **5558 in 1986.7s**. Both tiers had moved together: against `#447` the fast tier's
