@@ -2634,8 +2634,25 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
     FORBIDDEN = ("read-only", "read only", "writes nothing", "only writer", "never writes")
 
     def _rendered(self):
-        out = {f"GET {p}": self.client.get(p).text for p in ("/debug", "/status", "/health")}
-        out["GET /league/<missing>"] = self.client.get("/league/999999999").text
+        """BOTH SNAPSHOT STATES, not whichever one the disk happens to be in.
+
+        `#452b`: this helper read the real `data/sleeper_snapshots/`, which `CLAUDE.md` says is
+        empty on a fresh clone -- so every page came back in its EMPTY state and the guard below
+        had never once seen the state the owner is permanently in. The day two snapshots existed
+        on disk it failed, on a page that was doing nothing wrong. A fixture that renders only
+        the state a fresh clone is in is a fixture that tests the one case the owner never sees.
+        """
+        import live_source as ls_mod
+        out = {}
+        for label, snaps in (("empty", []), ("with leagues", ["SNAPGUARD1", "SNAPGUARD2"])):
+            real = ls_mod.available_snapshots
+            ls_mod.available_snapshots = lambda _s=snaps: list(_s)
+            try:
+                for p in ("/debug", "/status", "/health"):
+                    out[f"GET {p} ({label})"] = self.client.get(p).text
+                out[f"GET /league/<missing> ({label})"] = self.client.get("/league/999999999").text
+            finally:
+                ls_mod.available_snapshots = real
         return out
 
     def test_no_rendered_page_says_this_server_does_not_write(self):
@@ -2658,12 +2675,58 @@ class NoSURFACEClaimsThisServerDoesNotWrite(unittest.TestCase):
         remedy = self.server.how_to_add_html()
         marker = remedy.split("&mdash;")[0].split(">", 1)[-1][:24]
         self.assertTrue(marker.strip(), "the helper produced nothing to match on")
+        fact = self.server.writes_html()
         for name, body in self._rendered().items():
+            # `#452b`: `writes_html` names `app.py` as a FACT -- "a SECOND WRITER whenever
+            # `app.py` is running too" -- on every page that carries the banner. That is the
+            # mention this test's own docstring says is allowed, so it is not a remedy to
+            # answer for. Subtracted from its ONE home (`#126`), never hand-listed: the day the
+            # banner stops naming `app.py` this becomes a no-op rather than a silent widening,
+            # which `test_the_subtracted_sentence_really_is_the_factual_mention` pins.
+            body = body.replace(fact, "")
             if "app.py" not in body:
                 continue
             self.assertIn('<a href="/">the home page</a>', body,
                           f"{name} names app.py as the way to get a snapshot and does not "
                           f"offer this server's own form, which writes that same file")
+
+    def test_the_fixture_renders_BOTH_snapshot_states(self):
+        """`#445`'s lesson, one layer down: coverage with nothing defending it is one edit from
+        being gone. `#452b` happened because every page came back in ONE state; this fails if
+        a later edit drops either, and checks the states really differ rather than trusting the
+        labels -- a monkeypatch that stopped taking effect would leave two identical pages and
+        read as full coverage."""
+        pages = self._rendered()
+        self.assertTrue(any("(empty)" in k for k in pages), "the empty state is not rendered")
+        self.assertTrue(any("(with leagues)" in k for k in pages),
+                        "the state the owner is permanently in is not rendered")
+        self.assertNotEqual(pages["GET /debug (empty)"], pages["GET /debug (with leagues)"],
+                            "both labels render the same page, so one of them is not the "
+                            "state it claims to be")
+
+    def test_the_subtracted_sentence_really_is_the_factual_mention(self):
+        """`#352`: the subtraction above is only honest while `writes_html` is in fact where
+        the factual mention lives. If it stopped naming `app.py`, the subtraction would quietly
+        remove nothing and the guard would be back to firing on any mention -- or, worse, a
+        remedy sentence could migrate into the banner and be subtracted away."""
+        fact = self.server.writes_html()
+        self.assertIn("app.py", fact, "the banner no longer names app.py; the subtraction in "
+                                      "the guard above now removes nothing")
+        self.assertNotIn('<a href="/">', fact,
+                         "the factual banner now carries the remedy link, so subtracting it "
+                         "would hide exactly what the guard exists to require")
+
+    def test_the_guard_still_FIRES_on_a_hand_written_app_py_remedy(self):
+        """`#352`: the subtraction must not have defanged the guard. This is the `#392` defect
+        verbatim -- the sentence `/debug` really carried -- and it must still be caught after
+        the banner is taken out."""
+        fact = self.server.writes_html()
+        planted = (fact + '<p>No league has been synced by <code>app.py</code> yet. '
+                          "Sync one there, then reload.</p>")
+        body = planted.replace(fact, "")
+        self.assertIn("app.py", body, "the planted remedy did not survive the subtraction, so "
+                                      "this arm proves nothing")
+        self.assertNotIn('<a href="/">the home page</a>', body)
 
     def test_the_status_row_COUNTS_writes_instead_of_asserting_none(self):
         """`#187`: a row labelled "writes performed" either measures writes or does not exist.

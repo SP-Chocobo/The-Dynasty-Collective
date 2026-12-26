@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#451d`, 2026-12-26 (everything through `#451c` pushed)
+## WHERE THINGS STAND — as of `#452b`, 2026-12-26 (everything through `#451d` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -107,6 +107,8 @@ server. `#411` is the first one and the pattern for the rest.
 | `#451b` the placeholder names a POSITION, and the queue reaches a surface | **BUILT** — the override picks from the league's own `roster_positions`; `placeholder_queue` joins slot + count + price + where it sits among named players; the League room places it. **Putting the pick on the draft board was built, measured and REFUSED** — see the entry |
 | `#451c` a SECOND ordering, on the one scale a pick can appear on | **BUILT** — the owner ruled for it on 2026-12-26. The Draft Room re-ranks its own top candidates on the trade-value chart with the pick among them, and **counts the flips**: measured at 33 of 66 pairs in opposite order, so it is a second opinion and not the board restated. Closed a unit hazard on the way — `merge_player` and `pick_value` are two different charts |
 | `#451d` a roster holds the 1.04, the 2.01 and the 3.07, not three kickers | **BUILT** — `placeholder_selections` is one walk with two cuts (`#126`); the Roster room suppresses the position's group and lists the picks with what each stands in for, their total, and four absences kept apart by name. Three defects found by rendering, two of them rules this session had just written |
+| `#452` the Draft Room cost 9s a load and half was overhead | **BUILT** — `score_row` on plain dicts and a one-entry memo on the player-database fingerprint. **2.9x a board, 2.1x a request** (8.79s → 4.14s), boards verified byte-identical field by field against a baseline captured at `099f589`. Corrected `CLAUDE.md:84`'s "~2s warm", wrong by 4x. The mutation arm that SURVIVED is the one worth reading: `==` for `is` keeps every answer correct and destroys the only reason the cache exists |
+| `#452b` a guard green only because `data/sleeper_snapshots/` was empty | **FIXED** — `#452`'s suite returned TWO failures, and the second was not `#452`'s doing (timestamps: `#451d` committed 10:53, the synthetic snapshots written 19:05). `writes_html` names `app.py` as a FACT on every page, so the guard's trigger fired always and was satisfied only by the empty-state branch. **The state the owner is permanently in had never been rendered by it once.** Trigger now subtracts the factual mention from its one home; the fixture renders BOTH snapshot states by patching `available_snapshots` instead of reading disk |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
@@ -449,6 +451,20 @@ not rediscovered.
 ## IN FLIGHT
 
 Nothing. Working tree clean.
+
+### WHAT `#452` LEFT OPEN — one thing, and it is a VALUATION question
+
+**4.14s is still 4.14s, and the next step is not a performance decision.** The remaining hot
+spot is `_records_with_normalized_nan`: 17 calls at 0.147s, one per opponent board, and it is
+**not memoisable the way the fingerprint was** — it runs on each board's own results, which
+differ per board by construction. Going below ~4s means building FEWER boards, and how many
+boards survival needs is `#450`'s model, not a budget. Nobody has argued for a different one,
+so this is recorded rather than attempted (`#56`: never invent a magnitude).
+
+The two blockers the same measurement pass found are still open and are NOT performance:
+the phone front door (the username input at y=1902 of a 2382px page) and the matchup
+tap-to-reveal blowing a 390px viewport to 1623px, whose real fix is the 63-absences /
+41-distinct-reasons repetition above it (`#426`'s ruling, applied to a SET).
 
 ### WHAT `#451b` LEFT OPEN, AND WHY EACH IS A QUESTION RATHER THAN A DEFECT
 

@@ -12061,24 +12061,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 262,
+      "test_methods": 265,
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 188,
         "assertFalse": 12,
         "assertGreater": 3,
         "assertGreaterEqual": 11,
-        "assertIn": 156,
+        "assertIn": 158,
         "assertIs": 9,
         "assertIsInstance": 5,
         "assertIsNone": 20,
         "assertIsNotNone": 11,
         "assertLess": 3,
-        "assertNotEqual": 5,
-        "assertNotIn": 56,
+        "assertNotEqual": 6,
+        "assertNotIn": 58,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 38
+        "assertTrue": 40
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -12492,9 +12492,21 @@
           "assertEqual": 1,
           "assertGreaterEqual": 1
         },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_the_fixture_renders_BOTH_snapshot_states": {
+          "assertNotEqual": 1,
+          "assertTrue": 2
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_the_guard_still_FIRES_on_a_hand_written_app_py_remedy": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_the_status_row_COUNTS_writes_instead_of_asserting_none": {
           "assertIn": 1,
           "assertNotEqual": 1,
+          "assertNotIn": 1
+        },
+        "NoSURFACEClaimsThisServerDoesNotWrite.test_the_subtracted_sentence_really_is_the_factual_mention": {
+          "assertIn": 1,
           "assertNotIn": 1
         },
         "NoSURFACEClaimsThisServerDoesNotWrite.test_the_surfaces_render_FROM_that_one_home": {
@@ -21341,6 +21353,88 @@
         },
         "TheTrendColumnIsUnsignedTests.test_the_defect_is_recorded_where_the_verdict_is_read": {
           "assertTrue": 2
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_the_board_is_built_twice_as_fast.py": {
+      "test_methods": 18,
+      "asserts": {
+        "assertEqual": 9,
+        "assertFalse": 1,
+        "assertIn": 12,
+        "assertIs": 1,
+        "assertNotEqual": 4,
+        "assertNotIn": 2,
+        "assertTrue": 2
+      },
+      "by_method": {
+        "ScoreRowTakesAndReturnsPlainMappings.test_THE_INDEX_IS_CARRIED_or_scores_land_on_the_wrong_players": {
+          "assertIn": 1
+        },
+        "ScoreRowTakesAndReturnsPlainMappings.test_and_that_hazard_is_what_a_join_on_a_gapped_index_really_does": {
+          "assertEqual": 1,
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
+        "ScoreRowTakesAndReturnsPlainMappings.test_it_is_typed_for_a_dict_at_both_ends": {
+          "assertIn": 1
+        },
+        "ScoreRowTakesAndReturnsPlainMappings.test_it_no_longer_builds_a_Series_to_return": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ScoreRowTakesAndReturnsPlainMappings.test_the_pool_is_fed_as_RECORDS_not_through_apply": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ScoreRowTakesAndReturnsPlainMappings.test_the_upside_branch_already_used_the_dict_shape": {
+          "assertIn": 1
+        },
+        "TheBoardDoesNotMutateThePlayerDatabase.test_the_board_does_not_mutate_the_player_database": {
+          "assertEqual": 1
+        },
+        "TheBoardDoesNotMutateThePlayerDatabase.test_the_guard_can_FIND_a_write_when_there_is_one": {
+          "assertFalse": 1,
+          "assertTrue": 1
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_a_DIFFERENT_object_gets_its_own_answer": {
+          "assertEqual": 1,
+          "assertNotEqual": 1
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_adding_a_player_to_the_SAME_object_invalidates_it": {
+          "assertNotEqual": 1
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_and_it_really_is_CACHED_not_recomputed": {
+          "assertEqual": 2
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_it_holds_a_STRONG_reference_so_identity_cannot_be_reused": {
+          "assertEqual": 1,
+          "assertIs": 1
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_the_docstring_states_that_hazard": {
+          "assertIn": 3
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_the_guard_COMPARES_BY_IDENTITY_and_never_by_value": {
+          "assertEqual": 1
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_the_hazard_it_CANNOT_catch_is_stated_and_real": {
+          "assertEqual": 1,
+          "assertNotEqual": 1
+        },
+        "TheFingerprintIsComputedOncePerDatabase.test_the_same_object_twice_is_the_same_answer": {
+          "assertEqual": 1
+        },
+        "TheMeasurementIsRecordedWithItsNumbers.test_score_row_records_why_the_Series_went": {
+          "assertIn": 2
+        },
+        "TheMeasurementIsRecordedWithItsNumbers.test_the_fingerprint_records_what_it_cost_and_what_that_replaced": {
+          "assertIn": 2
         }
       },
       "disabled": {

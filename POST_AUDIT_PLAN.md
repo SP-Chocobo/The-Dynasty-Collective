@@ -29871,3 +29871,161 @@ The **unpriced slots** 1.13–1.16 (a 12-slot chart in a 16-team league; a 16-te
 close it, and the round's flat price would OVERSTATE them), and the **IDP** pricing gap from
 `#450` — 160 IDP starting slots against 76 priced players, which needs a pricing source nobody
 has yet named.
+
+## `#452` — THE ROOM USED UNDER A PICK CLOCK COST 9 SECONDS, AND HALF OF IT WAS OVERHEAD
+
+`#451d`'s close left the Draft Room at 8-10 seconds a load. Every other room is 0.02-0.03s.
+This one is the room a person sits in **while a pick clock runs**, so it is the single surface
+where latency is not a comfort question.
+
+### MEASURED, on the production route, not a reconstruction
+
+Booted `server.py` and timed the real `/league/{id}/draft-room` against a 16-team IDP league
+built from real capture ids, and against a 12-team offence-only league:
+
+| | warm | cold |
+|---|---|---|
+| 16T IDP, 10 off / 10 def | 9.3 / 10.6 / 9.3 / 10.1s | 20-26s |
+| 12T offence-only | 7.6s | 13.6s |
+| every other room | 0.02-0.03s | — |
+
+**NOT the container.** The fast tier had just run at 63.4ms a test — the lowest figure in
+`CLAUDE.md`'s whole list. League shape adds ~33%, so it is not the cause either.
+
+### WHERE THE TIME WENT
+
+cProfile on the production call:
+
+```
+_build_opponent_boards      24.4s of 27.5s    17 full boards, one per intervening roster
+  score_row via pool.apply  55% of a board    a pd.Series per INPUT row and per OUTPUT row
+  _players_db_fingerprint   103ms a call      35 calls, one dict that never changes
+```
+
+**The 17 boards are not waste and were not touched.** Survival over 15 intervening picks
+genuinely needs 15 boards, and `_build_opponent_boards` already scopes to the intervening
+rosters rather than to the league. What was waste was the per-board cost.
+
+### TWO CHANGES, BOTH BEHAVIOUR-IDENTICAL
+
+1. **`score_row` takes and returns a plain `dict`.** It took a `pd.Series` and returned one —
+   3,782 Series per board, ~64,000 across the Draft Room's 17. The pool is now fed as
+   `pool.to_dict("records")` and the results assembled as one `DataFrame`. **This is the house
+   pattern, not a new one:** the UPSIDE branch 300 lines earlier already did exactly this, and
+   the slower of the two branches was the one on the Draft Room's path.
+2. **`_players_db_fingerprint` memoises on the object itself.** A ONE-entry memo holding a
+   STRONG reference to the dict, guarded by `held is players_db and size == len(players_db)`.
+
+| | per board | per request |
+|---|---|---|
+| at `099f589` | 0.626s | 8.79s |
+| after `score_row` | 0.395s | 4.68s |
+| after the memo | **0.217s** | **4.14s** |
+| | **2.9x** | **2.1x** |
+
+**AND THE BOARDS ARE BYTE-IDENTICAL.** A baseline of three boards was captured at `099f589`
+and compared field by field after each change — every row, every column, NaN included. Neither
+change is a valuation change and neither is allowed to become one.
+
+### THE MEMO'S SAFETY ARGUMENT, AND THE HAZARD IT CANNOT SEE
+
+An identity-keyed cache is correct exactly while nothing edits a row of the object it holds.
+`len()` beside identity catches a database that grew or shrank; **an in-place edit of a row
+keeps both, so the memo would answer with the old hash.** That is stated in the docstring
+rather than discovered later, and `test_the_board_does_not_mutate_the_player_database` is what
+keeps it harmless: it scans `draft_room`, `pick_synthesis`, `draft_strategy` and `live_source`
+for a write to a `players_db` row and finds none. Measured as well as scanned — a full Draft
+Room request leaves `players_db` fingerprint-identical and deep-equal.
+
+### WHAT THIS CORRECTS
+
+**`CLAUDE.md:84` said "~2s warm, ~10s on the first request of a process".** Wrong by 4x on the
+warm figure even for the simplest league, and the "first request" figure was the warm one for
+the owner's. Corrected to the measured pair with its date, per `#414`/`#448`.
+
+### `#352` MUTATION: 20 arms, 20 caught, 0 survived, 0 failed to apply
+
+Every arm with `-B` (`#443`). **One arm survived the first harness and it was the one worth
+having**: swapping `held is players_db` for `held == players_db` left all 17 assertions green,
+because a deep-equal database genuinely has the same fingerprint — **the answer stays correct.**
+What `==` destroys is the only reason the memo exists: it walks all 6,595 rows on every call,
+which is the work the hash was costing. A cache whose guard costs what it saves is not a cache,
+and no correctness assertion can see that. `test_the_guard_COMPARES_BY_IDENTITY_and_never_by_value`
+now measures the guard instead of the answer — a dict that counts its own comparisons must be
+compared ZERO times on a hit.
+
+One arm was identified as an EQUIVALENT mutant rather than a survivor and replaced: seeding
+`_FINGERPRINT_MEMO` as `(None, 0, None)` is unreachable, because `held is players_db` gates
+first and no real database is `None`. Its replacement — reading the live length in place of the
+stored one, making the length check a tautology — is caught.
+
+### WHAT IS NOT FIXED
+
+**4.14s is still 4.14s.** The remaining hot spot is `_records_with_normalized_nan`, 17 calls at
+0.147s, and it is **not memoisable the way the fingerprint was**: it runs on each board's own
+results, which differ per board by construction. Going below ~4s means changing how many boards
+get built, which is a valuation question and not a performance one — `#450`'s survival model is
+what decides it, and nobody has argued for a different one. Recorded rather than attempted.
+
+## `#452b` — A GUARD THAT WAS GREEN ONLY BECAUSE THE SNAPSHOT DIRECTORY WAS EMPTY
+
+Found by `#452`'s own full suite, which returned **TWO** failures where the honest expectation
+is one (`#377`). The second was `test_no_page_sends_the_owner_to_app_py_for_something_THIS_server_does`.
+
+**IT IS NOT `#452`'s DOING, AND THE TIMESTAMPS SAY SO.** `#451d` was committed at 10:53 and its
+suite ran before that; the synthetic snapshots this session built for the defect hunt were
+written at 19:05 and 19:06. The failure appeared the moment `data/sleeper_snapshots/` stopped
+being empty — which is the FIRST entry under `CLAUDE.md`'s "things that will waste your time".
+
+### WHAT THE GUARD ACTUALLY CHECKED
+
+`#392` collapsed "how the owner gets a snapshot" to one home, `how_to_add_html`, because two of
+its three copies sent the owner to `app.py` for something `/add` on this very server does. The
+guard that pins it renders `/debug`, `/status`, `/health` and a missing-league 404 and says:
+
+```python
+if "app.py" not in body:
+    continue
+self.assertIn('<a href="/">the home page</a>', body, ...)
+```
+
+**But `writes_html` names `app.py` too** — "a SECOND WRITER whenever `app.py` is running too" —
+and that banner is on every one of those pages. So the trigger fires on every page, always, and
+the requirement is met only by whatever ELSE happens to be on it. On `/debug` that was
+`how_to_add_html()`, rendered **in the empty-state branch**. With a league on disk the page
+takes the other branch, the link goes, and the guard fails on a page doing nothing wrong.
+
+**The test's own docstring draws the distinction the code does not:** *"The instances that were
+wrong INSTRUCTIONS, not merely wrong facts. A page may mention `app.py` ... but where it names a
+remedy this server has, it must offer this server's too."* It also warns about exactly this
+shape — *"a guard that every page passes by accident is the `#352` failure"* — and then keys on
+a bare mention. It even DERIVES the precise marker from the helper (`marker`), asserts the
+marker is non-empty, and never uses it.
+
+### THE PART THAT MAKES IT WORSE THAN A FALSE POSITIVE
+
+**The owner always has leagues.** So the state this guard was asserting over is the one state
+the owner never sees, and the state they are permanently in had never been rendered by it once.
+A fixture that reads the real snapshot directory tests whichever state the disk happens to be
+in, and on a fresh clone that is always the empty one.
+
+### THE REPAIR
+
+1. **Subtract the factual mention from its ONE home before the trigger** — `body.replace(writes_html(), "")`.
+   Never hand-listed: if the banner stops naming `app.py` this becomes a no-op rather than a
+   silent widening, and `test_the_subtracted_sentence_really_is_the_factual_mention` fails the
+   day either half of that stops holding (it also fails if the factual banner GROWS the remedy
+   link, which would hide the very thing the guard requires).
+2. **Render BOTH snapshot states**, by patching `live_source.available_snapshots` rather than
+   by reading the disk — so the guard covers the owner's state and the fresh-clone state on
+   every machine, and the result no longer depends on what is lying in `data/`.
+3. `test_the_fixture_renders_BOTH_snapshot_states` defends the coverage itself, and compares the
+   two renders rather than trusting the labels: a monkeypatch that stopped taking effect would
+   leave two identical pages and read as full coverage (`#445`'s lesson, one layer down).
+
+### `#352` MUTATION: 8 arms, 8 caught, 0 survived, 0 failed to apply
+
+Every arm with `-B`. The arm that matters is the last: **`#392`'s original defect restored** —
+`how_to_add_html` rewritten to name `app.py` alone — is still caught, so the subtraction
+narrowed the trigger without defanging the guard. Both directions of the coverage cut are
+caught, as is relabelling the second state as a copy of the first.

@@ -81,9 +81,17 @@ its reason. `#408` measured why: four of those six probes ask about things `sync
 already writes down, and the other two need no network call -- only that sync stop discarding
 the players payload it is handed.
 
-**THE DRAFT ROOM IS THE ONE ROUTE THAT PRICES A BOARD** (~2s warm, ~10s on the first request of
-a process). `from_snapshot` writes `draft_board: None` with a reason and does NOT build one --
-every room shares that call and the other three make no draft claim.
+**THE DRAFT ROOM IS THE ONE ROUTE THAT PRICES A BOARD.** Measured 2026-12-26 at `#452`, on the
+production route: **4.1s warm** for a 16-team IDP league, ~10s cold. `from_snapshot` writes
+`draft_board: None` with a reason and does NOT build one -- every room shares that call and the
+other six make no draft claim, which is why they serve in 0.02-0.03s.
+
+**THIS LINE SAID "~2s warm, ~10s on the first request" AND WAS WRONG BY 4x.** `#452` measured
+the real route at 9.3-10.6s warm before its repair: the stated "first request" figure was in
+fact the WARM one for the owner's league. Two changes took it to 4.14s -- `score_row` on plain
+dicts and a one-entry memo on the player-database fingerprint -- on boards verified
+byte-identical. `#452` also records why ~4s is the floor without a valuation decision, so
+**do not budget a timeout from this line without re-measuring**; it is a figure with a date.
 
 **AND IT WRITES.** `server.WRITES` is the one home for which routes and what -- **ask it rather
 than reading a number here**, because this line said "Four POST routes" and `#412` made it six
@@ -120,7 +128,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 204 modules, ~4 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 205 modules, ~4 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -135,8 +143,30 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-26 at `#451d`, `__pycache__` cleared first: the fast tier is **4018 tests
-in 257.7s** and the full suite is **5649 in 1398.0s**.
+Re-measured 2026-12-26 at `#452b`, `__pycache__` cleared first: the fast tier is **4039 tests
+in 271.7s** and the full suite is **5670 in 1151.3s**.
+
+**THE TWO TIERS MOVED IN OPPOSITE DIRECTIONS, FOR THE FIRST TIME IN THIS LIST, AND THAT IS WHAT
+MAKES A CAUSE ATTRIBUTABLE.** Every earlier swing recorded below moved both tiers together,
+which is the machine's signature. Against `#451d`: fast tier per-test 64.1ms -> **67.3ms**
+(+5.0%, SLOWER), full suite 247.5ms -> **203.1ms** (-18.0%). Subtract one from the other and the
+slow tier is the whole of it, on an **IDENTICAL test count**:
+
+| | tests | seconds | per test |
+|---|---|---|---|
+| slow tier at `#451d` | 1631 | 1140.3 | 699.1ms |
+| slow tier at `#452b` | 1631 | **879.6** | **539.3ms** |
+
+**Same tests, same count, 260.7 seconds less (-22.9%)** -- and the fast tier, which builds few
+boards, got marginally slower over the same interval, so the container was not faster. The slow
+tier is where the board-building tests live and `#452` made a board **2.9x** cheaper. This is
+the first figure in this whole list attributable to a CODE change rather than to the machine,
+and the fast tier moving the other way is the control that says so. **Budget the slow tier from
+879.6s now, not 1140.3s** -- but re-measure, as always; one pair is a reading, two agreeing are
+a baseline.
+
+Previously, 2026-12-26 at `#451d`: the fast tier was **4018 tests in 257.7s** and the full suite
+**5649 in 1398.0s**.
 
 **TWO PAIRS IN A ROW NOW AGREE, WHICH IS WHAT MAKES THE FIGURES ABOVE A BASELINE RATHER THAN A
 READING.** Per-test cost: fast tier 64.1ms against `#451c`'s 63.4ms (+1.1%), full suite 247.5ms

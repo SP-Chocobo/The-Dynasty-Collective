@@ -3155,6 +3155,11 @@ def _merger_content_fingerprint(merger) -> str:
     return content_hash.fingerprint(*parts)
 
 
+#: `(the dict object, its length, its fingerprint)`. ONE entry, holding a STRONG reference to
+#: the dict so `is` cannot be fooled by a reused id -- see `_players_db_fingerprint`.
+_FINGERPRINT_MEMO: tuple = (None, None, None)
+
+
 def _players_db_fingerprint(players_db: dict[str, dict]) -> str:
     """EVERY field of every player row, whether or not this module reads it today.
 
@@ -3201,13 +3206,41 @@ def _players_db_fingerprint(players_db: dict[str, dict]) -> str:
     wrong answer, while the version it replaces could only ever produce one.
 
     Sorted at both levels so the key is a function of content and not of dict insertion order.
+
+    MEMOISED ON THE OBJECT ITSELF (`#452`), because the Draft Room pays this 35 times for one
+    unchanging dict. Measured on a 16-team IDP league: 103ms a call -- itself 3.4x the 30.5ms
+    this docstring recorded, which is a figure that went stale -- and 3.59s of a 13.1s profiled
+    request, the single largest line once `score_row` stopped building Series.
+
+    THE KEY IS `is`, NOT A HASH, AND THAT IS THE WHOLE SAFETY ARGUMENT. Keying a cache by
+    `id()` is unsafe because a freed object's id is reused; keying it by the fingerprint would
+    be circular. Holding a STRONG REFERENCE to the dict means it cannot be freed while the memo
+    lives, so `is` identifies exactly the object that was hashed and nothing else can take its
+    place. One entry, replaced whenever a different dict arrives -- in production `players_db`
+    is built once per process, so the memo holds the dict the engine already holds and costs no
+    additional memory.
+
+    WHAT IT CANNOT CATCH, stated rather than discovered: a row of THAT SAME dict edited in
+    place. `len()` is checked as well, so adding or removing a player misses the memo, but a
+    changed field on an existing row does not. Measured before this was added -- a full Draft
+    Room request leaves `players_db` fingerprint-identical and deep-equal, and no assignment to
+    `players_db[...]` exists anywhere in `draft_room`, `pick_synthesis`, `draft_strategy` or
+    `live_source`. `test_the_board_does_not_mutate_the_player_database` pins that, so the day
+    something starts writing to a row the suite says so rather than this cache going quietly
+    stale.
     """
-    return content_hash.fingerprint(*(
+    global _FINGERPRINT_MEMO
+    held, size, cached = _FINGERPRINT_MEMO
+    if held is players_db and size == len(players_db):
+        return cached
+    computed = content_hash.fingerprint(*(
         f"{pid}|" + ",".join(
             f"{field}={_canonical_player_value((players_db[pid] or {})[field])}"
             for field in sorted(players_db[pid] or {}))
         for pid in sorted(players_db)
     ))
+    _FINGERPRINT_MEMO = (players_db, len(players_db), computed)
+    return computed
 
 
 def _canonical_player_value(value) -> str:
@@ -4850,7 +4883,21 @@ def compute_draft_board(
     # Multi-eligible rows solve once per (primary position, eligibility set) -- see score_row.
     _displacement_by_eligibility: dict = {}
 
-    def score_row(row: pd.Series) -> pd.Series:
+    def score_row(row: dict) -> dict:
+        """ONE POOL ROW AS A PLAIN MAPPING, and the return is a plain mapping too.
+
+        IT TOOK AND RETURNED A `pd.Series`, AND THAT WAS 55% OF A BOARD BUILD. Measured at
+        `#452` on a 16-team IDP league: `pool.apply(score_row, axis=1)` builds one Series for
+        every input row and one for every output row, then reassembles them -- 3,782 Series
+        per board, 64,000 across the Draft Room's 17 boards, and the profile's single largest
+        line. This body reads the row only through `row["..."]` and `row.get(...)`, both of
+        which a dict answers, so the Series was pure overhead at both ends.
+
+        The upside branch above has always used the dict shape
+        (`pd.DataFrame(list(pool.apply(upside_score, axis=1)))`), so this is the house pattern
+        rather than a new one -- the two branches simply disagreed, and the slower one was on
+        the path the Draft Room takes.
+        """
         position = row["position"]
         bpa = row["bpa"]
 
@@ -5004,7 +5051,7 @@ def compute_draft_board(
         team_acquisition_value = round(
             universal_value + need_bonus + depth_exposure_value + displacement_adj, 2)
 
-        return pd.Series({
+        return {
             "time_horizon_adj": round(time_horizon_adj, 2),
             "risk_adj": risk_adj,
             "risk_basis": risk_basis,
@@ -5017,9 +5064,14 @@ def compute_draft_board(
             "displacement_adj": displacement_adj,
             "displacement_basis": displacement_basis,
             "final_score": team_acquisition_value,
-        })
+        }
 
-    scored = pool.join(pool.apply(score_row, axis=1))
+    # `to_dict("records")` RATHER THAN `apply(axis=1)`: the same rows, as plain dicts, without
+    # a Series built per row on the way in. `index=pool.index` is not optional -- the pool's
+    # index is not a range after `_drop_contested_identities`, and joining on a fresh
+    # RangeIndex would silently align the wrong scores to the wrong players.
+    scored = pool.join(pd.DataFrame([score_row(r) for r in pool.to_dict("records")],
+                                    index=pool.index))
     scored["confidence"] = pool["bpa_source"].map(_confidence)
     scored["mode"] = "balanced"
     scored["projected_points"] = pool["_points"]
