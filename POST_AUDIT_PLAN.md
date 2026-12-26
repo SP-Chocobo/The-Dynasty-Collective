@@ -29779,3 +29779,95 @@ Unchanged from `#451b`: the **roster** half (a roster holds the 1.04, the 2.01 a
 `held_by` computes it, nothing places it), the **unpriced slots** 1.13–1.16 (a 12-slot chart in
 a 16-team league), and the **IDP** pricing gap from `#450` (160 starting slots, 76 priced
 players).
+
+---
+
+## `#451d` — A ROSTER HOLDS THE 1.04, THE 2.01 AND THE 3.07, NOT THREE KICKERS
+
+The owner's rule, 2026-12-25: *"first kicker represents 1.01, second kicker represents 1.02,
+etc"*. `#451b` built the queue, `#451c` gave the BOARD its head, and this is the other half --
+which of those picks MY roster already owns, read off the draft's own take order. The owner
+chose it on 2026-12-26 over the IDP pricing gap.
+
+### ONE WALK, TWO CUTS
+
+`placeholder_selections` is now the single home for the owner's rule and returns
+`{ordinal, player_id, roster_id}` per selection. Two consumers want two different cuts of the
+same walk: the QUEUE wants how many have gone league-wide (`placeholders_taken`, now a
+projection of it), and a ROSTER wants which of them are its own. Walking the picks twice would
+be two implementations of one rule, and `#52` records what a second copy of pick arithmetic
+costs when the copies drift.
+
+**THE ORDINAL FOLLOWS THE SELECTION, NOT THE DRAFTER**, and that is correct rather than
+convenient: if another roster took the 22nd placeholder and later traded that player to me, I
+hold the 2.06 — which is exactly how a dynasty pick changes hands.
+
+### A SEPARATE FACT, NOT A REWRITE OF `roster_rows`
+
+Those rows feed `optimize_lineup`, `bye_collision`, `slot_coverage` and the Matchup room, all
+of which ask "who can fill this seat" — a question about PLAYERS. Renaming a row there would
+change four solvers to fix a display, and `#450` has already taken these slots out of the
+lineup arithmetic. `from_snapshot` writes `held_picks` AFTER `draft_info` (the join needs the
+take order; `roster_rows` runs well before it), the Roster room suppresses the position's
+group, and `picks_block` places the picks instead.
+
+### THREE DEFECTS, AND TWO OF THEM WERE MY OWN RULES BROKEN ONE ITEM LATER
+
+1. **The unmatched row was a bare em dash under a "Pick" heading** — no words on the page
+   saying what kind of row it was, and its reason only in a `title` no phone reader can reach.
+   **That is `#451c`'s defect, committed again, in a different room, the same day.** The
+   caption row and the typeset reason are back (`#426`, `#428`).
+2. **The total borrowed `WHY_NOT_A_BOARD_RANK`** — a sentence written for the panel beside a
+   draft board, explaining "this is not a board rank" on a page that shows no board rank at
+   all. `#399`'s shape: a reason outliving its own subject. `WHY_PICKS_ADD` says what summing
+   these actually means.
+3. **A sum over nothing rendered as `0`.** A roster holding one pick the chart does not price
+   showed "Together · 0 of 1 priced · **0**". Arithmetically a sum over an empty set is zero;
+   as a claim, "the picks you hold are worth nothing" is false, and `#346` is exactly a figure
+   that reads as measured when nothing measured it. `WHY_NO_TOTAL` now carries the absence, and
+   it is a different fact from holding no picks at all — there IS a holding, and for a 16-team
+   league drafting against a 12-slot chart this is the ordinary case at the back of a round.
+
+A fourth came from the module's own tests rather than from the page: **one of five return
+paths built a dict without `total`**, so a consumer doing `hp["total"]` would work on four
+leagues and raise on the fifth. `#187` is precisely that — a missing key is not a missing
+value. It is in the base shape now.
+
+### THE IMAGE EDGE FOOLED ME AGAIN, AND THE MEASUREMENT CAUGHT IT AGAIN
+
+The phone screenshot looked truncated at the Value column — the header reading "VALUE" hard
+against the right edge, every figure flush with it. Measured instead of read:
+
+```
+viewport 390   table left 57  right 352  width 295   overflowsViewport: false
+.kpk     left 38  right 352                          page scrollWidth 390
+```
+
+A 38px gutter and nothing past it. The element screenshot is of `.kpk`, so **its** right edge
+is the image's right edge. `#448` is the item that recorded calling a clip that was not one;
+this is the second time today the rule has paid, and both times the instinct was wrong.
+
+The suppression is checked the same way rather than by eye: no position pill for the
+placeholder slot exists anywhere in the rendered page.
+
+### WHAT LANDED
+
+* **`league_format`** — `placeholder_selections` (the one walk); `placeholders_taken` is a
+  projection of it.
+* **`live_source`** — `held_picks`, `WHY_NOT_DRAFTED`, `WHY_NO_DRAFT_CAPTURED`, `WHY_NO_TOTAL`;
+  `from_snapshot` writes `fx["held_picks"]`.
+* **`rookie_picks`** — `WHY_PICKS_ADD`.
+* **`build_roster`** — `picks_block`, `total_row`, the group suppression in `position_order`,
+  and `roster_placeholders.html`.
+
+Four absences are kept apart by name, because a reader deciding what to do next needs to know
+which one they have: **never drafted** (waiver, trade or import — re-syncing will not help),
+**no draft captured** (re-sync and they will be named), **no valuation bank** (the picks have
+names and no prices), and **a floored team count** (the ordinal names no slot without one).
+
+### WHAT IS STILL OPEN
+
+The **unpriced slots** 1.13–1.16 (a 12-slot chart in a 16-team league; a 16-team chart would
+close it, and the round's flat price would OVERSTATE them), and the **IDP** pricing gap from
+`#450` — 160 IDP starting slots against 76 priced players, which needs a pricing source nobody
+has yet named.

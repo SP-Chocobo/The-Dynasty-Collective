@@ -120,7 +120,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 203 modules, ~4 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 204 modules, ~4 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -135,8 +135,18 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-26 at `#451c`, `__pycache__` cleared first: the fast tier is **3970 tests
-in 251.5s** and the full suite is **5601 in 1299.3s**.
+Re-measured 2026-12-26 at `#451d`, `__pycache__` cleared first: the fast tier is **4018 tests
+in 257.7s** and the full suite is **5649 in 1398.0s**.
+
+**TWO PAIRS IN A ROW NOW AGREE, WHICH IS WHAT MAKES THE FIGURES ABOVE A BASELINE RATHER THAN A
+READING.** Per-test cost: fast tier 64.1ms against `#451c`'s 63.4ms (+1.1%), full suite 247.5ms
+against 232.0ms (+6.7%), on 1.2% and 0.9% more tests. Both tiers moved a little and in the same
+direction, which is what growth looks like; `#451b`'s 27% and 24% moved together and in one
+hop, which is what a container looks like. The fast tier is 71% of the tests for 18% of the
+time, the ratio every pair in this list has held.
+
+Previously, 2026-12-26 at `#451c`: the fast tier was **3970 tests in 251.5s** and the full
+suite **5601 in 1299.3s**.
 
 **AND THAT SETTLES `#451b`'s PARAGRAPH IN ONE HOP, ON THE SAME TREE PLUS ONE ITEM.** `#451b`
 measured the fast tier at 96.6ms per test and could only infer the cause; three hours later it

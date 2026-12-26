@@ -383,6 +383,45 @@ a{color:inherit}
   .conn{margin-left:0}
 }
 
+/* `#451d`: the rookie picks this roster holds, in place of the players standing in for them. */
+.roster .kpk{margin:0 0 26px;padding:14px 0 14px 16px;border-left:3px solid var(--gold)}
+.roster .khead{margin:0 0 10px;font:600 1rem/1.2 var(--display);color:var(--gold-b);
+  letter-spacing:.03em}
+.roster table.ktbl{width:100%;max-width:34rem;border-collapse:collapse;font-size:.9rem}
+.roster table.ktbl thead th{text-align:left;padding:0 12px 6px 0;font:400 .75rem/1 var(--display);
+  letter-spacing:.11em;text-transform:uppercase;color:var(--dim);
+  border-bottom:1px solid var(--line-2)}
+.roster table.ktbl thead th:last-child{text-align:right;padding-right:0}
+.roster table.ktbl tbody th{text-align:left;font:400 .95rem/1.35 var(--sans);color:var(--ink);
+  padding:6px 12px 6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.roster table.ktbl td{padding:6px 12px 6px 0;border-bottom:1px solid var(--line);
+  font:400 .86rem/1.35 var(--sans);color:var(--dim);overflow-wrap:anywhere}
+.roster table.ktbl td.kval{text-align:right;padding-right:0;white-space:nowrap;
+  font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.roster .kval span.kval{color:var(--gold-b);font-weight:600}
+.roster tr.kout th{color:var(--muted)}
+/* The caption row above the rows this page cannot name a pick for. `#451c` learnt that a bare
+   em dash under a column heading says nothing on the page about what kind of row it is. */
+.roster tr.kgap td{padding:14px 0 5px;font:400 .76rem/1.4 var(--display);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--dim);border-top:1px solid var(--line)}
+.roster tr.ktot th{padding-top:9px;color:var(--gold-b);border-bottom:none}
+.roster tr.ktot td{padding-top:9px;border-bottom:none}
+.roster .ksrc{margin:8px 0 0;font:400 .76rem/1.5 var(--mono);color:var(--dim);
+  overflow-wrap:anywhere}
+.roster .kmore{margin:10px 0 0}
+.roster .kmore summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;
+  font:600 .75rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gold);list-style:none}
+.roster .kmore summary::-webkit-details-marker{display:none}
+/* Drawn rather than defaulted: `display:flex` on a summary removes the browser's own marker,
+   which `#451b` found by rendering the League room's reveal as a heading. */
+.roster .kmore summary::before{content:"";width:0;height:0;flex:none;
+  border-left:5px solid currentColor;border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform .14s ease}
+.roster .kmore[open] summary::before{transform:rotate(90deg)}
+.roster .kmore[open] summary{color:var(--gold-b)}
+.roster .kwhy{margin:6px 0 0;font:400 .8rem/1.55 var(--sans);color:var(--dim);max-width:74ch}
+@media (prefers-reduced-motion:reduce){.roster .kmore summary::before{transition:none}}
 /* POSITION AND Z-INDEX ARE LOAD-BEARING, not decoration. `topbar` draws an art band, and the
    shared stylesheet lifts a FIXED LIST of containers above it --
    `.crestmark,.rooms,.conn,.shell,.hr,.foot,.verdict{position:relative;z-index:2}`. A new room's
@@ -497,6 +536,7 @@ a{color:inherit}
     <code>12T_ppr_K_DEF</code>
   </div>
   <p class="strip clear">Every starting slot can be filled &mdash; measured by <code>slot_coverage</code>, not assumed.</p>
+  
   
 <section class="grp">
   <div class="ghead"><span class="pill" style="background:rgba(42,129,252,0.18);color:#2a81fc">QB</span>

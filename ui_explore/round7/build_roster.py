@@ -87,6 +87,10 @@ LOUD = ROOT / "ui_explore" / "front_fixture.json"
 QUIET = ROOT / "ui_explore" / "seats" / "seat11.json"
 OUT = HERE / "roster.html"
 OUT_QUIET = HERE / "roster_quiet.html"
+#: `#451d`. THE HELD-PICKS STATE AS ITS OWN COMMITTED PAGE, for the reason `#445` recorded:
+#: three rendering gates hand-listed eight of twenty pages and the twelve they missed were
+#: every empty-state variant. `#451b` and `#451c` added the League and Draft Room twins.
+OUT_PLACEHOLDER = HERE / "roster_placeholders.html"
 
 TYPE_FLOOR_REM = 0.75
 NON_TEXT_FLOOR = 3.0
@@ -126,6 +130,12 @@ def position_order(fx) -> list[str]:
     """
     held = {str(r.get("position") or "") for r in (fx.get("roster") or [])}
     held.discard("")
+    # `#451d`: THE PLACEHOLDER POSITION IS NOT A GROUP ON THIS PAGE. Its rows are rookie picks
+    # and `picks_block` lists them; left here as well, a reader would meet the same three roster
+    # slots twice -- once as kickers priced at an unpriced 0.0 and once as the picks they stand
+    # in for, which is `#438`'s one-rendering-two-facts with the arrow reversed. The producer
+    # decides which position that is; this reads its answer (`#338`).
+    held.discard(str((fx.get("held_picks") or {}).get("slot") or ""))
     declared, seen = [], set()
     for slot in (fx.get("league") or {}).get("roster_positions") or []:
         if slot in held and slot not in seen:
@@ -258,6 +268,101 @@ def position_block(fx, position: str, rows: list[dict], starters: frozenset) -> 
 </section>"""
 
 
+def picks_block(fx) -> str:
+    """`#451d`. THE ROOKIE PICKS THIS ROSTER HOLDS, in place of the players standing in for them.
+
+    Nothing at all when the league runs no placeholder arrangement -- `held_picks` returns None
+    for that, and a block about a setting nobody turned on is noise.
+
+    THE OWNER'S RULE, LITERALLY: "a roster does not hold three kickers; it holds the 1.04, the
+    2.01 and the 3.07, because those were the 4th, 17th and 39th placeholder selections
+    league-wide". The player each pick stands in for is named beside it, because "clean
+    replacement, and what is being replaced with the rookies" means a reader comparing this
+    page with Sleeper has to be able to reconcile them.
+
+    IN TAKE ORDER, which is the producer's order and not this page's (`#437`). A list of picks
+    a roster holds is a list of draft positions, not a ranking.
+    """
+    hp = fx.get("held_picks")
+    if not hp:
+        return ""
+    rows = ""
+    for h in hp["held"]:
+        price = (f'<span class="kval">{h["value"]}</span>' if h.get("value") is not None
+                 else absent(str(h.get("why") or "this chart does not price this slot")))
+        rows += (f'<tr><th scope="row">{esc(str(h["display"]))}</th>'
+                 f'<td class="kstands">{esc(str(h["player_name"]))}</td>'
+                 f'<td class="kval">{price}</td></tr>')
+    if hp["unmatched"]:
+        # A CAPTION ROW, NOT A BARE DASH, and `#451c` is why this exists one item later in a
+        # different room: an em dash under a "Pick" heading says nothing on the page about what
+        # kind of row it is, and its reason lives in a title no phone reader can reach (`#428`).
+        # The words are here and the full sentence is in the reveal (`#426`).
+        rows += ('<tr class="kgap"><td colspan="3">On the roster, not in the draft &mdash; '
+                 'no pick to name</td></tr>')
+    for u in hp["unmatched"]:
+        # `#187`: a roster holding four placeholder slots and three pick identities must say
+        # WHICH one it could not place, and why. Dropped, it would simply be gone.
+        rows += (f'<tr class="kout"><th scope="row">{absent(str(u.get("why") or ""))}</th>'
+                 f'<td class="kstands">{esc(str(u["player_name"]))}</td>'
+                 f'<td class="kval"></td></tr>')
+    if not rows:
+        return (f'<section class="kpk"><p class="khead">{esc(str(hp["slot"]))} slots hold '
+                f'rookie picks</p><p class="kwhy">This roster holds none of them.</p></section>')
+    more = [hp["why"]]
+    if hp["unmatched"]:
+        # `#428`/`#426`: the reason on the em dash is a title, and a title has no reader on a
+        # phone. Typeset here as well, exactly as `#451c` settled for the Draft Room.
+        more.append(str(hp["unmatched"][0].get("why") or ""))
+    if (hp.get("total") or {}).get("why"):
+        more.append(str(hp["total"]["why"]))
+    for key in ("class_why", "format_why"):
+        if hp.get(key):
+            more.append(str(hp[key]))
+    stamp = ""
+    if hp.get("bank") or hp.get("dated"):
+        stamp = ('<p class="ksrc">' + esc(str(hp.get("bank") or "an unnamed bank"))
+                 + (f' &middot; {esc(str(hp["dated"]))}' if hp.get("dated")
+                    else ' &middot; ' + absent("this chart carries no publication date, so "
+                                               "nothing here can say how old the price is"))
+                 + '</p>')
+    return f"""
+<section class="kpk">
+  <p class="khead">Rookie picks you hold</p>
+  <table class="ktbl">
+    <thead><tr><th scope="col">Pick</th><th scope="col">Held as</th>
+      <th scope="col">Value</th></tr></thead>
+    <tbody>{rows}</tbody>
+    {total_row(hp)}
+  </table>
+  {stamp}
+  <details class="kmore"><summary>What these are and what they cost</summary>
+    {"".join(f'<p class="kwhy">{esc(m)}</p>' for m in more)}
+  </details>
+</section>"""
+
+
+def total_row(hp) -> str:
+    """What the whole holding is worth, and WHAT THE TOTAL COVERS.
+
+    `#187` makes the second half non-optional: a 16-team league drafting against a 12-slot
+    chart holds picks the chart does not price, so "198" alone would quietly be a total of some
+    of them. The producer counts both; this places them.
+    """
+    total = (hp or {}).get("total")
+    if not total:
+        return ""
+    covers = ("all " + str(total["of"]) if total["priced"] == total["of"]
+              else f'{total["priced"]} of {total["of"]}')
+    # `#187`: a sum over nothing is an ABSENCE carrying its reason, never a 0 -- which would
+    # read as "the picks you hold are worth nothing" when nothing was measured at all.
+    figure = (f'<span class="kval">{total["value"]}</span>' if total["value"] is not None
+              else absent(str(total.get("no_value_why") or "")))
+    return (f'<tfoot><tr class="ktot"><th scope="row">Together</th>'
+            f'<td class="kstands">{esc(covers)} priced</td>'
+            f'<td class="kval">{figure}</td></tr></tfoot>')
+
+
 def holes_strip(fx) -> str:
     """`structural_holes`, placed. An EMPTY list is a measured result and says so."""
     holes = fx.get("structural_holes")
@@ -274,6 +379,45 @@ def holes_strip(fx) -> str:
 def css() -> str:
     """Roster-only rules, EVERY ONE scoped under `.roster`."""
     return """
+/* `#451d`: the rookie picks this roster holds, in place of the players standing in for them. */
+.roster .kpk{margin:0 0 26px;padding:14px 0 14px 16px;border-left:3px solid var(--gold)}
+.roster .khead{margin:0 0 10px;font:600 1rem/1.2 var(--display);color:var(--gold-b);
+  letter-spacing:.03em}
+.roster table.ktbl{width:100%;max-width:34rem;border-collapse:collapse;font-size:.9rem}
+.roster table.ktbl thead th{text-align:left;padding:0 12px 6px 0;font:400 .75rem/1 var(--display);
+  letter-spacing:.11em;text-transform:uppercase;color:var(--dim);
+  border-bottom:1px solid var(--line-2)}
+.roster table.ktbl thead th:last-child{text-align:right;padding-right:0}
+.roster table.ktbl tbody th{text-align:left;font:400 .95rem/1.35 var(--sans);color:var(--ink);
+  padding:6px 12px 6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.roster table.ktbl td{padding:6px 12px 6px 0;border-bottom:1px solid var(--line);
+  font:400 .86rem/1.35 var(--sans);color:var(--dim);overflow-wrap:anywhere}
+.roster table.ktbl td.kval{text-align:right;padding-right:0;white-space:nowrap;
+  font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.roster .kval span.kval{color:var(--gold-b);font-weight:600}
+.roster tr.kout th{color:var(--muted)}
+/* The caption row above the rows this page cannot name a pick for. `#451c` learnt that a bare
+   em dash under a column heading says nothing on the page about what kind of row it is. */
+.roster tr.kgap td{padding:14px 0 5px;font:400 .76rem/1.4 var(--display);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--dim);border-top:1px solid var(--line)}
+.roster tr.ktot th{padding-top:9px;color:var(--gold-b);border-bottom:none}
+.roster tr.ktot td{padding-top:9px;border-bottom:none}
+.roster .ksrc{margin:8px 0 0;font:400 .76rem/1.5 var(--mono);color:var(--dim);
+  overflow-wrap:anywhere}
+.roster .kmore{margin:10px 0 0}
+.roster .kmore summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;
+  font:600 .75rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gold);list-style:none}
+.roster .kmore summary::-webkit-details-marker{display:none}
+/* Drawn rather than defaulted: `display:flex` on a summary removes the browser's own marker,
+   which `#451b` found by rendering the League room's reveal as a heading. */
+.roster .kmore summary::before{content:"";width:0;height:0;flex:none;
+  border-left:5px solid currentColor;border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform .14s ease}
+.roster .kmore[open] summary::before{transform:rotate(90deg)}
+.roster .kmore[open] summary{color:var(--gold-b)}
+.roster .kwhy{margin:6px 0 0;font:400 .8rem/1.55 var(--sans);color:var(--dim);max-width:74ch}
+@media (prefers-reduced-motion:reduce){.roster .kmore summary::before{transition:none}}
 /* POSITION AND Z-INDEX ARE LOAD-BEARING, not decoration. `topbar` draws an art band, and the
    shared stylesheet lifts a FIXED LIST of containers above it --
    `.crestmark,.rooms,.conn,.shell,.hr,.foot,.verdict{position:relative;z-index:2}`. A new room's
@@ -409,6 +553,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     {f'<code>{esc(league)}</code>' if league else ''}
   </div>
   {holes_strip(fx)}
+  {picks_block(fx)}
   {blocks}
   <p class="rfoot">Every figure here is one the engine returned &mdash; this page places values
     and derives none of them. A missing value is an em dash carrying its reason, never a zero:
@@ -418,14 +563,69 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
 </body></html>"""
 
 
+def placeholder_fixture():
+    """The loud roster PLUS the picks it holds, for `OUT_PLACEHOLDER`.
+
+    THE PICKS COME FROM THE PRODUCER, against a synthetic draft built from the fixture's OWN
+    roster (`#451b`'s rule, reused): a committed page whose numbers were typed into the builder
+    would look right whatever `held_picks` did. `league_format.FORMATS_PATH` is redirected into
+    a throwaway tree for the duration, because a page build must not write to the owner's
+    per-league settings (`#432`).
+    """
+    import shutil
+    import tempfile
+    import data_merger
+    import league_format
+    import live_source
+    import player_universe as pu
+    fx = json.loads(LOUD.read_text())
+    rows = fx.get("roster") or []
+    # Four of this roster's own players stand in for picks, so the page shows a real join
+    # rather than a hand-built one -- and the FOURTH is deliberately left out of the draft, so
+    # the unmatched arm is on a committed page too (`#187`).
+    stand_ins = [str(r["id"]) for r in rows][:4]
+    players_db = {str(r["id"]): {"full_name": r.get("name"),
+                                 "fantasy_positions": ["K" if str(r["id"]) in stand_ins
+                                                       else (r.get("position") or "RB")]}
+                  for r in rows}
+    picks, n = [], 0
+    for r in rows:
+        pid = str(r["id"])
+        if pid == stand_ins[-1]:
+            continue                      # never drafted -> the unmatched row
+        n += 1
+        picks.append({"player_id": pid, "roster_id": 1, "pick_no": n, "round": 1})
+    league = {"league_id": "BUILD-HELD", "roster_positions": ["QB", "RB", "WR", "TE",
+                                                             "K", "K", "K", "K", "BN"],
+              "total_rosters": 16, "settings": {"num_teams": 16}}
+    mine = {"roster_id": 1, "players": [str(r["id"]) for r in rows]}
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    keep = league_format.FORMATS_PATH
+    try:
+        league_format.FORMATS_PATH = tmp / "league_formats.json"
+        league_format.set_placeholder_arrangement("BUILD-HELD", "K")
+        fx["held_picks"] = live_source.held_picks(
+            league, mine, picks, players_db, data_merger.DataMerger())
+    finally:
+        league_format.FORMATS_PATH = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    # ...and the rows those picks stand in for carry that position here too, so `position_order`
+    # has a group to suppress. Without it the page would prove nothing about the suppression.
+    for r in rows:
+        if str(r["id"]) in stand_ins:
+            r["position"] = "K"
+    return fx
+
+
 def main(argv=None):
     assert_marks_are_visible()
     assert_no_class_is_already_claimed(css())
     LAND.assert_type_floor(css())
     LAND.assert_vars_resolve(ds.root_css_block(), LAND.font_vars(),
                              ds.position_pill_css_block(), LAND.css(), css())
-    for path, fixture in ((OUT, LOUD), (OUT_QUIET, QUIET)):
-        page = build(json.loads(fixture.read_text()))
+    for path, fixture in ((OUT, LOUD), (OUT_QUIET, QUIET), (OUT_PLACEHOLDER, None)):
+        page = build(placeholder_fixture() if fixture is None
+                     else json.loads(fixture.read_text()))
         assert_sheet_ships(page, css())
         path.write_text(page)
         print(f"{path}  {len(page):,} bytes")

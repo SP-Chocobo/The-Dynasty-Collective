@@ -1679,6 +1679,190 @@
         "early_returns": 0
       }
     },
+    "test_a_roster_holds_picks_not_kickers.py": {
+      "test_methods": 48,
+      "asserts": {
+        "assertEqual": 39,
+        "assertIn": 39,
+        "assertIsNone": 4,
+        "assertLess": 1,
+        "assertNotEqual": 3,
+        "assertNotIn": 9,
+        "assertTrue": 3
+      },
+      "by_method": {
+        "OneWalkTwoCuts.test_it_walks_the_picks_ONCE": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "OneWalkTwoCuts.test_no_slot_and_no_picks_are_both_EMPTY_not_a_failure": {
+          "assertEqual": 3
+        },
+        "OneWalkTwoCuts.test_placeholders_taken_is_a_PROJECTION_of_it": {
+          "assertEqual": 1
+        },
+        "OneWalkTwoCuts.test_the_selections_carry_the_ordinal_the_player_and_the_roster": {
+          "assertEqual": 3
+        },
+        "TheCommittedPageShowsIt.test_building_it_does_not_write_to_the_real_store": {
+          "assertIn": 2
+        },
+        "TheCommittedPageShowsIt.test_it_shows_BOTH_arms_so_a_gate_measures_both": {
+          "assertIn": 1
+        },
+        "TheCommittedPageShowsIt.test_it_shows_the_picks_the_other_roster_pages_do_not": {
+          "assertIn": 3,
+          "assertNotIn": 1
+        },
+        "TheCommittedPageShowsIt.test_its_numbers_come_from_the_PRODUCER": {
+          "assertIn": 2
+        },
+        "TheCommittedPageShowsIt.test_the_page_is_committed": {
+          "assertTrue": 1
+        },
+        "TheCommittedPageShowsIt.test_the_suppressed_group_really_is_gone_from_it": {
+          "assertNotIn": 1
+        },
+        "TheProducerIsWiredIn.test_from_snapshot_writes_it_AFTER_the_draft_is_read": {
+          "assertLess": 1
+        },
+        "TheProducerIsWiredIn.test_it_reads_the_drafts_OWN_picks_and_MY_roster": {
+          "assertIn": 1
+        },
+        "TheProducerIsWiredIn.test_roster_rows_is_NOT_rewritten": {
+          "assertNotIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_AN_UNMATCHED_ROW_IS_LABELLED_IN_WORDS": {
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "TheRosterRoomPlacesIt.test_EACH_PICKS_PRICE_IS_ON_THE_PAGE": {
+          "assertIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_THE_POSITIONS_GROUP_IS_SUPPRESSED": {
+          "assertEqual": 1
+        },
+        "TheRosterRoomPlacesIt.test_a_partial_total_says_so": {
+          "assertIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_a_roster_with_the_slots_and_no_picks_says_so_rather_than_drawing_a_table": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_a_total_over_nothing_is_an_ABSENCE_not_a_zero": {
+          "assertIn": 1,
+          "assertNotEqual": 1
+        },
+        "TheRosterRoomPlacesIt.test_an_unpriced_pick_shows_an_absence_and_NOT_a_zero": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertIsNone": 1,
+          "assertNotIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_and_it_is_NOT_suppressed_when_the_league_runs_no_arrangement": {
+          "assertIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_and_the_reason_is_TYPESET_in_the_reveal": {
+          "assertIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_no_arrangement_draws_NOTHING": {
+          "assertEqual": 2
+        },
+        "TheRosterRoomPlacesIt.test_the_bank_and_date_are_on_the_page_NOT_behind_the_reveal": {
+          "assertIn": 2
+        },
+        "TheRosterRoomPlacesIt.test_the_page_DERIVES_none_of_it": {
+          "assertNotIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_the_picks_are_on_the_page_with_what_they_stand_in_for": {
+          "assertIn": 3
+        },
+        "TheRosterRoomPlacesIt.test_the_reveal_carries_a_DISCLOSURE_MARKER": {
+          "assertIn": 2
+        },
+        "TheRosterRoomPlacesIt.test_the_suppressed_position_is_the_PRODUCERS_answer": {
+          "assertIn": 1
+        },
+        "TheRosterRoomPlacesIt.test_the_total_is_on_the_page_and_says_what_it_covers": {
+          "assertIn": 2
+        },
+        "TheRosterRoomPlacesIt.test_with_nothing_unmatched_neither_is_printed": {
+          "assertNotIn": 2
+        },
+        "TheRowsItCannotNameAPickFor.test_NO_DRAFT_AT_ALL_is_a_different_absence": {
+          "assertEqual": 3,
+          "assertNotEqual": 1
+        },
+        "TheRowsItCannotNameAPickFor.test_NO_VALUATION_BANK_is_a_third_one": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRowsItCannotNameAPickFor.test_a_rostered_player_who_was_never_drafted_is_UNMATCHED": {
+          "assertEqual": 3
+        },
+        "TheRowsItCannotNameAPickFor.test_an_undrafted_player_keeps_HIS_OWN_reason_even_when_the_bank_is_missing": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRowsItCannotNameAPickFor.test_and_a_FLOORED_team_count_is_a_fourth": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRowsItCannotNameAPickFor.test_the_reason_says_the_ordinal_only_indexes_the_DRAFT": {
+          "assertIn": 2
+        },
+        "WhatTheHoldingIsWorth.test_an_unpriced_pick_is_counted_in_OF_and_not_in_VALUE": {
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "WhatTheHoldingIsWorth.test_it_says_HOW_MANY_of_the_picks_it_covers": {
+          "assertEqual": 2
+        },
+        "WhatTheHoldingIsWorth.test_the_sum_carries_its_OWN_sentence_not_the_draft_rooms": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "WhatTheHoldingIsWorth.test_the_total_is_the_sum_of_the_priced_rows": {
+          "assertEqual": 1
+        },
+        "WhichPicksTheRosterHolds.test_a_roster_holding_NO_placeholder_slot_holds_no_picks": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "WhichPicksTheRosterHolds.test_a_roster_holds_PICKS_named_by_their_place_in_the_take_order": {
+          "assertEqual": 2
+        },
+        "WhichPicksTheRosterHolds.test_each_pick_names_the_player_standing_in_for_it": {
+          "assertEqual": 2
+        },
+        "WhichPicksTheRosterHolds.test_no_arrangement_produces_NOTHING": {
+          "assertIsNone": 1
+        },
+        "WhichPicksTheRosterHolds.test_the_bank_and_its_date_ride_along": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "WhichPicksTheRosterHolds.test_the_ordinal_follows_the_SELECTION_not_the_drafter": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "WhichPicksTheRosterHolds.test_the_price_falls_with_the_slot": {
+          "assertEqual": 1
+        },
+        "WhichPicksTheRosterHolds.test_they_are_in_TAKE_ORDER_not_value_order": {
+          "assertEqual": 2,
+          "assertNotEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_a_roster_the_solver_never_saw_whole.py": {
       "test_methods": 16,
       "asserts": {

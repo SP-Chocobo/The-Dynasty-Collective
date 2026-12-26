@@ -390,19 +390,21 @@ def without_placeholder_slots(league_id: str | None, roster_positions) -> list:
     return [slot for slot in list(roster_positions or []) if slot not in skip]
 
 
-def placeholders_taken(picks, players_db, slot_label: str | None) -> list:
-    """The ORDINALS of this league's placeholder selections, in take order.
+def placeholder_selections(picks, players_db, slot_label: str | None) -> list:
+    """`[{ordinal, player_id, roster_id}]` for every placeholder selection, in take order.
 
-    THE QUEUE'S WHOLE INPUT. The owner's rule -- "first kicker represents 1.01, second kicker
-    represents 1.02, etc" -- turns a count of placeholder-position selections into a pick
-    identity, so this is the one home for that count and it returns the ordinals rather than
-    the number: `rookie_picks.held_by` needs to know WHICH of them a roster holds, and a bare
-    count cannot say.
+    ONE WALK, AND IT IS THE ONE HOME FOR THE OWNER'S RULE (`#126`). "First kicker represents
+    1.01, second kicker represents 1.02, etc" turns a count of placeholder-position selections
+    into a pick identity, and two consumers need two different cuts of the same walk: the QUEUE
+    wants how many have gone league-wide, and a ROSTER wants which of them are its own. Walking
+    the picks twice would be two implementations of one rule, and `#52` records what a second
+    copy of pick arithmetic costs when the copies drift.
 
     Ordinals are 1-based and league-wide, in the draft's own order, because that is what the
-    owner's rule indexes. `pu.player_position` is the one home for a player's position
-    (`#126`); a pick whose player is not in `players_db` is skipped rather than counted, since
-    nothing can say whether it was a placeholder.
+    owner's rule indexes. `pu.player_position` is the one home for a player's position; a pick
+    whose player is not in `players_db` is SKIPPED rather than counted, since nothing can say
+    whether it was a placeholder -- counting it would move every later ordinal by one and
+    rename every pick after it.
     """
     if not slot_label:
         return []
@@ -414,8 +416,23 @@ def placeholders_taken(picks, players_db, slot_label: str | None) -> list:
             continue
         n += 1
         if pu.player_position(info) == str(slot_label):
-            out.append(n)
+            # `roster_id` is kept as Sleeper gave it AND as a string, because the two readers of
+            # it disagree on type elsewhere in this app -- `league_config.team_count_with_basis`
+            # records a history mixing `0` and `"0"` that read as two teams to one rule and one
+            # roster to another. A caller compares with `str()` on both sides.
+            out.append({"ordinal": n, "player_id": pid,
+                        "roster_id": (pick or {}).get("roster_id")})
     return out
+
+
+def placeholders_taken(picks, players_db, slot_label: str | None) -> list:
+    """The ORDINALS of this league's placeholder selections, in take order.
+
+    THE QUEUE'S WHOLE INPUT, and a projection of `placeholder_selections` rather than a second
+    walk. It returns the ordinals rather than a count because `rookie_picks.held_by` needs to
+    know WHICH of them a roster holds, and a bare count cannot say.
+    """
+    return [s["ordinal"] for s in placeholder_selections(picks, players_db, slot_label)]
 
 
 def removes(league_id: str | None, question: str) -> Optional[str]:

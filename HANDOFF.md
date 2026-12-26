@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#451c`, 2026-12-26 (everything through `#451b` pushed)
+## WHERE THINGS STAND — as of `#451d`, 2026-12-26 (everything through `#451c` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -106,6 +106,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#451` / `#451a2` the rookie-pick queue as a priced asset | **BUILT** — `rookie_picks`: the Nth placeholder taken IS the Nth pick, priced at its own slot, every price naming its bank and date, the draft class stated as an inference because the chart names none |
 | `#451b` the placeholder names a POSITION, and the queue reaches a surface | **BUILT** — the override picks from the league's own `roster_positions`; `placeholder_queue` joins slot + count + price + where it sits among named players; the League room places it. **Putting the pick on the draft board was built, measured and REFUSED** — see the entry |
 | `#451c` a SECOND ordering, on the one scale a pick can appear on | **BUILT** — the owner ruled for it on 2026-12-26. The Draft Room re-ranks its own top candidates on the trade-value chart with the pick among them, and **counts the flips**: measured at 33 of 66 pairs in opposite order, so it is a second opinion and not the board restated. Closed a unit hazard on the way — `merge_player` and `pick_value` are two different charts |
+| `#451d` a roster holds the 1.04, the 2.01 and the 3.07, not three kickers | **BUILT** — `placeholder_selections` is one walk with two cuts (`#126`); the Roster room suppresses the position's group and lists the picks with what each stands in for, their total, and four absences kept apart by name. Three defects found by rendering, two of them rules this session had just written |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
@@ -458,9 +459,11 @@ Nothing. Working tree clean.
    301 of 1862; the whole ladder gets the VOR right on a scale the board cannot read, bpa
    **81.0**, row 88 of 1925). What `#451c` added instead is a SECOND, clearly-labelled ordering
    on the chart's own scale, with the flips counted rather than asserted.
-2. **The ROSTER half is unbuilt.** A roster holding the 4th, 17th and 39th placeholder
-   selections holds the 1.04, the 2.01 and the 3.07. `rookie_picks.held_by` already computes
-   that from `league_format.placeholders_taken`'s ordinals; nothing places it.
+2. ~~**The ROSTER half is unbuilt.**~~ **BUILT BY `#451d`**, on the owner's choice of
+   2026-12-26. `live_source.held_picks` joins the roster to the draft's take order and the
+   Roster room places it; the ordinal follows the SELECTION, not the drafter, so a traded
+   placeholder carries its pick. `rookie_picks.held_by` remains for a caller that has ordinals
+   and no roster.
 3. **The chart is 12 slots deep and this league drafts 16 a round**, so 1.13–1.16 (and 2.13–,
    3.13–) carry no price, with their reason. A 16-team chart would close it; the round's flat
    price would OVERSTATE them, because the slots a 12-team chart omits are the round's worst.

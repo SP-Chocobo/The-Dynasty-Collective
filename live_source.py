@@ -1324,6 +1324,12 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # The refusal, placed only where there is a refusal to explain. A league with no flex slot
     # has nothing excluded, so the sentence would be prose about a surface that is not there --
     # `#366`'s family with the arrow reversed, which `#444`'s footer already taught once.
+    # `#451d`: WHICH ROOKIE PICKS THIS ROSTER HOLDS. Written here, after `draft_info`, because
+    # the join needs the draft's take order and `roster_rows` runs well before it. A SEPARATE
+    # fact rather than a rewrite of those rows -- they feed four solvers that ask "who can fill
+    # this seat", which is a question about players (see `held_picks`' own docstring).
+    fx["held_picks"] = held_picks(
+        league, mine, (draft_info or {}).get("picks") or [], players_db, merger)
     fx["placeholder_options_why"] = (
         _lf.WHY_FLEX_CANNOT_STAND_IN
         if any(str(sl) in pu.FLEX_SLOT_POSITIONS for sl in (positions or ())) else None)
@@ -1428,6 +1434,149 @@ def placeholder_queue(league: dict, picks, players_db, merger) -> Optional[dict]
     out["next"] = dict(nxt._asdict())
     out["next_why"] = nxt.why
     out["among_players"] = rp.named_above(merger, nxt.value)
+    return out
+
+
+#: Why a rostered placeholder player can carry no pick identity. The owner's rule indexes the
+#: DRAFT's take order, so a player who arrived any other way -- waivers, a trade, a league that
+#: imported its rosters -- has no ordinal, and `#187` forbids inventing one. Counting him as
+#: "the next pick" would rename every pick after him.
+WHY_NOT_DRAFTED = (
+    "this player is on the roster but not in the draft's picks, so there is no place in the "
+    "take order to read a pick from. He arrived by waiver, trade or import, and the owner's "
+    "rule -- the Nth placeholder taken is the Nth pick -- only indexes the draft."
+)
+
+#: Why the whole block cannot be built. A different absence from the one above: there, one
+#: player has no ordinal; here, no draft was captured at all, so nobody does.
+WHY_NO_DRAFT_CAPTURED = (
+    "this snapshot carries no draft picks, so nothing can say which pick any of these slots "
+    "stands for. Re-sync once the draft exists and they will be named."
+)
+
+
+#: Why a roster can hold picks and still have no total. Not the same fact as holding none:
+#: there IS a holding, and this chart prices none of it -- which for a 16-team league drafting
+#: against a 12-slot chart is the ordinary case at the back of a round, not an error.
+WHY_NO_TOTAL = (
+    "this chart prices none of the picks on this roster, so there is no total to state. A sum "
+    "over nothing is not a value of nothing."
+)
+
+
+def held_picks(league: dict, mine: dict, picks, players_db, merger) -> Optional[dict]:
+    """Which rookie picks MY roster holds, read off the draft's own take order.
+
+    None when the league runs no placeholder arrangement -- a roster that holds no placeholder
+    slots has no picks to name, and a block of absences about a setting nobody turned on is
+    noise rather than information.
+
+    `#451c` gave the BOARD the queue's head; this is the other half the owner asked for on
+    2026-12-25: "a roster does not hold three kickers; it holds the 1.04, the 2.01 and the
+    3.07, because those were the 4th, 17th and 39th placeholder selections league-wide".
+
+    WHY IT IS A SEPARATE FACT AND NOT A REWRITE OF `roster_rows`. Those rows feed
+    `optimize_lineup`, `bye_collision`, `slot_coverage` and the Matchup room, all of which ask
+    "who can fill this seat" -- a question about PLAYERS. Renaming a row there would change
+    four solvers to fix a display, and `#450` has already taken these slots out of the lineup
+    arithmetic. The page suppresses the group and places this instead.
+
+    Returns `{slot, held: [...], unmatched: [...], why, bank, dated, class_why, format_why}`.
+    `held` rows carry the pick; `unmatched` rows carry the player and the reason there is no
+    pick to name (`#187`), because a roster holding four placeholder slots and three pick
+    identities must say which one it could not place.
+    """
+    import league_config as lc
+    lid = str((league or {}).get("league_id") or "") or None
+    slot = league_format.get_placeholder_arrangement(lid)
+    if not slot:
+        return None
+    teams, teams_basis = lc.team_count_with_basis(league or {}, picks=list(picks or []))
+    mine_ids = [str(p) for p in ((mine or {}).get("players") or [])]
+    # WHO ON THIS ROSTER OCCUPIES A PLACEHOLDER SLOT. Read through `pu.player_position`, the
+    # one home for the question (`#126`), against the roster rather than the draft -- a player
+    # drafted into one of these slots and since dropped is not held by anybody.
+    at_slot = [pid for pid in mine_ids
+               if pu.player_position((players_db or {}).get(pid) or {}) == slot]
+    out = {
+        "slot": slot,
+        "why": league_format.PLACEHOLDER_SLOT_WHY.format(slot=slot),
+        "held": [], "unmatched": [],
+        # `total` IS IN THE BASE SHAPE, and a test of this module's own found out why: the
+        # early return below built a dict without it, so one of five return paths handed a
+        # consumer a MISSING KEY where the others hand None. `#187` is exactly that -- a
+        # missing key is not a missing value -- and a page doing `hp["total"]` would work on
+        # four leagues and raise on the fifth.
+        "total": None,
+        "bank": None, "dated": None, "class_why": None,
+        "format_why": rp.WHY_FORMAT_UNVERIFIED,
+    }
+    if not at_slot:
+        return out
+    by_player = {s["player_id"]: s["ordinal"]
+                 for s in league_format.placeholder_selections(picks, players_db, slot)}
+    def named(pid):
+        return pu.player_name((players_db or {}).get(pid) or {}, pid)
+    if not picks:
+        out["unmatched"] = [{"player_id": pid, "player_name": named(pid),
+                             "why": WHY_NO_DRAFT_CAPTURED} for pid in at_slot]
+        return out
+    if merger is None or teams_basis == lc.TEAM_BASIS_FLOOR:
+        # The ordinal is known and the PICK is not: without a chart there is no price, and
+        # without a real team count the ordinal names no slot. Two different absences from
+        # "he was never drafted", so they do not borrow that sentence (`#187`).
+        why = ("no valuation bank is loaded on this read, so these slots have a pick each and "
+               "no price" if merger is None else
+               "this league's team count could not be determined, and the Nth placeholder "
+               "taken only names a pick against a team count")
+        out["unmatched"] = [{"player_id": pid, "player_name": named(pid),
+                             "why": WHY_NOT_DRAFTED if pid not in by_player else why}
+                            for pid in at_slot]
+        return out
+    stamp = rp.source_stamp(merger)
+    out["bank"], out["dated"] = stamp.get("bank"), stamp.get("dated")
+    out["class_why"] = rp.class_caveat(merger)
+    year = rp.inferred_class_year(merger) or 0
+    for pid in at_slot:
+        ordinal = by_player.get(pid)
+        if ordinal is None:
+            out["unmatched"].append({"player_id": pid, "player_name": named(pid),
+                                     "why": WHY_NOT_DRAFTED})
+            continue
+        asset = rp.asset_for(merger, ordinal, teams, year)
+        row = dict(asset._asdict())
+        # THE PLAYER TRAVELS WITH THE PICK. The owner's rule is a REPLACEMENT, and "clean
+        # replacement, and what is being replaced with the rookies" means a surface must be
+        # able to say which roster slot this pick is standing in -- otherwise a reader looking
+        # at Sleeper and at this page cannot reconcile them.
+        row["player_id"] = pid
+        row["player_name"] = named(pid)
+        out["held"].append(row)
+    # IN TAKE ORDER, which is also pick order. Sorting by VALUE would put the 1.04 above the
+    # 2.01 anyway today, and would invert the moment a chart prices a later slot higher -- a
+    # list of picks a roster holds is a list of draft positions, not a ranking (`#437`).
+    out["held"].sort(key=lambda r: r["ordinal"])
+    # WHAT THE WHOLE HOLDING IS WORTH, and WHAT THE TOTAL COVERS. Derived here, not at render
+    # (`#338`), and the two companions are not optional: a 16-team league drafting against a
+    # 12-slot chart holds picks the chart does not price, so a bare sum would quietly be a
+    # total of SOME of them. `#187` -- the figure says what it is a total of.
+    priced = [r for r in out["held"] if r.get("value") is not None]
+    out["total"] = {
+        # A SUM OVER NOTHING IS NOT ZERO, and a test of this module's own found it: a roster
+        # holding one pick the chart does not price rendered "Together / 0 of 1 priced / 0".
+        # Arithmetically a sum over an empty set is 0; as a claim, "the picks you hold are
+        # worth nothing" is false, and `#346` is precisely a figure that reads as measured
+        # when nothing measured it. The absence carries `WHY_NO_TOTAL` instead (`#187`).
+        "value": sum(int(r["value"]) for r in priced) if priced else None,
+        "no_value_why": None if priced else WHY_NO_TOTAL,
+        "priced": len(priced),
+        "of": len(out["held"]),
+        # Summing is arithmetic on ONE scale, not an invented magnitude (`#56`). The sentence
+        # is `WHY_PICKS_ADD` and NOT `WHY_NOT_A_BOARD_RANK`: the first draft reached for the
+        # latter, which is written for the panel beside a draft board and explains "this is
+        # not a board rank" on a page that shows none (`#399`).
+        "why": rp.WHY_PICKS_ADD,
+    } if out["held"] else None
     return out
 
 

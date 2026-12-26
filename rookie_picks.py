@@ -464,6 +464,18 @@ WHY_NOT_A_BOARD_RANK = (
 )
 
 
+#: Why a column of these prices may be ADDED, and what the sum is not. `#451d` first reached
+#: for `WHY_NOT_A_BOARD_RANK` here and that was wrong in a way worth recording: that sentence
+#: is written for a panel that sits beside a draft board, and it explains "this is not a
+#: board rank" on a page that shows no board rank at all. A reason borrowed into a context it
+#: was not written for is `#399`'s shape -- it outlives its own subject.
+WHY_PICKS_ADD = (
+    "Every row here is the same vendor's price from the same chart, which is the scale a "
+    "trade-value chart is published to be added on. The sum is dynasty asset value, not this "
+    "league's points, and it covers only the picks that chart prices."
+)
+
+
 def named_above(merger, value: Optional[int]) -> Optional[dict]:
     """How many NAMED PLAYERS the chart prices above `value`, in the chart's own unit.
 
