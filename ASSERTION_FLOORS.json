@@ -21483,15 +21483,16 @@
       }
     },
     "test_the_next_placeholder_is_the_next_pick.py": {
-      "test_methods": 44,
+      "test_methods": 56,
       "asserts": {
-        "assertEqual": 40,
-        "assertIn": 7,
-        "assertIsNone": 4,
+        "assertEqual": 47,
+        "assertIn": 15,
+        "assertIsNone": 9,
         "assertIsNotNone": 1,
         "assertNotEqual": 2,
-        "assertNotIn": 3,
-        "assertRaises": 2
+        "assertNotIn": 4,
+        "assertRaises": 2,
+        "assertTrue": 1
       },
       "by_method": {
         "ASlotThisLeagueDraftsAndTheChartDoesNotPrice.test_a_league_the_chart_fully_covers_has_no_such_gap": {
@@ -21517,11 +21518,19 @@
         "AgainstTheCommittedChart.test_the_chart_prices_twelve_slots_a_round": {
           "assertEqual": 1
         },
+        "AgainstTheCommittedChart.test_the_committed_chart_really_does_not_name_its_class": {
+          "assertIn": 1,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
         "AgainstTheCommittedChart.test_the_first_four_of_the_queue": {
           "assertEqual": 1
         },
         "AgainstTheCommittedChart.test_the_one_oh_one_is_eighty_three": {
           "assertEqual": 1
+        },
+        "AgainstTheCommittedChart.test_the_real_bank_and_its_date": {
+          "assertEqual": 2
         },
         "AgainstTheCommittedChart.test_the_round_turns_over_to_a_real_price": {
           "assertEqual": 1
@@ -21547,6 +21556,31 @@
         },
         "EveryPriceCarriesWhatIsNotVerifiedAboutIt.test_the_module_does_not_claim_to_model_the_rookie_class": {
           "assertIn": 1
+        },
+        "EveryPriceSaysWhichBankAndWhen.test_TWO_BANKS_THAT_DISAGREE_name_no_date_at_all": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "EveryPriceSaysWhichBankAndWhen.test_a_newer_bank_changes_it": {
+          "assertEqual": 1
+        },
+        "EveryPriceSaysWhichBankAndWhen.test_and_on_an_UNPRICED_one": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "EveryPriceSaysWhichBankAndWhen.test_and_that_is_a_DIFFERENT_absence_from_having_no_chart": {
+          "assertIn": 1
+        },
+        "EveryPriceSaysWhichBankAndWhen.test_no_chart_is_an_absence_carrying_its_reason": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "EveryPriceSaysWhichBankAndWhen.test_the_date_rides_on_a_priced_asset": {
+          "assertEqual": 1
+        },
+        "EveryPriceSaysWhichBankAndWhen.test_the_stamp_names_the_bank": {
+          "assertEqual": 2,
+          "assertIsNone": 1
         },
         "TheChartsCoverageIsMeasuredNotAssumed.test_a_DEEPER_chart_reads_deeper": {
           "assertEqual": 1
@@ -21628,6 +21662,15 @@
         },
         "WhatTheNextPlaceholderIsWorth.test_with_none_taken_it_is_the_one_oh_one": {
           "assertEqual": 1
+        },
+        "WhichDraftClassTheseSlotsAreForIsAnInference.test_it_shows_its_working": {
+          "assertIn": 2
+        },
+        "WhichDraftClassTheseSlotsAreForIsAnInference.test_no_chart_means_no_claim_to_caveat": {
+          "assertIsNone": 1
+        },
+        "WhichDraftClassTheseSlotsAreForIsAnInference.test_the_caveat_says_the_source_never_names_the_class": {
+          "assertIn": 2
         }
       },
       "disabled": {

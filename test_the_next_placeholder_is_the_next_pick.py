@@ -44,11 +44,15 @@ class FakeMerger:
     integration class below uses the committed chart, and these cases exist to pin behaviour
     the real data happens not to exercise (an empty chart, a deeper one)."""
 
-    def __init__(self, prices=None, depth_names=None):
+    def __init__(self, prices=None, depth_names=None, dated="2026-08-20", source="chart.csv"):
         import pandas as pd
         self._prices = dict(prices or {})
         names = list(depth_names if depth_names is not None else self._prices)
-        self.trade_values = pd.DataFrame({"name": names}) if names else pd.DataFrame()
+        self.trade_values = pd.DataFrame(
+            {"name": names, "source_date": [dated] * len(names),
+             "source_file": [source] * len(names),
+             "source_league_type": ["Dynasty"] * len(names),
+             "source_scoring": ["PPR"] * len(names)}) if names else pd.DataFrame()
 
     def pick_value(self, label):
         return self._prices.get(label)
@@ -296,6 +300,84 @@ class EveryPriceCarriesWhatIsNotVerifiedAboutIt(unittest.TestCase):
         self.assertNotIn("estimate_future_pick_value(", src.split('"""', 2)[-1])
 
 
+class EveryPriceSaysWhichBankAndWhen(unittest.TestCase):
+    """The owner's last clause: "the positional value may vary depending on the draft class
+    known valuation banks". A 1.01 is not worth a fixed 83 -- it is worth what a named source
+    said on a named date about a class it did not name."""
+
+    def test_the_date_rides_on_a_priced_asset(self):
+        m = FakeMerger({"1.01": 83}, dated="2026-08-20")
+        self.assertEqual(rp.asset_for(m, 1, 16, 2027).dated, "2026-08-20")
+
+    def test_and_on_an_UNPRICED_one(self):
+        """A slot with no price still came from a bank that did not price it, and when."""
+        m = FakeMerger({"1.01": 83}, depth_names=["1.01"], dated="2026-08-20")
+        a = rp.asset_for(m, 13, 16, 2027)
+        self.assertIsNone(a.value)
+        self.assertEqual(a.dated, "2026-08-20")
+
+    def test_a_newer_bank_changes_it(self):
+        """`#414`/`#448`: a figure that cannot say when it was measured cannot be judged stale,
+        and this one goes stale the day a new chart loads."""
+        self.assertEqual(rp.asset_for(FakeMerger({"1.01": 90}, dated="2027-02-01"),
+                                      1, 16, 2027).dated, "2027-02-01")
+
+    def test_the_stamp_names_the_bank(self):
+        got = rp.source_stamp(FakeMerger({"1.01": 83}, source="draftsharks_2026.csv"))
+        self.assertEqual(got["bank"], "draftsharks_2026.csv")
+        self.assertEqual(got["scoring"], "PPR")
+        self.assertIsNone(got["why"])
+
+    def test_TWO_BANKS_THAT_DISAGREE_name_no_date_at_all(self):
+        """THE ARM THAT SURVIVED. `data_merger` can hold rows from more than one bank at once
+        -- a committed baseline plus an upload -- and my fixtures all used a single date, so a
+        stamp that reported the FIRST one passed every case. Stamping every price with one
+        bank's date while some came from another is `#346` with a provenance field instead of
+        a figure."""
+        import pandas as pd
+        m = FakeMerger({"1.01": 83})
+        m.trade_values = pd.DataFrame({
+            "name": ["1.01", "1.02"], "source_date": ["2026-08-20", "2027-02-01"],
+            "source_file": ["old.csv", "new.csv"],
+            "source_league_type": ["Dynasty"] * 2, "source_scoring": ["PPR"] * 2})
+        got = rp.source_stamp(m)
+        self.assertIsNone(got["dated"])
+        self.assertIn("more than one source date", got["why"])
+
+    def test_and_that_is_a_DIFFERENT_absence_from_having_no_chart(self):
+        """`#187`: a reader deciding whether a price is stale needs to know which of the two
+        they are looking at."""
+        self.assertIn("no trade-value chart is loaded", rp.source_stamp(FakeMerger())["why"])
+
+    def test_no_chart_is_an_absence_carrying_its_reason(self):
+        got = rp.source_stamp(FakeMerger())
+        self.assertIsNone(got["dated"])
+        self.assertIn("no trade-value chart is loaded", got["why"])
+
+
+class WhichDraftClassTheseSlotsAreForIsAnInference(unittest.TestCase):
+    """MEASURED: the chart names NO class for its exact slots. `1.01` is a bare label and only
+    the generic rows carry years. That it is the 2027 1.01 follows from the chart's date plus
+    those years -- and nothing in the data states it, so nothing may present it as stated."""
+
+    def test_the_caveat_says_the_source_never_names_the_class(self):
+        m = FakeMerger({"1.01": 83, "2027 Random Rd 1": 29},
+                       depth_names=["1.01", "2027 Random Rd 1"])
+        why = rp.class_caveat(m, 2027)
+        self.assertIn("never names it", why)
+        self.assertIn("inference, not something the source states", why)
+
+    def test_it_shows_its_working(self):
+        m = FakeMerger({"1.01": 83, "2027 Random Rd 1": 29},
+                       depth_names=["1.01", "2027 Random Rd 1"], dated="2026-08-20")
+        why = rp.class_caveat(m, 2027)
+        self.assertIn("2026-08-20", why)
+        self.assertIn("2027", why)
+
+    def test_no_chart_means_no_claim_to_caveat(self):
+        self.assertIsNone(rp.class_caveat(FakeMerger(), 2027))
+
+
 class AgainstTheCommittedChart(unittest.TestCase):
     """The unit cases above pin behaviour; these pin the NUMBERS, against the real data a
     board would price from."""
@@ -327,3 +409,15 @@ class AgainstTheCommittedChart(unittest.TestCase):
 
     def test_the_round_turns_over_to_a_real_price(self):
         self.assertEqual(rp.next_asset(self.m, 16, 16, 2027).value, 18)
+
+    def test_the_real_bank_and_its_date(self):
+        got = rp.source_stamp(self.m)
+        self.assertEqual(got["dated"], "2026-08-20")
+        self.assertEqual((got["league_type"], got["scoring"]), ("Dynasty", "PPR"))
+
+    def test_the_committed_chart_really_does_not_name_its_class(self):
+        """The measurement the caveat rests on, asserted rather than assumed."""
+        names = set(self.m.trade_values["name"].astype(str))
+        self.assertIn("1.01", names)
+        self.assertNotIn("2027 1.01", names)
+        self.assertTrue(any(n.startswith("2027 ") for n in names))

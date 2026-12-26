@@ -132,6 +132,59 @@ WHY_QUEUE_EXHAUSTED = (
 )
 
 
+#: `#451`, the owner's last clause: "the positional value may vary depending on the draft class
+#: known valuation banks". MEASURED, and they are right in a way the file itself does not admit:
+#: the chart names NO CLASS for its exact slots. `1.01` is a bare label; only the generic rows
+#: carry years ("2027 Random Rd 1", "2028 Random Rd 1"). That the 1.01 is the 2027 1.01 is an
+#: INFERENCE from the chart's date plus those years -- after August 2026 the upcoming rookie
+#: draft is 2027 -- and nothing in the data states it.
+#:
+#: So the class rides along as a stated inference rather than a fact, and the bank and its date
+#: ride with every price. `#414` and `#448` are the same rule from the other direction: a figure
+#: that does not say when it was measured cannot be judged stale, and this one goes stale the
+#: day a new chart loads.
+WHY_CLASS_IS_INFERRED = (
+    "This chart prices \"the upcoming rookie draft\" and never names it. That these slots are "
+    "the {year} class follows from the chart's own date ({dated}) and from its generic rows "
+    "starting at {first_future} -- it is an inference, not something the source states."
+)
+
+
+def source_stamp(merger) -> dict:
+    """Which valuation bank these prices came from, and when.
+
+    PLACED, NOT DERIVED, by whatever shows a price (`#338`). The chart carries
+    `source_date`/`source_league_type`/`source_scoring` per row and this reads them back rather
+    than letting a surface guess -- a 2027 pick priced off an August 2026 bank should say so.
+    """
+    rows = getattr(merger, "trade_values", None)
+    if rows is None or getattr(rows, "empty", True):
+        return {"bank": None, "dated": None, "league_type": None, "scoring": None,
+                "why": "no trade-value chart is loaded, so no pick carries a price"}
+    def one(col):
+        """The value only when the WHOLE chart agrees on it.
+
+        `data_merger` can hold rows from more than one bank at once -- a committed baseline
+        plus an upload. Reporting the first would stamp every price with one bank's date while
+        some of them came from another, which is `#346`'s defect with a provenance field
+        instead of a figure. Disagreement reads as "not one answer", not as the first answer.
+        """
+        if col not in rows:
+            return None
+        got = [v for v in rows[col].dropna().unique()]
+        return str(got[0]) if len(got) == 1 else None
+    dated, banks = one("source_date"), one("source_file")
+    mixed = dated is None and "source_date" in rows and not rows["source_date"].dropna().empty
+    return {"bank": banks or "the loaded trade-value chart",
+            "dated": dated, "league_type": one("source_league_type"),
+            "scoring": one("source_scoring"),
+            # `#187`: TWO DIFFERENT ABSENCES. No chart at all is not the same as several charts
+            # that do not agree on a date, and a reader deciding whether a price is stale needs
+            # to know which of those they are looking at.
+            "why": ("the loaded trade-value rows carry more than one source date, so no single "
+                    "date describes these prices" if mixed else None)}
+
+
 class PickAsset(NamedTuple):
     """One rookie pick, at its position in the take order.
 
@@ -151,6 +204,10 @@ class PickAsset(NamedTuple):
     #: figure whose basis is unstated is `#346`'s defect; a reader comparing a 2.01 at 17 with
     #: a 3.04 at 10 is comparing an exact price with a round average and deserves to know.
     priced_as: str = ""
+    #: WHEN THE BANK THAT PRICED THIS WAS PUBLISHED. The owner: "the positional value may vary
+    #: depending on the draft class known valuation banks". A 1.01 is not worth a fixed 83 --
+    #: it is worth what a named source said on a named date about a class it did not name.
+    dated: Optional[str] = None
     why: Optional[str] = None
 
 
@@ -216,14 +273,18 @@ def asset_for(merger, ordinal: int, num_teams: int, year: int,
     """
     rnd, slot = ordinal_to_slot(ordinal, num_teams)
     label = exact_slot_label(rnd, slot)
+    # THE BANK AND ITS DATE RIDE WITH THE PRICE, always. A 1.01 is not worth a fixed 83; it is
+    # worth what a named source said on a named date (`#414`, `#448`).
+    dated = source_stamp(merger).get("dated")
     if exact_rounds is None or rnd <= exact_rounds:
         priced = merger.pick_value(label) if chart_depth(merger) else None
         if priced is not None:
             return PickAsset(ordinal=ordinal, label=label, display=display_name(label),
-                             round=rnd, slot=slot, kind=EXACT, value=priced, priced_as=label)
+                             round=rnd, slot=slot, kind=EXACT, value=priced, priced_as=label,
+                             dated=dated)
         return PickAsset(
             ordinal=ordinal, label=label, display=display_name(label), round=rnd, slot=slot,
-            kind=EXACT, value=None, priced_as=label,
+            kind=EXACT, value=None, priced_as=label, dated=dated,
             why=WHY_UNPRICED.format(teams=num_teams, priced=chart_depth(merger) or "none"))
     # ROUND-LEVEL ONLY WHEN A CALLER ASKS FOR IT. `label` stays the exact slot so the dashboard
     # still says "Rookie Pick 3.01", and `priced_as` names the row the number came from, so
@@ -232,7 +293,7 @@ def asset_for(merger, ordinal: int, num_teams: int, year: int,
     priced = merger.pick_value(flat)
     return PickAsset(
         ordinal=ordinal, label=label, display=display_name(label), round=rnd,
-        slot=slot, kind=GENERIC, value=priced, priced_as=flat,
+        slot=slot, kind=GENERIC, value=priced, priced_as=flat, dated=dated,
         why=None if priced is not None else
             f"the chart carries no flat price for a {year} round {rnd} pick")
 
@@ -275,6 +336,23 @@ def held_by(ordinals: list[int], merger, num_teams: int, year: int,
     were is the DRAFT's to say, not this module's.
     """
     return [asset_for(merger, n, num_teams, year, exact_rounds) for n in sorted(ordinals)]
+
+
+def class_caveat(merger, year: int) -> Optional[str]:
+    """Why "these slots are the {year} class" is an inference and not a quoted fact.
+
+    None when no chart is loaded -- there is then no claim to caveat, and the absence of a
+    price is its own report (`#187`).
+    """
+    stamp = source_stamp(merger)
+    if stamp["why"]:
+        return None
+    rows = merger.trade_values
+    years = sorted({n.split()[0] for n in rows["name"].astype(str)
+                    if n.split()[:1] and n.split()[0].isdigit() and len(n.split()[0]) == 4})
+    return WHY_CLASS_IS_INFERRED.format(
+        year=year, dated=stamp["dated"] or "an unstated date",
+        first_future=(years[0] if years else "its generic rows"))
 
 
 def priced(assets: list[PickAsset]) -> list[PickAsset]:

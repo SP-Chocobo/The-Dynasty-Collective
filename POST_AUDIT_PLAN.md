@@ -29476,3 +29476,35 @@ been the fourth copy, in a module whose whole job is to say which round a pick i
 That guard "derives, not enumerates — every module here is covered automatically, including ones
 added after this test was written", which is why a module created hours ago was in its scope at
 all. Twelve green gates and a green fast tier both said nothing.
+
+### `#451a2` — EVERY PRICE NOW SAYS WHICH BANK AND WHEN, AND THE CLASS IS A STATED INFERENCE
+
+The owner's closing clause: *"if we have the exact, take the exact. just that the positional
+value may vary depending on the draft class known valuation banks"*. The first half confirms
+`EXACT_ROUNDS = None` — the take order names the pick exactly, so round-rough pricing is simply
+the wrong instrument. The second half is a gap this producer had.
+
+**MEASURED: THE CHART NAMES NO CLASS FOR ITS EXACT SLOTS.** `1.01` is a bare label; only the
+generic rows carry years (`2027 Random Rd 1`, `2028 Random Rd 1`). That these slots are the
+**2027** class follows from the chart's own date (2026-08-20) plus those years — after August
+2026 the upcoming rookie draft is 2027 — and **nothing in the file states it**. So
+`class_caveat` says that in so many words and shows its working, rather than letting an
+inference read as a quoted fact.
+
+And every `PickAsset` now carries `dated`, the bank's own publication date, priced or unpriced.
+`#414` and `#448` are the same rule from the other side: a figure that cannot say when it was
+measured cannot be judged stale, and this one goes stale the day a new chart loads. A 1.01 is
+not worth a fixed 83 — it is worth what a named source said on a named date about a class it
+did not name.
+
+**TWO STALE ARMS AND ONE REAL SURVIVOR.** Two arms stopped APPLYING when `round_of` landed and
+`dated` was added — the harness failed them loudly rather than counting them caught, which is
+the half of `#352` that exists for exactly this. The real survivor: `source_stamp` returns a
+date only when the WHOLE chart agrees on one, and every fixture used a single date, so a stamp
+reporting the FIRST one passed every case. `data_merger` can hold rows from two banks at once (a
+committed baseline plus an upload), and stamping every price with one bank's date while some
+came from another is `#346` with a provenance field instead of a figure. Tested now — and the
+disagreement carries its own reason, because "no chart at all" and "several charts that do not
+agree" are different absences (`#187`).
+
+Mutation after: **23/23 caught, 0 survived.**
