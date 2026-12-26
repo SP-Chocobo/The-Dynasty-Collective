@@ -29331,7 +29331,7 @@ suite on the test file, and neither on the first pass.
 
 ---
 
-## #451a — A PLACEHOLDER POSITION IS A QUEUE OF ROOKIE PICKS, NOT A POOL OF PLAYERS
+## #451 — A PLACEHOLDER POSITION IS A QUEUE OF ROOKIE PICKS, NOT A POOL OF PLAYERS
 
 `#450` gave the owner a way to say "these slots are not a position" and then REMOVED them. They
 ruled on 2026-12-25 that removing is the wrong end of it:
@@ -29447,7 +29447,7 @@ assertion held either way. And `chart_depth`'s three-clause slot check could be 
 
 ### THIS IS THE PRODUCER ONLY
 
-`#451b` is the wiring: generalising `#450`'s fixed `K_AS_PICKS` into "which position stands in",
+The WIRING is still to come, as `#451b`: generalising `#450`'s fixed `K_AS_PICKS` into "which position stands in",
 counting placeholders taken from the draft, replacing that position's candidates in
 `build_available_pool`, and the surfaces. The producer lands first because it is self-contained,
 and because the queue it implements is the part the owner specified in four separate messages.
