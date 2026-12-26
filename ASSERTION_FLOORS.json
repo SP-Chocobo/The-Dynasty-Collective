@@ -1749,15 +1749,15 @@
       }
     },
     "test_a_slot_that_is_not_a_position.py": {
-      "test_methods": 40,
+      "test_methods": 44,
       "asserts": {
-        "assertEqual": 31,
-        "assertIn": 19,
-        "assertIsNone": 9,
+        "assertEqual": 35,
+        "assertIn": 22,
+        "assertIsNone": 11,
         "assertIsNotNone": 1,
         "assertLess": 1,
         "assertNotEqual": 1,
-        "assertNotIn": 3,
+        "assertNotIn": 7,
         "assertRaises": 1
       },
       "by_method": {
@@ -1773,24 +1773,34 @@
         "AnEmptyPlaceholderSlotIsNotAStructuralHole.test_without_the_arrangement_the_engine_reports_a_kicker_hole": {
           "assertIn": 1
         },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_a_league_with_no_position_slot_gets_NO_CONTROL_and_a_reason": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
         "TheOwnerCanSetItFromTheLeagueRoom.test_a_page_with_no_league_id_offers_no_control": {
           "assertNotIn": 1
         },
-        "TheOwnerCanSetItFromTheLeagueRoom.test_it_is_checked_and_explained_when_it_is_on": {
-          "assertIn": 2
-        },
-        "TheOwnerCanSetItFromTheLeagueRoom.test_it_is_unchecked_when_nothing_is_set": {
+        "TheOwnerCanSetItFromTheLeagueRoom.test_it_offers_THIS_LEAGUES_OWN_SLOTS_and_not_a_fixed_list": {
+          "assertIn": 1,
           "assertNotIn": 1
         },
         "TheOwnerCanSetItFromTheLeagueRoom.test_it_posts_to_the_same_route_as_the_format": {
           "assertEqual": 1,
           "assertIn": 1
         },
-        "TheOwnerCanSetItFromTheLeagueRoom.test_the_checkbox_wears_the_palette": {
+        "TheOwnerCanSetItFromTheLeagueRoom.test_it_selects_NOTHING_when_nothing_is_set": {
           "assertIn": 1
         },
-        "TheOwnerCanSetItFromTheLeagueRoom.test_the_control_is_on_the_page": {
+        "TheOwnerCanSetItFromTheLeagueRoom.test_the_chosen_slot_is_selected_and_explained": {
+          "assertEqual": 1,
           "assertIn": 2
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_the_control_is_on_the_page": {
+          "assertIn": 1
+        },
+        "TheOwnerCanSetItFromTheLeagueRoom.test_the_control_wears_the_palette_and_is_not_a_checkbox": {
+          "assertIn": 1,
+          "assertNotIn": 2
         },
         "TheReasonTravelsEvenThoughTheClaimIsGone.test_it_is_NOT_the_same_sentence_as_the_format_one": {
           "assertNotEqual": 1
@@ -1806,6 +1816,15 @@
         },
         "TheReasonTravelsEvenThoughTheClaimIsGone.test_the_sentence_says_why_it_is_typed_in_rather_than_read": {
           "assertIn": 2
+        },
+        "TheRouteCarriesBothAxes.test_a_league_with_no_readable_snapshot_accepts_NOTHING": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "TheRouteCarriesBothAxes.test_a_slot_THIS_LEAGUE_DOES_NOT_HAVE_is_refused": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
         },
         "TheRouteCarriesBothAxes.test_an_unchecked_box_clears_it": {
           "assertEqual": 1,
@@ -1887,7 +1906,8 @@
         },
         "WhichSlotsAreNotPositions.test_the_kicker_slot_carries_its_reason": {
           "assertIn": 2,
-          "assertIsNotNone": 1
+          "assertIsNotNone": 1,
+          "assertNotIn": 1
         },
         "WhichSlotsAreNotPositions.test_they_are_REMOVED_not_remapped_onto_the_bench": {
           "assertEqual": 1
@@ -21928,6 +21948,261 @@
         },
         "TheRouteRecordsTheDecision.test_without_the_token_nothing_is_recorded": {
           "assertEqual": 2
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_the_placeholder_slot_names_a_position.py": {
+      "test_methods": 70,
+      "asserts": {
+        "assertEqual": 47,
+        "assertGreater": 1,
+        "assertIn": 48,
+        "assertIsNone": 12,
+        "assertNotEqual": 1,
+        "assertNotIn": 15,
+        "assertRaises": 1,
+        "assertTrue": 2
+      },
+      "by_method": {
+        "CountingWhatHasBeenTaken.test_a_pick_whose_player_is_unknown_is_SKIPPED_not_counted": {
+          "assertEqual": 1
+        },
+        "CountingWhatHasBeenTaken.test_it_returns_the_ORDINALS_not_a_count": {
+          "assertEqual": 1
+        },
+        "CountingWhatHasBeenTaken.test_no_picks_is_an_EMPTY_LIST_not_a_failure": {
+          "assertEqual": 2
+        },
+        "CountingWhatHasBeenTaken.test_no_slot_means_no_queue_at_all": {
+          "assertEqual": 2
+        },
+        "CountingWhatHasBeenTaken.test_the_ordinal_is_LEAGUE_WIDE_in_the_drafts_own_order": {
+          "assertEqual": 1
+        },
+        "CountingWhatHasBeenTaken.test_the_position_comes_from_the_ONE_HOME": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheArrangementNamesASlotNotAFixedPair.test_a_flex_slot_carries_a_REASON_for_being_refused": {
+          "assertIn": 2
+        },
+        "TheArrangementNamesASlotNotAFixedPair.test_a_slot_that_is_not_a_position_is_REFUSED": {
+          "assertEqual": 1,
+          "assertRaises": 1
+        },
+        "TheArrangementNamesASlotNotAFixedPair.test_a_value_the_API_refuses_is_also_refused_ON_THE_WAY_BACK": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheArrangementNamesASlotNotAFixedPair.test_any_position_this_league_has_can_stand_in": {
+          "assertEqual": 2
+        },
+        "TheArrangementNamesASlotNotAFixedPair.test_one_template_rather_than_one_constant_per_position": {
+          "assertEqual": 1
+        },
+        "TheArrangementNamesASlotNotAFixedPair.test_the_reason_carries_THAT_SLOTS_NAME": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheClassYearIsTheCHARTS.test_a_chart_that_names_no_year_says_NOTHING": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheClassYearIsTheCHARTS.test_the_caveat_defaults_to_the_charts_own_year": {
+          "assertIn": 2
+        },
+        "TheClassYearIsTheCHARTS.test_the_year_is_the_earliest_the_chart_names": {
+          "assertEqual": 2
+        },
+        "TheClassYearIsTheCHARTS.test_the_years_have_ONE_derivation": {
+          "assertEqual": 1
+        },
+        "TheCommittedPageShowsIt.test_building_it_does_not_write_to_the_real_store": {
+          "assertIn": 2
+        },
+        "TheCommittedPageShowsIt.test_it_shows_THE_CONTROL_which_no_other_committed_page_does": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheCommittedPageShowsIt.test_it_shows_the_queue_that_league_py_builds_it_from": {
+          "assertIn": 3
+        },
+        "TheCommittedPageShowsIt.test_its_numbers_come_from_the_PRODUCER": {
+          "assertIn": 2
+        },
+        "TheCommittedPageShowsIt.test_the_page_is_committed": {
+          "assertTrue": 1
+        },
+        "TheLeagueRoomPlacesIt.test_ALL_the_unpriced_slots_are_named_in_the_reveal": {
+          "assertIn": 1
+        },
+        "TheLeagueRoomPlacesIt.test_THE_CAVEATS_ARE_BEHIND_THE_REVEAL": {
+          "assertIn": 1,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheLeagueRoomPlacesIt.test_WITHOUT_a_queue_the_sentence_is_still_there": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheLeagueRoomPlacesIt.test_an_exhausted_queue_states_its_reason_IN_FULL": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheLeagueRoomPlacesIt.test_it_is_a_reveal_and_NOT_A_TOOLTIP": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheLeagueRoomPlacesIt.test_the_bank_and_date_are_on_the_page_NOT_behind_the_reveal": {
+          "assertIn": 2
+        },
+        "TheLeagueRoomPlacesIt.test_the_next_pick_and_its_price_are_on_the_page": {
+          "assertIn": 2
+        },
+        "TheLeagueRoomPlacesIt.test_the_page_DERIVES_none_of_it": {
+          "assertNotIn": 1
+        },
+        "TheLeagueRoomPlacesIt.test_the_reveal_carries_a_DISCLOSURE_MARKER": {
+          "assertIn": 2
+        },
+        "TheLeagueRoomPlacesIt.test_the_slot_sentence_is_NOT_rendered_twice": {
+          "assertEqual": 1
+        },
+        "TheLeagueRoomPlacesIt.test_where_it_sits_among_named_players_is_on_the_page": {
+          "assertIn": 1
+        },
+        "TheLegacyTokenStillReads.test_a_league_saved_under_the_old_token_reads_as_K": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheLegacyTokenStillReads.test_the_old_token_still_strips_the_slot_from_the_board": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "TheLegacyTokenStillReads.test_writing_the_old_token_NORMALISES_it": {
+          "assertEqual": 1
+        },
+        "TheOptionsComeFromTheLeague.test_a_league_with_no_position_slot_offers_NOTHING": {
+          "assertEqual": 3
+        },
+        "TheOptionsComeFromTheLeague.test_a_slot_listed_twice_is_offered_once": {
+          "assertEqual": 1
+        },
+        "TheOptionsComeFromTheLeague.test_it_is_DERIVED_and_the_module_hand_lists_no_option_set": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheOptionsComeFromTheLeague.test_it_offers_no_flex_and_no_bench": {
+          "assertNotIn": 1
+        },
+        "TheOptionsComeFromTheLeague.test_it_offers_the_leagues_own_position_slots_in_roster_order": {
+          "assertEqual": 1
+        },
+        "ThePickIsNotPutOnTheBoardsNumberLine.test_it_names_WHY_each_arm_fails": {
+          "assertIn": 2
+        },
+        "ThePickIsNotPutOnTheBoardsNumberLine.test_nothing_injects_a_synthetic_row_into_the_pool": {
+          "assertNotIn": 2
+        },
+        "ThePickIsNotPutOnTheBoardsNumberLine.test_the_measurement_is_recorded_with_its_numbers": {
+          "assertIn": 1
+        },
+        "ThePickIsNotPutOnTheBoardsNumberLine.test_the_unwired_estimator_is_still_unwired": {
+          "assertNotIn": 2
+        },
+        "ThePlaceholderQueue.test_a_DECLARED_team_count_is_used": {
+          "assertEqual": 1
+        },
+        "ThePlaceholderQueue.test_a_FLOORED_team_count_is_refused_rather_than_used": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "ThePlaceholderQueue.test_a_slot_the_chart_does_not_price_carries_its_REASON": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "ThePlaceholderQueue.test_an_exhausted_queue_is_its_OWN_state": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "ThePlaceholderQueue.test_no_arrangement_produces_NOTHING_not_a_row_of_absences": {
+          "assertIsNone": 1
+        },
+        "ThePlaceholderQueue.test_no_merger_keeps_the_SLOT_and_the_COUNT_and_loses_only_the_PRICES": {
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "ThePlaceholderQueue.test_no_team_count_is_a_DIFFERENT_absence_from_no_chart": {
+          "assertIn": 1,
+          "assertIsNone": 1,
+          "assertNotEqual": 1
+        },
+        "ThePlaceholderQueue.test_the_bank_and_its_date_ride_with_the_price": {
+          "assertEqual": 3
+        },
+        "ThePlaceholderQueue.test_the_depth_comes_from_the_LEAGUES_OWN_SLOT_COUNT": {
+          "assertEqual": 1,
+          "assertIn": 2
+        },
+        "ThePlaceholderQueue.test_the_depth_says_it_is_a_FLOOR": {
+          "assertIn": 1
+        },
+        "ThePlaceholderQueue.test_the_format_caveat_rides_on_every_queue": {
+          "assertIn": 2
+        },
+        "ThePlaceholderQueue.test_the_next_pick_is_the_one_after_what_is_taken": {
+          "assertEqual": 3
+        },
+        "ThePlaceholderQueue.test_the_price_falls_as_the_queue_drains": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "ThePlaceholderQueue.test_the_slot_is_read_against_THIS_LEAGUES_TEAM_COUNT": {
+          "assertEqual": 2
+        },
+        "ThePlaceholderQueue.test_the_slot_sentence_travels_with_the_queue": {
+          "assertIn": 1
+        },
+        "ThePlaceholderQueue.test_the_unpriced_slots_are_NAMED": {
+          "assertEqual": 2
+        },
+        "ThePlaceholderQueue.test_two_banks_that_disagree_report_NO_DATE_with_a_reason": {
+          "assertIsNone": 1
+        },
+        "TheProducerIsWiredIntoTheSnapshot.test_from_snapshot_writes_the_queue_and_the_options": {
+          "assertIn": 3
+        },
+        "TheProducerIsWiredIntoTheSnapshot.test_the_queue_reads_the_drafts_OWN_picks": {
+          "assertIn": 1
+        },
+        "WhereAPickSitsAmongPlayers.test_a_chart_with_no_player_rows_compares_to_NOTHING": {
+          "assertIsNone": 1
+        },
+        "WhereAPickSitsAmongPlayers.test_an_unpriced_slot_compares_to_NOTHING": {
+          "assertIsNone": 1
+        },
+        "WhereAPickSitsAmongPlayers.test_it_counts_NO_PICKS": {
+          "assertEqual": 1
+        },
+        "WhereAPickSitsAmongPlayers.test_it_counts_the_charts_own_named_players": {
+          "assertEqual": 1
+        },
+        "WhereAPickSitsAmongPlayers.test_no_chart_at_all_compares_to_NOTHING": {
+          "assertIsNone": 1
+        },
+        "WhereAPickSitsAmongPlayers.test_none_above_is_a_MEASURED_ZERO_and_not_an_absence": {
+          "assertEqual": 1
+        },
+        "WhereAPickSitsAmongPlayers.test_the_reason_says_it_is_NOT_A_BOARD_RANK": {
+          "assertIn": 2
         }
       },
       "disabled": {

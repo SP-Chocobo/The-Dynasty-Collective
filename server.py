@@ -513,6 +513,23 @@ def _priced(league_id):
     return fx
 
 
+def _eligible_slots(league_id) -> list:
+    """Which of THIS league's slots could stand in for rookie picks. Read-only.
+
+    Reads the snapshot's own `roster_positions` and hands them to the one home for the
+    question. NOT `_priced`, which builds a whole fixture: this route needs one list and
+    pricing a board to get it would cost seconds on a form POST. An unreadable snapshot
+    returns an EMPTY list, which the caller reports as "this league lists none" rather than
+    treating as permission -- a cache miss must not widen what a write accepts.
+    """
+    try:
+        snap = json.loads(ls.snapshot_path(league_id).read_text())
+    except (json.JSONDecodeError, OSError):
+        return []
+    league = (snap or {}).get("league") or {}
+    return league_format.eligible_placeholder_slots(league.get("roster_positions") or [])
+
+
 def _snapshot_pairs():
     """`(league_id, fixture)` for every snapshot on disk, priced. Read-only."""
     pairs = []
@@ -1619,14 +1636,19 @@ async def set_format(request):
     # field clears it, which is what an unchecked checkbox sends.
     #
     # REFUSED RATHER THAN STORED when unknown, for `set_format_override`'s own reason: a stored
-    # value this app cannot interpret reaches `PLACEHOLDER_SLOTS` as a silent no-op and looks
+    # value this app cannot interpret reaches `placeholder_slots` as a silent no-op and looks
     # exactly like "no arrangement set".
+    # `#451b`: VALIDATED AGAINST THIS LEAGUE'S OWN SLOTS, not against a fixed list. `#450`
+    # accepted one arrangement token; the owner's ruling made the placeholder any position the
+    # league actually has a slot for, so the accepted set is the league's own and
+    # `eligible_placeholder_slots` is its one home (`#126`, `#420`).
     arrangement = str(form.get("placeholders") or "").strip() or None
-    if arrangement is not None and arrangement not in league_format.PLACEHOLDER_OPTIONS:
-        return _notice("Unknown arrangement", '<h1>Not an arrangement this app knows</h1>'
+    allowed = _eligible_slots(league_id)
+    if arrangement is not None and arrangement not in allowed:
+        return _notice("Not a slot this league has", '<h1>Not a slot this league has</h1>'
                        f'<p class="warn">{html.escape(arrangement)} is not one of '
-                       + ", ".join("<code>%s</code>" % html.escape(o)
-                                   for o in league_format.PLACEHOLDER_OPTIONS)
+                       + (", ".join("<code>%s</code>" % html.escape(o) for o in allowed)
+                          if allowed else "this league's position slots, and it lists none")
                        + '. The format was saved; this was not.</p>'
                        f'<p><a href="/league/{html.escape(league_id)}/league">back</a></p>', 400)
     try:

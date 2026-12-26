@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import NamedTuple, Optional
+import player_universe as pu
 import store_io
 
 
@@ -230,51 +231,114 @@ def format_state(league_id: str | None) -> FormatState:
 # slots. Measured at `#450`: 13 kickers carry a trade value in the committed baseline, and not
 # one of them is a draft pick.
 
+#: THE LEGACY TOKEN, and it is read rather than migrated (`#446`). `#450` stored the
+#: ARRANGEMENT ("kickers stand in") where `#451b` stores the SLOT ("K"), because the owner's
+#: ruling generalised past kickers:
+#:
+#:     "ask up front, is any position actually a replacement placeholder for rookies... in case
+#:      it's team defenses, or kickers, or an idp player in a league that doesn't use idp
+#:      players, or anything else. clean replacement, and what is being replaced with the
+#:      rookies"
+#:
+#: A named arrangement per combination cannot express that -- it would need one constant per
+#: position, each carrying the same sentence with a different word in it, which is `#126`'s
+#: defect written out longhand. So the stored value is the slot label itself, and anything
+#: already saved under the old token still reads.
 K_AS_PICKS = "k_as_picks"
 
-#: Which slot labels each placeholder arrangement makes meaningless, and the sentence saying
-#: why. A MAP RATHER THAN A SET, because `#187` requires the absence to carry its reason and
-#: the reason differs per arrangement, not per league.
-PLACEHOLDER_SLOTS = {
-    K_AS_PICKS: {
-        "K": (
-            "This league uses its kicker slots as placeholders for 2027 rookie picks in the "
-            "take order, so an empty one is a missing PICK, not a missing kicker -- and no "
-            "kicker's value says anything about what belongs there."
-        ),
-    },
-}
+#: Old stored value -> the slot it meant. A league saved before `#451b` keeps working without a
+#: migration, which is deliberate: a migration only one of two writers knows about is how
+#: `#446` produced two stores that could not see each other.
+LEGACY_ARRANGEMENTS = {K_AS_PICKS: "K"}
 
-PLACEHOLDER_OPTIONS = tuple(PLACEHOLDER_SLOTS)
+#: Why an empty placeholder slot is not a missing player, with the slot's own name in it.
+#:
+#: A TEMPLATE RATHER THAN A MAP. `#450` wrote this sentence once per arrangement; with the slot
+#: free to be any of nine positions that is nine copies of one sentence, and the ninth would
+#: have drifted from the first.
+PLACEHOLDER_SLOT_WHY = (
+    "This league uses its {slot} slots as placeholders for rookie picks in the take order, so "
+    "an empty one is a missing PICK, not a missing {slot} -- and what a {slot} is worth says "
+    "nothing about what belongs there."
+)
 
 #: Why this is typed in rather than read. Same argument as `WHY_MANUAL` and deliberately NOT
 #: the same sentence: that one is about a format Sleeper encodes unreliably, this one is about
 #: a fact Sleeper cannot encode at all.
 WHY_PLACEHOLDERS_ARE_MANUAL = (
     "Sleeper has no field for \"this slot is a placeholder\" -- it reports the slot code the "
-    "league was built with, which here is K, and that is a true answer to a different question. "
-    "So this is set by hand, and the rooms believe it because you said it."
+    "league was built with, and that is a true answer to a different question. So this is set "
+    "by hand, and the rooms believe it because you said it."
+)
+
+#: Why a FLEX slot cannot be the placeholder. `player_universe.FLEX_SLOT_POSITIONS` maps FLEX to
+#: {RB, WR, TE} and IDP_FLEX to {DL, LB, DB}, so there is no population whose members fill only
+#: that slot -- "the Nth FLEX taken" is not a sequence anyone drafts, because every RB, WR and
+#: TE selection is also a candidate for it. The owner's rule needs a position, and `#187`
+#: requires the refusal to say so rather than silently offering fewer options.
+WHY_FLEX_CANNOT_STAND_IN = (
+    "A flex slot holds several positions, so there is no \"Nth one taken\" to map onto the "
+    "Nth pick -- the placeholder has to be a position whose selections are countable on their "
+    "own."
 )
 
 
+def eligible_placeholder_slots(roster_positions) -> list:
+    """Which of THIS league's slots could stand in for rookie picks, in roster order.
+
+    DERIVED FROM THE LEAGUE, never a fixed list (`#126`, `#420`). The owner's league offers K;
+    a league with an unused DL slot offers DL; a league with neither offers nothing, and a
+    surface says that rather than showing a control with no options.
+
+    `player_universe.FANTASY_POSITIONS` is the one home for "is this slot label a position",
+    which is also what excludes BN / IR / TAXI and every flex code -- see
+    `WHY_FLEX_CANNOT_STAND_IN` for why the flex exclusion is a rule and not an oversight.
+    """
+    seen, out = set(), []
+    for slot in list(roster_positions or []):
+        label = str(slot)
+        if label in pu.FANTASY_POSITIONS and label not in seen:
+            seen.add(label)
+            out.append(label)
+    return out
+
+
 def get_placeholder_arrangement(league_id: str | None) -> Optional[str]:
-    """Which placeholder arrangement this league uses, or None."""
+    """Which SLOT LABEL stands in for rookie picks in this league, or None.
+
+    Returns a position label ("K", "DEF", "DL"), translating the legacy arrangement token on
+    the way out so one reader does not have to know both shapes.
+    """
     if not league_id:
         return None
     got = _entry(_load_all(), league_id).get("placeholders")
-    return got if got in PLACEHOLDER_SLOTS else None
+    if not got:
+        return None
+    label = LEGACY_ARRANGEMENTS.get(str(got), str(got))
+    return label if label in pu.FANTASY_POSITIONS else None
 
 
 @store_io.atomic(lambda *a, **k: FORMATS_PATH)
 def set_placeholder_arrangement(league_id: str, arrangement: Optional[str]) -> None:
-    """Pass None to clear. An unknown arrangement is refused rather than stored: a stored value
-    nothing can interpret is a setting that silently does nothing."""
-    if arrangement is not None and arrangement not in PLACEHOLDER_SLOTS:
-        raise ValueError(f"unknown placeholder arrangement {arrangement!r}")
+    """Pass None to clear, or a position label to set.
+
+    A slot label this app cannot interpret is REFUSED rather than stored, for
+    `set_format_override`'s own reason: a stored value nothing can read reaches
+    `placeholder_slots` as a silent no-op and looks exactly like "no arrangement set".
+
+    WHETHER THIS LEAGUE HAS THAT SLOT is NOT checked here, and that is deliberate. This module
+    is keyed by league_id precisely because the fact is not in the league payload -- it has no
+    `roster_positions` to check against, and inventing a second source for them would be the
+    `#126` defect. The caller that holds the league checks; `eligible_placeholder_slots` is the
+    one home for the question.
+    """
+    label = LEGACY_ARRANGEMENTS.get(str(arrangement), arrangement) if arrangement else None
+    if label is not None and label not in pu.FANTASY_POSITIONS:
+        raise ValueError(f"{arrangement!r} is not a position that can stand in for picks")
     data = _load_all()
     entry = _entry(data, league_id)
-    if arrangement:
-        entry["placeholders"] = arrangement
+    if label:
+        entry["placeholders"] = label
     else:
         entry.pop("placeholders", None)
     _write_entry(data, league_id, entry)
@@ -287,7 +351,8 @@ def placeholder_slots(league_id: str | None) -> dict:
     Empty for a league with no arrangement set, which is the honest reading: nobody has said
     these slots mean anything other than what Sleeper calls them.
     """
-    return dict(PLACEHOLDER_SLOTS.get(get_placeholder_arrangement(league_id), {}))
+    label = get_placeholder_arrangement(league_id)
+    return {label: PLACEHOLDER_SLOT_WHY.format(slot=label)} if label else {}
 
 
 def placeholder_reason(league_id: str | None, slot_label: str) -> Optional[str]:
@@ -305,23 +370,52 @@ def without_placeholder_slots(league_id: str | None, roster_positions) -> list:
 
     THE OVERRIDE IS WORTHLESS IF IT ONLY REACHES THE CLAIM. Measured at `#450`, on the owner's
     16-team league with three K slots, nothing drafted, the real universe and the league's own
-    format set:
+    format set -- and RE-MEASURED at `#451b`, which found `#450`'s figures were produced by a
+    probe that left `sleeper_basis` at its WEEKLY default while passing SEASON projections.
+    That multiplies by 17 at exactly the positions Draft Sharks does not project, kickers among
+    them, so `#450`'s "18 of the top 40" is the probe's own artifact. See `#451b`'s register
+    entry for the correction and the production figures.
 
-        top 40 of the board:  QB 20,  K 18,  TE 2
-        best kicker:          row 18 of 1908
+    WHAT SURVIVES THE CORRECTION is the reason this function exists: a kicker is still priced
+    as a kicker in a league where no kicker belongs in those slots, whatever rank that lands at.
+    `fills_required_slot` still sees slots only kickers are eligible for and ranks them as
+    unopposed, and the VALUE behind the claim is still a kicker's.
 
-    Eighteen of the first forty considerations were kickers, because `fills_required_slot` sees
-    three K slots that only kickers are eligible for and ranks them as unopposed. In a league
-    where those slots hold 2027 rookie picks that is not a near miss, it is the top of the
-    board being wrong.
-
-    REMOVED RATHER THAN REMAPPED. Mapping them onto `BN` would hand the league three extra
-    bench seats it does not have, which trades a wrong valuation for a wrong roster size. What
-    is true is that this league has twenty real starting slots and three placeholders, so the
+    REMOVED RATHER THAN REMAPPED. Mapping them onto `BN` would hand the league extra bench
+    seats it does not have, which trades a wrong valuation for a wrong roster size. What is
+    true is that this league has twenty real starting slots and three placeholders, so the
     placeholders come out and the slot count comes down with them.
     """
     skip = set(placeholder_slots(league_id))
     return [slot for slot in list(roster_positions or []) if slot not in skip]
+
+
+def placeholders_taken(picks, players_db, slot_label: str | None) -> list:
+    """The ORDINALS of this league's placeholder selections, in take order.
+
+    THE QUEUE'S WHOLE INPUT. The owner's rule -- "first kicker represents 1.01, second kicker
+    represents 1.02, etc" -- turns a count of placeholder-position selections into a pick
+    identity, so this is the one home for that count and it returns the ordinals rather than
+    the number: `rookie_picks.held_by` needs to know WHICH of them a roster holds, and a bare
+    count cannot say.
+
+    Ordinals are 1-based and league-wide, in the draft's own order, because that is what the
+    owner's rule indexes. `pu.player_position` is the one home for a player's position
+    (`#126`); a pick whose player is not in `players_db` is skipped rather than counted, since
+    nothing can say whether it was a placeholder.
+    """
+    if not slot_label:
+        return []
+    out, n = [], 0
+    for pick in list(picks or []):
+        pid = str((pick or {}).get("player_id") or "")
+        info = (players_db or {}).get(pid)
+        if not info:
+            continue
+        n += 1
+        if pu.player_position(info) == str(slot_label):
+            out.append(n)
+    return out
 
 
 def removes(league_id: str | None, question: str) -> Optional[str]:

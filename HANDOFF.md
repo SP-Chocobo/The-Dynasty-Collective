@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#449`, 2026-12-25 (everything through `#448` pushed)
+## WHERE THINGS STAND — as of `#451b`, 2026-12-26 (everything through `#451a2` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -102,6 +102,9 @@ server. `#411` is the first one and the pattern for the rest.
 | `#439` a verdict arrived without what it was made on | **FIXED** — a rating made on headcount says so, with how much of the room is priced; and a refactor of mine that had quietly blinded `page_contract` to three reads is undone and ratcheted |
 | `#440` the sixth room — the Decision Log, served | **BUILT** — the column list and newest-first lifted out of `app.py` (two homes for the ordering, in one expander); `dissent` reaches a live surface for the first time |
 | `#441` the standing failure has a deadline nobody had computed | **MEASURED** — `#377` is genuinely owner-gated (fresh exports clear it, verified), binds at **89.1 days** on KeepTradeCut, and the exports are 123–129 days old; the failure now says so |
+| `#450` a slot that is not a position — the placeholder override | **BUILT** — and its headline figure was **CORRECTED by `#451b`**: "18 kickers in the top 40" was this item's own probe passing season projections on the WEEKLY basis (17x at every position Draft Sharks does not project). On production inputs no kicker is in the top 40 and the best is row 46 of 1912. The defect was real; the magnitude was not |
+| `#451` / `#451a2` the rookie-pick queue as a priced asset | **BUILT** — `rookie_picks`: the Nth placeholder taken IS the Nth pick, priced at its own slot, every price naming its bank and date, the draft class stated as an inference because the chart names none |
+| `#451b` the placeholder names a POSITION, and the queue reaches a surface | **BUILT** — the override picks from the league's own `roster_positions`; `placeholder_queue` joins slot + count + price + where it sits among named players; the League room places it. **Putting the pick on the draft board was built, measured and REFUSED** — see the entry |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
@@ -443,4 +446,22 @@ not rediscovered.
 
 ## IN FLIGHT
 
-Nothing. Working tree clean, everything through `#382` committed and pushed.
+Nothing. Working tree clean.
+
+### WHAT `#451b` LEFT OPEN, AND WHY EACH IS A QUESTION RATHER THAN A DEFECT
+
+1. **The BOARD still does not show the queue.** `#450`'s strip stands: the placeholder slots
+   come out before the board is priced. Re-adding them was built twice and measured, and both
+   forms are wrong — one row makes the position its own replacement level (the 1.01 at bpa
+   **0.0**, row 301 of 1862), and the whole ladder gets the VOR right on a scale the board
+   cannot read (bpa **81.0**, row 88 of 1925, because 81 trade-value points are not 81
+   projected points). The conversion between those scales has already been measured and
+   rejected in `draft_room`, and `#56` forbids inventing the magnitude that would close it.
+   **The owner's call**: a second, clearly-labelled ordering in the chart's own unit, or
+   nothing.
+2. **The ROSTER half is unbuilt.** A roster holding the 4th, 17th and 39th placeholder
+   selections holds the 1.04, the 2.01 and the 3.07. `rookie_picks.held_by` already computes
+   that from `league_format.placeholders_taken`'s ordinals; nothing places it.
+3. **The chart is 12 slots deep and this league drafts 16 a round**, so 1.13–1.16 (and 2.13–,
+   3.13–) carry no price, with their reason. A 16-team chart would close it; the round's flat
+   price would OVERSTATE them, because the slots a 12-team chart omits are the round's worst.

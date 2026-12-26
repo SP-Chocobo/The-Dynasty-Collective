@@ -54,6 +54,7 @@ import league_format
 import league_standings
 import lineup_optimizer as lo
 import player_universe as pu
+import rookie_picks as rp
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SNAPSHOT_DIR = ROOT / "data" / "sleeper_snapshots"
@@ -1283,7 +1284,125 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # it, a room can say the slot holds a 2027 pick and the engine is not pricing one.
     fx["placeholder_slots"] = dict(placeholders)
     fx["placeholder_why_manual"] = _lf.WHY_PLACEHOLDERS_ARE_MANUAL
+    # `#451b`: AND WHAT IS IN THOSE SLOTS INSTEAD. `placeholder_slots` says the slot is not a
+    # position; this says which pick the next one holds and what the chart prices it at. The
+    # two are not one field: the first is true with no valuation bank loaded and no draft to
+    # count, the second needs both, and `#438` is what happens when one rendering stands for
+    # two facts.
+    fx["placeholder_queue"] = placeholder_queue(
+        league, (draft_info or {}).get("picks") or [], players_db, merger)
+    # WHICH SLOTS THIS LEAGUE COULD CHOOSE, derived from the league rather than hand-listed on
+    # the form (`#420`). A league with no position slot at all offers nothing, and the control
+    # says so instead of presenting an empty select.
+    fx["placeholder_options"] = _lf.eligible_placeholder_slots(positions)
+    # The refusal, placed only where there is a refusal to explain. A league with no flex slot
+    # has nothing excluded, so the sentence would be prose about a surface that is not there --
+    # `#366`'s family with the arrow reversed, which `#444`'s footer already taught once.
+    fx["placeholder_options_why"] = (
+        _lf.WHY_FLEX_CANNOT_STAND_IN
+        if any(str(sl) in pu.FLEX_SLOT_POSITIONS for sl in (positions or ())) else None)
     return fx, report
+
+
+# ---------------------------------------------------------------------------
+# `#451b`. THE PLACEHOLDER QUEUE, as one fact a page can place.
+#
+# `#450` stripped the placeholder slots out of the board so no kicker would be priced into
+# them, which was half the job: it stopped the wrong answer without producing the right one.
+# The owner's rule says what the right one is -- "first kicker represents 1.01, second kicker
+# represents 1.02, etc" -- and that makes the next placeholder selection a NAMED, PRICED asset.
+#
+# WHY A PRODUCER AND NOT A PAGE (`#338`). Every number here is derived: which position stands
+# in, how many of its selections the draft already holds, which pick that makes the next one,
+# what the chart prices it at, when that chart was published, and how many named players it
+# prices above it. A page places the sentence; it decides none of this.
+
+#: Why the queue is only as deep as the league's own placeholder slots. A team can also stash a
+#: pick on the bench, so this is a FLOOR rather than a count -- stated because `#187` requires
+#: a bound to say what kind of bound it is, and `#56` forbids padding it by a guessed margin.
+WHY_QUEUE_DEPTH = (
+    "This league starts {per_team} {slot} slots, so the queue runs {per_team} rounds deep -- "
+    "{total} picks across {teams} teams. A team that stashes one on the bench would make it "
+    "deeper, and nothing in the league payload says whether anyone will."
+)
+
+
+def placeholder_queue(league: dict, picks, players_db, merger) -> Optional[dict]:
+    """What the next placeholder selection in this league actually is, and what it is worth.
+
+    None when the league runs no placeholder arrangement -- NOT an empty dict, because "nobody
+    said these slots mean anything else" is the honest reading and a page should place nothing
+    rather than a row of absences (`#187`).
+
+    Returns, when there IS an arrangement:
+      slot / why          which position stands in, and why its empty slot is not a hole
+      taken / ordinals    how many of its selections the draft holds, and which ordinals
+      next                the PickAsset the next one claims, or None with `next_why`
+      among_players       where that pick's price sits among the chart's named players
+      bank / dated        which valuation bank priced it, and when
+      class_why           why the class is an inference rather than a quoted fact
+      format_why          the chart does not state 1QB vs Superflex
+      unpriced            the slots this league drafts that the chart does not price
+      depth_why           how deep the queue runs and why that is a floor
+
+    `merger` is OPTIONAL at every caller in this module, so a missing one is a stated absence
+    rather than a crash: the slot and the count are still true without a chart, and only the
+    PRICES go away.
+    """
+    import league_config as lc
+    lid = str((league or {}).get("league_id") or "") or None
+    slot = league_format.get_placeholder_arrangement(lid)
+    if not slot:
+        return None
+    roster = list((league or {}).get("roster_positions") or [])
+    per_team = roster.count(slot)
+    # THE BASIS, NOT JUST THE COUNT, and a test is why. `team_count` never returns 0 -- it
+    # FLOORS AT ONE and says so in its basis -- so `if not teams` was dead code (`#399`) and
+    # the live behaviour was worse than the branch it could not reach: a floor of one makes
+    # every placeholder selection the first of its round, so the 17th would read "Rookie Pick
+    # 17.01" instead of "2.01". Plausible-looking and wrong, which is the failure this project
+    # fears most. A queue built on a guessed team count is refused with its reason (`#187`).
+    teams, teams_basis = lc.team_count_with_basis(league or {}, picks=list(picks or []))
+    ordinals = league_format.placeholders_taken(picks, players_db, slot)
+    out = {
+        "slot": slot,
+        "why": league_format.PLACEHOLDER_SLOT_WHY.format(slot=slot),
+        "taken": len(ordinals),
+        "ordinals": list(ordinals),
+        "per_team": per_team,
+        "teams": teams,
+        "depth_why": (WHY_QUEUE_DEPTH.format(per_team=per_team, slot=slot, teams=teams,
+                                             total=per_team * teams)
+                      if per_team and teams else None),
+        "next": None, "next_why": None, "among_players": None,
+        "bank": None, "dated": None, "class_why": None,
+        "format_why": rp.WHY_FORMAT_UNVERIFIED, "unpriced": [],
+    }
+    if merger is None:
+        out["next_why"] = ("no valuation bank is loaded on this read, so the next pick has a "
+                           "name but no price")
+        return out
+    if teams_basis == lc.TEAM_BASIS_FLOOR:
+        # `#187`: the ordinal maps onto a slot only through the TEAM COUNT, so without a real
+        # one there is no pick to name -- a different absence from a chart that prices nothing.
+        out["next_why"] = ("this league's team count could not be determined -- no pick order, "
+                           "no roster total and no drafted picks -- and the Nth placeholder "
+                           "taken only names a pick against a team count")
+        return out
+    nxt = rp.next_asset(merger, len(ordinals), teams, rp.inferred_class_year(merger) or 0,
+                        rounds=per_team)
+    stamp = rp.source_stamp(merger)
+    out["bank"], out["dated"] = stamp.get("bank"), stamp.get("dated")
+    out["class_why"] = rp.class_caveat(merger)
+    out["unpriced"] = [a.label for a in rp.unpriced(
+        rp.ladder(merger, teams, rp.inferred_class_year(merger) or 0, rounds=per_team))]
+    if nxt is None:
+        out["next_why"] = rp.WHY_QUEUE_EXHAUSTED
+        return out
+    out["next"] = dict(nxt._asdict())
+    out["next_why"] = nxt.why
+    out["among_players"] = rp.named_above(merger, nxt.value)
+    return out
 
 
 def from_fixture(path: pathlib.Path) -> tuple[dict, Report]:

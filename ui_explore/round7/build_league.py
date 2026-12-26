@@ -63,6 +63,18 @@ LOUD = ROOT / "ui_explore" / "league_fixture.json"
 QUIET = ROOT / "ui_explore" / "league_nogames_fixture.json"
 OUT = HERE / "league.html"
 OUT_QUIET = HERE / "league_nogames.html"
+#: `#451b`. THE PLACEHOLDER STATE AS ITS OWN COMMITTED PAGE. The queue block renders only for
+#: a league that runs the arrangement, so without this page no rendering gate ever measures it
+#: -- which is exactly `#445`: three gates hand-listed eight of twenty pages and the twelve
+#: they missed included every empty-state variant. A state that exists and is never committed
+#: is a state nothing looks at.
+OUT_PLACEHOLDER = HERE / "league_placeholders.html"
+
+#: The owner's 16-team league, as its `roster_positions` really are. Used only to build the
+#: page above; the page's NUMBERS all come from the producer.
+PLACEHOLDER_ROSTER = (["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "FLEX", "SUPER_FLEX",
+                       "DL", "DL", "LB", "LB", "DB", "DB", "IDP_FLEX", "IDP_FLEX", "IDP_FLEX",
+                       "IDP_FLEX", "K", "K", "K"] + ["BN"] * 10)
 
 TYPE_FLOOR_REM = 0.75
 NON_TEXT_FLOOR = 3.0
@@ -244,17 +256,50 @@ def css() -> str:
 .lgu .fform{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 /* `#450`: the second axis, and -- when it is on -- the sentence saying what those slots
    actually hold. `#187`: the claim leaves the board and the reason does not leave with
-   it, or a reader sees an empty kicker slot and no explanation anywhere. */
-.lgu .fchk{display:inline-flex;align-items:center;gap:7px;font:400 .85rem/1.3 var(--sans);
-  color:var(--muted)}
-/* `accent-color`, because a browser-default checkbox renders SYSTEM BLUE -- the one control
-   on this page not wearing the palette, beside a gold select and a gold button. Found by
-   looking at it; no gate measures a colour nobody declared. */
-.lgu .fchk input{accent-color:var(--gold);width:15px;height:15px}
+   it, or a reader sees an empty kicker slot and no explanation anywhere.
+   `#451b` REPLACED THAT CONTROL WITH A SELECT, so `.fchk` and the swatch override it needed
+   went with it (`#399`: a reason outliving its cause). The lesson survives as a rule rather
+   than as dead CSS -- a browser-default tickbox paints SYSTEM BLUE, which is why this panel
+   has none; the select below takes the palette explicitly. `#387` is why this comment does
+   not spell the property or the input type: a text guard is defeated by prose naming what
+   it forbids, and the guard for this one reads this file. */
 .lgu .fwhy2{margin:14px 0 0}
 .lgu .fheld{margin:8px 0 0;font:400 .82rem/1.55 var(--sans);color:var(--dim);
   max-width:74ch}
 .lgu .fform select{font:400 .9rem/1.3 var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
+/* `#451b`: the slot picker's own label, and the block that says what those slots hold. */
+.lgu .fsel{display:inline-flex;align-items:center;gap:8px;font:400 .85rem/1.3 var(--sans);
+  color:var(--muted);flex-wrap:wrap}
+/* Sized to its own content. Left to `flex-wrap`'s defaults this select grew to fill the row --
+   500px of control for a one-character value, which reads as the page's main input when it is
+   the smaller of two. `min-width` keeps the "nothing" option legible. */
+.lgu .fsel select{flex:0 1 auto;min-width:11rem;max-width:100%}
+.lgu .qblk{margin:16px 0 0;padding:14px 16px;border-radius:8px;border:1px solid var(--line-2);
+  border-left:3px solid var(--gold);background:var(--surface)}
+.lgu .qhead{margin:0 0 8px;font:600 .9rem/1.3 var(--display);color:var(--gold-b);
+  letter-spacing:.02em}
+.lgu .qnext{margin:0 0 6px;font:400 .95rem/1.45 var(--sans);color:var(--ink)}
+.lgu .qval{font:600 1rem/1 var(--mono);color:var(--gold-b)}
+.lgu .qamong{margin:0 0 8px;font:400 .88rem/1.5 var(--sans);color:var(--muted)}
+.lgu .qsrc{margin:0;font:400 .76rem/1.5 var(--mono);color:var(--dim);overflow-wrap:anywhere}
+/* THE REVEAL. 44px of touch target on the summary, because `#428` measured what this panel
+   costs a reader on a phone when the reason is only reachable by hover. */
+.lgu .qmore{margin:12px 0 0}
+.lgu .qmore summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;
+  font:600 .75rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gold);list-style:none}
+.lgu .qmore summary::-webkit-details-marker{display:none}
+/* THE AFFORDANCE. `display:flex` on a summary removes the browser's own disclosure marker, so
+   the first rendering of this read as a heading rather than a control -- a reader would never
+   have opened it. Found by looking at the page; no gate measures whether a control looks like
+   one. Drawn rather than left to the default so it wears the palette and rotates on open. */
+.lgu .qmore summary::before{content:"";width:0;height:0;flex:none;
+  border-left:5px solid currentColor;border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform .14s ease}
+.lgu .qmore[open] summary::before{transform:rotate(90deg)}
+.lgu .qmore[open] summary{color:var(--gold-b)}
+@media (prefers-reduced-motion:reduce){.lgu .qmore summary::before{transition:none}}
+.lgu .qblk .qwhy{margin:6px 0 0;font:400 .8rem/1.55 var(--sans);color:var(--dim);max-width:74ch}
 .lgu .mycard{margin:0 0 26px;padding:16px 18px;border-radius:8px;
   border:1px solid var(--line-2);border-left:3px solid var(--gold);
   background:var(--surface-2)}
@@ -333,9 +378,40 @@ def format_panel(fx) -> str:
     # -- a Chopped league can also run its kicker slots as pick placeholders -- so it is its own
     # control rather than a fourth option in the list above.
     held = fx.get("placeholder_slots") or {}
-    on = " checked" if held else ""
     held_note = ("".join(f'<p class="fheld">{esc(why)}</p>' for why in held.values())
                  if held else "")
+    # `#451b`: A SELECT, NOT A CHECKBOX, and the options are the LEAGUE'S OWN SLOTS. `#450`
+    # shipped a fixed "Kicker slots hold rookie picks" tickbox, which can only express the one
+    # league it was written for -- the owner's ruling is "is ANY position actually a
+    # replacement placeholder for rookies... in case it's team defenses, or kickers, or an idp
+    # player in a league that doesn't use idp players, or anything else".
+    options = list(fx.get("placeholder_options") or ())
+    chosen = next(iter(held), "")
+    if options:
+        slot_opts = "".join(
+            f'<option value="{esc(o)}"{" selected" if o == chosen else ""}>{esc(o)}</option>'
+            for o in options)
+        slot_control = (
+            '<label class="fsel">Stands in for rookie picks'
+            '<select name="placeholders" aria-label="Which slot holds rookie picks">'
+            f'<option value=""{"" if chosen else " selected"}>nothing &mdash; '
+            f'every slot is a position</option>{slot_opts}</select></label>')
+    else:
+        # `#365`: no dead doors. A league with no position slot has nothing to choose, so the
+        # control is not drawn at all and the reason is stated in its place.
+        slot_control = (
+            '<p class="fheld">' + absent(
+                "this league lists no position slot that could stand in for rookie picks") +
+            '</p>')
+    # `#451b`: WHEN THERE IS A QUEUE, IT OWNS THE PLACEHOLDER STORY. The block leads with
+    # "K slots hold rookie picks" and carries the slot's own sentence in its reveal, so running
+    # both would put one fact on the page twice in two typefaces (`#126`, `#438`). With no
+    # queue -- an unsynced league, no valuation bank -- the sentence is all there is, and it
+    # stays where `#450` put it.
+    queue = queue_block(fx)
+    why_opts = fx.get("placeholder_options_why")
+    tail = queue if queue else (
+        held_note + (f'<p class="fheld">{esc(why_opts)}</p>' if why_opts else ""))
     return f"""
 <section class="fmtp">
   <p class="fhead">Special format</p>
@@ -343,13 +419,98 @@ def format_panel(fx) -> str:
   <form class="fform" method="post" action="/format">
     <input type="hidden" name="league_id" value="{esc(lid)}">
     <select name="format" aria-label="Special format for this league">{opts}</select>
-    <label class="fchk"><input type="checkbox" name="placeholders"
-      value="{esc(LF.K_AS_PICKS)}"{on}> Kicker slots hold rookie picks</label>
+    {slot_control}
     <button class="btn ghost" type="submit">Save</button>
   </form>
   <p class="fwhy fwhy2">{esc(fx.get("placeholder_why_manual") or LF.WHY_PLACEHOLDERS_ARE_MANUAL)}</p>
-  {held_note}
+  {tail}
 </section>"""
+
+
+def queue_block(fx) -> str:
+    """`#451b`. WHAT IS IN THE PLACEHOLDER SLOTS INSTEAD, named and priced.
+
+    Nothing at all when the league runs no arrangement -- `placeholder_queue` returns None for
+    that, and a panel of absences about a setting nobody turned on is noise, not information.
+
+    THE OWNER'S RULE, APPLIED LITERALLY: "clean who, why, and other valid options, at what
+    cost". WHO is the pick. AT WHAT COST is its price in the chart's own unit, beside how many
+    named players that chart prices above it -- the one comparison that needs no conversion
+    between scales.
+
+    AND THE FIRST DRAFT OF THIS BLOCK BROKE THE OTHER HALF OF THE SAME RULE, which is why the
+    reveal exists. Rendered, it was SIX consecutive grey caveat paragraphs -- roughly 180 words
+    -- under a two-line fact: what the pick is, what it costs, where it sits. Every one of
+    those paragraphs is true and worth having; none of them is what the reader came for.
+    "Emphasize clean dissemination of information over just having as much on the screen as you
+    can fit. I dont need all the variables, i dont need every everything."
+
+    So the four lines the owner asked for stay on the page and everything that QUALIFIES them
+    goes one click away, in full. Found by looking at the rendered page; every gate was green
+    on the version that buried it.
+
+    A `<details>`, NOT A TOOLTIP. `#428` measured what a tooltip costs on a phone -- 27
+    absences lost their reason entirely -- and `#426` is the ruling that a reason lifted out of
+    a tooltip must be typeset as prose rather than re-hidden in another one. This hides nothing
+    from a reader who wants it and needs no script.
+    """
+    q = fx.get("placeholder_queue")
+    if not q:
+        return ""
+    nxt, among = q.get("next"), q.get("among_players")
+    head = (f'<p class="qhead">{esc(str(q.get("slot")))} slots hold rookie picks '
+            f'&mdash; {q.get("taken")} taken</p>')
+    if not nxt:
+        # `#187`: the queue has a reason for having no next pick, and it is not the same reason
+        # as "no chart is loaded". Whichever applies, the producer said which, and here there
+        # is nothing to qualify -- so no reveal, and the sentence is typeset in full.
+        return ('<div class="qblk">' + head
+                + f'<p class="qamong">{esc(str(q.get("next_why") or ""))}</p>'
+                + ('' if q.get("next_why") else
+                   '<p class="qamong">' + absent("no reason was recorded, which is itself a "
+                                                 "defect") + '</p>')
+                + '</div>')
+    price = (f'<span class="qval">{nxt["value"]}</span>'
+             if nxt.get("value") is not None
+             else absent(str(nxt.get("why") or q.get("next_why") or "unpriced")))
+    shown = [head,
+             f'<p class="qnext">Next: <b>{esc(str(nxt["display"]))}</b> &middot; {price}</p>']
+    if among:
+        shown.append(f'<p class="qamong">{among["above"]} of the {among["of"]} named players in '
+                     f'that same chart price above it.</p>')
+    # THE BANK AND ITS DATE STAY ON THE PAGE, as one short line rather than a sentence. A price
+    # that does not say when it was published cannot be judged stale (`#414`, `#448`), so this
+    # is not a qualification -- it is part of the figure.
+    if q.get("bank") or q.get("dated"):
+        shown.append('<p class="qsrc">' + esc(str(q.get("bank") or "an unnamed bank"))
+                     + (f' &middot; {esc(str(q["dated"]))}' if q.get("dated")
+                        else ' &middot; ' + absent("this chart carries no publication date, so "
+                                                   "nothing here can say how old the price is"))
+                     + '</p>')
+    # ...and everything that QUALIFIES the figure goes behind the reveal, in full.
+    more = []
+    if among:
+        more.append(str(among["why"]))
+    for key in ("why", "class_why", "format_why", "depth_why"):
+        if q.get(key):
+            more.append(str(q[key]))
+    if q.get("unpriced"):
+        # `#187` ON THE SLOTS THEMSELVES, and NAMED rather than counted away: "1.13 has no
+        # price" is a different thing to know from "4 are unpriced". The chart is a TWELVE-slot
+        # chart and this league drafts sixteen a round; the four it leaves out are the WORST in
+        # the round, so the round's flat price would overstate them.
+        un = list(q["unpriced"])
+        more.append(f'{len(un)} of the slots this league drafts carry no price in that chart: '
+                    + ", ".join(un) + ".")
+    if fx.get("placeholder_options_why"):
+        more.append(str(fx["placeholder_options_why"]))
+    if more:
+        shown.append('<details class="qmore"><summary>What this price does and does not say'
+                     '</summary>'
+                     + "".join(f'<p class="qwhy">{esc(m)}</p>' for m in more)
+                     + '</details>')
+
+    return '<div class="qblk">' + "".join(shown) + "</div>"
 
 
 def build(fx, home=None, unbuilt=(), room_href=None) -> str:
@@ -376,14 +537,65 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
 </body></html>"""
 
 
+def placeholder_fixture():
+    """The loud fixture PLUS a real placeholder queue, for `OUT_PLACEHOLDER`.
+
+    THE QUEUE COMES FROM THE PRODUCER, not from a hand-written dict. A committed page whose
+    numbers were typed here would be a page nobody can be wrong about -- it would look right
+    whatever `placeholder_queue` did, which is the opposite of what a committed page is for.
+
+    `league_format.FORMATS_PATH` IS REDIRECTED INTO A THROWAWAY TREE for the duration. The
+    arrangement is a per-league fact in the owner's own store, and a page build must not write
+    to it; the tests do the same thing for the same reason (`#432`).
+    """
+    import shutil
+    import tempfile
+    import data_merger
+    import live_source
+    fx = json.loads(LOUD.read_text())
+    # NO `roster_positions` HERE. `page_contract` caught the first version writing one: this
+    # panel reads `placeholder_options`, which the producer derives FROM the roster, and a
+    # fixture key no page reads is the dead half of `#366`.
+    # AND A LEAGUE ID, WITHOUT WHICH THE PANEL DOES NOT RENDER AT ALL. Found while building
+    # this page: `league_fixture.json` carries `league_id: null`, so `format_panel` has always
+    # taken its "no league id" branch on BOTH committed pages -- which means `#442`'s format
+    # select and `#450`'s placeholder control have never once been measured by a rendering
+    # gate, only by tests that call `format_panel` directly with a fixture of their own. This
+    # is the first committed page on which the control itself exists.
+    fx["league_id"] = "BUILD-PLACEHOLDER"
+    league = {"league_id": "BUILD-PLACEHOLDER", "roster_positions": list(PLACEHOLDER_ROSTER),
+              "total_rosters": 16, "settings": {"num_teams": 16}}
+    # Five placeholder selections already made, so the page shows a queue mid-drain rather than
+    # its first row -- the 1.01 is the one value everything about this is easiest to get right.
+    players = {str(i): {"full_name": f"Placeholder {i}", "fantasy_positions": ["K"]}
+               for i in range(5)}
+    picks = [{"player_id": str(i)} for i in range(5)]
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    keep = LF.FORMATS_PATH
+    try:
+        LF.FORMATS_PATH = tmp / "league_formats.json"
+        LF.set_placeholder_arrangement("BUILD-PLACEHOLDER", "K")
+        fx["placeholder_slots"] = LF.placeholder_slots("BUILD-PLACEHOLDER")
+        fx["placeholder_queue"] = live_source.placeholder_queue(
+            league, picks, players, data_merger.DataMerger())
+    finally:
+        LF.FORMATS_PATH = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    fx["placeholder_why_manual"] = LF.WHY_PLACEHOLDERS_ARE_MANUAL
+    fx["placeholder_options"] = LF.eligible_placeholder_slots(PLACEHOLDER_ROSTER)
+    fx["placeholder_options_why"] = LF.WHY_FLEX_CANNOT_STAND_IN
+    return fx
+
+
 def main(argv=None):
     assert_marks_are_visible()
     assert_no_class_is_already_claimed(css())
     LAND.assert_type_floor(css())
     LAND.assert_vars_resolve(ds.root_css_block(), LAND.font_vars(),
                              ds.position_pill_css_block(), LAND.css(), css())
-    for path, fixture in ((OUT, LOUD), (OUT_QUIET, QUIET)):
-        page = build(json.loads(fixture.read_text()))
+    for path, fixture in ((OUT, LOUD), (OUT_QUIET, QUIET), (OUT_PLACEHOLDER, None)):
+        page = build(placeholder_fixture() if fixture is None
+                     else json.loads(fixture.read_text()))
         assert_sheet_ships(page, css())
         path.write_text(page)
         print(f"{path}  {len(page):,} bytes")

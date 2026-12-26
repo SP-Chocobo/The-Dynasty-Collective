@@ -338,20 +338,51 @@ def held_by(ordinals: list[int], merger, num_teams: int, year: int,
     return [asset_for(merger, n, num_teams, year, exact_rounds) for n in sorted(ordinals)]
 
 
-def class_caveat(merger, year: int) -> Optional[str]:
+def chart_years(merger) -> list:
+    """Every four-digit year the chart's own row names carry, ascending.
+
+    The chart's generic rows are "2027 Random Rd 1", "2028 Random Rd 1" and so on, and the
+    EXACT slots carry no year at all -- which is the whole reason the class is an inference.
+    Extracted so `class_caveat` and `inferred_class_year` read one derivation rather than two
+    (`#126`); the first version spelled this twice and the copies were one edit from drifting.
+    """
+    rows = getattr(merger, "trade_values", None)
+    if rows is None or getattr(rows, "empty", True) or "name" not in rows:
+        return []
+    out = set()
+    for name in rows["name"].astype(str):
+        head = name.split()[:1]
+        if head and head[0].isdigit() and len(head[0]) == 4:
+            out.add(int(head[0]))
+    return sorted(out)
+
+
+def inferred_class_year(merger) -> Optional[int]:
+    """Which rookie class these exact slots are, INFERRED -- or None when nothing says.
+
+    THE EARLIEST YEAR THE CHART NAMES. A chart dated 2026-08-20 whose generic rows start at
+    2027 is pricing the 2027 class in its exact rows; nothing in the data states that, which is
+    what `WHY_CLASS_IS_INFERRED` carries. Derived rather than passed in, so no caller hardcodes
+    a year that goes wrong the day a newer chart loads (`#414`, `#448`).
+    """
+    years = chart_years(merger)
+    return years[0] if years else None
+
+
+def class_caveat(merger, year: Optional[int] = None) -> Optional[str]:
     """Why "these slots are the {year} class" is an inference and not a quoted fact.
 
     None when no chart is loaded -- there is then no claim to caveat, and the absence of a
-    price is its own report (`#187`).
+    price is its own report (`#187`). `year` defaults to the chart's own earliest named year,
+    so the common caller passes nothing and cannot disagree with the data.
     """
     stamp = source_stamp(merger)
     if stamp["why"]:
         return None
-    rows = merger.trade_values
-    years = sorted({n.split()[0] for n in rows["name"].astype(str)
-                    if n.split()[:1] and n.split()[0].isdigit() and len(n.split()[0]) == 4})
+    years = chart_years(merger)
+    year = year if year is not None else (years[0] if years else None)
     return WHY_CLASS_IS_INFERRED.format(
-        year=year, dated=stamp["dated"] or "an unstated date",
+        year=year if year is not None else "an unnamed", dated=stamp["dated"] or "an unstated date",
         first_future=(years[0] if years else "its generic rows"))
 
 
@@ -370,3 +401,79 @@ def priced(assets: list[PickAsset]) -> list[PickAsset]:
 def unpriced(assets: list[PickAsset]) -> list[PickAsset]:
     """The picks this league drafts that the chart does not price, in take order."""
     return [a for a in assets if a.value is None]
+
+
+# ---------------------------------------------------------------------------
+# `#451b`. WHERE A PICK SITS AMONG PLAYERS, AND WHY IT IS NOT A BOARD RANK.
+#
+# The owner asked for the pick to be valued "in the context of player value". The obvious
+# reading -- put it on the draft board and let the engine rank it -- was BUILT AND MEASURED
+# AGAINST THE REAL UNIVERSE, twice, and it does not work. Both arms, one process, the owner's
+# 16-team league, nothing drafted, production inputs:
+#
+#   ONE ROW (the queue head alone, priced 83)
+#       the 1.01 lands at row 301 of 1862, bpa 0.0, basis `pool_truncated`
+#       WHY: `replacement_levels` prices a position against its own remaining supply, so a
+#       one-row position IS its own replacement level. 83 - 83 = 0. A queue of one has no
+#       replacement by construction, and the engine says so correctly.
+#
+#   THE WHOLE REMAINING LADDER (64 rows, 48 priced 83..2)
+#       the 1.01 lands at row 88 of 1925, bpa 81.0, basis `live_starter_demand`
+#       the VOR is now right -- the 48th of 64 picks really is worth about 2 -- and the rank
+#       is still wrong, because 81.0 is 81 points of TRADE VALUE against a board whose top
+#       rows carry hundreds of points. That is `#152`, stated in this engine's own module
+#       docstring: "a trade_value VOR is in trade_value units... one number line is NOT one
+#       unit". Depth below the league's placeholder demand also makes the engine report
+#       `pool_truncated`, correctly: 12 priced slots against a demand of 48.
+#
+# AND THE UNITS CANNOT BE BRIDGED. `draft_room` has already measured the conversion and
+# rejected it: mean |bpa - trade_value| = 11.7, max divergence 63.0, correlation 0.829
+# (M Nabers bpa 18.0 vs trade_value 81.0). `#56` forbids inventing the magnitude that would
+# close that gap. A draft pick has no points projection -- not a missing one, a nonexistent
+# one, since a pick scores nothing -- so there is no number to put it on the points line with.
+#
+# WHAT IS LEFT IS THE ONE COMPARISON THAT IS ALREADY IN ONE UNIT. The chart prices named
+# players too, on the same 0-100 scale as the picks, and that comparison needs no conversion:
+#
+#       Rookie Pick 1.01   83    5 named players priced above it, of 157
+#       Rookie Pick 1.02   40   36
+#       Rookie Pick 1.12   19   91
+#       Rookie Pick 2.01   18   95
+#       Rookie Pick 3.01    9  134
+#
+# That is what a surface places. It is NOT a board rank and must never be rendered as one.
+
+#: `data_merger`'s own spelling for a chart row that is a person rather than a pick. The chart
+#: carries three: `player`, `rookie_pick_slot`, `future_pick` -- and a SECOND source spells its
+#: pick rows `pick`, so the filter is written as "is a player", never as "is not a pick".
+PLAYER_ASSET = "player"
+
+#: Why the comparison is in the chart's unit and not the board's. Travels with the number, so a
+#: reader cannot mistake "5 named players above it" for "6th on your draft board" (`#346`).
+WHY_NOT_A_BOARD_RANK = (
+    "This counts the chart's own named players, on the chart's own 0-100 scale -- the one "
+    "comparison that needs no conversion. It is not a draft-board rank: the board ranks "
+    "projected points, a pick has none, and this engine has already measured that the two "
+    "scales do not convert."
+)
+
+
+def named_above(merger, value: Optional[int]) -> Optional[dict]:
+    """How many NAMED PLAYERS the chart prices above `value`, in the chart's own unit.
+
+    `{"above": n, "of": total, "why": WHY_NOT_A_BOARD_RANK}`, or None when there is nothing to
+    compare against -- no chart, no player rows, or an unpriced slot. None rather than a zero,
+    because "no player is priced above it" and "nothing could be compared" are the two readings
+    `#187` exists to keep apart, and here the first is a real and meaningful answer.
+    """
+    if value is None:
+        return None
+    rows = getattr(merger, "trade_values", None)
+    if rows is None or getattr(rows, "empty", True) or "asset_type" not in rows:
+        return None
+    players = rows[rows["asset_type"].astype(str) == PLAYER_ASSET]
+    if players.empty:
+        return None
+    return {"above": int((players["value"].astype(float) > float(value)).sum()),
+            "of": int(len(players)),
+            "why": WHY_NOT_A_BOARD_RANK}

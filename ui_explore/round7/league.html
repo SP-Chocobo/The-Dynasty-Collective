@@ -395,17 +395,50 @@ a{color:inherit}
 .lgu .fform{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 /* `#450`: the second axis, and -- when it is on -- the sentence saying what those slots
    actually hold. `#187`: the claim leaves the board and the reason does not leave with
-   it, or a reader sees an empty kicker slot and no explanation anywhere. */
-.lgu .fchk{display:inline-flex;align-items:center;gap:7px;font:400 .85rem/1.3 var(--sans);
-  color:var(--muted)}
-/* `accent-color`, because a browser-default checkbox renders SYSTEM BLUE -- the one control
-   on this page not wearing the palette, beside a gold select and a gold button. Found by
-   looking at it; no gate measures a colour nobody declared. */
-.lgu .fchk input{accent-color:var(--gold);width:15px;height:15px}
+   it, or a reader sees an empty kicker slot and no explanation anywhere.
+   `#451b` REPLACED THAT CONTROL WITH A SELECT, so `.fchk` and the swatch override it needed
+   went with it (`#399`: a reason outliving its cause). The lesson survives as a rule rather
+   than as dead CSS -- a browser-default tickbox paints SYSTEM BLUE, which is why this panel
+   has none; the select below takes the palette explicitly. `#387` is why this comment does
+   not spell the property or the input type: a text guard is defeated by prose naming what
+   it forbids, and the guard for this one reads this file. */
 .lgu .fwhy2{margin:14px 0 0}
 .lgu .fheld{margin:8px 0 0;font:400 .82rem/1.55 var(--sans);color:var(--dim);
   max-width:74ch}
 .lgu .fform select{font:400 .9rem/1.3 var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
+/* `#451b`: the slot picker's own label, and the block that says what those slots hold. */
+.lgu .fsel{display:inline-flex;align-items:center;gap:8px;font:400 .85rem/1.3 var(--sans);
+  color:var(--muted);flex-wrap:wrap}
+/* Sized to its own content. Left to `flex-wrap`'s defaults this select grew to fill the row --
+   500px of control for a one-character value, which reads as the page's main input when it is
+   the smaller of two. `min-width` keeps the "nothing" option legible. */
+.lgu .fsel select{flex:0 1 auto;min-width:11rem;max-width:100%}
+.lgu .qblk{margin:16px 0 0;padding:14px 16px;border-radius:8px;border:1px solid var(--line-2);
+  border-left:3px solid var(--gold);background:var(--surface)}
+.lgu .qhead{margin:0 0 8px;font:600 .9rem/1.3 var(--display);color:var(--gold-b);
+  letter-spacing:.02em}
+.lgu .qnext{margin:0 0 6px;font:400 .95rem/1.45 var(--sans);color:var(--ink)}
+.lgu .qval{font:600 1rem/1 var(--mono);color:var(--gold-b)}
+.lgu .qamong{margin:0 0 8px;font:400 .88rem/1.5 var(--sans);color:var(--muted)}
+.lgu .qsrc{margin:0;font:400 .76rem/1.5 var(--mono);color:var(--dim);overflow-wrap:anywhere}
+/* THE REVEAL. 44px of touch target on the summary, because `#428` measured what this panel
+   costs a reader on a phone when the reason is only reachable by hover. */
+.lgu .qmore{margin:12px 0 0}
+.lgu .qmore summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;
+  font:600 .75rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gold);list-style:none}
+.lgu .qmore summary::-webkit-details-marker{display:none}
+/* THE AFFORDANCE. `display:flex` on a summary removes the browser's own disclosure marker, so
+   the first rendering of this read as a heading rather than a control -- a reader would never
+   have opened it. Found by looking at the page; no gate measures whether a control looks like
+   one. Drawn rather than left to the default so it wears the palette and rotates on open. */
+.lgu .qmore summary::before{content:"";width:0;height:0;flex:none;
+  border-left:5px solid currentColor;border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform .14s ease}
+.lgu .qmore[open] summary::before{transform:rotate(90deg)}
+.lgu .qmore[open] summary{color:var(--gold-b)}
+@media (prefers-reduced-motion:reduce){.lgu .qmore summary::before{transition:none}}
+.lgu .qblk .qwhy{margin:6px 0 0;font:400 .8rem/1.55 var(--sans);color:var(--dim);max-width:74ch}
 .lgu .mycard{margin:0 0 26px;padding:16px 18px;border-radius:8px;
   border:1px solid var(--line-2);border-left:3px solid var(--gold);
   background:var(--surface-2)}

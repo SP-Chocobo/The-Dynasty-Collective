@@ -120,7 +120,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 201 modules, ~5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 202 modules, ~6 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -135,8 +135,17 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-24 at `#447`, `__pycache__` cleared first: the fast tier is **3756 tests in
-285.5s** and the full suite is **5331 in 1536.5s**.
+Re-measured 2026-12-26 at `#451b`, `__pycache__` cleared first: the fast tier is **3925 tests
+in 379.1s** and the full suite is **5558 in 1986.7s**.
+
+**BOTH TIERS GOT SLOWER PER TEST BY THE SAME ORDER, WHICH IS THE MACHINE'S SIGNATURE.** Against
+`#447` the fast tier grew 4.5% and its per-test cost went 76.0ms -> 96.6ms (+27%); the full
+suite grew 4.3% and went 288.2ms -> 357.4ms (+24%). Every pair in this list that moved together
+in both tiers has turned out to be the container, and a test that had become slower would not
+make the other tier slower with it. **Do not budget from either figure without re-measuring.**
+
+Previously, 2026-12-24 at `#447`: the fast tier was **3756 tests in 285.5s** and the full suite
+**5331 in 1536.5s**.
 
 **THE MACHINE CAME BACK, WHICH CONFIRMS `#445`'s READING.** `#445` measured 541.2s/3227.3s and
 attributed it to the container on the strength of a control; this pair, on the same tree plus

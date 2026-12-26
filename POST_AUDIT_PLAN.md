@@ -29508,3 +29508,173 @@ disagreement carries its own reason, because "no chart at all" and "several char
 agree" are different absences (`#187`).
 
 Mutation after: **23/23 caught, 0 survived.**
+
+---
+
+## `#451b` — THE PLACEHOLDER NAMES A POSITION, AND THE QUEUE REACHES A SURFACE
+
+`#450` stopped the wrong answer and did not produce the right one. It stripped the placeholder
+slots out of the board so no kicker would be priced into them, and it could express exactly ONE
+league: a constant named `K_AS_PICKS` carrying a hand-written sentence about kickers. The
+owner's ruling is wider than that, and was wider from the first message:
+
+> "ask up front, is any position actually a replacement placeholder for rookies, and replacing
+> that pool's values with rookies. in case it's team defenses, or kickers, or an idp player in
+> a league that doesn't use idp players, or anything else. **clean replacement, and what is
+> being replaced with the rookies**"
+
+So the stored value is now the SLOT LABEL, the options are the league's own `roster_positions`,
+the sentence is a template, and `#451`'s queue reaches the League room.
+
+### WHAT WAS MEASURED AND REFUSED
+
+The owner asked for the pick to be valued "in the context of player value". The obvious reading
+is to put it on the draft board and let the engine rank it. **That was built and measured, in
+two forms, against the real universe — and both are wrong, differently.** One process, the
+owner's 16-team league, nothing drafted, `build_players_db_from_capture`, season projections,
+`SLEEPER_BASIS_SEASON_SUM`, the league's own format set:
+
+| arm | the 1.01 lands at | bpa | replacement_basis |
+|---|---|---|---|
+| one synthetic row, priced 83 | **row 301 of 1862** | **0.0** | `pool_truncated` |
+| the whole remaining ladder, 64 rows / 48 priced 83..2 | **row 88 of 1925** | **81.0** | `live_starter_demand` |
+
+**The one-row arm fails by construction.** `replacement_levels` prices a position against its
+own remaining supply, so a one-row position IS its own replacement level: 83 − 83 = 0. A queue
+of one has no replacement, and the engine reports that correctly. The single most valuable
+asset in the chart came out of the board worth nothing.
+
+**The full-ladder arm gets the VOR right and the RANK wrong.** 81.0 of an 83 price is correct —
+the 48th of 64 picks really is worth about 2 — and it is 81 points of TRADE VALUE on a board
+whose top rows carry hundreds of PROJECTED POINTS. `draft_room`'s own module docstring has said
+so since `#152`: "a points VOR is in projected points; a trade_value VOR is in trade_value
+units… one number line is NOT one unit."
+
+**And the units cannot be bridged.** `draft_room` already measured the conversion and rejected
+it: mean |bpa − trade_value| = 11.7, max divergence 63.0, correlation 0.829 (M Nabers bpa 18.0
+vs trade_value 81.0). `#56` forbids inventing the magnitude that would close it. A draft pick
+has no points projection — not a missing one, a **nonexistent** one, because a pick scores
+nothing. There is no number to put it on that line with.
+
+Two smaller findings fell out of the same arms and are recorded because they cost time:
+
+* **Injecting a row into the returned pool frame raises three layers downstream.** The columns
+  are float64 and a one-row `concat` of a dict with `None`s makes them object-dtype;
+  `_derive_points_and_source` then dies on `LossySetitemError`. The frame has to be rebuilt
+  from records, which is what `build_available_pool`'s own `pd.DataFrame(rows)` does.
+* **The depth of the injected ladder has to cover the league's placeholder demand**, or the
+  engine reports `pool_truncated` — correctly. 12 priced slots against a demand of 48 is a
+  replacement level read off the bottom of a short list.
+
+### THE COMPARISON THAT IS ALREADY IN ONE UNIT
+
+The chart prices named players too, on the same 0-100 scale as the picks. That comparison needs
+no conversion and is what the page places:
+
+```
+Rookie Pick 1.01   83     5 named players priced above it, of 157
+Rookie Pick 1.02   40    36
+Rookie Pick 1.12   19    91
+Rookie Pick 2.01   18    95
+Rookie Pick 3.01    9   134
+```
+
+`rookie_picks.named_above` returns it with `WHY_NOT_A_BOARD_RANK` attached, because the one
+hazard of the number is that it reads like a board rank.
+
+### CORRECTION — `#450`'s PUBLISHED FIGURE DOES NOT REPRODUCE, AND THE CAUSE IS ITS OWN PROBE
+
+`#450` published this, and `CLAUDE.md`, `league_format.without_placeholder_slots` and
+`test_a_slot_that_is_not_a_position`'s docstring all repeat it:
+
+> top 40 of the board: QB 20, K 18, TE 2 — best kicker: row 18 of 1908
+
+**It does not reproduce on any production input.** Five arms, same fixture, same process:
+
+| arm | rows | best K | top 40 |
+|---|---|---|---|
+| balanced, season projections, SEASON_SUM basis | 1912 | **46** | RB 22, TE 6, WR 6, QB 6 |
+| upside, season projections, SEASON_SUM basis | 1912 | 51 | RB 22, TE 8, QB 6, WR 4 |
+| balanced, no projections | 1900 | 58 | RB 16, QB 12, TE 7, WR 5 |
+| upside, no projections | 1900 | 67 | RB 17, QB 12, TE 6, WR 5 |
+| balanced, no scoring_settings | 1900 | 58 | RB 16, QB 12, TE 7, WR 5 |
+
+**No kicker is in the top 40 on any of them.** The cause is the probe's own `sleeper_basis`:
+
+| arm | best K | its bpa | top 40 |
+|---|---|---|---|
+| `SLEEPER_BASIS_SEASON_SUM` (production) | Cameron Dicker, row 46 | 122.18 | RB 22, TE 6, WR 6, QB 6 |
+| `SLEEPER_BASIS_WEEKLY` (**the default**) | Cam Little, **row 7** | **1989.95** | LB 11, WR 10, RB 6, TE 6, DL 3, **K 2**, QB 1, DB 1 |
+
+`_derive_points_and_source`'s weekly branch is `has_sleeper & ~season_basis & no_ds_proj` and
+multiplies by `SLEEPER_WEEKLY_TO_SEASON_FACTOR = 17`. Draft Sharks projects no kicker, so
+`no_ds_proj` is true for every one of them: a probe that passes SEASON projections while
+leaving `sleeper_basis` at its WEEKLY default prices every kicker at **17× a season total**,
+and only at the positions the vendor is silent about. That is `#204`'s shape and the
+`engine-measurement` skill's own rule — "build production's inputs in production's SHAPE" —
+and `#450` is the item that broke it.
+
+**WHAT SURVIVES THE CORRECTION.** The reason `#450` exists is untouched: a kicker is still
+priced as a kicker in a league where no kicker belongs in those slots, `fills_required_slot`
+still ranks a position that is the only one eligible for a required slot as unopposed, and
+`holes_from` still reported an empty K slot as a missing kicker. What is wrong is the
+magnitude — "eighteen of the first forty considerations were kickers" is the probe's artifact,
+not the board's behaviour. The corrected figures are in
+`league_format.without_placeholder_slots`' docstring, which points here.
+
+### A SECOND CORRECTION, FOUND WHILE BUILDING THE PAGE
+
+`ui_explore/league_fixture.json` carries `league_id: null`. `format_panel` returns its "no
+league id" branch for that, so **`#442`'s format select and `#450`'s placeholder control have
+never once appeared on a committed page** — only in tests that call `format_panel` with a
+fixture of their own. Three rendering gates read every committed page and none of them has ever
+seen this control. `league_placeholders.html` is the first page on which it exists.
+
+### WHAT LANDED
+
+* **`league_format`** — `LEGACY_ARRANGEMENTS` reads `k_as_picks` as `K` rather than migrating
+  (`#446`); `PLACEHOLDER_SLOT_WHY` is one template rather than one constant per position
+  (`#126`); `eligible_placeholder_slots` derives the options from the league (`#420`);
+  `WHY_FLEX_CANNOT_STAND_IN` states why a flex slot is refused (`#187`) — it holds several
+  positions, so "the Nth one taken" is not a sequence anyone drafts; `placeholders_taken`
+  returns the ORDINALS, not a count, because `rookie_picks.held_by` needs to know which.
+* **`rookie_picks`** — `named_above`, `chart_years`, `inferred_class_year`, and `class_caveat`
+  now defaults to the chart's own earliest named year so no caller hardcodes one (`#414`).
+* **`live_source.placeholder_queue`** — the one fact a page places: slot, count, next pick,
+  price, where it sits among named players, bank, date, class inference, format caveat, queue
+  depth, unpriced slots. `from_snapshot` writes it, plus `placeholder_options`.
+* **`server`** — `/format` validates the slot against **this league's own** `roster_positions`
+  via `_eligible_slots`; an unreadable snapshot accepts nothing, because a cache miss must not
+  widen what a write accepts.
+* **`build_league`** — a select of the league's own slots in place of `#450`'s fixed checkbox,
+  the queue block, and `league_placeholders.html`.
+
+### THE RENDERED PAGE CAUGHT THREE THINGS NO GATE DID
+
+1. **The first queue block broke the owner's rule it was built to serve.** Six consecutive grey
+   caveat paragraphs, ~180 words, under a two-line fact. "I dont need all the variables, i dont
+   need every everything." The four lines the owner asked for stay on the page; everything that
+   qualifies them is one click away in a `<details>`, in full — not a tooltip, because `#428`
+   measured what that costs on a phone and `#426` ruled on it.
+2. **The reveal had no disclosure affordance.** `display:flex` on a `<summary>` removes the
+   browser's own marker, so it read as a heading. A reader would never have opened it.
+3. **The slot select filled the row** — 500px of control for a one-character value, beside the
+   format select it is smaller than.
+
+A fourth came from a test rather than a gate: `lc.team_count` **never returns 0**, it floors at
+1 and says so in its basis. So `if not teams:` was dead code (`#399`), and the live behaviour
+it could not reach was worse than the branch: a floor of one makes every placeholder selection
+the first of its round, so the 17th reads "Rookie Pick 17.01" instead of "2.01". The producer
+reads `team_count_with_basis` and refuses `TEAM_BASIS_FLOOR` with its reason.
+
+### WHAT IS STILL TO COME
+
+The **board** does not yet show the queue — the placeholder slots are still stripped, as `#450`
+left them, and the measurement above is why they are not simply re-added. The honest options
+are a second, clearly-labelled ordering in the chart's own unit, or a points-denominated price
+for a pick, which needs a magnitude nobody has argued for. That is an owner question, not a
+defect.
+
+The **ROSTER** half is also unbuilt: a roster holding the 4th, 17th and 39th placeholder
+selections holds the 1.04, the 2.01 and the 3.07, and `rookie_picks.held_by` already computes
+that from `placeholders_taken`'s ordinals. Nothing places it yet.
