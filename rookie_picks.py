@@ -62,6 +62,7 @@ from __future__ import annotations
 
 from typing import NamedTuple, Optional
 
+import data_merger as dm
 import league_config as lc
 
 #: How the dashboard says it. The owner asked for "rookie pick 1.01, 1.02, etc" rather than the
@@ -448,6 +449,11 @@ def unpriced(assets: list[PickAsset]) -> list[PickAsset]:
 #: pick rows `pick`, so the filter is written as "is a player", never as "is not a pick".
 PLAYER_ASSET = "player"
 
+#: What the pick's row wears where a player's row wears a position. NOT a real position and
+#: deliberately not one of `player_universe.FANTASY_POSITIONS`: a pick that rendered as "K"
+#: here would be the exact confusion this whole item exists to remove.
+PICK_POSITION = "PICK"
+
 #: Why the comparison is in the chart's unit and not the board's. Travels with the number, so a
 #: reader cannot mistake "5 named players above it" for "6th on your draft board" (`#346`).
 WHY_NOT_A_BOARD_RANK = (
@@ -477,3 +483,160 @@ def named_above(merger, value: Optional[int]) -> Optional[dict]:
     return {"above": int((players["value"].astype(float) > float(value)).sum()),
             "of": int(len(players)),
             "why": WHY_NOT_A_BOARD_RANK}
+
+
+# ---------------------------------------------------------------------------
+# `#451c`. THE SECOND RANKING, which the owner ruled for on 2026-12-26.
+#
+# `#451b` measured why the pick cannot join the board's own ordering: the board ranks projected
+# POINTS and a pick has none, so the two scales share no line. The owner's answer was to add a
+# SECOND ordering rather than drop the question, and the measurement says that is worth doing --
+# this is not the board restated in other numbers.
+#
+# MEASURED on the owner's 16-team league, nothing drafted, production inputs:
+#
+#     the chart prices ALL TWELVE of the board's top twelve
+#     the 1.01 at 83 lands SECOND of thirteen, between Bijan Robinson (84) and JSN (81)
+#     the two orderings DISAGREE ON 34 OF 66 PAIRS -- 52%
+#
+#     board #1  Jahmyr Gibbs          313.3 points   chart 80
+#     board #2  Christian McCaffrey   311.1 points   chart 40   <- the chart's LAST of twelve
+#     board #3  Bijan Robinson        308.6 points   chart 84   <- the chart's first
+#
+# A 52% pair-flip rate is the whole argument for the panel. The chart is DYNASTY ASSET VALUE and
+# the board is THIS SEASON'S PROJECTED POINTS under this league's own scoring, so a 29-year-old
+# running back near the top of one is near the bottom of the other. Neither is wrong. The owner's
+# standing rule is "other valid options, at what cost", and a second opinion that disagrees with
+# the first half the time is exactly that.
+
+#: Why the panel is worth a reader's attention, and what it is NOT. Carries the MEASURED
+#: disagreement rather than asserting one, because a panel that merely restated the board in
+#: other numbers would deserve to be cut (`#338`: the page places this, it does not count it).
+WHY_TWO_ORDERINGS = (
+    "This chart is dynasty asset value; the board is this season's projected points under your "
+    "league's own scoring. They are different questions, so neither ordering corrects the "
+    "other -- and the pick can only be ranked here, because a draft pick has no points "
+    "projection at all."
+)
+
+#: Why a board candidate can be missing a chart price. The board admits a player on five
+#: separate grounds (`draft_room._admits_to_pool`) and a trade-value chart is only one of them,
+#: so an IDP or a deep bench arm reaches the board priced on points and nothing else. `#187`:
+#: the row stays and says so, rather than being dropped from a ranking it belongs in.
+WHY_NO_CHART_PRICE = (
+    "this chart does not price this player, so he cannot be placed on it. He is on the board "
+    "on other evidence -- a points projection -- which is a different question, not a worse "
+    "answer."
+)
+
+
+class ChartRow(NamedTuple):
+    """One asset on the chart's own scale: a board candidate, or the pick itself.
+
+    `board_rank` is 1-based and None for the pick, which has no board rank BY CONSTRUCTION --
+    that is the fact this whole panel exists to work around, and a 0 there would read as "best
+    on the board" (`#187`).
+    """
+    name: str
+    position: str
+    value: Optional[int]
+    is_pick: bool = False
+    board_rank: Optional[int] = None
+    why: Optional[str] = None
+
+
+def chart_price(merger, name: str, position: Optional[str] = None) -> Optional[int]:
+    """What THIS chart prices one named player at, or None.
+
+    READS `trade_values` DIRECTLY, the way `pick_value` and `named_above` do, and NOT through
+    `merge_player` -- which is the opposite of what `#126` usually asks for, so here is the
+    measurement that forces it.
+
+    `merge_player` resolves across every loaded frame, and `set_league_format` selects a
+    different rankings export, so a player's resolved `trade_value` MOVES with the league's
+    format hint while a pick's does not:
+
+        hint                      Bijan   CMC    1.01   2.01   chart rows
+        none                        99     47      83     18      215
+        standard / superflex        71     30      83     18      215
+        ppr / superflex             99     47      83     18      215
+        standard / 1qb             100     42      83     18      215
+
+    The pick row never moves because `pick_value` reads one committed chart by exact name. So
+    a panel that priced its players through `merge_player` and its pick through `pick_value`
+    would put two different charts in one column -- `#204`'s shape, inside a single table, and
+    invisible because every number looks reasonable. Both sides read the same 157 rows here.
+
+    `position` is accepted and deliberately unused: the chart keys on name alone, and taking
+    the argument keeps the call sites honest about what they have rather than inviting a
+    second lookup that does use it.
+    """
+    rows = getattr(merger, "trade_values", None)
+    if rows is None or getattr(rows, "empty", True) or "norm_name" not in rows:
+        return None
+    want = dm.normalize_name(str(name))
+    hit = rows[(rows["norm_name"] == want)
+               & (rows["asset_type"].astype(str) == PLAYER_ASSET)]
+    if hit.empty:
+        return None
+    try:
+        return int(hit.iloc[0]["value"])
+    except (TypeError, ValueError):
+        return None
+
+
+def alongside(merger, candidates, asset: Optional[PickAsset]) -> Optional[dict]:
+    """The board's candidates and the queue head, ranked together on the CHART's scale.
+
+    `candidates` is the board's own list, in the board's own order -- dicts with `name` and
+    `position`, which is what `live_source.draft_board_from` already carries. THE ORDER IT
+    ARRIVES IN IS THE BOARD'S and is recorded as `board_rank`; this function re-orders a COPY
+    and never the caller's list (`#391`).
+
+    Returns None when there is no pick to place -- no arrangement, no chart, an unpriced slot --
+    because the panel's entire reason for existing is the asset that cannot be ranked any other
+    way. A chart ranking of players alone is the board's job.
+
+    `disagreements`/`pairs` are MEASURED here, not asserted in prose: a panel that ordered the
+    board's candidates the same way the board does would be a second rendering of one fact
+    (`#438`), and the only honest way to know is to count the flips.
+    """
+    if asset is None or asset.value is None:
+        return None
+    rows = []
+    for rank, cand in enumerate(list(candidates or []), 1):
+        name = str((cand or {}).get("name") or "")
+        if not name:
+            continue
+        position = (cand or {}).get("position") or None
+        value = chart_price(merger, name, position)
+        rows.append(ChartRow(name=name, position=str(position or "?"), value=value,
+                             board_rank=rank,
+                             why=None if value is not None else WHY_NO_CHART_PRICE))
+    if not rows:
+        return None
+    pick = ChartRow(name=asset.display, position=PICK_POSITION, value=int(asset.value),
+                    is_pick=True)
+    priced = [r for r in rows if r.value is not None]
+    # THE FLIP COUNT, over the priced rows only -- an unpriced row has no place on this scale
+    # and pairing it with one would be comparing a number with an absence.
+    pairs = flips = 0
+    for i, a in enumerate(priced):
+        for b in priced[i + 1:]:
+            pairs += 1
+            if (a.board_rank < b.board_rank) != (a.value > b.value):
+                flips += 1
+    ordered = sorted(priced + [pick], key=lambda r: -r.value)
+    return {
+        "rows": [dict(r._asdict()) for r in ordered],
+        # THE UNPRICED ROWS TRAVEL SEPARATELY, in the BOARD's order, because they have no place
+        # in a ranking by price and sorting them to the bottom would read as "worth least"
+        # (`#346`). They are listed so a reader can see who the panel could not place.
+        "unplaced": [dict(r._asdict()) for r in rows if r.value is None],
+        "pick_rank": next(i for i, r in enumerate(ordered, 1) if r.is_pick),
+        "of": len(ordered),
+        "disagreements": flips,
+        "pairs": pairs,
+        "why": WHY_TWO_ORDERINGS,
+        "dated": asset.dated,
+    }

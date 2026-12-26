@@ -642,6 +642,11 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
     # A COPY, never a mutation: `league` is the caller's snapshot payload and every other room
     # reads it. Stripping it in place would make the Roster room's slot list disagree with the
     # snapshot it came from, which is `#391`'s shape.
+    # `#451c`: THE QUEUE IS READ FROM THE UNSTRIPPED LEAGUE, before the copy below removes the
+    # placeholder slots. `placeholder_queue` counts those slots to know how deep the queue runs
+    # ("3 K slots, so 3 rounds"), and the stripped copy has none of them -- reading it after
+    # would report a queue zero rounds deep on exactly the leagues that have one.
+    queue = placeholder_queue(league, picks[:target], players_db, merger)
     _kept = league_format.without_placeholder_slots(
         str(league.get("league_id") or "") or None, league.get("roster_positions") or [])
     if _kept != list(league.get("roster_positions") or []):
@@ -679,6 +684,19 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
         # can say every wait it shows is shorter than the real one.
         "order_caveat": order_why,
         "candidates": [dataclasses.asdict(c) for c in board.candidates],
+        # `#451c`: THE SECOND RANKING, on the chart's own scale, which is the only scale the
+        # rookie pick can appear on at all. The owner ruled for it on 2026-12-26 after `#451b`
+        # measured why the pick cannot join the board's ordering. Built from the UNSTRIPPED
+        # league above, because `placeholder_queue` has to see the K slots `_kept` removed --
+        # the board must not price kickers AND the queue must know how many slots there are,
+        # which are two different readings of one payload and the reason this takes `league`
+        # before the copy rather than after.
+        "second_ranking": rp.alongside(
+            merger,
+            [dataclasses.asdict(c) for c in board.candidates][:SECOND_RANKING_ROWS],
+            ((queue or {}).get("next") and
+             rp.PickAsset(**(queue or {})["next"])) or None),
+        "placeholder_queue": queue,
         # `#437`: HOW MANY FIELDS A CANDIDATE CARRIES, from the dataclass rather than from a
         # page. The Draft Room's footnote spelled "fifty-seven" into prose, and
         # `test_display_contract_boundary` pins that same number against
@@ -688,6 +706,14 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
         # be wrong about it.
         "measured_fields": len(dataclasses.fields(ps.CandidateSnapshot)),
     }, ""
+
+
+#: How many of the board's own candidates the chart-unit panel re-ranks. THE SAME SET THE BOARD
+#: SHOWS, which is the point: a reader compares two orderings of one list, and a panel drawing
+#: from a different list would be answering a different question. `build_draft.ALTERNATIVES` is
+#: 6 alternatives plus the leader, so seven; this is wider so the pick has neighbours on both
+#: sides, and the page decides how many of them to draw (`#338`).
+SECOND_RANKING_ROWS = 12
 
 
 #: Why the players payload is not in the snapshot, in the one place a surface can read it.

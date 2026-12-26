@@ -120,7 +120,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 202 modules, ~6 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 203 modules, ~4 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -135,14 +135,20 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-26 at `#451b`, `__pycache__` cleared first: the fast tier is **3925 tests
-in 379.1s** and the full suite is **5558 in 1986.7s**.
+Re-measured 2026-12-26 at `#451c`, `__pycache__` cleared first: the fast tier is **3970 tests
+in 251.5s**.
 
-**BOTH TIERS GOT SLOWER PER TEST BY THE SAME ORDER, WHICH IS THE MACHINE'S SIGNATURE.** Against
-`#447` the fast tier grew 4.5% and its per-test cost went 76.0ms -> 96.6ms (+27%); the full
-suite grew 4.3% and went 288.2ms -> 357.4ms (+24%). Every pair in this list that moved together
-in both tiers has turned out to be the container, and a test that had become slower would not
-make the other tier slower with it. **Do not budget from either figure without re-measuring.**
+**AND THAT SETTLES `#451b`'s PARAGRAPH IN ONE HOP, ON THE SAME TREE PLUS ONE ITEM.** `#451b`
+measured the fast tier at 96.6ms per test and could only infer the cause; three hours later it
+is **63.4ms**, with 1.1% MORE tests. A test that had become slower would not un-slow itself,
+so `#451b`'s figures were the container, exactly as the shape of the move suggested. This is
+also the lowest per-test cost in this whole list -- 64.2ms at `#411` was the previous floor --
+so **do not budget from any single reading here; re-measure.**
+
+Previously, 2026-12-26 at `#451b`: the fast tier was **3925 tests in 379.1s** and the full
+suite **5558 in 1986.7s**. Both tiers had moved together: against `#447` the fast tier's
+per-test cost went 76.0ms -> 96.6ms (+27%) and the full suite's 288.2ms -> 357.4ms (+24%),
+which is the machine's signature rather than one slow test.
 
 Previously, 2026-12-24 at `#447`: the fast tier was **3756 tests in 285.5s** and the full suite
 **5331 in 1536.5s**.

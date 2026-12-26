@@ -64,6 +64,11 @@ LOUD = ROOT / "ui_explore" / "draft_fixture.json"
 QUIET = ROOT / "ui_explore" / "draft_none_fixture.json"
 OUT = HERE / "draft.html"
 OUT_QUIET = HERE / "draft_none.html"
+#: `#451c`. THE SECOND-RANKING STATE AS ITS OWN COMMITTED PAGE. The panel renders only for a
+#: league that runs a placeholder arrangement, so without this page no rendering gate ever
+#: measures it -- `#445`, where three gates hand-listed eight of twenty pages and the twelve
+#: they missed were every empty-state variant. `#451b` added the League room's twin.
+OUT_PLACEHOLDER = HERE / "draft_placeholders.html"
 
 TYPE_FLOOR_REM = 0.75
 NON_TEXT_FLOOR = 3.0
@@ -233,6 +238,83 @@ def options_block(leader, rest) -> str:
         f'<tbody>{rows}</tbody></table></section>')
 
 
+def second_ranking_block(board) -> str:
+    """`#451c`. THE SAME CANDIDATES, ON THE CHART'S OWN SCALE, with the rookie pick among them.
+
+    NOTHING AT ALL when the league runs no placeholder arrangement -- `rookie_picks.alongside`
+    returns None for that, and a second ordering of players alone is the board's own job.
+
+    WHY A SECOND ORDERING IS NOT A SECOND RENDERING OF ONE FACT (`#438`). Measured on the
+    owner's league: the board and this chart put **33 of the 66 pairs in opposite order**, and
+    the board's #2 is the chart's 12th of 12. They answer different questions -- dynasty asset
+    value against this season's projected points -- and the producer COUNTS the flips rather
+    than letting this page assert that they differ.
+
+    THE UNPLACED ROWS ARE IN THE TABLE, AND THE FIRST RENDERING LEFT THEM OUT. On the committed
+    fixture the single candidate this chart does not price is the BOARD'S #1 -- so the panel
+    ranked eleven options and silently dropped the most important one, with the explanation
+    folded into a reveal nobody would open. The most consequential absence was the least
+    visible, which is `#187` and `#346` at once. They are rows now, carrying their reason in
+    place, under a caption that says they are not on this scale rather than worth least.
+
+    The ranked table is not truncated either: the flips at the extremes are the most
+    informative rows on it. What goes behind the reveal is everything that QUALIFIES it, the
+    same shape `#451b` settled for the League room.
+    """
+    sr = (board or {}).get("second_ranking")
+    if not sr:
+        return ""
+    rows = ""
+    for r in sr["rows"]:
+        where = ("<span class=\"srpick\">the pick</span>" if r["is_pick"]
+                 else f'board #{r["board_rank"]}')
+        rows += (f'<tr class="{"srrow ispick" if r["is_pick"] else "srrow"}">'
+                 f'<td class="srval">{r["value"]}</td>'
+                 f'<th scope="row">{esc(r["name"])}</th>'
+                 f'<td class="srwhere">{where}</td></tr>')
+    unplaced = sr.get("unplaced") or []
+    if unplaced:
+        rows += ('<tr class="srgap"><td colspan="3">Not on this chart, so not ranked here'
+                 '</td></tr>')
+        for u in unplaced:
+            rows += (f'<tr class="srrow srout"><td class="srval">'
+                     f'{absent(str(u.get("why") or ""))}</td>'
+                     f'<th scope="row">{esc(u["name"])}</th>'
+                     f'<td class="srwhere">board #{u["board_rank"]}</td></tr>')
+    # ONE FACT, ONE RENDERING (`#126`, `#438`). The first version added a second paragraph
+    # saying "a draft pick has no points projection, so this is the only ordering it can appear
+    # in" -- which is the closing clause of `WHY_TWO_ORDERINGS` itself, moved out of the lede
+    # into a reveal that already carried it. Rendered, the two sat one above the other.
+    more = [sr["why"]]
+    if unplaced:
+        # `#428`: the em dash beside an unplaced row carries its reason in a TITLE, and on a
+        # phone a title has no reader. The sentence is typeset here as well, which is `#426`'s
+        # ruling -- a reason lifted out of a tooltip is prose, not another tooltip.
+        more.append(str(unplaced[0].get("why") or ""))
+    if sr.get("dated"):
+        more.append(f'These prices were published {sr["dated"]}.')
+    pick = sr["rows"][sr["pick_rank"] - 1]
+    return (
+        '<section class="srnk">'
+        '<p class="srhead">The same options, on the dynasty trade-value chart</p>'
+        f'<p class="srlede"><b>{esc(pick["name"])}</b> is worth {pick["value"]} here, '
+        f'{ordinal(sr["pick_rank"])} of the {sr["of"]} this chart prices.</p>'
+        f'<table class="srtbl"><tbody>{rows}</tbody></table>'
+        f'<p class="srflip">Of the {sr["pairs"]} ways to pair these players, the board and this '
+        f'chart put <b>{sr["disagreements"]}</b> in the opposite order.</p>'
+        '<details class="srmore"><summary>Why there are two orderings</summary>'
+        + "".join(f'<p class="srwhy">{esc(m)}</p>' for m in more)
+        + '</details></section>')
+
+
+def ordinal(n) -> str:
+    """`6` -> `6th`. FORMATTING, not derivation -- the rank is the producer's and this chooses
+    the two letters English puts after it. 11th/12th/13th are what a naive `n % 10` gets wrong,
+    and a 13-row table reaches exactly that case."""
+    suffix = "th" if n % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
 def withheld_block() -> str:
     """WHAT IS NOT ON THIS PAGE, AND WHY -- in `pick_synthesis`' own words, never paraphrased.
 
@@ -290,6 +372,42 @@ def css() -> str:
 .drf .lverdict{margin:9px 0 0;font:400 .9rem/1 var(--mono);letter-spacing:.08em;
   color:var(--gold-b)}
 .drf .opts{margin:0 0 26px}
+/* `#451c`: the second ordering, on the chart's own scale. A RAIL rather than a card, so it
+   reads as a companion to the options table above it and not as a rival verdict. */
+.drf .srnk{margin:0 0 26px;padding:14px 0 14px 16px;border-left:3px solid var(--gold)}
+.drf .srhead{margin:0 0 6px;font:600 1rem/1.2 var(--display);color:var(--gold-b);
+  letter-spacing:.03em}
+.drf .srlede{margin:0 0 12px;font:400 .92rem/1.5 var(--sans);color:var(--ink);max-width:46rem}
+.drf table.srtbl{width:100%;max-width:34rem;border-collapse:collapse;font-size:.9rem}
+.drf tr.srrow td.srval{width:3.4rem;text-align:right;padding:5px 12px 5px 0;
+  font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.drf tr.srrow th{text-align:left;font:400 .92rem/1.35 var(--sans);color:var(--ink);
+  padding:5px 12px 5px 0;overflow-wrap:anywhere}
+.drf tr.srrow td.srwhere{text-align:right;padding:5px 0;white-space:nowrap;
+  font:400 .78rem/1.35 var(--mono);color:var(--dim)}
+.drf tr.ispick td.srval,.drf tr.ispick th{color:var(--gold-b)}
+/* The rows this chart cannot place. A CAPTION ROW rather than a quiet reordering, because the
+   first rendering dropped them and the one it dropped was the board's #1. */
+.drf tr.srgap td{padding:14px 0 5px;font:400 .76rem/1.4 var(--display);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--dim);border-top:1px solid var(--line)}
+.drf tr.srout th{color:var(--muted)}
+.drf .srpick{color:var(--gold-b);font-family:var(--sans)}
+.drf .srflip{margin:12px 0 0;font:400 .88rem/1.5 var(--sans);color:var(--muted);max-width:46rem}
+.drf .srflip b{color:var(--ink);font-weight:400}
+.drf .srmore{margin:10px 0 0}
+.drf .srmore summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;
+  font:600 .75rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gold);list-style:none}
+.drf .srmore summary::-webkit-details-marker{display:none}
+/* The affordance, drawn rather than defaulted -- `display:flex` on a summary removes the
+   browser's own, which `#451b` found by rendering the League room's reveal as a heading. */
+.drf .srmore summary::before{content:"";width:0;height:0;flex:none;
+  border-left:5px solid currentColor;border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform .14s ease}
+.drf .srmore[open] summary::before{transform:rotate(90deg)}
+.drf .srmore[open] summary{color:var(--gold-b)}
+.drf .srwhy{margin:6px 0 0;font:400 .8rem/1.55 var(--sans);color:var(--dim);max-width:74ch}
+@media (prefers-reduced-motion:reduce){.drf .srmore summary::before{transition:none}}
 .drf .ohead{margin:0 0 4px;font:400 1.05rem/1.2 var(--display);color:var(--gold-b);
   letter-spacing:.04em}
 .drf .ocap{caption-side:top;text-align:left;margin:0 0 10px;color:var(--dim);font-size:.82rem}
@@ -352,7 +470,8 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
         short = (f'<p class="short">{esc(board["order_caveat"])}</p>'
                  if board.get("order_caveat") else "")
         body = (clock_strip(board) + short + leader_block(leader)
-                + options_block(leader, rest) + withheld_block() + footer(board))
+                + options_block(leader, rest) + second_ranking_block(board)
+                + withheld_block() + footer(board))
     else:
         body = no_board(why)
     arm = (fx.get("_provenance") or {}).get("format")
@@ -369,14 +488,35 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
 </body></html>"""
 
 
+def placeholder_fixture():
+    """The loud board PLUS a real second ranking, for `OUT_PLACEHOLDER`.
+
+    THE RANKING COMES FROM THE PRODUCER (`#451b`'s rule, which this reuses): a committed page
+    whose numbers were typed into the builder is a page nobody can be wrong about -- it would
+    look right whatever `rookie_picks.alongside` did.
+    """
+    import data_merger
+    import rookie_picks
+    fx = json.loads(LOUD.read_text())
+    merger = data_merger.DataMerger()
+    # Five placeholder selections already made, so the page shows a queue mid-drain rather than
+    # its first row -- the 1.01 is the one value everything about this is easiest to get right.
+    asset = rookie_picks.asset_for(merger, 6, 16,
+                                   rookie_picks.inferred_class_year(merger) or 0)
+    fx["draft_board"] = dict(fx["draft_board"])
+    fx["draft_board"]["second_ranking"] = rookie_picks.alongside(
+        merger, fx["draft_board"]["candidates"][:ls.SECOND_RANKING_ROWS], asset)
+    return fx
+
+
 def main(argv=None):
     assert_marks_are_visible()
     assert_no_class_is_already_claimed(css())
     LAND.assert_type_floor(css())
     LAND.assert_vars_resolve(ds.root_css_block(), LAND.font_vars(),
                              ds.position_pill_css_block(), LAND.css(), css())
-    for path, fixture in ((OUT, LOUD), (OUT_QUIET, QUIET)):
-        fx = json.loads(pathlib.Path(fixture).read_text())
+    for path, fixture in ((OUT, LOUD), (OUT_QUIET, QUIET), (OUT_PLACEHOLDER, None)):
+        fx = placeholder_fixture() if fixture is None else json.loads(pathlib.Path(fixture).read_text())
         page = build(fx)
         assert_sheet_ships(page, css())
         assert_no_withheld_quantity_is_on_the_page(page, fx.get("draft_board"))

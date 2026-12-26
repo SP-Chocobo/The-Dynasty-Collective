@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#451b`, 2026-12-26 (everything through `#451a2` pushed)
+## WHERE THINGS STAND — as of `#451c`, 2026-12-26 (everything through `#451b` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -105,6 +105,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#450` a slot that is not a position — the placeholder override | **BUILT** — and its headline figure was **CORRECTED by `#451b`**: "18 kickers in the top 40" was this item's own probe passing season projections on the WEEKLY basis (17x at every position Draft Sharks does not project). On production inputs no kicker is in the top 40 and the best is row 46 of 1912. The defect was real; the magnitude was not |
 | `#451` / `#451a2` the rookie-pick queue as a priced asset | **BUILT** — `rookie_picks`: the Nth placeholder taken IS the Nth pick, priced at its own slot, every price naming its bank and date, the draft class stated as an inference because the chart names none |
 | `#451b` the placeholder names a POSITION, and the queue reaches a surface | **BUILT** — the override picks from the league's own `roster_positions`; `placeholder_queue` joins slot + count + price + where it sits among named players; the League room places it. **Putting the pick on the draft board was built, measured and REFUSED** — see the entry |
+| `#451c` a SECOND ordering, on the one scale a pick can appear on | **BUILT** — the owner ruled for it on 2026-12-26. The Draft Room re-ranks its own top candidates on the trade-value chart with the pick among them, and **counts the flips**: measured at 33 of 66 pairs in opposite order, so it is a second opinion and not the board restated. Closed a unit hazard on the way — `merge_player` and `pick_value` are two different charts |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
@@ -450,15 +451,13 @@ Nothing. Working tree clean.
 
 ### WHAT `#451b` LEFT OPEN, AND WHY EACH IS A QUESTION RATHER THAN A DEFECT
 
-1. **The BOARD still does not show the queue.** `#450`'s strip stands: the placeholder slots
-   come out before the board is priced. Re-adding them was built twice and measured, and both
-   forms are wrong — one row makes the position its own replacement level (the 1.01 at bpa
-   **0.0**, row 301 of 1862), and the whole ladder gets the VOR right on a scale the board
-   cannot read (bpa **81.0**, row 88 of 1925, because 81 trade-value points are not 81
-   projected points). The conversion between those scales has already been measured and
-   rejected in `draft_room`, and `#56` forbids inventing the magnitude that would close it.
-   **The owner's call**: a second, clearly-labelled ordering in the chart's own unit, or
-   nothing.
+1. ~~**The BOARD still does not show the queue.**~~ **CLOSED BY `#451c`**, on the owner's
+   ruling of 2026-12-26. `#450`'s strip still stands — the placeholder slots come out before
+   the board is priced, because re-adding them was built twice and measured and both forms are
+   wrong (one row makes the position its own replacement level, the 1.01 at bpa **0.0**, row
+   301 of 1862; the whole ladder gets the VOR right on a scale the board cannot read, bpa
+   **81.0**, row 88 of 1925). What `#451c` added instead is a SECOND, clearly-labelled ordering
+   on the chart's own scale, with the flips counted rather than asserted.
 2. **The ROSTER half is unbuilt.** A roster holding the 4th, 17th and 39th placeholder
    selections holds the 1.04, the 2.01 and the 3.07. `rookie_picks.held_by` already computes
    that from `league_format.placeholders_taken`'s ordinals; nothing places it.

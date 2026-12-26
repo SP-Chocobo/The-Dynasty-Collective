@@ -29678,3 +29678,104 @@ defect.
 The **ROSTER** half is also unbuilt: a roster holding the 4th, 17th and 39th placeholder
 selections holds the 1.04, the 2.01 and the 3.07, and `rookie_picks.held_by` already computes
 that from `placeholders_taken`'s ordinals. Nothing places it yet.
+
+---
+
+## `#451c` — A SECOND ORDERING, ON THE ONE SCALE A DRAFT PICK CAN APPEAR ON
+
+`#451b` measured why the rookie pick cannot join the draft board's ordering and left the
+question with the owner. **They ruled on 2026-12-26: add a second ranking.** This is it, and
+the measurement says it earns its place.
+
+### THE MEASUREMENT THAT SAYS IT IS WORTH DRAWING
+
+On the owner's 16-team league, nothing drafted, production inputs, the board's own top twelve
+priced on the trade-value chart:
+
+```
+board #1  Jahmyr Gibbs          313.3 points    chart 95
+board #2  Christian McCaffrey   311.1 points    chart 47   <- the chart's 12th of 12
+board #3  Bijan Robinson        308.6 points    chart 99   <- the chart's first
+...
+                                the 1.01 at 83  -> 6th of thirteen
+```
+
+* The chart prices **all twelve** of the board's top twelve, so the panel has full coverage
+  where it matters.
+* The two orderings put **33 of 66 pairs in opposite order — exactly half.**
+
+A 50% pair-flip rate is the whole argument. A panel that merely restated the board in other
+numbers would deserve to be cut (`#438`); this one is a genuine second opinion, because the
+chart is DYNASTY ASSET VALUE and the board is THIS SEASON'S PROJECTED POINTS under the
+league's own scoring. A 29-year-old running back near the top of one is near the bottom of the
+other, and neither is wrong. `alongside` **counts** the flips rather than letting a page assert
+that they differ.
+
+### THE UNIT HAZARD THIS ITEM FOUND AND CLOSED
+
+The first draft priced players through `merge_player` and the pick through `pick_value`. Those
+are **two different charts**, and the probe that proved it was run only because two of this
+session's own measurements disagreed:
+
+| format hint | Bijan | CMC | 1.01 | 2.01 | chart rows |
+|---|---|---|---|---|---|
+| none | 99 | 47 | 83 | 18 | 215 |
+| standard / superflex | **71** | **30** | 83 | 18 | 215 |
+| ppr / superflex | 99 | 47 | 83 | 18 | 215 |
+| standard / 1qb | **100** | **42** | 83 | 18 | 215 |
+
+`merge_player` resolves across every loaded frame and `set_league_format` selects a different
+rankings export, so a **player's** price moves with the league's format hint. A **pick's** never
+does, because `pick_value` reads one committed chart by exact name. A table built from both
+would have put two charts in one column — `#204`'s shape inside a single table, and invisible,
+because every number in it looks reasonable.
+
+`chart_price` reads `trade_values` directly now, the way `pick_value` and `named_above` already
+do. After the repair all four arms report 99 / 47 / 83 / 18: **stable under every hint.** This
+is a deliberate exception to `#126`'s usual direction — the narrower lookup is the correct one
+here — so the measurement sits in the function's own docstring rather than in this file alone.
+
+### THE RENDERED PAGE CAUGHT THE WORST DEFECT, AGAIN
+
+The first rendering ranked **eleven** options and silently dropped the twelfth. The one the
+chart could not price was **the board's #1**. So the panel's whole job — "where does the pick
+sit against your options" — was being done with the top option missing, and the explanation was
+folded into a reveal nobody would open. **The most consequential absence was the least
+visible**, which is `#187` and `#346` at once.
+
+Unplaced candidates are rows now, under a caption that says they are not on this scale rather
+than worth least, each keeping its board rank so a reader sees *which* one is missing. Their
+reason is typeset in the reveal as well as carried on the em dash, because `#428` measured what
+a tooltip costs on a phone and `#426` ruled that a reason lifted out of one becomes prose.
+
+Two smaller ones from the same look:
+
+* The lede read "ranks 12th of 12 here — the one ordering it can appear in at all", which next
+  to a last-place rank reads as a boast about losing. The lede states the rank; the explanation
+  moved to the reveal.
+* ...where it then said the same thing twice, because that clause is already the closing half
+  of `WHY_TWO_ORDERINGS`. One fact, one rendering (`#126`, `#438`).
+
+Measured at 390px on both new panels after the repairs: **44px and 65px gutters, no page
+scroll, no clipped box.** The element screenshots looked tight at the right edge and were not;
+`#448` is the item that recorded calling a clip that was not one, and the lesson held.
+
+### WHAT LANDED
+
+* **`rookie_picks`** — `chart_price` (the one-chart lookup, with the hazard in its docstring),
+  `ChartRow`, `PICK_POSITION` (deliberately not a real position), `alongside`,
+  `WHY_TWO_ORDERINGS`, `WHY_NO_CHART_PRICE`.
+* **`live_source`** — `draft_board_from` reads `placeholder_queue` **before**
+  `without_placeholder_slots` strips the slots, because the queue counts those slots to know
+  how deep it runs; reading after would report a queue zero rounds deep on exactly the leagues
+  that have one. The board carries `second_ranking` and `placeholder_queue`.
+  `SECOND_RANKING_ROWS` is 12.
+* **`build_draft`** — `second_ranking_block`, its own `ordinal` (a 13-row table reaches the
+  11th/12th/13th case a naive `n % 10` gets wrong), and `draft_placeholders.html`.
+
+### WHAT IS STILL OPEN
+
+Unchanged from `#451b`: the **roster** half (a roster holds the 1.04, the 2.01 and the 3.07 —
+`held_by` computes it, nothing places it), the **unpriced slots** 1.13–1.16 (a 12-slot chart in
+a 16-team league), and the **IDP** pricing gap from `#450` (160 starting slots, 76 priced
+players).

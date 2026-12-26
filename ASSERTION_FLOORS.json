@@ -21957,15 +21957,174 @@
         "early_returns": 0
       }
     },
-    "test_the_placeholder_slot_names_a_position.py": {
-      "test_methods": 70,
+    "test_the_pick_is_ranked_where_it_can_be.py": {
+      "test_methods": 43,
       "asserts": {
-        "assertEqual": 47,
+        "assertEqual": 25,
+        "assertGreaterEqual": 1,
+        "assertIn": 28,
+        "assertIsInstance": 1,
+        "assertIsNone": 7,
+        "assertLess": 2,
+        "assertNotIn": 7,
+        "assertTrue": 4
+      },
+      "by_method": {
+        "BothSidesReadOneChart.test_a_pick_row_is_never_mistaken_for_a_player": {
+          "assertIsNone": 1
+        },
+        "BothSidesReadOneChart.test_a_players_price_comes_from_TRADE_VALUES_not_merge_player": {
+          "assertEqual": 2
+        },
+        "BothSidesReadOneChart.test_no_chart_prices_nobody": {
+          "assertIsNone": 1
+        },
+        "BothSidesReadOneChart.test_the_pick_and_the_players_come_from_THE_SAME_ROWS": {
+          "assertEqual": 3
+        },
+        "BothSidesReadOneChart.test_the_source_is_read_directly_and_the_reason_is_recorded": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheBoardProducerCarriesIt.test_draft_board_from_reads_the_queue_BEFORE_the_slots_are_stripped": {
+          "assertLess": 1
+        },
+        "TheBoardProducerCarriesIt.test_the_board_carries_the_ranking_and_the_queue": {
+          "assertIn": 2
+        },
+        "TheBoardProducerCarriesIt.test_the_row_budget_is_a_named_constant_not_a_number_in_the_call": {
+          "assertGreaterEqual": 1,
+          "assertIsInstance": 1
+        },
+        "TheCommittedPageShowsIt.test_it_shows_the_UNPLACED_row_which_is_the_boards_own_leader": {
+          "assertIn": 2
+        },
+        "TheCommittedPageShowsIt.test_it_shows_the_ranking_the_other_draft_pages_do_not": {
+          "assertIn": 3,
+          "assertNotIn": 1
+        },
+        "TheCommittedPageShowsIt.test_its_numbers_come_from_the_PRODUCER": {
+          "assertIn": 3
+        },
+        "TheCommittedPageShowsIt.test_the_page_is_committed": {
+          "assertTrue": 1
+        },
+        "TheDraftRoomPlacesIt.test_AN_UNPLACED_CANDIDATE_IS_A_ROW_not_a_footnote": {
+          "assertIn": 3,
+          "assertTrue": 1
+        },
+        "TheDraftRoomPlacesIt.test_ONE_FACT_ONE_RENDERING_in_the_reveal": {
+          "assertEqual": 1
+        },
+        "TheDraftRoomPlacesIt.test_and_its_reason_is_TYPESET_not_only_a_tooltip": {
+          "assertIn": 2
+        },
+        "TheDraftRoomPlacesIt.test_every_row_shows_its_board_rank": {
+          "assertIn": 1
+        },
+        "TheDraftRoomPlacesIt.test_no_ranking_draws_NOTHING": {
+          "assertEqual": 2
+        },
+        "TheDraftRoomPlacesIt.test_the_caveats_are_BEHIND_the_reveal": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheDraftRoomPlacesIt.test_the_flip_count_is_on_the_page_in_PLAIN_WORDS": {
+          "assertIn": 2
+        },
+        "TheDraftRoomPlacesIt.test_the_page_DERIVES_none_of_it": {
+          "assertNotIn": 1
+        },
+        "TheDraftRoomPlacesIt.test_the_pick_its_price_and_its_rank_are_on_the_page": {
+          "assertIn": 3
+        },
+        "TheDraftRoomPlacesIt.test_the_rank_is_spelled_in_english_including_the_teens": {
+          "assertEqual": 1
+        },
+        "TheDraftRoomPlacesIt.test_the_reveal_carries_a_DISCLOSURE_MARKER": {
+          "assertIn": 3
+        },
+        "TheDraftRoomPlacesIt.test_with_NO_unplaced_row_the_reason_is_not_printed": {
+          "assertNotIn": 1
+        },
+        "TheRowsTheChartCannotPlace.test_a_placed_row_carries_NO_reason": {
+          "assertTrue": 1
+        },
+        "TheRowsTheChartCannotPlace.test_each_carries_its_reason": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRowsTheChartCannotPlace.test_the_callers_list_is_NOT_reordered": {
+          "assertEqual": 1
+        },
+        "TheRowsTheChartCannotPlace.test_the_flip_count_IGNORES_them": {
+          "assertEqual": 1
+        },
+        "TheRowsTheChartCannotPlace.test_they_are_SEPARATE_from_the_ranking": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "TheRowsTheChartCannotPlace.test_they_are_in_the_BOARDS_order": {
+          "assertEqual": 1
+        },
+        "TheRowsTheChartCannotPlace.test_they_keep_their_BOARD_rank_so_a_reader_sees_WHICH_one_is_missing": {
+          "assertEqual": 1
+        },
+        "TheSecondRanking.test_an_ordering_the_chart_AGREES_with_counts_zero_flips": {
+          "assertEqual": 2
+        },
+        "TheSecondRanking.test_every_player_row_keeps_its_BOARD_rank": {
+          "assertEqual": 1
+        },
+        "TheSecondRanking.test_it_orders_by_the_charts_value_descending": {
+          "assertEqual": 1
+        },
+        "TheSecondRanking.test_the_flips_are_COUNTED_not_asserted": {
+          "assertEqual": 2
+        },
+        "TheSecondRanking.test_the_pick_carries_its_rank_and_the_total": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "TheSecondRanking.test_the_pick_has_NO_board_rank_and_that_is_not_a_zero": {
+          "assertIsNone": 1
+        },
+        "TheSecondRanking.test_the_pick_wears_a_position_that_is_NOT_a_real_one": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "TheSecondRanking.test_the_price_falls_as_the_queue_drains_so_the_rank_falls_with_it": {
+          "assertLess": 1
+        },
+        "WhatItDeclinesToDraw.test_a_candidate_with_no_name_is_skipped_not_crashed_on": {
+          "assertEqual": 1
+        },
+        "WhatItDeclinesToDraw.test_an_UNPRICED_pick_means_no_panel_either": {
+          "assertIsNone": 1
+        },
+        "WhatItDeclinesToDraw.test_no_candidates_means_no_panel": {
+          "assertIsNone": 2
+        },
+        "WhatItDeclinesToDraw.test_no_pick_means_NO_PANEL": {
+          "assertIsNone": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_the_placeholder_slot_names_a_position.py": {
+      "test_methods": 72,
+      "asserts": {
+        "assertEqual": 48,
         "assertGreater": 1,
-        "assertIn": 48,
-        "assertIsNone": 12,
+        "assertIn": 51,
+        "assertIsNone": 13,
         "assertNotEqual": 1,
-        "assertNotIn": 15,
+        "assertNotIn": 17,
         "assertRaises": 1,
         "assertTrue": 2
       },
@@ -22015,7 +22174,8 @@
           "assertIsNone": 1
         },
         "TheClassYearIsTheCHARTS.test_the_caveat_defaults_to_the_charts_own_year": {
-          "assertIn": 2
+          "assertIn": 2,
+          "assertNotIn": 1
         },
         "TheClassYearIsTheCHARTS.test_the_year_is_the_earliest_the_chart_names": {
           "assertEqual": 2
@@ -22069,7 +22229,7 @@
           "assertNotIn": 1
         },
         "TheLeagueRoomPlacesIt.test_the_reveal_carries_a_DISCLOSURE_MARKER": {
-          "assertIn": 2
+          "assertIn": 4
         },
         "TheLeagueRoomPlacesIt.test_the_slot_sentence_is_NOT_rendered_twice": {
           "assertEqual": 1
@@ -22177,8 +22337,16 @@
         "ThePlaceholderQueue.test_two_banks_that_disagree_report_NO_DATE_with_a_reason": {
           "assertIsNone": 1
         },
+        "TheProducerIsWiredIntoTheSnapshot.test_a_snapshot_with_no_flex_slot_gets_NO_flex_refusal": {
+          "assertIsNone": 1
+        },
         "TheProducerIsWiredIntoTheSnapshot.test_from_snapshot_writes_the_queue_and_the_options": {
           "assertIn": 3
+        },
+        "TheProducerIsWiredIntoTheSnapshot.test_the_options_it_writes_are_THIS_SNAPSHOTS_OWN_SLOTS": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertNotIn": 1
         },
         "TheProducerIsWiredIntoTheSnapshot.test_the_queue_reads_the_drafts_OWN_picks": {
           "assertIn": 1
