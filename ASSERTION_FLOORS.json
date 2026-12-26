@@ -1645,6 +1645,156 @@
         "early_returns": 0
       }
     },
+    "test_a_reason_true_of_a_set_is_stated_once.py": {
+      "test_methods": 33,
+      "asserts": {
+        "assertEqual": 18,
+        "assertGreaterEqual": 1,
+        "assertIn": 20,
+        "assertIs": 2,
+        "assertIsInstance": 2,
+        "assertIsNone": 4,
+        "assertIsNotNone": 5,
+        "assertNotEqual": 1,
+        "assertNotIn": 11,
+        "assertNotRegex": 1,
+        "assertRaises": 2,
+        "assertRegex": 1,
+        "assertTrue": 5,
+        "fail": 1
+      },
+      "by_method": {
+        "ALiftedCellCarriesNoTooltip.test_a_lifted_cell_has_NO_title_and_NO_tabindex": {
+          "assertIn": 1,
+          "assertNotIn": 2
+        },
+        "ALiftedCellCarriesNoTooltip.test_an_unlifted_cell_is_exactly_what_it_was_before": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "ALiftedCellCarriesNoTooltip.test_mark_is_read_with_IS_NONE_and_not_truthiness": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ALiftedCellCarriesNoTooltip.test_the_currency_stamp_takes_the_same_three_way_mark": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "ALiftedCellCarriesNoTooltip.test_the_marker_is_drawn_only_when_there_is_one": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ALiftedCellCarriesNoTooltip.test_the_note_frame_differs_by_whether_the_region_is_marked": {
+          "assertIn": 3,
+          "assertNotIn": 1
+        },
+        "ALiftedCellCarriesNoTooltip.test_the_note_quotes_the_reason_EXACTLY_rather_than_rewording_it": {
+          "assertIn": 1
+        },
+        "AMarkerIsNeededExactlyWhenTheRegionIsAmbiguous.test_DISTANCE_forces_a_marker_that_ambiguity_alone_would_not": {
+          "assertEqual": 3
+        },
+        "AMarkerIsNeededExactlyWhenTheRegionIsAmbiguous.test_a_cell_keeping_its_own_reason_forces_one": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "AMarkerIsNeededExactlyWhenTheRegionIsAmbiguous.test_mark_for_is_the_one_home_for_that_read": {
+          "assertIn": 2,
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "AMarkerIsNeededExactlyWhenTheRegionIsAmbiguous.test_one_reason_covering_EVERY_cell_takes_no_marker": {
+          "assertEqual": 2
+        },
+        "AMarkerIsNeededExactlyWhenTheRegionIsAmbiguous.test_the_matchup_note_IS_marked_because_it_sits_below_both_columns": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "AMarkerIsNeededExactlyWhenTheRegionIsAmbiguous.test_the_three_way_read_is_kept_APART": {
+          "assertIn": 1,
+          "assertIsNone": 1,
+          "assertIsNotNone": 1,
+          "assertNotIn": 1
+        },
+        "AMarkerIsNeededExactlyWhenTheRegionIsAmbiguous.test_two_notes_force_one_even_with_nothing_else": {
+          "assertEqual": 1
+        },
+        "ItRefusesWhatItCannotStateHonestly.test_a_blank_reason_is_REFUSED_rather_than_skipped": {
+          "assertIn": 1,
+          "assertRaises": 1
+        },
+        "ItRefusesWhatItCannotStateHonestly.test_markers_are_LETTERS_because_a_digit_reads_as_the_number": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "ItRefusesWhatItCannotStateHonestly.test_more_repeated_reasons_than_markers_is_REFUSED": {
+          "assertIn": 1,
+          "assertRaises": 1
+        },
+        "NoPageRendersOneFactTwoWays.test_a_lifted_cell_does_not_wear_the_reach_for_me_underline": {
+          "assertIn": 2,
+          "assertIsNotNone": 1
+        },
+        "NoPageRendersOneFactTwoWays.test_a_note_states_how_many_cells_it_covers": {
+          "assertRegex": 1
+        },
+        "NoPageRendersOneFactTwoWays.test_a_reason_is_never_both_lifted_and_titled_on_one_page": {
+          "assertNotEqual": 1
+        },
+        "NoPageRendersOneFactTwoWays.test_every_note_has_cells_and_every_lifted_cell_has_a_note": {
+          "assertTrue": 2
+        },
+        "NoPageRendersOneFactTwoWays.test_the_marker_declares_its_own_size_above_the_floor": {
+          "assertGreaterEqual": 1,
+          "assertIsNotNone": 2
+        },
+        "TheRegionIsLearnedByRenderingItNotByASecondWalk.test_no_page_walks_the_rows_a_second_time_to_collect_reasons": {
+          "fail": 1
+        },
+        "TheRegionIsLearnedByRenderingItNotByASecondWalk.test_pass_one_marks_nothing_so_it_renders_as_the_page_did_before": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheRegionIsLearnedByRenderingItNotByASecondWalk.test_the_collector_records_in_RENDER_order": {
+          "assertEqual": 1
+        },
+        "TheRegionIsLearnedByRenderingItNotByASecondWalk.test_two_pass_calls_the_render_twice_and_plans_the_second": {
+          "assertEqual": 2,
+          "assertIsInstance": 2
+        },
+        "TheUnpricedSentenceHasOneHome.test_both_rooms_point_at_the_producer_that_sets_priced": {
+          "assertIs": 2
+        },
+        "TheUnpricedSentenceHasOneHome.test_neither_room_spells_the_sentence_out_again": {
+          "assertNotIn": 1
+        },
+        "TheUnpricedSentenceHasOneHome.test_the_roster_footer_no_longer_repeats_the_reason_below_it": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "WhichReasonsAreTrueOfASet.test_a_reason_used_twice_is_lifted_and_one_used_once_is_not": {
+          "assertEqual": 1,
+          "assertIsNone": 1,
+          "assertIsNotNone": 1
+        },
+        "WhichReasonsAreTrueOfASet.test_lifted_counts_CELLS_and_not_notes": {
+          "assertEqual": 2
+        },
+        "WhichReasonsAreTrueOfASet.test_marker_order_follows_FIRST_APPEARANCE_not_count": {
+          "assertEqual": 1
+        },
+        "WhichReasonsAreTrueOfASet.test_the_threshold_is_REPETITION_and_not_a_character_count": {
+          "assertEqual": 2,
+          "assertNotRegex": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_a_redirect_reaches_every_derived_path.py": {
       "test_methods": 5,
       "asserts": {
@@ -18496,14 +18646,14 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 153,
+      "test_methods": 157,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 62,
+        "assertEqual": 65,
         "assertFalse": 3,
-        "assertGreater": 11,
-        "assertGreaterEqual": 6,
-        "assertIn": 115,
+        "assertGreater": 16,
+        "assertGreaterEqual": 7,
+        "assertIn": 116,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
@@ -18514,7 +18664,7 @@
         "assertNotIn": 50,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 38,
+        "assertTrue": 42,
         "fail": 2
       },
       "by_method": {
@@ -18602,6 +18752,11 @@
         "ARecordHasTHREEStatesOnThePageNotTwo.test_the_record_spelling_has_ONE_home": {
           "assertIn": 2
         },
+        "ATHUMBCanReachEveryReason.test_a_lifted_reason_is_legible_on_a_phone_without_tapping_at_all": {
+          "assertGreater": 3,
+          "assertGreaterEqual": 1,
+          "assertTrue": 2
+        },
         "ATHUMBCanReachEveryReason.test_a_tap_reveals_THE_CURRENCY_CAVEAT_TOO": {
           "assertTrue": 2
         },
@@ -18649,6 +18804,9 @@
           "assertEqual": 1,
           "assertTrue": 1
         },
+        "EveryGeometryGateCoversEveryPage.test_the_widening_gate_reads_every_page": {
+          "assertEqual": 1
+        },
         "EveryModuleInRound7IsReachedBySomething.test_an_unreached_module_says_why_it_is_here": {
           "assertEqual": 1
         },
@@ -18692,6 +18850,13 @@
           "assertIn": 1,
           "assertIsInstance": 2,
           "assertTrue": 1
+        },
+        "NoReasonCanWidenThePageItExplains.test_no_titled_reason_sits_in_a_cell_that_cannot_shrink": {
+          "assertEqual": 1
+        },
+        "NoReasonCanWidenThePageItExplains.test_the_probe_actually_found_absences_to_walk": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
         "PagesRebuildIdentically.test_every_committed_page_matches_its_builder": {
           "assertEqual": 1,
@@ -19003,9 +19168,10 @@
           "assertEqual": 2
         },
         "TheRosterRoomPlacesValuesAndDerivesNone.test_an_unpriced_player_is_an_absence_carrying_its_reason_never_a_zero": {
-          "assertIn": 2,
+          "assertGreater": 1,
+          "assertIn": 3,
           "assertNotIn": 1,
-          "assertTrue": 1
+          "assertTrue": 3
         },
         "TheRosterRoomPlacesValuesAndDerivesNone.test_no_class_this_page_styles_is_already_claimed_by_the_shared_sheet": {
           "assertRaises": 1
@@ -19071,7 +19237,7 @@
         }
       },
       "disabled": {
-        "skip_decorators": 10,
+        "skip_decorators": 11,
         "expected_failures": 0,
         "skipTest_calls": 0,
         "early_returns": 0

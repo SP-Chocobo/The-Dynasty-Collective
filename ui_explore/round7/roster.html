@@ -331,6 +331,33 @@ a{color:inherit}
     max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dim);
     font-size:.82rem;line-height:1.5;margin-top:4px}
 }
+/* `#453`: LIFTED -- the reason is stated ONCE for the set it is true of, as prose below, so
+   this cell carries no `title`. THE UNDERLINE AND THE HELP CURSOR GO WITH IT, and dropping
+   them is not cosmetic: both mean "there is more here, reach for it", and a lifted cell has
+   nothing more to reach -- its reason is already on the screen. Keeping them would leave a
+   lifted dash looking IDENTICAL to a titled one while doing nothing when tapped, which is
+   `#438`'s ruling exactly (one rendering must not stand for two facts) and would read as a
+   broken page rather than as a deliberate one. Found by rendering it, not by a test.
+   Nothing here needs a `:focus` rule --
+   the rules above key on `attr(title)`, and a lifted cell has none, so `#429`'s reveal is
+   inert on it by construction rather than by a second selector. That is also what closes the
+   blowout: `matchup.html` went 390px -> 1623px when a tap expanded 192 characters into a value
+   cell, and there is now nothing in the cell to expand. */
+.absent.lift, .currency.lift{cursor:default;border-bottom:none}
+/* The marker. `.75rem` is DECLARED rather than inherited because a browser's own
+   `sup{font-size:smaller}` would shrink it below the floor `assert_type_floor` guards, and
+   that reduction happens in the UA sheet where the gate cannot see it (`#453`). Letters, not
+   digits -- see `shared_reasons.MARKERS`: a superscript digit beside `95` reads as part of
+   the number. */
+.rmk{font:600 .75rem/1 var(--mono);color:var(--gold);vertical-align:super;margin-left:1px;
+  letter-spacing:0}
+/* `#426`: the reason, TYPESET, not a tooltip lifted into one. Sized above the floor and set to
+   wrap, because this is the sentence the cells stopped carrying and it is the only place it is
+   now said. */
+.rnote{font:400 .78rem/1.55 var(--sans);color:var(--dim);margin:8px 0 0;max-width:62ch;
+  white-space:normal;overflow-wrap:anywhere}
+.rnote b{color:var(--ink);font-weight:600}
+.rnote .rmk{margin:0 5px 0 0}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
   border:1px dashed var(--line-2);border-radius:4px;padding:6px 9px}
@@ -669,14 +696,14 @@ a{color:inherit}
   <td class="pname">Dawson Knox</td>
   <td class="team">BUF</td>
   <td class="pbye"><span class="byewk">7</span></td>
-  <td class="val"><span class="absent" tabindex="0" title="no provider priced this player, so he has no trade value here. This is not a value of zero -- an unpriced player and a player measured at zero are different facts and the page keeps them apart">&mdash;</span></td>
+  <td class="val"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></td>
 </tr></tbody>
   </table>
 </section>
 <section class="grp">
   <div class="ghead"><span class="pill" style="background:rgba(250,184,126,0.18);color:#fab87e">K</span>
     <span class="gcount">2 rostered &middot; 1 seated</span>
-    <span class="basis">by headcount &middot; 0 of 2 priced<span class="absent" tabindex="0" title="this room was rated by comparing how many players are in it, not what they are worth: at least one team in the league has no price on file at this position, so there is no value average to rate against. A room counted and found ordinary is not the same claim as a room priced and found ordinary">&mdash;</span></span>
+    <span class="basis">by headcount &middot; 0 of 2 priced<span class="absent lift">&mdash;<sup class="rmk">b</sup></span></span>
   </div>
   <table class="plist">
     <thead><tr><th class="tick"></th><th class="pname">Player</th><th class="team">Team</th>
@@ -687,21 +714,21 @@ a{color:inherit}
   <td class="pname">Tyler Bass</td>
   <td class="team">BUF</td>
   <td class="pbye"><span class="byewk">7</span></td>
-  <td class="val"><span class="absent" tabindex="0" title="no provider priced this player, so he has no trade value here. This is not a value of zero -- an unpriced player and a player measured at zero are different facts and the page keeps them apart">&mdash;</span></td>
+  <td class="val"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></td>
 </tr>
 <tr class="bench">
   <td class="tick"></td>
   <td class="pname">Andy Borregales</td>
   <td class="team">NE</td>
   <td class="pbye"><span class="byewk">11</span></td>
-  <td class="val"><span class="absent" tabindex="0" title="no provider priced this player, so he has no trade value here. This is not a value of zero -- an unpriced player and a player measured at zero are different facts and the page keeps them apart">&mdash;</span></td>
+  <td class="val"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></td>
 </tr></tbody>
   </table>
 </section>
 <section class="grp">
   <div class="ghead"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span>
     <span class="gcount">1 rostered &middot; 1 seated</span>
-    <span class="flag" title="measured by positional_depth and depth_ratings.depth_label, the same judgment the Trade Calculator uses">Weak (9)</span><span class="basis">by headcount &middot; 1 of 1 priced<span class="absent" tabindex="0" title="this room was rated by comparing how many players are in it, not what they are worth: at least one team in the league has no price on file at this position, so there is no value average to rate against. A room counted and found ordinary is not the same claim as a room priced and found ordinary">&mdash;</span></span>
+    <span class="flag" title="measured by positional_depth and depth_ratings.depth_label, the same judgment the Trade Calculator uses">Weak (9)</span><span class="basis">by headcount &middot; 1 of 1 priced<span class="absent lift">&mdash;<sup class="rmk">b</sup></span></span>
   </div>
   <table class="plist">
     <thead><tr><th class="tick"></th><th class="pname">Player</th><th class="team">Team</th>
@@ -715,10 +742,16 @@ a{color:inherit}
   <td class="val">9</td>
 </tr></tbody>
   </table>
-</section>
+</section><p class="rnote"><sup class="rmk">a</sup><b>3</b> of these share one reason: no provider priced this player, so he has no trade value here. This is not a value of zero -- an unpriced player and a player measured at zero are different facts and the page keeps them apart</p><p class="rnote"><sup class="rmk">b</sup><b>2</b> of these share one reason: this room was rated by comparing how many players are in it, not what they are worth: at least one team in the league has no price on file at this position, so there is no value average to rate against. A room counted and found ordinary is not the same claim as a room priced and found ordinary</p>
+  <!-- `#453`: THIS FOOTER USED TO END ITS SECOND SENTENCE WITH "an unpriced player and a
+       player measured at zero are different facts" -- the same clause `live_source.WHY_UNPRICED`
+       carries, which the note above now typesets in full. Two copies 300px apart, and the
+       second one only became visible once the first stopped hiding in a tooltip. The POLICY
+       ("never a zero") is this page's own claim and stays; the EXPLANATION belongs to the
+       reason, which states it where the dashes are. -->
   <p class="rfoot">Every figure here is one the engine returned &mdash; this page places values
-    and derives none of them. A missing value is an em dash carrying its reason, never a zero:
-    an unpriced player and a player measured at zero are different facts. Depth labels are
-    <code>positional_depth</code>'s, not this page's opinion of how short a list looks.</p>
+    and derives none of them. A missing value is an em dash carrying its reason, never a zero.
+    Depth labels are <code>positional_depth</code>'s, not this page's opinion of how short a
+    list looks.</p>
 </div>
 </body></html>

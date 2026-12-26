@@ -51,6 +51,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
+import live_source as LS     # `#453`: the one home for WHY a row is unpriced
+import shared_reasons as SR  # `#453`: which reasons are true of a SET
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import design_system as ds
@@ -81,6 +83,7 @@ def _by_path(name, path):
 
 _R5_DASH = _by_path("r5_build_dashboard", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
 absent, esc, pill = _R5_DASH.absent, _R5_DASH.esc, _R5_DASH.pill
+reason_notes = _R5_DASH.reason_notes   # `#453`: the set's reason, typeset once
 LAND = _by_path("r7_build_landing", HERE / "build_landing.py")
 
 LOUD = ROOT / "ui_explore" / "front_fixture.json"
@@ -98,12 +101,20 @@ NON_TEXT_FLOOR = 3.0
 #: actually drawn on, by a gate that reads THIS tuple -- see `assert_marks_are_visible`.
 MARKS = (("starter tick", "status-ok"), ("thin flag", "tie-b"), ("bye stamp", "gold"))
 
-UNPRICED_REASON = ("no provider priced this player, so he has no trade value here. This is not "
-                   "a value of zero -- an unpriced player and a player measured at zero are "
-                   "different facts and the page keeps them apart")
+#: `#453`: ONE HOME, with the code that sets `priced` -- see `build_matchup.UNPRICED_REASON`
+#: for the other copy this replaced.
+UNPRICED_REASON = LS.WHY_UNPRICED
 NO_BYE_REASON = ("no bye week is on file for this player's team, so nothing here can say which "
                  "week he is out")
 NO_TEAM_REASON = "no NFL team is on file for this player"
+#: `#453`: NAMED so the plan can be keyed on it. It was spelled inline in `depth_claim`, which
+#: meant the only way to ask "is this reason repeated on this page" was to re-type 294
+#: characters and hope they matched.
+BY_HEADCOUNT_REASON = ("this room was rated by comparing how many players are in it, not what "
+                       "they are worth: at least one team in the league has no price on file "
+                       "at this position, so there is no value average to rate against. A room "
+                       "counted and found ordinary is not the same claim as a room priced and "
+                       "found ordinary")
 
 
 def assert_marks_are_visible():
@@ -184,7 +195,7 @@ def _claim_for(claims, position: str) -> dict:
     return {}
 
 
-def depth_claim(fx, position: str) -> str:
+def depth_claim(fx, position: str, marks) -> str:
     """Everything the producer says about one position room, PLACED. The page decides neither
     what thin means, nor what unratable means, nor what a rating was made on.
 
@@ -228,16 +239,12 @@ def depth_claim(fx, position: str) -> str:
                     else "")
         out += ('<span class="basis">by headcount'
                 + (f" &middot; {esc(coverage)}" if coverage else "")
-                + absent("this room was rated by comparing how many players are in it, not "
-                         "what they are worth: at least one team in the league has no price "
-                         "on file at this position, so there is no value average to rate "
-                         "against. A room counted and found ordinary is not the same claim "
-                         "as a room priced and found ordinary")
+                + absent(BY_HEADCOUNT_REASON, marks.mark_for(BY_HEADCOUNT_REASON))
                 + "</span>")
     return out
 
 
-def player_row(row, starters: frozenset) -> str:
+def player_row(row, starters: frozenset, marks) -> str:
     seated = str(row.get("id")) in starters
     team = row.get("team")
     bye = row.get("bye")
@@ -246,24 +253,24 @@ def player_row(row, starters: frozenset) -> str:
 <tr class="{'seated' if seated else 'bench'}">
   <td class="tick">{'<span class="seat" title="the optimizer seats this player in its best legal lineup">&#10003;</span>' if seated else ''}</td>
   <td class="pname">{esc(row.get('name') or '')}</td>
-  <td class="team">{esc(team) if team else absent(NO_TEAM_REASON)}</td>
-  <td class="pbye">{('<span class="byewk">' + esc(str(bye)) + '</span>') if bye is not None else absent(NO_BYE_REASON)}</td>
-  <td class="val">{esc(f"{float(row.get('value') or 0.0):.0f}") if priced else absent(UNPRICED_REASON)}</td>
+  <td class="team">{esc(team) if team else absent(NO_TEAM_REASON, marks.mark_for(NO_TEAM_REASON))}</td>
+  <td class="pbye">{('<span class="byewk">' + esc(str(bye)) + '</span>') if bye is not None else absent(NO_BYE_REASON, marks.mark_for(NO_BYE_REASON))}</td>
+  <td class="val">{esc(f"{float(row.get('value') or 0.0):.0f}") if priced else absent(UNPRICED_REASON, marks.mark_for(UNPRICED_REASON))}</td>
 </tr>"""
 
 
-def position_block(fx, position: str, rows: list[dict], starters: frozenset) -> str:
+def position_block(fx, position: str, rows: list[dict], starters: frozenset, marks) -> str:
     seated = sum(1 for r in rows if str(r.get("id")) in starters)
     return f"""
 <section class="grp">
   <div class="ghead">{pill(position)}
     <span class="gcount">{len(rows)} rostered &middot; {seated} seated</span>
-    {depth_claim(fx, position)}
+    {depth_claim(fx, position, marks)}
   </div>
   <table class="plist">
     <thead><tr><th class="tick"></th><th class="pname">Player</th><th class="team">Team</th>
       <th class="pbye">Bye</th><th class="val">Value</th></tr></thead>
-    <tbody>{''.join(player_row(r, starters) for r in rows)}</tbody>
+    <tbody>{''.join(player_row(r, starters, marks) for r in rows)}</tbody>
   </table>
 </section>"""
 
@@ -542,8 +549,21 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     groups = grouped(fx)
     team = fx.get("team")
     league = (fx.get("_provenance") or {}).get("format")
-    blocks = "".join(position_block(fx, pos, groups[pos], starters)
-                     for pos in position_order(fx))
+    # `#453`: THE REGION IS THE WHOLE PLAYER TABLE, not one position block. "No provider
+    # priced this player" is true of players across every block, and so is "rated by
+    # headcount" -- a set that stops at a position boundary is not the set either fact is
+    # about. `two_pass` renders the blocks once to learn which reasons the region uses and
+    # again to typeset them, so the question "is this cell absent" keeps ONE implementation,
+    # the render's own (`#126`).
+    order = position_order(fx)
+    # THE NOTES ARE PART OF THE REGION'S RENDER, not a separate call, so there is no plan to
+    # pass around outside `two_pass`. On pass one `Collector.notes` is empty, so pass one
+    # typesets none -- and `reason_notes` never calls `mark_for`, so it cannot pollute what
+    # pass one collects. They land after the blocks, the footnote position, beside the footer
+    # that already discusses what an em dash on this page means.
+    blocks = SR.two_pass(lambda marks: "".join(
+        position_block(fx, pos, groups[pos], starters, marks) for pos in order)
+        + reason_notes(marks.notes))
     return f"""{LAND.head('Roster', css())}
 {LAND.topbar(None, None, home=bool(home), active='Roster', home_href=home, unbuilt=unbuilt, room_href=room_href or LAND.room_fragment)}
 <div class="roster">
@@ -555,10 +575,16 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
   {holes_strip(fx)}
   {picks_block(fx)}
   {blocks}
+  <!-- `#453`: THIS FOOTER USED TO END ITS SECOND SENTENCE WITH "an unpriced player and a
+       player measured at zero are different facts" -- the same clause `live_source.WHY_UNPRICED`
+       carries, which the note above now typesets in full. Two copies 300px apart, and the
+       second one only became visible once the first stopped hiding in a tooltip. The POLICY
+       ("never a zero") is this page's own claim and stays; the EXPLANATION belongs to the
+       reason, which states it where the dashes are. -->
   <p class="rfoot">Every figure here is one the engine returned &mdash; this page places values
-    and derives none of them. A missing value is an em dash carrying its reason, never a zero:
-    an unpriced player and a player measured at zero are different facts. Depth labels are
-    <code>positional_depth</code>'s, not this page's opinion of how short a list looks.</p>
+    and derives none of them. A missing value is an em dash carrying its reason, never a zero.
+    Depth labels are <code>positional_depth</code>'s, not this page's opinion of how short a
+    list looks.</p>
 </div>
 </body></html>"""
 

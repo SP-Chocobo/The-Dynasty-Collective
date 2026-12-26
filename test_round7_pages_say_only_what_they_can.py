@@ -28,6 +28,8 @@ import re
 import sys
 import unittest
 
+import shared_reasons as _SR   # `#453`: a region's plan
+
 ROOT = pathlib.Path(__file__).resolve().parent
 R7 = ROOT / "ui_explore" / "round7"
 
@@ -910,12 +912,50 @@ class TheRosterRoomPlacesValuesAndDerivesNone(unittest.TestCase):
                 val = re.search(r'class="val">(.*?)</td>', row, re.S).group(1)
                 self.assertIn("absent", val, f"{name.group(1)}: unpriced but not an absence")
                 self.assertNotIn(">0<", val, "an unpriced player was printed as a zero")
-                self.assertIn("title=", val, "the absence carries no reason")
+                # `#187` AFTER `#453`, AND THIS IS A STRENGTHENING RATHER THAN A RELAXATION.
+                # It used to assert `title=` and nothing more, which a cell satisfies by
+                # carrying ANY string -- including, before `#428`, one no phone could show.
+                # `#453` gave an absence a second honest home for its reason: a note stating
+                # it once for the set, in prose, with the cell marked. So the question is no
+                # longer "does this cell have a title" but "is this cell's reason actually on
+                # the page". The lifted arm is deliberately NOT satisfiable by dropping a
+                # title: a cell that simply lost its reason has no `lift` class, no marker and
+                # no note, and fails the first arm.
+                #
+                # INLINE RATHER THAN IN A HELPER, deliberately. `assertion_floors` counts
+                # assertions per TEST, so moving these into a method would have hidden them
+                # from the ratchet -- the floor would read 2 -> 1 while the guarantee grew,
+                # and the next weakening would have had that much less to trip over.
+                who = name.group(1)
+                if "lift" not in val:
+                    self.assertIn("title=", val, f"{who}: the absence carries no reason")
+                    continue
+                mark = re.search(r'<sup class="rmk">([^<]+)</sup>', val)
+                notes = re.findall(r'<p class="rnote">(.*?)</p>', self.page, re.S)
+                self.assertTrue(notes, f"{who}: lifted and the page states no reason")
+                bearing = ([n for n in notes
+                            if f'<sup class="rmk">{mark.group(1)}</sup>' in n]
+                           if mark else notes)
+                self.assertTrue(bearing, f"{who}: marked and no note bears that marker")
+                self.assertGreater(len(self._text(bearing[0]).strip()), 40,
+                                   f"{who}: the note covering it states almost nothing")
+                self.assertIn("one reason", bearing[0],
+                              f"{who}: the note does not read as a reason for a set")
 
     def test_the_page_totals_nothing(self):
         """Summing values across players whose `priced` flags differ would add measured numbers
         to stand-in zeros and present one figure. `#338` plus `#346`, compounded."""
-        text = self._text(self.page).lower()
+        # `#453`: THE NOTES ARE EXCLUDED, AND THE REASON MATTERS. A lifted reason is a
+        # PRODUCER's sentence the page places verbatim (`#338`), and one of them explains that
+        # a room was rated by headcount because "there is no value AVERAGE to rate against".
+        # That word appearing inside a sentence saying no average exists is the opposite of
+        # the page deriving one -- but it only became visible when `#453` stopped hiding it in
+        # a tooltip, so this check never had to tell them apart before. The exclusion cannot
+        # be used to smuggle page prose past the check: every note's text is asserted to be a
+        # producer constant, verbatim, by
+        # `test_the_note_quotes_the_reason_EXACTLY_rather_than_rewording_it`.
+        page = re.sub(r'<p class="rnote">.*?</p>', "", self.page, flags=re.S)
+        text = self._text(page).lower()
         for word in ("total", "sum of", "average", "roster value", "combined"):
             self.assertNotIn(word, text, f"the page appears to derive a {word!r}")
         # and the arithmetic itself is absent from the source
@@ -1862,8 +1902,98 @@ class NoPageCLIPSAFactItChoseToShow(unittest.TestCase):
                                  f"entirely")
 
 
+class NoReasonCanWidenThePageItExplains(unittest.TestCase):
+    """`#453`. A REASON THAT PUSHES THE PAGE SIDEWAYS WHEN IT APPEARS.
+
+    MEASURED on a phone: tapping one absence in the matchup room took the document from 390px
+    to 1614px, and the revealed sentence itself was 1515px wide. `#429`'s reveal is
+    `content: " " attr(title)` with `max-width:100%`, and `max-width` resolved against a parent
+    that had ALREADY grown -- because a flex item defaults to `min-width:auto`, which forbids
+    shrinking below its own content. `.mup .vl` was the one flex item on any committed page
+    holding a titled absence without `min-width:0`, and that sheet already knew the rule:
+    `.onm`, `.side` and `ul.plist` all carried it.
+
+    THIS IS THE SCAN THAT FOUND IT, KEPT. It is not a list of places to check: it walks every
+    absence on every committed page up to the nearest flex container and reports any ancestor
+    that both refuses to shrink and has no `min-width` floor. The repair put `min-width:0` on
+    one declaration; this is what says so the day another cell grows one.
+
+    IT WALKS EVERY ABSENCE AND NOT ONLY THE TITLED ONES, AND MUTATION IS WHY. The first
+    version selected `.absent[title]`, which reads as the tighter rule -- only a titled cell
+    has anything to reveal, so only a titled cell can widen the page. Restoring
+    `flex:0 0 auto` on `.mup .vl` then SURVIVED: `#453` had just lifted every unpriced cell in
+    that column, so none of them carried a title any more and the gate was no longer watching
+    the cell it was written for. Whether a cell is titled is a property of THIS fixture --
+    lift a reason only when it repeats, and a page where exactly one player is unpriced puts
+    the title straight back. A cell that can ever hold a reason must be able to shrink, so the
+    gate measures the cell, not today's contents of it.
+
+    WHY IT IS NOT FOLDED INTO THE CLIPPING GATE. That gate measures the page AT REST, and at
+    rest nothing here is wrong -- the reveal exists only under `:focus` inside `hover: none`,
+    a state no at-rest probe enters. `#453` measured six candidate CSS fixes and the defect
+    survived four of them, so a gate that cannot enter the state cannot defend the fix.
+    """
+
+    PAGES = _committed_pages()
+
+    PROBE = """() => {
+        const out = [];
+        for (const e of document.querySelectorAll('.absent, .currency')) {
+          for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) {
+            const par = n.parentElement;
+            if (!par) break;
+            const pd = getComputedStyle(par).display;
+            if (pd !== 'flex' && pd !== 'inline-flex') continue;
+            const cs = getComputedStyle(n);
+            if (cs.flexShrink === '0' && cs.minWidth === 'auto') {
+              out.push(`${n.tagName}.${n.className}`.slice(0, 48) +
+                       ` holds an absence and cannot shrink below its content`);
+            }
+          }
+        }
+        return [...new Set(out)];
+    }"""
+
+    @classmethod
+    def setUpClass(cls):
+        import browser_binary
+        from playwright.sync_api import sync_playwright
+        cls.found, cls.probed = {}, 0
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
+                                         args=["--no-sandbox"])
+            try:
+                # A TOUCH CONTEXT, because `hover: none` is where the reveal lives at all.
+                page = browser.new_context(**dict(pw.devices["iPhone 13"])).new_page()
+                for name in cls.PAGES:
+                    page.goto(f"file://{R7 / (name + '.html')}")
+                    cls.found[name] = page.evaluate(cls.PROBE)
+                    cls.probed += page.evaluate(
+                        "() => document.querySelectorAll('.absent,.currency').length")
+            finally:
+                browser.close()
+
+    def test_the_probe_actually_found_absences_to_walk(self):
+        """Non-vacuity: a selector that matched nothing would pass this gate on any page."""
+        self.assertEqual(set(self.PAGES), set(self.found))
+        self.assertGreater(self.probed, 20,
+                           f"only {self.probed} absences across {len(self.PAGES)} pages; the "
+                           f"probe is reading the wrong documents")
+
+    def test_no_titled_reason_sits_in_a_cell_that_cannot_shrink(self):
+        for name, hits in sorted(self.found.items()):
+            with self.subTest(page=name):
+                self.assertEqual([], hits,
+                                 f"{name}.html: revealing this reason on a phone widens the "
+                                 f"page instead of wrapping inside it")
+
+
 class EveryGeometryGateCoversEveryPage(unittest.TestCase):
-    """`#445`. The coverage of the three rendering gates, asserted rather than trusted.
+    """`#445`. The coverage of the rendering gates, asserted rather than trusted.
+
+    IT SAID "THE THREE" UNTIL `#453` ADDED A FOURTH, which is the shape this class exists to
+    stop: a count in prose next to the thing that makes counting unnecessary. There is no
+    number here now -- the checks below name the gates.
 
     ALL THREE HAND-LISTED THEIR PAGES and all three had rotted: the clipping gate named eight,
     the sideways-scroll gate fourteen, the thumb-reach gate five -- against TWENTY committed.
@@ -1886,6 +2016,11 @@ class EveryGeometryGateCoversEveryPage(unittest.TestCase):
 
     def test_the_sideways_scroll_gate_reads_every_page(self):
         self.assertEqual(self._on_disk(), set(NoPageSCROLLSSidewaysOnAPhone.PAGES))
+
+    def test_the_widening_gate_reads_every_page(self):
+        """`#453`. Its list is derived like the others, and like the others it is one edit
+        from a hand-list with nothing asserting it stays derived."""
+        self.assertEqual(self._on_disk(), set(NoReasonCanWidenThePageItExplains.PAGES))
 
     def test_the_clipping_gate_still_measures_a_phone(self):
         """`#428` is the item that found absences failing at phone width and `#430` the one
@@ -1973,10 +2108,60 @@ class ATHUMBCanReachEveryReason(unittest.TestCase):
                 browser.close()
 
     def test_a_tap_reveals_the_reason_on_a_touch_device(self):
-        got = self._probe("landing", "iPhone 13", do_tap=True)
-        self.assertTrue(got["present"], "the landing page carries no absence to tap")
+        """`#453` NARROWED THE SELECTOR AND THE REASON IS WORTH STATING.
+
+        This tapped the FIRST `.absent` on the page. After `#453` some absences are LIFTED --
+        their reason is stated once for the set, as prose, and the cell deliberately carries no
+        `title`, because `#429`'s reveal is `content: " " attr(title)` and a 192-character
+        sentence expanding into a 9px value cell is what took `matchup.html` from 390px to
+        1614px on a phone. Tapping one of those correctly reveals nothing; there is nothing
+        hidden to reveal.
+
+        So this now taps a TITLED absence, which is the population `#429` is about, and
+        `test_a_lifted_reason_is_legible_on_a_phone_without_tapping_at_all` covers the other.
+        Between them every absence's reason is still legible on a phone with no hover, which is
+        the principle `#429` and `#428` actually established.
+        """
+        got = self._probe("landing", "iPhone 13", do_tap=True, selector=".absent[title]")
+        self.assertTrue(got["present"], "the landing page carries no titled absence to tap")
         self.assertTrue(got["revealed"],
                         f"tapping an absence revealed nothing; ::after was {got['after']!r}")
+
+    def test_a_lifted_reason_is_legible_on_a_phone_without_tapping_at_all(self):
+        """THE OTHER HALF, and the stronger one: no interaction at all.
+
+        A lifted cell's reason is on the screen as prose before the owner touches anything. It
+        is checked by MEASURING the rendered note -- visible, on-screen, and above the type
+        floor -- rather than by finding its text in the HTML, because a note set to
+        `display:none` or sized at 8px would satisfy a text search and serve no reader.
+        """
+        import browser_binary
+        from playwright.sync_api import sync_playwright
+        lifted = [n for n in _committed_pages()
+                  if 'class="absent lift"' in (R7 / f"{n}.html").read_text()]
+        self.assertTrue(lifted, "no committed page lifts a reason; this test proves nothing")
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
+                                         args=["--no-sandbox"])
+            try:
+                page = browser.new_context(**dict(pw.devices["iPhone 13"])).new_page()
+                for name in lifted:
+                    page.goto(f"file://{R7 / (name + '.html')}")
+                    seen = page.evaluate("""() => [...document.querySelectorAll('.rnote')]
+                        .map(e => { const r = e.getBoundingClientRect();
+                                    return { chars: e.textContent.trim().length,
+                                             w: Math.round(r.width), h: Math.round(r.height),
+                                             size: parseFloat(getComputedStyle(e).fontSize) }; })""")
+                    with self.subTest(page=name):
+                        self.assertTrue(seen, f"{name}: lifts a reason and typesets no note")
+                        for note in seen:
+                            self.assertGreater(note["chars"], 40, f"{name}: a note says nothing")
+                            self.assertGreater(note["w"], 80, f"{name}: a note has no width")
+                            self.assertGreater(note["h"], 8, f"{name}: a note has no height")
+                            self.assertGreaterEqual(note["size"], 12.0,
+                                                    f"{name}: a note is below the type floor")
+            finally:
+                browser.close()
 
     def test_a_tap_reveals_THE_CURRENCY_CAVEAT_TOO(self):
         """`.currency` is the same affordance and carries, in `#374`'s words, "the single most
@@ -2199,7 +2384,7 @@ class ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn(unittest.TestCase):
         counted = {r["position"] for r in self.fx["count_rated_positions"]}
         for position in sorted({r["position"] for r in self.fx["roster"]}):
             with self.subTest(position=position):
-                markup = self.ros.depth_claim(self.fx, position)
+                markup = self.ros.depth_claim(self.fx, position, _SR.Collector())
                 if position in counted:
                     self.assertIn("by headcount", markup,
                                   f"{position} was rated on headcount and does not say so")
@@ -2211,7 +2396,7 @@ class ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn(unittest.TestCase):
         """The number that separates K from DEF: both counted, one with nothing priced."""
         for claim in self.fx["count_rated_positions"]:
             with self.subTest(position=claim["position"]):
-                markup = self.ros.depth_claim(self.fx, claim["position"])
+                markup = self.ros.depth_claim(self.fx, claim["position"], _SR.Collector())
                 self.assertIn(f"{claim['valued_count']} of {claim['count']} priced", markup)
 
     def test_a_thin_room_rated_on_headcount_shows_BOTH(self):
@@ -2223,7 +2408,7 @@ class ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn(unittest.TestCase):
                               "cannot see the composition it exists for")
         for position in both:
             with self.subTest(position=position):
-                markup = self.ros.depth_claim(self.fx, position)
+                markup = self.ros.depth_claim(self.fx, position, _SR.Collector())
                 self.assertIn("flag", markup, "the thin badge was dropped")
                 self.assertIn("by headcount", markup, "the basis was dropped")
 
@@ -2231,14 +2416,14 @@ class ADEPTHVERDICTOnThePageCarriesWhatItWasMadeOn(unittest.TestCase):
         """`#187`/`#429`. "by headcount" without a reason is a reader asking why and finding
         nothing; the reason rides the same affordance every other absence here uses."""
         position = self.fx["count_rated_positions"][0]["position"]
-        markup = self.ros.depth_claim(self.fx, position)
+        markup = self.ros.depth_claim(self.fx, position, _SR.Collector())
         self.assertIn("title=", markup, "the basis marker carries no reason")
         self.assertIn("not what they are worth", markup)
 
     def test_the_page_spells_no_basis_of_its_own(self):
         """`#338`. `headcount` is `depth_ratings.BASIS_COUNT`, not a word this page invented."""
         import depth_ratings as dr
-        markup = self.ros.depth_claim(self.fx, self.fx["count_rated_positions"][0]["position"])
+        markup = self.ros.depth_claim(self.fx, self.fx["count_rated_positions"][0]["position"], _SR.Collector())
         self.assertIn(dr.BASIS_COUNT, markup)
         for invented in ("by count", "unpriced rating", "no prices"):
             with self.subTest(phrase=invented):

@@ -331,6 +331,33 @@ a{color:inherit}
     max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dim);
     font-size:.82rem;line-height:1.5;margin-top:4px}
 }
+/* `#453`: LIFTED -- the reason is stated ONCE for the set it is true of, as prose below, so
+   this cell carries no `title`. THE UNDERLINE AND THE HELP CURSOR GO WITH IT, and dropping
+   them is not cosmetic: both mean "there is more here, reach for it", and a lifted cell has
+   nothing more to reach -- its reason is already on the screen. Keeping them would leave a
+   lifted dash looking IDENTICAL to a titled one while doing nothing when tapped, which is
+   `#438`'s ruling exactly (one rendering must not stand for two facts) and would read as a
+   broken page rather than as a deliberate one. Found by rendering it, not by a test.
+   Nothing here needs a `:focus` rule --
+   the rules above key on `attr(title)`, and a lifted cell has none, so `#429`'s reveal is
+   inert on it by construction rather than by a second selector. That is also what closes the
+   blowout: `matchup.html` went 390px -> 1623px when a tap expanded 192 characters into a value
+   cell, and there is now nothing in the cell to expand. */
+.absent.lift, .currency.lift{cursor:default;border-bottom:none}
+/* The marker. `.75rem` is DECLARED rather than inherited because a browser's own
+   `sup{font-size:smaller}` would shrink it below the floor `assert_type_floor` guards, and
+   that reduction happens in the UA sheet where the gate cannot see it (`#453`). Letters, not
+   digits -- see `shared_reasons.MARKERS`: a superscript digit beside `95` reads as part of
+   the number. */
+.rmk{font:600 .75rem/1 var(--mono);color:var(--gold);vertical-align:super;margin-left:1px;
+  letter-spacing:0}
+/* `#426`: the reason, TYPESET, not a tooltip lifted into one. Sized above the floor and set to
+   wrap, because this is the sentence the cells stopped carrying and it is the only place it is
+   now said. */
+.rnote{font:400 .78rem/1.55 var(--sans);color:var(--dim);margin:8px 0 0;max-width:62ch;
+  white-space:normal;overflow-wrap:anywhere}
+.rnote b{color:var(--ink);font-weight:600}
+.rnote .rmk{margin:0 5px 0 0}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
   border:1px dashed var(--line-2);border-radius:4px;padding:6px 9px}
@@ -474,24 +501,24 @@ a{color:inherit}
   
     <div class="crow">
       <span class="cname">Quant / VORP Specialist</span>
-      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="ckey">Claude &middot; <span class="absent lift">&mdash;</span></span>
       <span class="cstate ">dealt</span>
     </div>
     <div class="crow">
       <span class="cname">Beat / News Tracker</span>
-      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="ckey">Claude &middot; <span class="absent lift">&mdash;</span></span>
       <span class="cstate ">dealt</span>
     </div>
     <div class="crow">
       <span class="cname">Contrarian / Risk Analyst</span>
-      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="ckey">Claude &middot; <span class="absent lift">&mdash;</span></span>
       <span class="cstate ">dealt</span>
     </div>
     <div class="crow">
       <span class="cname">Moderator / Executive Synthesizer</span>
-      <span class="ckey">Claude &middot; <span class="absent" tabindex="0" title="no model pinned, so this chair runs the provider's own default">&mdash;</span></span>
+      <span class="ckey">Claude &middot; <span class="absent lift">&mdash;</span></span>
       <span class="cstate ">dealt</span>
-    </div>
+    </div><p class="rnote">All <b>4</b> share one reason: no model pinned, so this chair runs the provider's own default</p>
   <p class="hint" style="margin-top:12px">All four chairs are the same model — 1 distinct voice. The panel still runs, and its reasoning is still worth reading, but agreement between chairs is not corroboration here: it is one model answering four times. A second provider key is what makes dissent mean something.</p>
   <p class="hint">Chairs are dealt round-robin across whichever providers you have a key for, in declaration order. That order is ARBITRARY and is not a claim that any family suits any chair better -- nothing here has measured that. With one key, all four chairs run on it.</p>
   

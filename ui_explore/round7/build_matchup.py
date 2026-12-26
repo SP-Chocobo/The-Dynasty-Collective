@@ -40,6 +40,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 import league_format as LF   # `#442`: the one home for what a special format removes
+import live_source as LS     # `#453`: the one home for WHY a row is unpriced
+import shared_reasons as SR  # `#453`: which reasons are true of a SET
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
@@ -60,6 +62,7 @@ def _by_path(name, path):
 
 _R5_DASH = _by_path("r5m_build_dashboard", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
 absent, esc, pill = _R5_DASH.absent, _R5_DASH.esc, _R5_DASH.pill
+reason_notes = _R5_DASH.reason_notes   # `#453`: the set's reason, typeset once
 LAND = _by_path("r7m_build_landing", HERE / "build_landing.py")
 #: ONE HOME for "which positions, in what order, and how is a group sorted" (`#126`). The
 #: Roster room settled those questions; a second copy here would be a second answer.
@@ -75,9 +78,11 @@ NON_TEXT_FLOOR = 3.0
 #: Marks this page draws rather than writes. Checked by a gate that reads THIS tuple (`#381`).
 MARKS = (("mine rail", "status-ok"), ("theirs rail", "tie-b"))
 
-UNPRICED_REASON = ("no provider priced this player, so he has no trade value here. This is not "
-                   "a value of zero -- an unpriced player and a player measured at zero are "
-                   "different facts and the page keeps them apart")
+#: `#453` COLLAPSED THIS TO ONE HOME. It was spelled out here AND in `build_roster.py`,
+#: byte-identical on the day it was found -- which is what every second copy in this codebase
+#: has looked like the day before it drifted. It now lives with the code that sets `priced`.
+UNPRICED_REASON = LS.WHY_UNPRICED
+NO_TEAM_REASON = "no team name is on file for this roster"
 
 
 def assert_marks_are_visible():
@@ -123,7 +128,7 @@ def coverage(rows) -> tuple[int, int]:
     return sum(1 for r in rows if r.get("priced")), len(rows)
 
 
-def side_column(label, team, rows, rail, league) -> str:
+def side_column(label, team, rows, rail, league, marks) -> str:
     """`league` IS NOT OPTIONAL, and the first version of this made it so by accident.
 
     It passed `{"league": {}}` to `position_order`, so `roster_positions` was empty, the
@@ -138,22 +143,32 @@ def side_column(label, team, rows, rail, league) -> str:
     priced, total = coverage(rows)
     groups = ROOM.grouped({"roster": rows, "starters": []})
     order = ROOM.position_order({"roster": rows, "league": league or {}})
-    blocks = ""
-    for pos in order:
-        blocks += f'''
+    # `#453`: THE REGION IS THE PAIR, NOT THIS COLUMN, and the first build of this got it
+    # wrong. Scoped per column, a side with three unpriced players lifted the sentence to a
+    # note while the side with ONE kept it in a tooltip -- the same fact rendered two ways on
+    # one screen, which is `#438` exactly. `test_a_reason_is_never_both_lifted_and_titled_on_
+    # one_page` is what caught it; I had seen it in the render and talked myself out of it.
+    # "Players no provider priced" is a fact about the PAGE, so the plan is made by the caller
+    # across both columns and the note is placed once below them.
+    def column(marks):
+        blocks = ""
+        for pos in order:
+            blocks += f'''
 <div class="pgrp">{pill(pos)}<ul class="plist">''' + "".join(
-            f'''<li><span class="nm">{esc(r.get("name") or "")}</span>'''
-            f'''<span class="vl">{esc(f"{float(r.get('value') or 0.0):.0f}") if r.get("priced") else absent(UNPRICED_REASON)}</span></li>'''
-            for r in groups[pos]) + "</ul></div>"
-    return f'''
+                f'''<li><span class="nm">{esc(r.get("name") or "")}</span>'''
+                f'''<span class="vl">{esc(f"{float(r.get('value') or 0.0):.0f}") if r.get("priced") else absent(UNPRICED_REASON, marks.mark_for(UNPRICED_REASON))}</span></li>'''
+                for r in groups[pos]) + "</ul></div>"
+        return f'''
 <section class="side {rail}">
   <div class="shead">
     <p class="slabel">{esc(label)}</p>
-    <p class="steam">{esc(team) if team else absent("no team name is on file for this roster")}</p>
+    <p class="steam">{esc(team) if team else absent(NO_TEAM_REASON, marks.mark_for(NO_TEAM_REASON))}</p>
     <p class="scov"><b>{priced}</b> of <b>{total}</b> priced</p>
   </div>
   {blocks}
 </section>'''
+
+    return column(marks)
 
 
 NO_PRICE_REASON = ("nothing priced this roster, so no option can be costed -- every "
@@ -366,8 +381,17 @@ def css() -> str:
 .mup ul.plist li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;
   border-bottom:1px solid var(--line);font-size:.9rem}
 .mup .nm{color:var(--ink);overflow-wrap:anywhere}
+/* `#453`: `min-width:0` IS THE WHOLE FIX FOR THE PHONE BLOWOUT, and this sheet already knew
+   the rule -- `.onm`, `.side` and `ul.plist` all carry it, and this one flex item holding an
+   absence did not. A flex item defaults to `min-width:auto`, which forbids shrinking below its
+   CONTENT; when `#429`'s touch reveal put a 192-character sentence inside this cell, the cell
+   grew to its 1515px max-content and took the document from 390px to 1614px. With shrinking
+   allowed the same sentence wraps to 244px and grows DOWNWARD, which is what a reader wants.
+   Measured, not reasoned: a scan of every titled absence on all 20 committed pages found this
+   to be the ONLY one sitting in a non-shrinking flex item, and
+   `test_a_reason_cannot_widen_the_page_it_explains` is that scan, kept. */
 .mup .vl{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);
-  flex:0 0 auto}
+  flex:0 1 auto;min-width:0}
 .mup .nobody{border:1px solid var(--line-2);border-radius:8px;padding:22px 24px;
   background:var(--surface-2)}
 .mup .nhead{margin:0;font:400 1.1rem/1.2 var(--display);color:var(--gold-b)}
@@ -389,10 +413,15 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     if no_opp:
         opp, why, head = None, no_opp, "No opponent in this format"
     league = fx.get("league") or {}
-    body = (f'<div class="pair">'
-            f'{side_column("You", fx.get("team"), fx.get("roster"), "ours", league)}'
-            f'{side_column("Opponent", opp.get("team"), opp.get("roster"), "theirs", league)}'
-            f'</div>') if opp else no_opponent(why, head)
+    # `adjacent=False` (`#453`): the note sits BELOW a two-column grid, so a reader cannot
+    # tell which dashes it covers without a marker. That is a fact about this layout, which
+    # `shared_reasons` cannot see and this page can.
+    body = (SR.two_pass(lambda marks:
+            f'<div class="pair">'
+            f'{side_column("You", fx.get("team"), fx.get("roster"), "ours", league, marks)}'
+            f'{side_column("Opponent", opp.get("team"), opp.get("roster"), "theirs", league, marks)}'
+            f'</div>{reason_notes(marks.notes)}',
+            adjacent=False)) if opp else no_opponent(why, head)
     # WITH NO OPPONENT, THE ABSENCE LEADS (`#436`). Rendered, the bye page opened with a table
     # of costed alternatives and said "No opponent this week" underneath it -- so a reader met
     # the answer to "what else could I start" before the answer to "who am I playing". The

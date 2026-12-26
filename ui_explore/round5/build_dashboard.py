@@ -108,9 +108,55 @@ def esc(value) -> str:
             .replace('"', "&quot;"))
 
 
-def absent(reason: str) -> str:
-    """The em dash carrying its reason. Never 0, never blank, never a reassuring default."""
-    return (f'<span class="absent" tabindex="0" title="{esc(reason)}">&mdash;</span>')
+def absent(reason: str, mark: str | None = None) -> str:
+    """The em dash carrying its reason. Never 0, never blank, never a reassuring default.
+
+    `mark` IS A THREE-WAY VALUE and `is None` is the test (`#453`, `#187`):
+
+        None    this cell carries its own reason, in a `title` -- the shape since `#374`
+        ""      the reason is LIFTED to a note for the set, and the region needs no marker
+        "a"     lifted, and this is the marker tying the cell to its note
+
+    Pass `shared_reasons.Plan.mark_for(reason)` straight in; it returns exactly these three.
+    Testing truthiness instead of `is None` renders a lifted cell as though it still carried
+    its own sentence, which is the duplicate `#453` exists to remove, put back by the caller.
+
+    A LIFTED CELL CARRIES NO `title` AND NO `tabindex`, AND BOTH OMISSIONS ARE THE POINT.
+    `#429`'s touch reveal is `content: " " attr(title)`, so a cell with no title has nothing to
+    expand -- which is how this closes the blowout `#453` measured, where tapping one 192-char
+    sentence in a 9px value cell took `matchup.html` from 390px to 1623px. And `tabindex="0"`
+    on something with nothing to reveal is a focus stop that pays a reader nothing. The reason
+    is not hidden: it is prose below, in document order, which is what `#426` asked for.
+    """
+    if mark is None:
+        return (f'<span class="absent" tabindex="0" title="{esc(reason)}">&mdash;</span>')
+    sup = f'<sup class="rmk">{esc(mark)}</sup>' if mark else ""
+    return f'<span class="absent lift">&mdash;{sup}</span>'
+
+
+def reason_notes(notes) -> str:
+    """`shared_reasons.Note`s, typeset as PROSE for the set they are true of (`#426`).
+
+    The note FRAMES the reason rather than rewording it. Every reason in this codebase is
+    phrased about one cell -- "no provider priced this player, so he has no trade value here" --
+    and a set note that reworded it to the plural would be a second copy of the sentence,
+    drifting from the one home it was lifted out of. A colon after a frame that states the
+    extent keeps the original wording exact and still reads correctly.
+
+    The frame differs by whether the region needed markers, because the two say different true
+    things: with a marker the note covers the cells bearing it, and without one it covers all of
+    them. A single frame would have to be vague enough to cover both, which is how a sentence
+    stops being checkable.
+    """
+    out = ""
+    for n in notes:
+        if n.marker:
+            lead = (f'<sup class="rmk">{esc(n.marker)}</sup><b>{n.cells}</b> of these share '
+                    f'one reason: ')
+        else:
+            lead = f'All <b>{n.cells}</b> share one reason: '
+        out += f'<p class="rnote">{lead}{esc(n.reason)}</p>'
+    return out
 
 
 # ---------------------------------------------------------------------------------------------
@@ -133,9 +179,21 @@ CURRENCY_TRADE_VALUE = (
     "grading belongs in league points; that conversion is not built yet")
 
 
-def currency_stamp(text: str) -> str:
-    return (f'<span class="currency" tabindex="0" title="{esc(CURRENCY_TRADE_VALUE)}">'
-            f'{esc(text)}</span>')
+def currency_stamp(text: str, mark: str | None = None) -> str:
+    """`mark` as in `absent` -- `None`, `""` or a marker (`#453`).
+
+    THE DASHBOARD IS THE ALL-ONE CASE, which is why this needed the same parameter. There is
+    exactly one currency caveat in this codebase, so every stamp on a page shares it: four of
+    them on `dashboard.html`, each carrying the same 327 characters, the longest repetition
+    `#453` measured anywhere. A lifted stamp keeps its dotted gold underline -- the word is
+    still qualified, and `#374` added that underline because the caveat was reachable only by
+    accident -- but the sentence is stated once as prose instead of four times in a tooltip.
+    """
+    if mark is None:
+        return (f'<span class="currency" tabindex="0" title="{esc(CURRENCY_TRADE_VALUE)}">'
+                f'{esc(text)}</span>')
+    sup = f'<sup class="rmk">{esc(mark)}</sup>' if mark else ""
+    return f'<span class="currency lift">{esc(text)}{sup}</span>'
 
 
 # ---------------------------------------------------------------------------------------------

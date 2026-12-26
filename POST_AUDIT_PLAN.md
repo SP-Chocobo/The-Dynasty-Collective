@@ -30029,3 +30029,136 @@ Every arm with `-B`. The arm that matters is the last: **`#392`'s original defec
 `how_to_add_html` rewritten to name `app.py` alone — is still caught, so the subtraction
 narrowed the trigger without defanging the guard. Both directions of the coverage cut are
 caught, as is relabelling the second state as a copy of the first.
+
+## `#453` — A REASON STATED TWICE CLAIMS TWO FINDINGS WHERE THERE IS ONE
+
+A reason restated per cell asserts something FALSE: that each measurement failed independently.
+When one fact covers four cells -- no provider priced any of these players -- four copies of the
+sentence claim four findings.
+
+### MEASURED, 2026-12-26, across every committed page
+
+| | occurrences | distinct reasons |
+|---|---|---|
+| `.absent` (an em dash and its reason) | 56 | 23 |
+| `.currency` (a PRESENT figure and its unit caveat) | 7 | 1 |
+
+with **13 within-page repeats on 8 pages**. The worst were not the most numerous but the
+longest: `matchup.html` stated the same 192-character sentence in four 9px value cells, and
+`dashboard.html` the same 327-character currency caveat in four places.
+
+**THIS CORRECTS A FIGURE I PUBLISHED MYSELF, TWICE OVER.** An earlier pass reported "63
+absences carrying only 41 distinct reasons". 63 conflated `.absent` with `.currency`, which are
+different kinds of fact -- an absence has no value, a currency stamp has a value whose UNIT
+needs saying -- and 41 was the sum of each page's distinct count, not the number of distinct
+reasons, which is 24 across both classes. `#450`/`#451b` is the same shape: the defect real,
+the magnitude not.
+
+### THE RULE, AND WHY IT NEEDS NO MAGNITUDE
+
+The obvious design is "lift anything over N characters", and N is a number nobody has argued
+for (`#56`). The honest rule needs none: **repetition is itself the defect**, because the second
+copy makes a claim about independence that is not true. So a reason appearing more than once is
+stated once, whether it is 37 characters or 327.
+
+`shared_reasons.plan` decides which reasons are true of a SET; the page places the notes
+(`#338`). One producer serves both the frozen pages and the rooms `server.py` renders from the
+same builders.
+
+### A MARKER IS NEEDED EXACTLY WHEN THE REGION IS AMBIGUOUS WITHOUT ONE
+
+`#438` says one rendering must not stand for two facts, and after this change a page can hold
+two kinds of dash: one carrying its own reason, one pointing at a note. But that defect needs
+TWO kinds present. A region where every absence shares one reason has nothing to confuse, and a
+superscript beside each is decoration -- the owner's rule is clean dissemination over everything
+that fits. So the rule is derived: **two or more notes, or one note beside a cell that kept its
+own reason.** The dashboard's four currency stamps are the all-one case and take no marker.
+
+**AND DISTANCE IS THE HALF THE PRODUCER CANNOT SEE.** Ambiguity is a property of the reasons;
+distance is a property of the layout. The matchup room is one reason covering every cell --
+unambiguous -- whose note sits below a two-column grid, so four unmarked dashes scattered above
+it are a link a reader has to guess at. `adjacent=False` is the page stating that, and MUTATION
+is what found it missing.
+
+### THE REGION IS LEARNED BY RENDERING IT, NOT BY A SECOND WALK
+
+A page cannot plan a region until it knows every reason the region will use, and the obvious way
+to get that list -- a helper applying the same `if priced` tests -- is a second implementation of
+"is this cell absent" (`#126`). When the two disagree the page does not crash: it renders the
+SAME reason lifted in one cell and titled in another. `two_pass` renders once to learn and once
+to typeset, so the question has one implementation and cannot disagree with itself.
+
+### THE REGION WAS WRONG ON THE FIRST BUILD, AND A TEST CAUGHT IT
+
+Scoped per side column, matchup's left side (three unpriced) lifted the sentence to a note while
+the right side (one unpriced) kept it in a tooltip -- the same fact rendered two ways on one
+screen. `test_a_reason_is_never_both_lifted_and_titled_on_one_page` failed on it. **I had seen
+it in the render and talked myself out of it.** "Players no provider priced" is a fact about the
+PAGE, so the region is the pair.
+
+### WHAT CHANGED, AND WHAT IT MEASURED AFTER
+
+Wired on four pages -- matchup, roster, landing and the stored board. Within-page repeats
+**13 -> 7**; titled absences **56 -> 39**; 17 cells now covered by 6 notes.
+
+**`#126` COLLAPSED ON THE WAY.** `UNPRICED_REASON` had TWO homes -- `build_matchup.py:78` and
+`build_roster.py:101`, byte-identical on the day they were found, which is what every second
+copy here has looked like the day before it drifted. It now lives in `live_source` beside
+`price_rows`, the code that sets `priced`.
+
+**AND LIFTING MADE A THIRD COPY VISIBLE.** The roster footer ended its second sentence with
+"an unpriced player and a player measured at zero are different facts" -- the same clause the
+note typesets, 300px above it. It was invisible while the first copy hid in a tooltip. The
+POLICY ("never a zero") is the page's own claim and stays; the EXPLANATION belongs to the
+reason.
+
+### THE PHONE BLOWOUT: A SEPARATE DEFECT, AND MY OWN CLAIM ABOUT IT WAS WRONG
+
+I recorded that this item would be "the upstream fix" for the matchup room blowing a 390px
+viewport to 1623px. **Measured: it is not.** Lifting fixed three of the five absences; the
+fourth, a single unpriced row in the other column, is not a repetition at all and still took
+the page to **1614px**, with the revealed sentence **1515px** wide.
+
+The real cause is a flex item's default `min-width:auto`, which forbids shrinking below its own
+content, so `#429`'s reveal sized the cell to its max-content and `max-width:100%` then resolved
+against the blown parent. **`min-width:0` is the whole fix** and that sheet already knew the
+rule -- `.onm`, `.side` and `ul.plist` all carried it; `.mup .vl` did not. Measured after: doc
+stays at 390 and the sentence wraps to 244x161 inside the cell.
+
+Five candidates were measured, not reasoned. Absolute positioning (the textbook answer) FAILED:
+the box collapsed to 9px because `.absent` is inline, so the text was present and unreadable.
+
+### `#352` MUTATION: 25 arms, every one caught, every arm with `-B` (`#443`)
+
+Four survived the first pass and each bought a real repair:
+
+1. **`adjacent` dropped from the marker rule** -- nothing asserted a distant note gets a marker.
+2. **`keeps_own` dropped** -- same family, the other half of the rule.
+3. **`mark_for`'s docstring replaced with a lie** -- the ONE HOME for a three-way read is
+   exactly where a wrong summary does damage, and nothing checked it.
+4. **`flex:0 0 auto` restored on `.mup .vl` -- THE BLOWOUT ITSELF.** The new gate selected
+   `.absent[title]`, which reads as the tighter rule: only a titled cell has anything to
+   reveal. But `#453` had just lifted every unpriced cell in that column, so **the gate was no
+   longer watching the cell it was written for.** Whether a cell is titled is a property of
+   today's fixture -- a page where exactly one player is unpriced puts the title straight back.
+   The gate measures the cell now, not today's contents of it.
+
+Two anchors did not apply and were corrected rather than counted.
+
+### WHAT IS NOT FIXED, AND WHY EACH IS A DECISION
+
+**The dashboard's currency stamp, 327 characters x4, is the largest single repetition and it
+stands.** `.currency` is not an absence -- the figure is present and its UNIT needs saying --
+and its four call sites are inside round5's claim-prose chain (`claim_parts`, `worst_week_block`,
+`expansion`, the lede). Threading a plan through them is a separable refactor with its own
+regression surface across three committed dashboard variants. `currency_stamp` already takes the
+three-way `mark`, so the producer half is done.
+
+**The dashboard's two remaining `.absent` repeats are NOT this defect.** `who_line` appears once
+in the source; the x2 is that same summary line deliberately printed in both the page header and
+the Provenance panel, which its own docstring explains. Lifting a reason across two panels that
+each print the whole line is not what this rule is about, so it is recorded rather than forced.
+
+**`EveryGeometryGateCoversEveryPage` said "the three rendering gates" and there are now four** --
+a count in prose beside the thing that makes counting unnecessary. The number is gone; the
+checks name the gates.

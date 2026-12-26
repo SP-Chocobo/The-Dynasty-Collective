@@ -69,6 +69,7 @@ sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 import claim_standing as CS
 import design_system as ds
 import front_claims as fc
+import shared_reasons as SR  # `#453`: which reasons are true of a SET
 # THE PROVIDER LIST IS READ, NEVER TYPED (`#348`, and the owner's rule that made it):
 #
 #     api keys need to be agnostic, not tied to specific models, companies, etc. if i wanted
@@ -88,7 +89,7 @@ import llm_engine  # noqa: F401  -- imported for its registration side effect, n
 import providers
 # ONE HOME (`#126`) for the shared render vocabulary. The escaper, the absence grammar, the
 # position pill, the brand mark and both build-time gates live in the dashboard builder.
-from build_dashboard import WYRM, absent, esc, pill
+from build_dashboard import WYRM, absent, esc, pill, reason_notes
 
 
 def _by_path(name, path):
@@ -1075,6 +1076,33 @@ a{color:inherit}
     max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dim);
     font-size:.82rem;line-height:1.5;margin-top:4px}
 }
+/* `#453`: LIFTED -- the reason is stated ONCE for the set it is true of, as prose below, so
+   this cell carries no `title`. THE UNDERLINE AND THE HELP CURSOR GO WITH IT, and dropping
+   them is not cosmetic: both mean "there is more here, reach for it", and a lifted cell has
+   nothing more to reach -- its reason is already on the screen. Keeping them would leave a
+   lifted dash looking IDENTICAL to a titled one while doing nothing when tapped, which is
+   `#438`'s ruling exactly (one rendering must not stand for two facts) and would read as a
+   broken page rather than as a deliberate one. Found by rendering it, not by a test.
+   Nothing here needs a `:focus` rule --
+   the rules above key on `attr(title)`, and a lifted cell has none, so `#429`'s reveal is
+   inert on it by construction rather than by a second selector. That is also what closes the
+   blowout: `matchup.html` went 390px -> 1623px when a tap expanded 192 characters into a value
+   cell, and there is now nothing in the cell to expand. */
+.absent.lift, .currency.lift{cursor:default;border-bottom:none}
+/* The marker. `.75rem` is DECLARED rather than inherited because a browser's own
+   `sup{font-size:smaller}` would shrink it below the floor `assert_type_floor` guards, and
+   that reduction happens in the UA sheet where the gate cannot see it (`#453`). Letters, not
+   digits -- see `shared_reasons.MARKERS`: a superscript digit beside `95` reads as part of
+   the number. */
+.rmk{font:600 .75rem/1 var(--mono);color:var(--gold);vertical-align:super;margin-left:1px;
+  letter-spacing:0}
+/* `#426`: the reason, TYPESET, not a tooltip lifted into one. Sized above the floor and set to
+   wrap, because this is the sentence the cells stopped carrying and it is the only place it is
+   now said. */
+.rnote{font:400 .78rem/1.55 var(--sans);color:var(--dim);margin:8px 0 0;max-width:62ch;
+  white-space:normal;overflow-wrap:anywhere}
+.rnote b{color:var(--ink);font-weight:600}
+.rnote .rmk{margin:0 5px 0 0}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
   border:1px dashed var(--line-2);border-radius:4px;padding:6px 9px}
@@ -1245,6 +1273,10 @@ def panel(ic, title, body, anchor=""):
             f'</div><div class="pbody">{body}</div></section>')
 
 
+#: `#453`: NAMED so a plan can be keyed on it, rather than re-typed where it is asked about.
+NO_MODEL_REASON = "no model pinned, so this chair runs the provider's own default"
+
+
 def routing_rows(table) -> str:
     """Which provider answers for each chair, from `bot_config.routing_table` (`#416`).
 
@@ -1259,12 +1291,19 @@ def routing_rows(table) -> str:
     """
     if not table["chairs"]:
         return f'<p class="hint">{absent("no chair is registered, so there is nothing to route")}</p>'
+    # `#453`: THE REGION IS THE CHAIR TABLE. Four chairs with no model pinned repeated the same
+    # 62-character sentence four times, once per row, in a rail panel whose whole design brief
+    # is "clean dissemination over everything that fits".
+    return SR.two_pass(lambda marks: _routing_rows(table, marks))
+
+
+def _routing_rows(table, marks) -> str:
     rows = []
     for chair in table["chairs"]:
         # THE MODEL IS AN ABSENCE WITH A CONSEQUENCE WHEN UNSET, not a blank: an empty model runs
         # the provider's own default, which is a different fact from a chair pinned to one.
         model = (f'<code class="ckey">{esc(chair["model"])}</code>' if chair["model"]
-                 else absent("no model pinned, so this chair runs the provider's own default"))
+                 else absent(NO_MODEL_REASON, marks.mark_for(NO_MODEL_REASON)))
         # THREE STATES, AND THE MIDDLE ONE IS NOT A TICK. Found by reading the rendered page: a
         # dealt chair first came out in `cstate on`, the same green check a configured credential
         # wears -- and `ASSIGNMENT_RULE`, printed directly below it, exists to say that assignment
@@ -1287,7 +1326,7 @@ def routing_rows(table) -> str:
       <span class="ckey">{esc(chair['provider_label'])} &middot; {model}</span>
       <span class="cstate {cls}">{esc(state)}</span>
     </div>""")
-    return "".join(rows)
+    return "".join(rows) + reason_notes(marks.notes)
 
 
 def routing_form(table) -> str:

@@ -331,6 +331,33 @@ a{color:inherit}
     max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--dim);
     font-size:.82rem;line-height:1.5;margin-top:4px}
 }
+/* `#453`: LIFTED -- the reason is stated ONCE for the set it is true of, as prose below, so
+   this cell carries no `title`. THE UNDERLINE AND THE HELP CURSOR GO WITH IT, and dropping
+   them is not cosmetic: both mean "there is more here, reach for it", and a lifted cell has
+   nothing more to reach -- its reason is already on the screen. Keeping them would leave a
+   lifted dash looking IDENTICAL to a titled one while doing nothing when tapped, which is
+   `#438`'s ruling exactly (one rendering must not stand for two facts) and would read as a
+   broken page rather than as a deliberate one. Found by rendering it, not by a test.
+   Nothing here needs a `:focus` rule --
+   the rules above key on `attr(title)`, and a lifted cell has none, so `#429`'s reveal is
+   inert on it by construction rather than by a second selector. That is also what closes the
+   blowout: `matchup.html` went 390px -> 1623px when a tap expanded 192 characters into a value
+   cell, and there is now nothing in the cell to expand. */
+.absent.lift, .currency.lift{cursor:default;border-bottom:none}
+/* The marker. `.75rem` is DECLARED rather than inherited because a browser's own
+   `sup{font-size:smaller}` would shrink it below the floor `assert_type_floor` guards, and
+   that reduction happens in the UA sheet where the gate cannot see it (`#453`). Letters, not
+   digits -- see `shared_reasons.MARKERS`: a superscript digit beside `95` reads as part of
+   the number. */
+.rmk{font:600 .75rem/1 var(--mono);color:var(--gold);vertical-align:super;margin-left:1px;
+  letter-spacing:0}
+/* `#426`: the reason, TYPESET, not a tooltip lifted into one. Sized above the floor and set to
+   wrap, because this is the sentence the cells stopped carrying and it is the only place it is
+   now said. */
+.rnote{font:400 .78rem/1.55 var(--sans);color:var(--dim);margin:8px 0 0;max-width:62ch;
+  white-space:normal;overflow-wrap:anywhere}
+.rnote b{color:var(--ink);font-weight:600}
+.rnote .rmk{margin:0 5px 0 0}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
   border:1px dashed var(--line-2);border-radius:4px;padding:6px 9px}
@@ -423,8 +450,17 @@ a{color:inherit}
 .mup ul.plist li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;
   border-bottom:1px solid var(--line);font-size:.9rem}
 .mup .nm{color:var(--ink);overflow-wrap:anywhere}
+/* `#453`: `min-width:0` IS THE WHOLE FIX FOR THE PHONE BLOWOUT, and this sheet already knew
+   the rule -- `.onm`, `.side` and `ul.plist` all carry it, and this one flex item holding an
+   absence did not. A flex item defaults to `min-width:auto`, which forbids shrinking below its
+   CONTENT; when `#429`'s touch reveal put a 192-character sentence inside this cell, the cell
+   grew to its 1515px max-content and took the document from 390px to 1614px. With shrinking
+   allowed the same sentence wraps to 244px and grows DOWNWARD, which is what a reader wants.
+   Measured, not reasoned: a scan of every titled absence on all 20 committed pages found this
+   to be the ONLY one sitting in a non-shrinking flex item, and
+   `test_a_reason_cannot_widen_the_page_it_explains` is that scan, kept. */
 .mup .vl{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);
-  flex:0 0 auto}
+  flex:0 1 auto;min-width:0}
 .mup .nobody{border:1px solid var(--line-2);border-radius:8px;padding:22px 24px;
   background:var(--surface-2)}
 .mup .nhead{margin:0;font:400 1.1rem/1.2 var(--display);color:var(--gold-b)}

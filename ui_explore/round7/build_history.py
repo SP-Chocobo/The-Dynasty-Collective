@@ -57,6 +57,7 @@ sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import design_system as ds
 import draft_history_ui as dhu
+import shared_reasons as SR  # `#453`: which reasons are true of a SET
 import league_config
 
 
@@ -72,6 +73,7 @@ def _by_path(name, path):
 
 _R5_DASH = _by_path("r7h_build_dashboard", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
 absent, esc = _R5_DASH.absent, _R5_DASH.esc
+reason_notes = _R5_DASH.reason_notes   # `#453`
 LAND = _by_path("r7h_build_landing", HERE / "build_landing.py")
 
 LOUD = ROOT / "ui_explore" / "history_fixture.json"
@@ -326,7 +328,7 @@ def assert_every_column_is_placed():
     assert not stray, f"these columns are drawn and the producer does not return them: {sorted(stray)}"
 
 
-def measure(row, column, classes="") -> str:
+def measure(row, column, marks, classes="") -> str:
     """One measure, keeping the THREE states the producer distinguishes (`#187`).
 
     `presentable_text` has already decided between a value, the absence mark and "withheld",
@@ -336,14 +338,15 @@ def measure(row, column, classes="") -> str:
     import pick_synthesis as ps
     value = row.get(column)
     if value is None or value == ps.ABSENT_FIGURE:
-        return (f'<span class="mv noval {classes}">' +
-                absent("this board stored no value for " + str(column)) + '</span>')
+        why = "this board stored no value for " + str(column)
+        return (f'<span class="mv noval {classes}">'
+                + absent(why, marks.mark_for(why)) + '</span>')
     if value == ps.WITHHELD_CARD_TEXT:
         return f'<span class="mv withheld {classes}" title="{esc(WITHHELD_MEANS)}">{esc(value)}</span>'
     return f'<span class="mv {classes}">{esc(str(value))}</span>'
 
 
-def candidate_card(row, index) -> str:
+def candidate_card(row, index, marks) -> str:
     """One stored candidate, in the position the record put it in.
 
     THE ORDER IS THE RECORD'S and the index is shown, because that order IS the finding on
@@ -358,7 +361,7 @@ def candidate_card(row, index) -> str:
     groups = ""
     for label, columns in GROUPS:
         cells = "".join(
-            f'<div class="mcell"><span class="mk">{esc(c)}</span>{measure(row, c)}</div>'
+            f'<div class="mcell"><span class="mk">{esc(c)}</span>{measure(row, c, marks)}</div>'
             for c in columns if c != "necessity_label")
         # THE ENGINE'S OWN WORD FOR THE PICK sits with the need measures rather than as a
         # column heading of its own -- `CANDIDATE_COLUMNS` gives it an empty heading for
@@ -371,7 +374,8 @@ def candidate_card(row, index) -> str:
             # gave no verdict for printed a bare em dash with no reason attached, which is the
             # one thing `#187` forbids, in the cell most likely to be read as a judgement.
             cells += ('<div class="mcell wide"><span class="mk">the engine&rsquo;s word</span>'
-                      + measure(row, "necessity_label", classes="evword") + '</div>')
+                      + measure(row, "necessity_label", marks, classes="evword")
+                      + '</div>')
         groups += f'<div class="mgroup"><p class="mh">{esc(label)}</p>{cells}</div>'
     return (f'<article class="ccard"><p class="bname"><span class="cidx">{index}</span>{head}'
             f'{tags}</p><div class="mgrid">{groups}</div></article>')
@@ -406,7 +410,12 @@ def build_detail(fx, home=None, unbuilt=(), room_href=None, back_href="..") -> s
         rows = board.get("rows") or []
         head_bits = (state_block(summary) + meta_line(summary) + config_block(summary)
                      + gap_block(summary) + surface_gap_note([summary]))
-        body = ("".join(candidate_card(r, i + 1) for i, r in enumerate(rows)) if rows else
+        # `#453`: THE REGION IS THE WHOLE CANDIDATE LIST. "This board stored no value for
+        # Injury" was true of three candidates and printed three times; a column the record
+        # did not keep is a fact about the RECORD, not about each player in it.
+        body = (SR.two_pass(lambda marks:
+                    "".join(candidate_card(r, i + 1, marks) for i, r in enumerate(rows))
+                    + reason_notes(marks.notes)) if rows else
                 '<p class="hnotice">This record stored no candidate rows, so there is nothing '
                 'to show here. The board was recorded; its candidate list was empty.</p>')
     title = (esc(str(pick)) if pick else "Stored board")

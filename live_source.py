@@ -1742,6 +1742,19 @@ def contested_keys(all_rows: list[dict], merger) -> set:
     return {key for key, ids in seen.items() if len(ids) > 1}
 
 
+#: WHY A ROW IS UNPRICED -- the ONE HOME for that sentence (`#126`, collapsed at `#453`).
+#:
+#: It had TWO: `build_matchup.UNPRICED_REASON` and `build_roster.UNPRICED_REASON`, byte-identical
+#: at the moment they were found, which is what every second copy in this codebase has looked
+#: like on the day before it drifted. It belongs HERE rather than in either page because this is
+#: the module that decides the fact: `price_rows` sets `priced` below, and `roster_rows` writes
+#: `"priced": False` for a row it could not reach a merger for at all. A sentence explaining a
+#: field lives with the code that sets the field.
+WHY_UNPRICED = ("no provider priced this player, so he has no trade value here. This is not "
+                "a value of zero -- an unpriced player and a player measured at zero are "
+                "different facts and the page keeps them apart")
+
+
 def price_rows(rows: list[dict], merger, contested: set | None = None) -> list[dict]:
     """`#346`'s companion-field shape, applied to live rows. Returns NEW rows.
 

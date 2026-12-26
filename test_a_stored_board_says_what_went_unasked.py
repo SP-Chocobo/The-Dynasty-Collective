@@ -33,6 +33,8 @@ import sys
 import tempfile
 import unittest
 
+import shared_reasons as _SR   # `#453`: a region's plan
+
 ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
@@ -452,13 +454,16 @@ class OneStoredBoardOpensOnItsOwnPage(unittest.TestCase):
     def test_a_withheld_figure_is_not_drawn_as_an_absence(self):
         import pick_synthesis as ps
         row = {"Survival": ps.WITHHELD_CARD_TEXT}
-        cell = self.b.measure(row, "Survival")
+        # `#453`: `measure` takes its region's plan. A `Collector` marks nothing, which is
+        # exactly how this cell rendered before -- so these keep asserting about the
+        # UNLIFTED form, which is the one they were written for.
+        cell = self.b.measure(row, "Survival", _SR.Collector())
         self.assertIn("withheld", cell)
         self.assertNotIn("noval", cell)
 
     def test_an_absent_figure_carries_a_reason(self):
         import pick_synthesis as ps
-        cell = self.b.measure({"Survival": ps.ABSENT_FIGURE}, "Survival")
+        cell = self.b.measure({"Survival": ps.ABSENT_FIGURE}, "Survival", _SR.Collector())
         self.assertIn("noval", cell)
         self.assertIn("Survival", cell, "the absence does not name what was not stored")
         self.assertIn('tabindex="0"', cell, "the reason is unreachable without a mouse (`#428`)")
@@ -469,7 +474,8 @@ class OneStoredBoardOpensOnItsOwnPage(unittest.TestCase):
         truthy string -- so a candidate with no verdict printed a bare em dash carrying no
         reason, in the cell most likely to be read as a judgement."""
         import pick_synthesis as ps
-        card = self.b.candidate_card({"Player": "X", "necessity_label": ps.ABSENT_FIGURE}, 1)
+        card = self.b.candidate_card({"Player": "X", "necessity_label": ps.ABSENT_FIGURE}, 1,
+                                     _SR.Collector())
         self.assertIn("noval", card)
         self.assertIn("necessity_label", card)
 
