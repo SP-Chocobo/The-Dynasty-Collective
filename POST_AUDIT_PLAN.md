@@ -30162,3 +30162,57 @@ each print the whole line is not what this rule is about, so it is recorded rath
 **`EveryGeometryGateCoversEveryPage` said "the three rendering gates" and there are now four** --
 a count in prose beside the thing that makes counting unnecessary. The number is gone; the
 checks name the gates.
+
+## `#454` — `#369` WROTE THE RIGHT RULE AND THEN FIXED THE ORDER
+
+Side by side, a reader takes both rails in at once and DOM order does not matter. Stacked, DOM
+order IS reading order, so `#369` reordered them at narrow widths: `rail-main` first,
+`rail-left` second. **That is correct on the page it was measured against** -- the SYNCED front
+door, where `rail-main` is the league list -- and it is a FIXED order, so it carried over to the
+page where the answer is in the other rail.
+
+### MEASURED, on the SERVED route, at 390x844
+
+| | before | after |
+|---|---|---|
+| `/` with no leagues, phone | username field at **y=1977** of a 2382px page | **y=343** |
+| `/` with no leagues, desktop | y=234 | y=234, unchanged |
+
+Nearly three screens of scrolling, **on a new owner's first ever screen of this app**, to reach
+the only action the page offers. What came first instead: a headline saying there are no
+leagues, and a **1186px** inventory of what is already on disk.
+
+`landing_unsynced.html` renders identically, so the committed page and the served route agree.
+
+### THE REPAIR IS AN INPUT TO `#369`'s RULE, NOT A SECOND RULE
+
+`.shell.answer-left` is the PAGE stating which rail holds its answer; the stacking rule reads
+it. The rule is still "the answer first once the columns stack" -- this is the input it was
+always missing, and the same builder renders both states, so the page is what knows.
+
+Checked and NOT defects: the dashboard's three variants stack correctly (`rail-main` really
+does hold their answer -- "Matchup" at y=239, the verdict at y=433), and the synced front door
+reaches its headline at y=567.
+
+### `#352` MUTATION: 6 arms, 6 caught, 0 survived, every arm with `-B` (`#443`)
+
+**THE FIRST ARM SURVIVED AND IT WAS THE DEFECT ITSELF.** Removing `answer-left` from the markup
+left the new gate green. The gate read `classList.contains('answer-left')` -- **the same class
+the CSS reads** -- so with the class gone it concluded the answer was in `rail-main`, found
+`rail-main` ordered first, and passed while the username field went back to y=1977.
+
+**A gate that asks the page under test which answer to expect is satisfied by any consistent
+lie.** It derives the answer independently now, from `.verdict.empty` -- the empty-state block,
+which the builder emits for its own reason and which appears on exactly one committed page. A
+`rail-main` whose content is "there is nothing here yet" is not where the answer is. The page's
+`answer-left` class is an implementation detail the CSS consumes, and the gate checks the
+outcome rather than the intent.
+
+### THE RULE THE GATE DOES **NOT** USE, AND WHY
+
+The first scan compared every control's position at 1280 against its position at 390 and failed
+the SYNCED page: a phone screen is shorter than a desktop one and the layout stacks, so content
+legitimately moves down. **A rule that forbids that forbids stacking.** Two of its three hits
+were also probe artifacts -- eight row menus sharing one label, collapsed by name, and a
+`<select>` inside a collapsed upload form reporting a zero rect. What must not move down is the
+thing the page exists to let you do, so the gate measures that and nothing else.

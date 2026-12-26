@@ -1988,6 +1988,117 @@ class NoReasonCanWidenThePageItExplains(unittest.TestCase):
                                  f"page instead of wrapping inside it")
 
 
+class ThePagesANSWERIsOnTheFirstPhoneScreen(unittest.TestCase):
+    """`#454`. `#369` WROTE THE RIGHT RULE AND THEN FIXED THE ORDER.
+
+    Side by side, a reader takes both rails in at once and DOM order does not matter. Stacked,
+    DOM order IS reading order, so `#369` reordered them at narrow widths: `rail-main` first,
+    `rail-left` second. That is correct on the page it was measured against -- the SYNCED front
+    door, where `rail-main` is the league list -- and it is a FIXED order, so it carried over
+    to the page where the answer is in the other rail.
+
+    MEASURED on the unsynced front door at 390x844, before the repair: the page is 2458px, and
+    the username field -- the only action a new user can take, on their first ever screen of
+    this app -- sat at **y=1977**, behind a headline saying there are no leagues and a 1186px
+    inventory of what is already on disk. At 1280 the same field is at y=234.
+
+    THE RULE IS NOW THE PAGE'S TO STATE. `.shell.answer-left` says which rail holds the answer;
+    the stacking rule reads it. That is one rule with an input, not two layout rules -- and it
+    is the page that knows, because the same builder renders both states.
+
+    WHY THIS MEASURES THE ANSWER AND NOT "ANY CONTROL". The first version of this scan compared
+    every control's position at 1280 against its position at 390 and failed the SYNCED page: a
+    phone screen is shorter than a desktop one and the layout stacks, so content legitimately
+    moves down. A rule that forbids that forbids stacking. What must not move down is the thing
+    the page exists to let you do.
+
+    AND IT DERIVES WHICH RAIL THAT IS RATHER THAN ASKING THE PAGE. MUTATION IS WHY. The first
+    version read `shell.classList.contains('answer-left')` -- the same class the CSS reads --
+    so removing that class from the markup, **which is the defect itself**, left the gate
+    concluding the answer was in `rail-main`, finding `rail-main` ordered first, and passing
+    while the username field went back to y=1977. A gate that asks the page under test which
+    answer to expect is satisfied by any consistent lie.
+
+    The independent signal is `.verdict.empty`: the empty-state block, which the builder emits
+    for its own reason and which appears on exactly one committed page. **A `rail-main` whose
+    content is "there is nothing here yet" is not where the answer is.** The page's own
+    `answer-left` class is then an implementation detail the CSS consumes, and this checks the
+    outcome instead of the intent.
+    """
+
+    #: Derived, and narrowed to the pages that HAVE two rails -- a page without them cannot
+    #: have this defect, and including it would pass vacuously (`#445`'s rule for the thumb
+    #: gate, applied again).
+    PAGES = tuple(name for name in _committed_pages()
+                  if 'class="shell' in (R7 / f"{name}.html").read_text())
+
+    #: The phone viewport `#428` established as the one `start.bat -Lan` exists to serve.
+    VIEWPORT = (390, 844)
+
+    @classmethod
+    def setUpClass(cls):
+        import browser_binary
+        from playwright.sync_api import sync_playwright
+        cls.found = {}
+        w, h = cls.VIEWPORT
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
+                                         args=["--no-sandbox"])
+            try:
+                page = browser.new_context(viewport={"width": w, "height": h},
+                                           has_touch=True, is_mobile=True).new_page()
+                for name in cls.PAGES:
+                    page.goto(f"file://{R7 / (name + '.html')}")
+                    cls.found[name] = page.evaluate("""() => {
+                        const shell = document.querySelector('.shell');
+                        if (!shell) return null;
+                        // DERIVED, NOT ASKED -- see the class docstring. `.verdict.empty`
+                        // is the empty-state block, emitted for its own reason: a rail-main
+                        // that says there is nothing yet is not where the answer is.
+                        const empty = shell.querySelector('.rail-main .verdict.empty');
+                        const which = empty ? '.rail-left' : '.rail-main';
+                        const rail = shell.querySelector(which);
+                        if (!rail) return { which: which, missing: true };
+                        const r = rail.getBoundingClientRect();
+                        const first = rail.firstElementChild;
+                        return { which: which,
+                                 railTop: Math.round(r.top + window.scrollY),
+                                 firstTop: first
+                                   ? Math.round(first.getBoundingClientRect().top + window.scrollY)
+                                   : null,
+                                 order: getComputedStyle(rail).order,
+                                 pageTall: document.documentElement.scrollHeight };
+                    }""")
+            finally:
+                browser.close()
+
+    def test_the_probe_found_a_shell_on_every_page_it_claims(self):
+        """Non-vacuity: a selector that matched nothing would pass this on anything."""
+        self.assertTrue(self.PAGES, "no committed page has two rails; this gate measures nothing")
+        for name, got in self.found.items():
+            self.assertIsNotNone(got, f"{name}: claimed a shell and the probe found none")
+            self.assertFalse(got.get("missing"), f"{name}: no {got['which']} inside its shell")
+
+    def test_the_answer_rail_begins_on_the_first_screen(self):
+        _w, h = self.VIEWPORT
+        for name, got in sorted(self.found.items()):
+            with self.subTest(page=name):
+                self.assertLess(got["firstTop"], h,
+                                f"{name}.html: the rail holding this page's answer "
+                                f"({got['which']}) begins at y={got['firstTop']} of a "
+                                f"{got['pageTall']}px page, below a {h}px screen -- a reader "
+                                f"meets everything else first")
+
+    def test_the_answer_rail_is_ordered_FIRST_when_the_columns_stack(self):
+        """The structural half, which holds even if a future panel shrinks enough to hide a
+        regression from the geometric one."""
+        for name, got in sorted(self.found.items()):
+            with self.subTest(page=name):
+                self.assertEqual("1", got["order"],
+                                 f"{name}.html: {got['which']} holds the answer and is not "
+                                 f"first in the stacked order")
+
+
 class EveryGeometryGateCoversEveryPage(unittest.TestCase):
     """`#445`. The coverage of the rendering gates, asserted rather than trusted.
 
@@ -2016,6 +2127,22 @@ class EveryGeometryGateCoversEveryPage(unittest.TestCase):
 
     def test_the_sideways_scroll_gate_reads_every_page(self):
         self.assertEqual(self._on_disk(), set(NoPageSCROLLSSidewaysOnAPhone.PAGES))
+
+    def test_the_answer_gate_reads_every_page_that_has_two_rails(self):
+        """`#454`. NARROWED, like the thumb gate, and for the same reason: a page without a
+        shell cannot have this defect and would pass vacuously. Asserted in BOTH directions
+        against the committed HTML, so a narrowing cannot go quietly short."""
+        have = {name for name in self._on_disk()
+                if 'class="shell' in (R7 / f"{name}.html").read_text()}
+        self.assertEqual(have, set(ThePagesANSWERIsOnTheFirstPhoneScreen.PAGES))
+        self.assertTrue(have, "no committed page has two rails; that gate measures nothing")
+
+    def test_the_answer_gate_measures_a_PHONE(self):
+        """The defect it exists for is invisible at 1280 -- the rails are side by side there
+        and the field it is about sits at y=234. A desktop-width run of this gate would pass
+        on the exact page that failed."""
+        w, _h = ThePagesANSWERIsOnTheFirstPhoneScreen.VIEWPORT
+        self.assertLessEqual(w, 430, f"the answer gate measures {w}px, which is not a phone")
 
     def test_the_widening_gate_reads_every_page(self):
         """`#453`. Its list is derived like the others, and like the others it is one edit

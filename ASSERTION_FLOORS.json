@@ -18646,25 +18646,25 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 157,
+      "test_methods": 162,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 65,
-        "assertFalse": 3,
+        "assertEqual": 67,
+        "assertFalse": 4,
         "assertGreater": 16,
         "assertGreaterEqual": 7,
         "assertIn": 116,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
-        "assertIsNotNone": 6,
-        "assertLess": 2,
-        "assertLessEqual": 2,
+        "assertIsNotNone": 7,
+        "assertLess": 3,
+        "assertLessEqual": 3,
         "assertNotEqual": 7,
         "assertNotIn": 50,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 42,
+        "assertTrue": 44,
         "fail": 2
       },
       "by_method": {
@@ -18786,6 +18786,13 @@
         },
         "EveryClassTheMarkupEmitsIsStyledByThePageThatEmitsIt.test_the_landing_pages_style_every_class_they_emit": {
           "assertEqual": 1
+        },
+        "EveryGeometryGateCoversEveryPage.test_the_answer_gate_measures_a_PHONE": {
+          "assertLessEqual": 1
+        },
+        "EveryGeometryGateCoversEveryPage.test_the_answer_gate_reads_every_page_that_has_two_rails": {
+          "assertEqual": 1,
+          "assertTrue": 1
         },
         "EveryGeometryGateCoversEveryPage.test_the_clipping_gate_reads_every_page": {
           "assertEqual": 1
@@ -19139,6 +19146,17 @@
         "TheMatchupRoomComparesHoldingsAndSaysSo.test_the_page_totals_nothing": {
           "assertIn": 1,
           "assertLessEqual": 1
+        },
+        "ThePagesANSWERIsOnTheFirstPhoneScreen.test_the_answer_rail_begins_on_the_first_screen": {
+          "assertLess": 1
+        },
+        "ThePagesANSWERIsOnTheFirstPhoneScreen.test_the_answer_rail_is_ordered_FIRST_when_the_columns_stack": {
+          "assertEqual": 1
+        },
+        "ThePagesANSWERIsOnTheFirstPhoneScreen.test_the_probe_found_a_shell_on_every_page_it_claims": {
+          "assertFalse": 1,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
         },
         "TheQuietFixtureHasOneHome.test_the_duplicate_has_not_come_back": {
           "assertFalse": 1

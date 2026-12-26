@@ -387,6 +387,20 @@ a{color:inherit}
      the markup's order is right for the wide layout and for a screen reader either way. */
   .rail-main{order:1}
   .rail-left{order:2}
+  /* `#454`: AND WHICH RAIL HOLDS THE ANSWER IS NOT ALWAYS THE SAME ONE. `#369` wrote the rule
+     correctly and then fixed the order, which is right on the page it was measured against --
+     the SYNCED front door, where `rail-main` is the league list. On the UNSYNCED front door
+     the answer is "connect an account", and that panel is in `rail-left`; `rail-main` holds a
+     headline saying there are no leagues and a 1186px inventory of what is already on disk.
+     So the rule put the inventory first and the one action a new user can take landed at
+     y=1977 of a 2458px page -- nearly three screens down, on their first ever screen of this
+     app. Measured at 390x844; on desktop the same input sits at y=234.
+
+     The class is the PAGE stating which rail holds its answer, not a second layout rule: the
+     rule is still "the answer first once the columns stack", and this is the input it was
+     always missing. */
+  .shell.answer-left .rail-left{order:1}
+  .shell.answer-left .rail-main{order:2}
   .band{width:40%}
   .commands{grid-template-columns:1fr 1fr}
 }
