@@ -29461,3 +29461,18 @@ classified it SLOW and the fast count never moved — the full tier went 67 to 6
 rather than reading this number" — and `#406`, `#411` and `#412` are three earlier sessions
 that wrote it wrong within hours. The figure is derived; a session that infers it from "I added
 a file" is reading its own expectation.
+
+### THE FULL SUITE CAUGHT A `#126` THE FAST TIER AND TWELVE GATES BOTH MISSED
+
+`test_three_derivations_of_one_number` fired on `rookie_picks.py`: `ordinal_to_slot` spelled
+`n // teams + 1` instead of calling `league_config.round_of`. That arithmetic had THREE homes
+collapsed into one precisely because it is easy to get subtly wrong — **`#52` phase 6 records a
+copy that lagged by one at every round boundary**, which flipped `mode="auto"` to upside scoring
+a pick early and made a battery report a split the trajectory never produced. Mine would have
+been the fourth copy, in a module whose whole job is to say which round a pick is in.
+
+`round_of` counts picks COMPLETED and an ordinal is 1-based, so the Nth selection passes `n - 1`.
+
+That guard "derives, not enumerates — every module here is covered automatically, including ones
+added after this test was written", which is why a module created hours ago was in its scope at
+all. Twelve green gates and a green fast tier both said nothing.

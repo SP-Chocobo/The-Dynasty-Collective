@@ -62,6 +62,8 @@ from __future__ import annotations
 
 from typing import NamedTuple, Optional
 
+import league_config as lc
+
 #: How the dashboard says it. The owner asked for "rookie pick 1.01, 1.02, etc" rather than the
 #: placeholder position's own name, so the label names the ASSET, not the slot standing in.
 DISPLAY_PREFIX = "Rookie Pick "
@@ -168,10 +170,17 @@ def ordinal_to_slot(ordinal: int, num_teams: int) -> tuple[int, int]:
     `num_teams` IS THE LEAGUE'S, and that is the whole reason this is a function. A 16-team
     league's 17th placeholder selection is the 2.01; a 12-team chart would call it the 2.05.
     Hard-coding twelve here would price every slot in this league against the wrong round.
+
+    THE ROUND COMES FROM `league_config.round_of`, NOT FROM A FOURTH COPY of `n // teams + 1`.
+    The first version of this function spelled it, and the full suite caught it: that
+    arithmetic already had three homes and one home, and `#52` phase 6 records a copy that
+    lagged by one at every round boundary -- which flipped `mode="auto"` to upside scoring a
+    pick early and made a battery report a split the trajectory never produced. An ordinal is
+    1-based and `round_of` counts picks COMPLETED, so the Nth selection has `n - 1` behind it.
     """
     if ordinal < 1 or num_teams < 1:
         raise ValueError(f"ordinal {ordinal} / num_teams {num_teams} is not a draft position")
-    return (ordinal - 1) // num_teams + 1, (ordinal - 1) % num_teams + 1
+    return lc.round_of(ordinal - 1, num_teams), (ordinal - 1) % num_teams + 1
 
 
 def chart_depth(merger) -> int:
