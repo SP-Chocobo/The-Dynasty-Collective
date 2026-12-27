@@ -30291,3 +30291,102 @@ The five within-page repeats left on the dashboard variants are the `who_line` c
 already recorded as a DIFFERENT shape: that function appears once in the source, and the x2 is
 the same summary line deliberately printed in both the page header and the Provenance panel, as
 its own docstring explains.
+
+## `#456` — THE PAGE DENIED WORK IT HAD DONE, TWO LINES UNDER ITS OWN COUNT OF IT
+
+Found by walking the SERVED routes for two synthetic leagues -- a 16-team IDP and a 12-team
+offence-only. **Both land in the same state**, which is the reason this matters: it is not an
+edge case, it is where a league sits whenever one rung of the ladder cannot be measured.
+
+### WHAT THE OWNER SEES
+
+| surface | says |
+|---|---|
+| the `/` row | "Nothing open. **2 checks** -- holes, depth clean; byes not measured" |
+| `/league/{id}` figure | "**2 of 3** checks ran" |
+| `/league/{id}` headline | **"Nothing was checked."** |
+| `/league/{id}` prose | **"This page could not run its checks..."** |
+| `/league/{id}` stamp | **"No claim is made either way. Nothing was examined..."** |
+
+The row is right. The page's own FIGURE is right. Three sentences beside them are false, and
+the owner reaches them by clicking the row that said the opposite.
+
+### MEASURED ACROSS EVERY STATE OF THE LADDER
+
+```
+state                       ran  the ROW says                                   the PAGE headline
+every check ran, all clean   3   "3 checks, all clean -- holes, byes, depth"    "Nothing open this week."   ok
+2 ran clean, 1 absent        2   "2 checks -- holes, depth clean; byes not me"  "Nothing was checked."      FALSE
+1 ran clean, 2 absent        1   "1 check -- holes clean; byes, depth not mea"  "Nothing was checked."      FALSE
+NO check ran at all          0   "no check ran; 3 could not be measured"        "Nothing was checked."      ok
+```
+
+**False in 2 of 4 states -- exactly the two where work was done**, and in both it is the more
+pessimistic reading.
+
+### THE CAUSE, AND WHY THE PRODUCER IS NOT IT
+
+`front_claims.checks_summary` is correct and says so in its own comment: `all_clean` is
+`bool(clean) and not fired and not absent` -- *"TRUE ONLY IF SOMETHING RAN. With every check
+absent, `not fired` is vacuously true and 'all clean' would be the most dishonest sentence this
+page could print."* The dashboard branched **two ways on that boolean** and treated
+`not all_clean` as "nothing ran". A different claim. `#438`'s ruling -- one rendering must not
+stand for two facts -- on a headline instead of a badge.
+
+**AND THE RIGHT IMPLEMENTATION ALREADY EXISTED.** `build_landing.summary_sentence` composes all
+four states correctly and has an explicit `if not ran and absent_names` branch. One producer,
+two consumers, one of them reading it properly -- which is why the new test asks them the same
+question rather than asking either one whether it is happy.
+
+### THE REPAIR
+
+The verdict is classified ONCE -- `open` / `all_clean` / `partial` / `none_ran` -- and placed
+four times (`#338`). The headline, the prose, the standing stamp and the figure were four
+separate two-way branches on one fact, which is how they were all wrong together. **My own test
+caught the fourth**: three had been converted and `elif summary["all_clean"]` was still reading
+the boolean.
+
+The partial lead now reads, coherently with the figure above it:
+
+> **2** of 3 checks ran · *Nothing open in the checks that ran.* · What ran raised nothing. What
+> could not be measured is named below, so this is not an all-clear -- it is a partial result,
+> and the gap is the part that could change it. · not measured: byes
+
+### `#352` MUTATION: 11 arms, 10 caught, 1 EQUIVALENT, every arm with `-B` (`#443`)
+
+Two survived the first pass and they are different cases, which is worth keeping apart:
+
+- **A REAL HOLE.** Dropping the clause that names what could not be measured left four still
+  distinct row sentences, so every other check passed while the row stopped saying which rung
+  it could not run. Two tests now hold both surfaces to naming them.
+- **A COVERAGE GAP.** Dropping the clause that names what RAISED something survived because
+  **nothing in these states ever raised anything**: the quiet seat has no claims, so cutting
+  its ladder only ever reaches clean and absent. `checks_run` distinguishes THREE states and
+  the fixtures produced two. The loud fixture supplies the third now.
+- **THE EQUIVALENT ONE**, recorded rather than counted: loosening `if not ran and absent_names`
+  to `if not ran` changes nothing reachable. Every check is clean, fired or absent, so `ran == 0`
+  means all of them are absent and `CHECKS` is non-empty -- the second term can never be the
+  deciding one.
+
+### WHY EVERY GREEN GATE MISSED IT: THE BROKEN STATES HAD NO COMMITTED PAGE
+
+`LOUD` has three claims and `QUIET` has none with every check clean, so the two dashboard
+fixtures cover `open` and `all_clean` between them. **The two states where this page was wrong
+had no committed page at all.** Three geometry gates read every page in that directory and
+none of them can see a page that does not exist, which is how three false sentences passed
+every gate for as long as they did -- and it is why the fix changed no committed page either.
+
+`#447` had already written the rule down, verbatim, when it added `dashboard_accepted.html`:
+*"`#445` is why it exists at all: three geometry gates now read every committed page in this
+directory, so a visual state with no page here is a state nothing measures."* `#456` adds
+`dashboard_partial.html` under the same rule, built by cutting ONE rung out of the quiet seat
+the way a league reaches that state in production (`#204`), with the rung taken from
+`front_claims.CHECKS` rather than typed, so a renamed rung cannot leave it building a state it
+no longer describes. Committed pages: 24 -> 25, all clean at both viewports.
+
+### A TEST OF MINE WAS TOO STRICT AND THE NARROWING IS A DISTINCTION, NOT A WEAKENING
+
+It required the row to NAME every unmeasured check. With nothing run the row says "no check
+ran; 3 could not be measured" -- a count, because a triage row listing every rung when none of
+them ran spends its one line on a list whose content is "all of them", and the page below does
+name them. The rule now asks for names where some ran and the count where none did.

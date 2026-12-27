@@ -23334,6 +23334,83 @@
         "early_returns": 0
       }
     },
+    "test_two_surfaces_agree_about_one_league.py": {
+      "test_methods": 17,
+      "asserts": {
+        "assertEqual": 5,
+        "assertFalse": 1,
+        "assertGreaterEqual": 2,
+        "assertIn": 14,
+        "assertNotIn": 6,
+        "assertTrue": 2
+      },
+      "by_method": {
+        "BothSurfacesAgreeAboutTheSameLeague.test_the_PAGE_names_them_too": {
+          "assertIn": 1
+        },
+        "BothSurfacesAgreeAboutTheSameLeague.test_the_row_NAMES_what_RAISED_something": {
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "BothSurfacesAgreeAboutTheSameLeague.test_the_row_NAMES_what_could_not_be_measured": {
+          "assertIn": 4
+        },
+        "BothSurfacesAgreeAboutTheSameLeague.test_the_row_states_every_state_without_a_two_way_branch": {
+          "assertEqual": 1
+        },
+        "BothSurfacesAgreeAboutTheSameLeague.test_they_agree_on_the_COUNT_that_ran": {
+          "assertIn": 2
+        },
+        "BothSurfacesAgreeAboutTheSameLeague.test_they_agree_on_whether_anything_ran": {
+          "assertEqual": 1
+        },
+        "EveryStateOfTheLadderIsReachable.test_all_clean_is_TRUE_only_when_everything_ran": {
+          "assertFalse": 1,
+          "assertTrue": 1
+        },
+        "EveryStateOfTheLadderIsReachable.test_the_four_states_really_are_four_different_summaries": {
+          "assertEqual": 1
+        },
+        "EveryStateOfTheLadderIsReachable.test_the_ladder_keys_come_from_the_producer": {
+          "assertEqual": 1,
+          "assertGreaterEqual": 1
+        },
+        "ThePageNeverDENIESWorkItDid.test_a_league_with_an_OPEN_claim_still_leads_with_the_claim": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePageNeverDENIESWorkItDid.test_a_partial_result_is_not_rendered_as_an_all_clear": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePageNeverDENIESWorkItDid.test_no_state_claims_nothing_was_checked_while_something_ran": {
+          "assertIn": 1,
+          "assertNotIn": 2
+        },
+        "ThePageNeverDENIESWorkItDid.test_the_figure_and_the_headline_do_not_contradict_each_other": {
+          "assertIn": 1
+        },
+        "ThePageNeverDENIESWorkItDid.test_the_standing_stamp_does_not_deny_it_either": {
+          "assertNotIn": 1
+        },
+        "TheVerdictIsClassifiedOnceAndPlacedThreeTimes.test_the_classification_names_every_state_it_can_be_in": {
+          "assertIn": 1
+        },
+        "TheVerdictIsClassifiedOnceAndPlacedThreeTimes.test_the_page_distinguishes_all_four_states": {
+          "assertEqual": 1
+        },
+        "TheVerdictIsClassifiedOnceAndPlacedThreeTimes.test_the_three_sentences_branch_on_ONE_classification": {
+          "assertGreaterEqual": 1,
+          "assertNotIn": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_ui_source.py": {
       "test_methods": 31,
       "asserts": {

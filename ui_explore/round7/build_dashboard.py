@@ -111,6 +111,15 @@ PAGES = ((HERE / "dashboard.html", LOUD), (HERE / "dashboard_quiet.html", QUIET)
 #: `#445` is why it exists at all: three geometry gates now read every committed page in
 #: this directory, so a visual state with no page here is a state nothing measures.
 OUT_ACCEPTED = HERE / "dashboard_accepted.html"
+#: `#456`: THE PARTIAL STATE GETS ONE TOO, for the same reason and after the same failure.
+#: `LOUD` has three claims and `QUIET` has none with every check clean, so the two fixtures
+#: between them cover `open` and `all_clean` -- and the two states where this page was WRONG,
+#: partial and none-ran, had no committed page at all. Three geometry gates read every page in
+#: this directory and none of them could see a page that did not exist, which is how three
+#: false sentences survived every green gate. Built by cutting ONE rung out of the quiet seat,
+#: the way a league gets there in production (`#204`: production's inputs in production's
+#: shape), rather than by writing the state out by hand.
+OUT_PARTIAL = HERE / "dashboard_partial.html"
 
 #: This page is a ROOM, and the room is Matchup. The crest is the tribal mark banked in `#349i`;
 #: it is drawn at 96px because `#349f` measured the medallion format dying below about 48.
@@ -399,8 +408,31 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
     # 'all clean' would be the most dishonest sentence this page could print." The function was
     # right; this renderer simply never asked it (`#338` from the other direction -- not the
     # page computing something it should not, but the page ignoring what was computed for it).
+    # `#456`: THREE STATES, NOT TWO, AND THE PAGE WAS BRANCHING ON A BOOLEAN.
+    #
+    # `all_clean` means "everything ran AND nothing fired" -- `front_claims` says so and is
+    # right. What this page did was treat `not all_clean` as "nothing ran", which is a
+    # different claim and false whenever SOME check ran. Measured on both synthetic leagues:
+    # the page printed "2 of 3 checks ran" as its figure and "Nothing was checked." as its
+    # headline, two lines apart, with "holes clean, depth clean" in the ladder beside them.
+    # `#438`'s ruling (one rendering must not stand for two facts) on a headline.
+    #
+    # PARTIAL IS THE STATE THE OWNER IS ACTUALLY IN. It is what both leagues return, because
+    # the bye ledger needs prices and `#450` recorded the IDP pricing gap. A page that answers
+    # "I know nothing" when it knows two things out of three sends its reader to look again at
+    # work already done.
+    #
+    # Classified ONCE and placed three times (`#338`), because the headline, the prose and the
+    # standing stamp were three separate two-way branches on the same fact and would drift
+    # apart again. `build_landing.summary_sentence` composes the same four states correctly and
+    # has done all along, which is how this was found.
+    verdict = ("open" if shown
+               else "all_clean" if summary["all_clean"]
+               else "partial" if summary["ran"]
+               else "none_ran")
     headline = (f'{words.get(n, str(n) + " things")} {"is" if n == 1 else "are"} open.' if n
-                else "Nothing open this week." if summary["all_clean"]
+                else "Nothing open this week." if verdict == "all_clean"
+                else "Nothing open in the checks that ran." if verdict == "partial"
                 else "Nothing was checked.")
     # `#455`: ONLY WHERE THERE IS A VALUE TO QUALIFY. With no claim shown this page's
     # figure is a COUNT of checks, not a price, and a note about the currency of values
@@ -414,7 +446,7 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
                   f'<span class="u">{lead["unit"]}</span></div>')
         prose = verdict_prose(shown + hidden, fx, LIFTED)
         sub = f'<p class="sub">{lead["eyebrow"]} &middot; {lead["headline"]}</p>'
-    elif summary["all_clean"]:
+    elif verdict == "all_clean":   # `#456`: the SAME classification, not the boolean again
         figure = (f'<div><span class="big">{summary["ran"]}</span>'
                   f'<span class="u">checks, all clean</span></div>')
         prose = ("Every check this page runs came back clean. The register on this page is what "
@@ -427,7 +459,10 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
         missing = summary["absent"]
         figure = (f'<div><span class="big">{summary["ran"]}</span>'
                   f'<span class="u">of {len(band["checks"])} checks ran</span></div>')
-        prose = ("This page could not run its checks, so it is not reporting that anything is "
+        prose = ("What ran raised nothing. What could not be measured is named below, so "
+                 "this is not an all-clear \u2014 it is a partial result, and the gap is the "
+                 "part that could change it." if verdict == "partial" else
+                 "This page could not run its checks, so it is not reporting that anything is "
                  "fine \u2014 it is reporting that it does not know. The banner above names "
                  "what failed to arrive and why.")
         sub = (f'<p class="sub">not measured: {esc(", ".join(missing))}</p>' if missing
@@ -500,10 +535,14 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
         # "Nothing is standing" is a RESULT, and it needs something to have run. With every
         # check read_failed it repeated the all-clear the lead has just refused to give, two
         # lines under it (`#371`).
-        cards.append('<p class="stamp">Nothing is standing. The register on this page is what '
-                     'was examined to say so.</p>' if summary["all_clean"] else
-                     '<p class="stamp">No claim is made either way. Nothing was examined, so '
-                     'there is nothing to stand on.</p>')
+        cards.append(
+            '<p class="stamp">Nothing is standing. The register on this page is what '
+            'was examined to say so.</p>' if verdict == "all_clean" else
+            '<p class="stamp">Nothing is standing in what was examined. What could not be '
+            'measured is named above, so this is a partial result rather than an '
+            'all-clear.</p>' if verdict == "partial" else
+            '<p class="stamp">No claim is made either way. Nothing was examined, so '
+            'there is nothing to stand on.</p>')
     if hidden:
         cards.append('<p class="stamp">Also standing: '
                      + "; ".join(claim_headline(c) for c in hidden) + ".</p>")
@@ -608,6 +647,16 @@ def main(argv=None):
     OUT_ACCEPTED.write_text(build(loud, accepted=standing))
     print(f"{OUT_ACCEPTED}  {len(OUT_ACCEPTED.read_text()):,} bytes  "
           f"from {LOUD.name} + one accepted standing")
+
+    # `#456`. THE KEY COMES FROM THE PRODUCER'S OWN LADDER, not from a name typed here, so a
+    # renamed or reordered rung cannot leave this building a page in a state it no longer
+    # describes. `checks_run` reads `None` as "never ran" (`#187`), which is what a producer
+    # that could not measure something actually writes.
+    partial = json.loads(QUIET.read_text())
+    partial[fc.CHECKS[1][1]] = None
+    OUT_PARTIAL.write_text(build(partial))
+    print(f"{OUT_PARTIAL}  {len(OUT_PARTIAL.read_text()):,} bytes  "
+          f"from {QUIET.name} with {fc.CHECKS[1][1]} unmeasured")
     return 0
 
 
