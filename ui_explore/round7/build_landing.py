@@ -386,11 +386,15 @@ def claim_line(row, *, more=True):
         # `else` below would have printed an empty span: these claims carry neither `label` nor
         # `position`, which is `#409`'s em-dash defect with a different cause.
         flags = top.get("flags") or []
-        who = esc((flags[0].get("name") if flags else "") or "a starter")
+        first = flags[0] if flags else {}
+        # `#460`: an empty slot has a LABEL, not a name, and reads as a slot.
+        empty = first.get("tier") == "empty_slot"
+        who = esc(first.get("name") or ("a starting slot" if empty else "a starter"))
         more_n = len(flags) - 1
         bits.append(f'<span class="dot {esc(kind)}"></span>')
         bits.append(f'<span class="txt">'
-                    + (f'<b>{who}</b> will not play' if kind == "lineup"
+                    + ((f'<b>{who}</b> is empty' if empty
+                        else f'<b>{who}</b> will not play') if kind == "lineup"
                        else f'<b>{who}</b> is a game-time call')
                     + (f' &middot; <b>{more_n}</b> more' if more_n > 0 else "")
                     + '</span>')

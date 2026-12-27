@@ -297,7 +297,8 @@ def claim_parts(c: dict, currency_mark: str | None = None) -> dict:
         worst = flags[0] if flags else {}
         # THE ENGINE'S OWN WORD FOR THE SEVERITY (`#338`): `CAUTION_LADDER` ranks these and
         # says why, so this places the tier rather than grading the designations again.
-        lead = {pu.CAUTION_RULED_OUT: "will miss games",
+        lead = {pu.CAUTION_EMPTY_SLOT: "is empty &mdash; nobody is in it",
+                pu.CAUTION_RULED_OUT: "will miss games",
                 pu.CAUTION_UNRECOGNISED: "carries a designation this engine has no ruling for",
                 pu.CAUTION_GAME_TIME: "is a game-time call",
                 pu.CAUTION_PROJECTED_ZERO: "projects zero under this league's scoring"
@@ -318,10 +319,23 @@ def claim_parts(c: dict, currency_mark: str | None = None) -> dict:
         return {"eyebrow": "Lineup risk" if kind == "lineup" else "Worth an eye",
                 "figure": str(n),
                 "unit": "starter" + ("s" if n != 1 else ""),
-                "headline": esc(", ".join(f.get("name") or "?" for f in flags)) or "&mdash;",
-                "body": ((f'Worst: <b>{esc(worst.get("name") or "?")}</b> {lead}.{cost}{gap} '
+                # `#460`: A SLOT IS NOT A PERSON. An empty slot's subject is the slot's own
+                # label; where the league's lineup shape never reached the check there is no
+                # label, so the cell says WHY rather than printing "?" -- a blank wearing
+                # punctuation is still a blank (`#187`).
+                "headline": ", ".join(
+                    # `#460`: "FLEX, Rashee Rice, Brian Thomas Jr." reads as four PEOPLE, and
+                    # one of them is a slot. The word is added by the RENDERER and not stored
+                    # on the flag, because `name` is the league's own label and a producer
+                    # that shipped display copy would make this page's voice something
+                    # production had to override rather than write (`front_claims`' own rule).
+                    (esc(f["name"]) + (" slot" if f.get("tier") == pu.CAUTION_EMPTY_SLOT
+                                       else "")) if f.get("name")
+                    else absent(f.get("why_unnamed") or "this flag carries no subject")
+                    for f in flags) or "&mdash;",
+                "body": ((f'Worst: <b>{esc(worst.get("name") or "That slot")}{" slot" if worst.get("tier") == pu.CAUTION_EMPTY_SLOT and worst.get("name") else ""}</b> {lead}.{cost}{gap} '
                           if kind == "lineup" else
-                          f'<b>{esc(worst.get("name") or "?")}</b> {lead}'
+                          f'<b>{esc(worst.get("name") or "That slot")}</b> {lead}'
                           f'{", and " + str(n - 1) + " more" if n > 1 else ""}.{gap} '
                           f'Not a verdict &mdash; he may well play. ')
                          + 'Checked against the lineup you submitted, not a recommended one.')}
@@ -475,15 +489,26 @@ def expansion(c: dict, fx: dict, detail: bool = False,
     if kind in ("lineup", "watch"):
         rows = []
         for f in (c.get("flags") or []):
-            why = esc(f.get("status") or "") or absent("no designation; the projection is what flagged him")
+            why = (esc(f.get("status")) if f.get("status")
+                   else "nobody assigned" if f.get("tier") == pu.CAUTION_EMPTY_SLOT
+                   else absent("no designation; the projection is what flagged him"))
             floor, assumed = f.get("games_missed_floor"), f.get("assumed_games_missed")
-            cost = (f'&ge;&thinsp;{esc(floor)} game{"s" if floor != 1 else ""}' if floor
-                    else (f'{esc(assumed)} game assumed' if assumed
-                          else absent("a game-time call carries no rule floor")))
+            # `#460`: AN EMPTY SLOT IS NOT A GAME-TIME CALL. This cell fell through to
+            # that reason for every tier with no rule floor, so a slot with nobody in
+            # it was explained by a sentence about a man who might play -- a reason
+            # outliving the absence it explains (`#399`).
+            if f.get("tier") == pu.CAUTION_EMPTY_SLOT:
+                cost = "the whole slot, every week it stays empty"
+            else:
+                cost = (f'&ge;&thinsp;{esc(floor)} game{"s" if floor != 1 else ""}' if floor
+                        else (f'{esc(assumed)} game assumed' if assumed
+                              else absent("a game-time call carries no rule floor")))
             pts = f.get("projected_points")
             proj = (esc(ds.figure(pts)) if pts is not None
                     else absent(c.get("no_projection_reason") or "no projection line for him"))
-            rows.append(f'<tr><th>{esc(f.get("name") or "?")}</th><td>{why}</td>'
+            subject = (esc(f["name"]) if f.get("name")
+                       else absent(f.get("why_unnamed") or "this flag carries no subject"))
+            rows.append(f'<tr><th>{subject}</th><td>{why}</td>'
                         f'<td>{cost}</td><td class="n">{proj}</td></tr>')
         return ('<table class="weeks"><thead><tr><th>starter</th><th>says</th>'
                 '<th>costs</th><th>projects</th></tr></thead>'

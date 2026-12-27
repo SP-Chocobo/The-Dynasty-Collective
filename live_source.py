@@ -1118,10 +1118,17 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # `lineup_cautions` returns None when no lineup was submitted, which is the state
     # `NO_LINEUP_MEANS` already has a sentence for one field up -- so the absence is reused
     # rather than re-worded (`#126`).
+    # `#460`: THE SLOT LABELS, so an empty slot can be NAMED rather than numbered.
+    # `slots_from_roster_positions` is the one home for which roster_positions entries are
+    # starting slots (`#126`), and it is applied here rather than inside `player_universe`
+    # because that module imports nothing of this app's and should keep it that way.
+    import lineup_optimizer as _lo
+    _slot_labels = [s["label"] for s in _lo.slots_from_roster_positions(positions or [])]
     cautions = None if owner_unresolved else pu.lineup_cautions(
         mine.get("starters") or None, players_db,
         (snap or {}).get("projections"),
         (league.get("scoring_settings") or {}),
+        _slot_labels,
     )
 
     fields = [

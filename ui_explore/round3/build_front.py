@@ -129,10 +129,16 @@ def claim_prose(c):
     # no words is a rung this page cannot show.
     if c["kind"] in ("lineup", "watch"):
         flags = c.get("flags") or []
-        who = esc((flags[0].get("name") if flags else "") or "a starter")
+        empty = (flags[0].get("tier") if flags else "") == "empty_slot"
+        who = esc((flags[0].get("name") if flags else "")
+                  or ("a starting slot" if empty else "a starter"))
         rest = len(flags) - 1
         more = f" and <b>{rest}</b> more" if rest > 0 else ""
         if c["kind"] == "lineup":
+            if empty:
+                return (f"<b>{who}</b>{more} has nobody in it",
+                        "An empty starting slot scores zero with certainty. "
+                        "The lineup locks at kickoff.")
             return (f"<b>{who}</b>{more} will not play",
                     "Checked against the lineup you submitted, not a recommended one. "
                     "The lineup locks at kickoff.")

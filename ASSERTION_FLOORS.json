@@ -2520,19 +2520,20 @@
       }
     },
     "test_a_starter_who_may_not_play_is_said_before_kickoff.py": {
-      "test_methods": 60,
+      "test_methods": 77,
       "asserts": {
-        "assertEqual": 41,
-        "assertFalse": 1,
+        "assertEqual": 55,
+        "assertFalse": 2,
         "assertGreater": 3,
-        "assertIn": 12,
-        "assertIsNone": 7,
+        "assertGreaterEqual": 1,
+        "assertIn": 15,
+        "assertIsNone": 12,
         "assertIsNotNone": 3,
         "assertLess": 1,
         "assertLessEqual": 1,
-        "assertNotEqual": 4,
-        "assertNotIn": 5,
-        "assertTrue": 13
+        "assertNotEqual": 6,
+        "assertNotIn": 7,
+        "assertTrue": 15
       },
       "by_method": {
         "AProjectionOfZeroIsNotAMissingProjection.test_a_measured_zero_earns_its_own_tier": {
@@ -2569,6 +2570,56 @@
         "AnAcceptedClaimKeepsItsCardEvenOnAFullBand.test_the_fixture_really_does_exceed_the_cap": {
           "assertGreater": 1
         },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_a_full_lineup_raises_nothing": {
+          "assertEqual": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_a_real_player_id_is_not_an_empty_slot": {
+          "assertFalse": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_an_empty_slot_is_flagged_at_all": {
+          "assertEqual": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_and_says_WHY_when_it_cannot_be_named": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_and_they_read_in_lineup_order": {
+          "assertEqual": 2
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_every_flag_carries_its_own_identity": {
+          "assertEqual": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_it_carries_no_rule_floor_because_no_NFL_rule_applies": {
+          "assertIsNone": 2
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_it_outranks_every_designation": {
+          "assertEqual": 2
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_it_raises_the_PROBLEM_rung_not_the_watch_rung": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_its_projection_is_a_measured_zero_not_an_absence": {
+          "assertEqual": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_sleepers_own_marker_is_recognised": {
+          "assertTrue": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_the_detail_table_explains_the_slot_as_a_SLOT": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_the_signature_tells_two_empty_slots_apart": {
+          "assertEqual": 1,
+          "assertNotEqual": 2
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_the_slot_is_NAMED_from_the_leagues_own_lineup_shape": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "AnEmptySlotIsTheOnlyCERTAINLineupProblem.test_two_empty_slots_are_two_problems": {
+          "assertEqual": 2
+        },
         "EveryTierHasACommittedPage.test_and_states_where_it_came_from": {
           "assertTrue": 1
         },
@@ -2579,7 +2630,7 @@
         "EveryTierHasACommittedPage.test_it_shows_both_rungs": {
           "assertIn": 2
         },
-        "EveryTierHasACommittedPage.test_its_fixture_really_carries_all_four_tiers": {
+        "EveryTierHasACommittedPage.test_its_fixture_really_carries_EVERY_tier": {
           "assertEqual": 1
         },
         "EveryTierHasACommittedPage.test_the_loud_dashboard_shows_the_check_too": {
@@ -2650,7 +2701,12 @@
           "assertIsNone": 1
         },
         "TheGradesAreReadOffTheVocabularyNotInvented.test_the_ladder_covers_every_tier_exactly_once": {
-          "assertEqual": 2
+          "assertEqual": 2,
+          "assertGreaterEqual": 1
+        },
+        "TheServedFixtureActuallyCarriesIt.test_an_empty_slot_in_a_SERVED_fixture_is_named": {
+          "assertEqual": 1,
+          "assertIsNone": 1
         },
         "TheServedFixtureActuallyCarriesIt.test_an_unresolvable_owner_leaves_it_absent_with_a_reason": {
           "assertIsNone": 1,
@@ -2660,6 +2716,9 @@
           "assertTrue": 1
         },
         "TheServedFixtureActuallyCarriesIt.test_and_it_is_the_producers_own_answer": {
+          "assertEqual": 1
+        },
+        "TheServedFixtureActuallyCarriesIt.test_and_the_bench_is_not_counted_as_a_starting_slot": {
           "assertEqual": 1
         },
         "TheServedFixtureActuallyCarriesIt.test_from_snapshot_writes_the_key": {

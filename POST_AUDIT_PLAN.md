@@ -30785,3 +30785,76 @@ Three survived the first pass:
 Committed pages 25 -> 26: `dashboard_lineup.html` carries all four tiers, because the capture
 supplies only two and `#445` is standing law -- a visual state with no page in that directory
 is a state nothing measures.
+
+---
+
+## `#460` THE LINEUP CHECK COULD NOT SEE AN EMPTY SLOT
+
+`#459` shipped a sweep of the owner's submitted starters and walked straight past the one
+problem in it that is CERTAIN. Measured, the day it landed:
+
+```python
+pu.lineup_cautions(['a', '0', '0'], db, {'a': {'rec': 9}}, {'rec': 1.0})
+  -> starters_checked: 3
+     flags          : []
+```
+
+Sleeper writes `"0"` into a starting slot nobody fills. `players_db.get("0")` is `{}`, so the
+row carried no `injury_status`; with no projection line under `"0"` either, it fell out of the
+sweep entirely. **An empty slot scores zero with certainty**, where IR is a four-game floor on
+a man who might still be stashed on purpose -- so it is the top of the ladder now, and the only
+tier there that is not a probability.
+
+### IT CAME OUT OF THE RETIREMENT WORK, WHICH IS WHAT THAT WORK IS FOR
+
+`#458` flagged `lineup_readiness` as a collapse candidate -- "check for overlap FIRST". Its
+three facts were: are the starting slots filled, is a STARTER designated, is this team thin.
+Facts 2 and 3 are served (`#459` and `thin_positions`). **Fact 1 was not**, and chasing why
+found that the check built one item earlier could not express it.
+
+`app.py` has rendered it the whole time -- `8/10 starting slots filled` -- and no served page
+could. That is the same shape `#459` found one layer up: not a missing capability, a capability
+reachable only by starting Streamlit.
+
+### WHAT IT TAKES TO SAY IT WELL
+
+- **THE SLOT IS NAMED, FROM THE LEAGUE'S OWN LINEUP SHAPE.** "Your FLEX slot is empty" beats
+  "slot 4 is empty", and `lineup_optimizer.slots_from_roster_positions` is the one home for
+  which `roster_positions` entries are starting slots (bench, taxi and IR excluded, so the
+  labels line up with the starters array). It is applied in `live_source`, not inside
+  `player_universe`, because that module imports nothing of this app's and should keep it that
+  way.
+- **AND IT SAYS WHY WHEN IT CANNOT BE NAMED** (`#187`). A call that never received the lineup
+  shape can still COUNT the empty slots; it cannot name them, and `why_unnamed` carries that
+  rather than printing `?`, which is a blank wearing punctuation.
+- **ITS PROJECTION IS A MEASURED ZERO, NOT AN ABSENCE.** Nothing is in the slot, so nothing
+  scores. That is a measurement.
+- **EVERY FLAG CARRIES ITS OWN `key`.** `claim_standing.signature` read `player_id`, which is
+  `None` for every empty slot -- so two of them collapsed into one identity and accepting one
+  empty slot would have accepted them all. The producer supplies one identity per flag now:
+  the player id, or `slot:{index}`.
+- **A SLOT IS NOT A PERSON ON THE PAGE EITHER.** "FLEX, Rashee Rice, Brian Thomas Jr." reads as
+  four people. The renderer appends the word "slot"; the producer does not, because a producer
+  that shipped display copy would make the page's voice something production had to override
+  rather than write -- `front_claims`' own founding rule.
+- **AND ITS COST CELL STOPPED LYING** (`#399`). The detail table fell through to "a game-time
+  call carries no rule floor" for every tier with no NFL floor, so a slot with nobody in it was
+  explained by a sentence about a man who might play.
+
+### `#352` MUTATION: 11 arms, 11 CAUGHT, every arm with `-B` (`#443`)
+
+Three survived the first pass, and the first of them is the same lesson as `#459`'s:
+
+- **ANOTHER VACUOUS TEST OF MINE.** `test_the_signature_tells_two_empty_slots_apart` compared
+  two slots against ONE, and `None:empty_slot` twice still differs from `None:empty_slot`
+  once -- so the collapse it was written to catch went straight through it. It compares two
+  slots against two OTHER slots now, which is the comparison that can fail.
+- **THE SLOT LABELS WERE UNGUARDED.** They are produced by `lineup_optimizer` and applied by
+  `live_source`, so nothing in the producer's own tests could tell whether they ever arrive;
+  deleting the argument failed nothing. Two tests now assert a SERVED fixture names its empty
+  slot, and that the bench is excluded from the labels.
+- **NOTHING READ THE DETAIL TABLE'S COST CELL**, which is how the game-time sentence sat under
+  an empty slot until mutation asked.
+
+The committed demo page carries all five tiers now; `#459`'s print line called it "all four"
+within hours of being written, which is the number-in-prose this register keeps recording.

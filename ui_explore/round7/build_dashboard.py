@@ -718,18 +718,23 @@ def main(argv=None):
         "d5": {"full_name": "Cam Little", "position": "K"},
         "d6": {"full_name": "Bo Nix", "position": "QB"},
     }
+    # `#460`: AND AN EMPTY SLOT, which is the tier no roster in the capture reaches and the
+    # only one that is certain. `"0"` is Sleeper's own marker, passed through the producer
+    # exactly as a real unfilled lineup would arrive.
     tiers["lineup_cautions"] = pu.lineup_cautions(
-        list(demo_db), demo_db,
+        list(demo_db) + ["0"], demo_db,
         # `d5` has a line that scores NOTHING; `d6` has one that scores. The difference between
         # a measured zero and an unmeasured player is the whole `#187` half of this feature, so
         # the page has to show one of each.
         {"d1": {"rec": 2}, "d2": {"rec": 1}, "d3": {"rec": 3}, "d4": {"rec": 4},
          "d5": {}, "d6": {"rec": 9}},
         {"rec": 1.0},
+        # The league's own lineup shape, so the empty slot is NAMED rather than numbered.
+        ["WR", "WR", "TE", "WR", "K", "QB", "FLEX"],
     )
     OUT_TIERS.write_text(build(tiers))
     print(f"{OUT_TIERS}  {len(OUT_TIERS.read_text()):,} bytes  "
-          f"from {QUIET.name} + a COMPOSED lineup carrying all four caution tiers")
+          f"from {QUIET.name} + a COMPOSED lineup carrying every caution tier")
     return 0
 
 

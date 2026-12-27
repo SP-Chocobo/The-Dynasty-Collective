@@ -107,8 +107,12 @@ def signature(claim: dict) -> str:
     if kind in ("lineup", "watch"):
         # SORTED, so the feed's ordering cannot make one roster look like two problems -- the
         # same reason `hole` sorts its positions.
+        # `#460`: `key`, NOT `player_id`. An empty slot has no player, so two of them shared
+        # one `None:empty_slot` identity and collapsed into a single signature -- accepting one
+        # empty slot would have accepted them all. The producer supplies one identity per flag.
         return f"{kind}:" + ",".join(sorted(
-            f"{f.get('player_id')}:{f.get('tier')}" for f in (claim.get("flags") or [])))
+            f"{f.get('key') or f.get('player_id')}:{f.get('tier')}"
+            for f in (claim.get("flags") or [])))
     # A kind this module has never seen gets an identity anyway, rather than a crash or a
     # silent collapse onto another claim's signature (`#187`: a missing case is not an empty
     # one). It simply will not be acceptable until someone teaches this function about it.

@@ -505,6 +505,13 @@ def matching_players(universe: list[dict], query: str, limit: int = 12) -> list[
 #: lock". A coin flip is worth looking at and is not worth repricing. Two questions, two
 #: predicates; merging them would either put Questionable back into valuation (breaking `#191`)
 #: or drop it from the band (breaking the owner's ruling above).
+#: `#460`: ABOVE EVERY DESIGNATION, because it is the only one that is CERTAIN. A slot with
+#: nobody in it scores zero; IR is a four-game floor on a man who might still be stashed for a
+#: reason. `#459` walked the submitted lineup and silently skipped its empty slots -- Sleeper
+#: writes `"0"` for one, `players_db.get("0")` is `{}`, and a row with no designation and no
+#: projection line fell out of the sweep. The most certain lineup problem there is was the one
+#: the lineup check could not see.
+CAUTION_EMPTY_SLOT = "empty_slot"
 CAUTION_RULED_OUT = "ruled_out"
 CAUTION_UNRECOGNISED = "unrecognised"
 CAUTION_GAME_TIME = "game_time"
@@ -513,6 +520,9 @@ CAUTION_PROJECTED_ZERO = "projected_zero"
 #: Most urgent first, and the reason each outranks the next -- the same house style as
 #: `front_claims.LADDER`, so the order can be argued with rather than merely obeyed.
 CAUTION_LADDER = (
+    (CAUTION_EMPTY_SLOT,
+     "nobody is in the slot at all, so it scores zero with certainty -- the only tier here "
+     "that is not a probability"),
     (CAUTION_RULED_OUT,
      "an NFL rule floor says he misses games; nothing about the week can change it"),
     (CAUTION_UNRECOGNISED,
@@ -527,6 +537,17 @@ CAUTION_LADDER = (
 )
 
 CAUTION_ORDER = {tier: i for i, (tier, _why) in enumerate(CAUTION_LADDER)}
+
+
+#: What Sleeper puts in a starting slot nobody fills. `"0"` is its own convention, not a player
+#: id this app could ever resolve; the empty string is the defensive half, since a hand-edited
+#: fixture is a thing this repo has.
+UNFILLED_SLOT_MARKERS = ("0", "", "None", "null")
+
+
+def is_unfilled_slot(entry) -> bool:
+    """Is this starters-array entry an EMPTY slot rather than a player?"""
+    return str(entry).strip() in UNFILLED_SLOT_MARKERS
 
 
 def caution_for_status(status: Optional[str]) -> Optional[str]:
@@ -545,7 +566,8 @@ def caution_for_status(status: Optional[str]) -> Optional[str]:
     return CAUTION_UNRECOGNISED
 
 
-def lineup_cautions(starters, players_db, projections, scoring_settings) -> dict:
+def lineup_cautions(starters, players_db, projections, scoring_settings,
+                    slot_labels=None) -> dict:
     """Which of MY SUBMITTED starters are worth a look before lineups lock.
 
     `starters` is Sleeper's own starters array -- the lineup the owner ACTUALLY set, never the
@@ -582,8 +604,25 @@ def lineup_cautions(starters, players_db, projections, scoring_settings) -> dict
     else:
         no_projection = None
 
+    labels = list(slot_labels or ())
     flags = []
-    for pid in starters:
+    for index, pid in enumerate(starters):
+        if is_unfilled_slot(pid):
+            # `#187`: the slot is NAMED when the league's own lineup shape reached this call,
+            # and says so when it did not. "Slot 4 is empty" is a worse sentence than "your WR
+            # slot is empty", and inventing a label from the index would be worse than both.
+            flags.append({
+                "key": f"slot:{index}", "player_id": None, "slot_index": index,
+                "name": labels[index] if index < len(labels) else None,
+                "why_unnamed": None if index < len(labels)
+                               else "this league's lineup shape did not reach the check, so "
+                                    "the empty slot can be counted but not named",
+                "position": labels[index] if index < len(labels) else None,
+                "tier": CAUTION_EMPTY_SLOT, "status": None,
+                "games_missed_floor": None, "assumed_games_missed": None,
+                "projected_points": 0.0,
+            })
+            continue
         pid = str(pid)
         info = db.get(pid) or {}
         status = info.get("injury_status")
@@ -602,8 +641,14 @@ def lineup_cautions(starters, players_db, projections, scoring_settings) -> dict
             else:
                 continue
         flags.append({
+            # ONE IDENTITY PER FLAG, produced here (`#126`). A flag is a player OR a slot, and
+            # `claim_standing.signature` must tell two empty slots apart -- it cannot do that
+            # from a `player_id` that is None for both.
+            "key": pid,
             "player_id": pid,
+            "slot_index": index,
             "name": player_name(info, pid),
+            "why_unnamed": None,
             "position": player_position(info),
             "tier": tier,
             # The designation VERBATIM, never normalised: the page says what the feed said.
@@ -615,11 +660,14 @@ def lineup_cautions(starters, players_db, projections, scoring_settings) -> dict
             "projected_points": points,
         })
     flags.sort(key=lambda f: (CAUTION_ORDER[f["tier"]],
+                              # within a tier, slot order before name order, so two empty
+                              # slots read in the order the lineup actually lists them
+                              f["slot_index"] if f["tier"] == CAUTION_EMPTY_SLOT else 0,
                               # Doubtful before Questionable INSIDE the game-time tier, on the
                               # ordering `ASSUMED_GAMES_MISSED` already states (0.5 vs none) --
                               # a reuse of an existing decision, not a second one.
                               -(f["assumed_games_missed"] or 0.0),
-                              f["name"]))
+                              f["name"] or ""))
     return {
         "flags": flags,
         "starters_checked": len(starters),

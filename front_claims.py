@@ -272,8 +272,8 @@ def compose(fx, accepted=None):
     #: `player_universe.CAUTION_LADDER`; which rung a grade earns is a BAND decision and
     #: therefore lives here, next to the ladder it sorts into.
     said_gap = False
-    for kind, tiers in (("lineup", (pu.CAUTION_RULED_OUT, pu.CAUTION_UNRECOGNISED,
-                                    pu.CAUTION_PROJECTED_ZERO)),
+    for kind, tiers in (("lineup", (pu.CAUTION_EMPTY_SLOT, pu.CAUTION_RULED_OUT,
+                                    pu.CAUTION_UNRECOGNISED, pu.CAUTION_PROJECTED_ZERO)),
                         ("watch", (pu.CAUTION_GAME_TIME,))):
         part = [f for f in flagged if f["tier"] in tiers]
         if not part:

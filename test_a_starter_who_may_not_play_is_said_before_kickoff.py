@@ -44,9 +44,9 @@ R7 = ROOT / "ui_explore" / "round7"
 _DEFAULT_SCORING = object()
 
 
-def cautions(starters, db, projections=None, scoring=_DEFAULT_SCORING):
+def cautions(starters, db, projections=None, scoring=_DEFAULT_SCORING, slot_labels=None):
     rules = {"rec": 1.0} if scoring is _DEFAULT_SCORING else scoring
-    return pu.lineup_cautions(starters, db, projections, rules)
+    return pu.lineup_cautions(starters, db, projections, rules, slot_labels)
 
 
 DB = {
@@ -101,10 +101,133 @@ class TheGradesAreReadOffTheVocabularyNotInvented(unittest.TestCase):
                 self.assertGreater(len(why), 30, f"{tier}'s reason explains nothing")
 
     def test_the_ladder_covers_every_tier_exactly_once(self):
+        """DERIVED FROM THE MODULE'S OWN CONSTANTS (`#460`). This listed the four tiers by
+        hand, so adding a fifth edited the test instead of being caught by it -- a declared
+        tier the ladder never ranks has no place in the order and no reason beside it."""
         tiers = [t for t, _why in pu.CAUTION_LADDER]
         self.assertEqual(len(tiers), len(set(tiers)))
-        self.assertEqual(set(tiers), {pu.CAUTION_RULED_OUT, pu.CAUTION_UNRECOGNISED,
-                                      pu.CAUTION_GAME_TIME, pu.CAUTION_PROJECTED_ZERO})
+        declared = {getattr(pu, n) for n in dir(pu)
+                    if n.startswith("CAUTION_") and isinstance(getattr(pu, n), str)}
+        self.assertEqual(declared, set(tiers))
+        self.assertGreaterEqual(len(declared), 4, "this guard reads nothing if the set is tiny")
+
+
+class AnEmptySlotIsTheOnlyCERTAINLineupProblem(unittest.TestCase):
+    """`#460`. `#459` walked the submitted lineup and could not see its empty slots.
+
+    Sleeper writes `"0"` into a starting slot nobody fills. `players_db.get("0")` is `{}`, so
+    the row carried no designation; with no projection line for `"0"` either, it fell out of
+    the sweep entirely. **The most certain lineup problem there is was the one the lineup
+    check could not see** -- an empty slot scores zero with certainty, where IR is a four-game
+    floor on a man who might still be stashed on purpose.
+
+    It sits at the TOP of the ladder for that reason: it is the only tier here that is not a
+    probability.
+    """
+
+    DB = {"real": {"full_name": "Real Guy", "position": "RB"},
+          "hurt": {"full_name": "Hurt Guy", "position": "WR", "injury_status": "IR"}}
+
+    def test_sleepers_own_marker_is_recognised(self):
+        for marker in pu.UNFILLED_SLOT_MARKERS:
+            with self.subTest(marker=marker):
+                self.assertTrue(pu.is_unfilled_slot(marker))
+
+    def test_a_real_player_id_is_not_an_empty_slot(self):
+        """Non-vacuity: a predicate that said yes to everything would pass the test above."""
+        for pid in ("13384", "real", "00", "0a"):
+            with self.subTest(pid=pid):
+                self.assertFalse(pu.is_unfilled_slot(pid))
+
+    def test_an_empty_slot_is_flagged_at_all(self):
+        got = pu.lineup_cautions(["real", "0"], self.DB, {"real": {"rec": 9}}, {"rec": 1.0})
+        self.assertEqual([pu.CAUTION_EMPTY_SLOT], [f["tier"] for f in got["flags"]])
+
+    def test_it_outranks_every_designation(self):
+        self.assertEqual(pu.CAUTION_EMPTY_SLOT, pu.CAUTION_LADDER[0][0])
+        got = pu.lineup_cautions(["hurt", "0"], self.DB, None, {})
+        self.assertEqual([pu.CAUTION_EMPTY_SLOT, pu.CAUTION_RULED_OUT],
+                         [f["tier"] for f in got["flags"]])
+
+    def test_the_slot_is_NAMED_from_the_leagues_own_lineup_shape(self):
+        got = pu.lineup_cautions(["0", "real"], self.DB, None, {}, ["QB", "RB"])
+        self.assertEqual("QB", got["flags"][0]["name"])
+        self.assertIsNone(got["flags"][0]["why_unnamed"])
+
+    def test_and_says_WHY_when_it_cannot_be_named(self):
+        """`#187`: a slot with no label is not slot "?". The count is still true."""
+        got = pu.lineup_cautions(["0"], self.DB, None, {})
+        self.assertIsNone(got["flags"][0]["name"])
+        self.assertTrue(got["flags"][0]["why_unnamed"])
+
+    def test_two_empty_slots_are_two_problems(self):
+        got = pu.lineup_cautions(["0", "real", "0"], self.DB, None, {}, ["QB", "RB", "WR"])
+        self.assertEqual(2, len(got["flags"]))
+        self.assertEqual(["QB", "WR"], [f["name"] for f in got["flags"]])
+
+    def test_and_they_read_in_lineup_order(self):
+        got = pu.lineup_cautions(["0", "0"], self.DB, None, {}, ["WR", "QB"])
+        self.assertEqual([0, 1], [f["slot_index"] for f in got["flags"]])
+        self.assertEqual(["WR", "QB"], [f["name"] for f in got["flags"]],
+                         "slot order, not alphabetical order")
+
+    def test_its_projection_is_a_measured_zero_not_an_absence(self):
+        """Nothing is in the slot, so nothing scores. That is measured, not unmeasured."""
+        got = pu.lineup_cautions(["0"], self.DB, None, {})
+        self.assertEqual(0.0, got["flags"][0]["projected_points"])
+
+    def test_it_carries_no_rule_floor_because_no_NFL_rule_applies(self):
+        got = pu.lineup_cautions(["0"], self.DB, None, {})
+        self.assertIsNone(got["flags"][0]["games_missed_floor"])
+        self.assertIsNone(got["flags"][0]["status"])
+
+    def test_every_flag_carries_its_own_identity(self):
+        """`claim_standing.signature` reads `key`. Two empty slots have no `player_id` between
+        them, so keying on that collapsed them into one -- and accepting one empty slot would
+        have accepted every empty slot on the roster."""
+        got = pu.lineup_cautions(["0", "real", "0"], self.DB, None, {}, ["QB", "RB", "WR"])
+        keys = [f["key"] for f in got["flags"]]
+        self.assertEqual(len(keys), len(set(keys)))
+
+    def test_the_signature_tells_two_empty_slots_apart(self):
+        """SAME COUNT, DIFFERENT SLOTS. This compared two slots against ONE and passed with
+        the signature keyed on `player_id` -- `None:empty_slot` twice still differs from
+        `None:empty_slot` once, so the collapse it was written to catch went straight through
+        it (`#352`). Two slots against two OTHER slots is the comparison that can fail."""
+        def claim(*indexes):
+            return {"kind": "lineup",
+                    "flags": [{"key": f"slot:{i}", "player_id": None,
+                               "tier": pu.CAUTION_EMPTY_SLOT} for i in indexes]}
+        self.assertNotEqual(CS.signature(claim(0, 2)), CS.signature(claim(1, 3)))
+        self.assertNotEqual(CS.signature(claim(0, 2)), CS.signature(claim(0)))
+        self.assertEqual(CS.signature(claim(0, 2)), CS.signature(claim(2, 0)))
+
+    def test_it_raises_the_PROBLEM_rung_not_the_watch_rung(self):
+        band = fc.compose({"lineup_cautions": pu.lineup_cautions(["0"], self.DB, None, {})})
+        kinds = [c["kind"] for c in band["shown"]]
+        self.assertIn("lineup", kinds)
+        self.assertNotIn("watch", kinds)
+
+    def test_the_detail_table_explains_the_slot_as_a_SLOT(self):
+        """`#399`: the cost cell fell through to "a game-time call carries no rule floor" for
+        every tier with no NFL floor, so a slot with nobody in it was explained by a sentence
+        about a man who might play. Nothing read that cell until mutation asked."""
+        import importlib.util as ilu
+        spec = ilu.spec_from_file_location(
+            "r5_dash_460", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
+        mod = ilu.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        fx = {"lineup_cautions": pu.lineup_cautions(["0"], self.DB, None, {}, ["FLEX"])}
+        table = mod.expansion(fc.compose(fx)["shown"][0], fx)
+        self.assertIn("every week it stays empty", table)
+        self.assertNotIn("game-time call carries no rule floor", table)
+        self.assertIn("nobody assigned", table)
+
+    def test_a_full_lineup_raises_nothing(self):
+        """Non-vacuity again: every seat in the capture has a full lineup, so a check that
+        flagged one would have fired on all twelve committed pages."""
+        got = pu.lineup_cautions(["real"], self.DB, {"real": {"rec": 9}}, {"rec": 1.0})
+        self.assertEqual([], got["flags"])
 
 
 class ThisIsNotThePricingPredicateAndMustNotBecomeIt(unittest.TestCase):
@@ -445,6 +568,32 @@ class TheServedFixtureActuallyCarriesIt(unittest.TestCase):
         fx, _report = ls.from_snapshot(self.snapshot(), DB, {}, owner_id="me")
         self.assertTrue((fx.get("_provenance") or {}).get("basis", {}).get("lineup_cautions"))
 
+    def test_an_empty_slot_in_a_SERVED_fixture_is_named(self):
+        """`#460`: the labels come from `lineup_optimizer.slots_from_roster_positions` and are
+        applied by `live_source`, so nothing in the producer's own tests could tell whether
+        they ever arrive. Deleting the argument failed nothing."""
+        import live_source as ls
+        snap = self.snapshot()
+        snap["league"]["roster_positions"] = ["QB", "WR", "BN"]
+        snap["rosters"][0]["starters"] = ["ir", "0"]
+        fx, _report = ls.from_snapshot(snap, DB, {}, owner_id="me")
+        flags = fx["lineup_cautions"]["flags"]
+        empty = next(f for f in flags if f["tier"] == pu.CAUTION_EMPTY_SLOT)
+        self.assertEqual("WR", empty["name"], "the slot reached the page unnamed")
+        self.assertIsNone(empty["why_unnamed"])
+
+    def test_and_the_bench_is_not_counted_as_a_starting_slot(self):
+        """`slots_from_roster_positions` excludes BN/TAXI/IR, so the labels line up with the
+        starters array. A label list that included the bench would name the wrong slot."""
+        import live_source as ls
+        snap = self.snapshot()
+        snap["league"]["roster_positions"] = ["QB", "BN", "WR"]
+        snap["rosters"][0]["starters"] = ["ir", "0"]
+        fx, _report = ls.from_snapshot(snap, DB, {}, owner_id="me")
+        empty = next(f for f in fx["lineup_cautions"]["flags"]
+                     if f["tier"] == pu.CAUTION_EMPTY_SLOT)
+        self.assertEqual("WR", empty["name"])
+
     def test_an_unresolvable_owner_leaves_it_absent_with_a_reason(self):
         """`#187`/`#434`: no owner means no roster, so there is no submitted lineup either --
         and that absence must carry the same cause the other five carry, not a blank."""
@@ -471,11 +620,13 @@ class EveryTierHasACommittedPage(unittest.TestCase):
         self.assertIn('class="claim lineup', page)
         self.assertIn('class="claim watch', page)
 
-    def test_its_fixture_really_carries_all_four_tiers(self):
-        got = cautions(["ir", "sus", "dou", "fine"], DB,
-                       {"ir": {"rec": 1}, "sus": {"rec": 1}, "dou": {"rec": 1}, "fine": {}})
-        self.assertEqual({pu.CAUTION_RULED_OUT, pu.CAUTION_UNRECOGNISED,
-                          pu.CAUTION_GAME_TIME, pu.CAUTION_PROJECTED_ZERO},
+    def test_its_fixture_really_carries_EVERY_tier(self):
+        """DERIVED from the ladder (`#460`): a fifth tier arrived and a hand-written set of
+        four would have let the demo page go on covering only the old ones."""
+        got = cautions(["ir", "sus", "dou", "fine", "0"], DB,
+                       {"ir": {"rec": 1}, "sus": {"rec": 1}, "dou": {"rec": 1}, "fine": {}},
+                       slot_labels=["QB", "RB", "TE", "K", "FLEX"])
+        self.assertEqual({t for t, _why in pu.CAUTION_LADDER},
                          {f["tier"] for f in got["flags"]})
 
     def test_the_loud_dashboard_shows_the_check_too(self):
