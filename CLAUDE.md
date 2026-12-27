@@ -28,10 +28,18 @@ moved out one at a time. What that means for a change you are about to make:
 - Do NOT write a second implementation for the server. One producer, two consumers, until the
   Streamlit consumer is deleted.
 - `app.py` holds no ROOM the server lacks (`#409`). What it still holds EXCLUSIVELY is
-  **API KEY ENTRY** (the owner ruled on 2026-12-17 that it stays in the environment), The
-  Prytaneum (the four-chair debate), and **"change a previous pick"**.
-  `#444` served the READING half of draft history; the WRITE half -- changing a stored pick --
-  is what is left of it.
+  **not written here any more**: run `python3 retirement.py`, which computes it and prints
+  the list with a reason apiece. Read its docstring before proposing any retirement work; a
+  test holds the declaration to what the tree actually says, in both directions.
+
+  **ROOMS WERE THE WRONG UNIT, AND THAT IS WHY THIS PARAGRAPH ROTTED FIVE TIMES** (`#458`).
+  `server.UNBUILT_ROOMS` is legitimately EMPTY, so the one half of this inventory that DERIVED
+  reported the retirement finished -- while **12 first-party modules, 3,760 lines, were
+  reachable only by starting Streamlit**. The hand-written half named three things, of which
+  one was a settled decision and one was a single CONTROL inside a feature this file never
+  mentioned at all: the MOCK DRAFT, which the server does not have in any form. The question
+  is not "which rooms are missing" but "what breaks if `app.py` is deleted today", and that
+  one is computable.
 
   **BOTH HALVES OF LEAGUE CONTROLS ARE NOW DECISIONS, NOT GAPS.** This line listed
   "reordering and the delete" as unported; the owner ruled the delete out on 2026-12-17 and
@@ -128,7 +136,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 207 modules, ~4 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 208 modules, ~4 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before

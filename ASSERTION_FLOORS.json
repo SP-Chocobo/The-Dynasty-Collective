@@ -24409,6 +24409,81 @@
         "early_returns": 0
       }
     },
+    "test_what_retiring_streamlit_still_costs.py": {
+      "test_methods": 17,
+      "asserts": {
+        "assertEqual": 4,
+        "assertGreater": 4,
+        "assertIn": 6,
+        "assertIsNotNone": 1,
+        "assertNotIn": 6,
+        "assertTrue": 4
+      },
+      "by_method": {
+        "AFeatureWrittenInlineHasNoModuleToOrphan.test_and_no_served_surface_mentions_it": {
+          "assertNotIn": 1
+        },
+        "AFeatureWrittenInlineHasNoModuleToOrphan.test_every_inline_feature_names_a_key_app_py_really_has": {
+          "assertIn": 1
+        },
+        "AFeatureWrittenInlineHasNoModuleToOrphan.test_the_inline_list_is_not_empty": {
+          "assertTrue": 1
+        },
+        "AFeatureWrittenInlineHasNoModuleToOrphan.test_the_mock_draft_is_the_one_that_matters": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheDeclarationMatchesTheTree.test_a_reason_is_never_blank": {
+          "assertGreater": 1,
+          "assertTrue": 1
+        },
+        "TheDeclarationMatchesTheTree.test_every_declared_module_is_still_orphaned": {
+          "assertEqual": 1
+        },
+        "TheDeclarationMatchesTheTree.test_every_orphaned_module_is_declared_with_a_reason": {
+          "assertEqual": 1
+        },
+        "TheDeclarationMatchesTheTree.test_no_declared_module_is_reachable_from_a_served_page": {
+          "assertEqual": 1
+        },
+        "TheDeclarationMatchesTheTree.test_the_measure_actually_finds_something": {
+          "assertGreater": 2
+        },
+        "TheDocumentationPointsAtTheCodeInsteadOfRepeatingIt.test_claude_md_does_not_spell_the_module_list": {
+          "assertEqual": 1
+        },
+        "TheDocumentationPointsAtTheCodeInsteadOfRepeatingIt.test_claude_md_names_the_one_home": {
+          "assertIsNotNone": 1,
+          "assertTrue": 1
+        },
+        "TheDocumentationPointsAtTheCodeInsteadOfRepeatingIt.test_the_module_is_importable_without_streamlit": {
+          "assertNotIn": 2
+        },
+        "TheMeasureItselfIsDefended.test_every_source_dir_exists": {
+          "assertTrue": 1
+        },
+        "TheMeasureItselfIsDefended.test_round5_is_in_the_source_dirs_because_round7_loads_it": {
+          "assertIn": 1
+        },
+        "TheMeasureItselfIsDefended.test_round5s_own_imports_are_reached_through_the_seeds": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheMeasureItselfIsDefended.test_the_orphan_set_excludes_app_itself": {
+          "assertNotIn": 1
+        },
+        "TheMeasureItselfIsDefended.test_the_served_seeds_resolve_by_path_not_by_module_name": {
+          "assertGreater": 1,
+          "assertIn": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_which_call_prices_the_board.py": {
       "test_methods": 6,
       "asserts": {

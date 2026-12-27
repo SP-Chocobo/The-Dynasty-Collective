@@ -30547,3 +30547,108 @@ only the SYNTHOLE record; it was removed before the suite.
 Geometry: the input sits 22px inside the popover on both edges at 1280px and at 390px, 45px
 tall, and the popover does not scroll at either. Committed pages unchanged at 25; all 25 were
 rebuilt, because the CSS lives in the shared sheet.
+
+---
+
+## `#458` THE RETIREMENT INVENTORY WAS ROOM-SHAPED, AND EVERY ROOM IS SERVED
+
+`server.UNBUILT_ROOMS` has been EMPTY since `#409`. So the one half of `CLAUDE.md`'s
+retirement paragraph that DERIVES -- the half `#420` built precisely so it could not rot --
+reports the job finished. The other half, written by hand, named three things:
+
+> **API KEY ENTRY** (the owner ruled on 2026-12-17 that it stays in the environment), The
+> Prytaneum (the four-chair debate), and **"change a previous pick"**.
+
+One is a settled decision. One is real. **The third names a CONTROL inside a feature the file
+never mentions at all.** Measured, by walking the import closures:
+
+```
+12 first-party modules, 3,760 lines, reachable only by starting Streamlit
+```
+
+| module | lines | state |
+|---|---|---|
+| `pick_debate` + `screen_context` | 1,359 | the Prytaneum -- NAMED |
+| `sleeper_import_report` | 868 | DECIDED: `#408`'s six live probes, retired not ported |
+| `bot_benchmark` | 484 | **unbuilt, never named** |
+| `todo_log` | 305 | **unbuilt, never named** |
+| `baseline_manifest` | 202 | not a surface; reached only via `corpus_state` |
+| `trade_ledger_ui` | 121 | **unbuilt, never named** |
+| `corpus_state` | 105 | **unbuilt, never named** |
+| `draft_state` | 95 | Streamlit-only BY CONSTRUCTION -- the server holds no session |
+| `lineup_readiness` | 91 | **unbuilt, never named** |
+| `pinned_messages` | 91 | **unbuilt, never named** |
+| `pick_ledger` | 39 | **unbuilt, never named** |
+
+### AND THE MODULE MEASURE IS BLIND TO THE BIGGEST ONE
+
+**~5,900 of `app.py`'s 7,371 lines are top-level script**, and a feature written inline there
+has no module to be orphaned. The MOCK DRAFT is one: a simulated draft against the engine with
+configurable teams, slot and rounds, auto-drafting opponents, and `"change a previous pick"`,
+which truncates the pick list and re-simulates forward. 24 distinct `mock_draft_*` session
+keys. **`server.py` does not contain the word `mock` except in a comment about mockup pages.**
+
+So `CLAUDE.md` named the handle and not the door. `INLINE_ONLY` carries these, each keyed by a
+session-state key that a test can check in both directions, because "the mock draft is not
+ported" is a sentence and a key is evidence.
+
+### THE RATCHET, AND WHY ROOMS COULD NEVER HAVE BEEN IT
+
+`retirement.py` is the one home. `orphaned_modules()` computes the set; `STREAMLIT_ONLY`
+declares it with a reason apiece; a test asserts they agree **in both directions**:
+
+- port a module and the declaration is stale -> fails until the line goes
+- add a Streamlit-only module and it is undeclared -> fails until a reason is written
+
+`#442`'s existing guard is the negative half and still stands -- the prose may not name a
+served room -- and its own docstring named the gap this closes: *"the remainder is still prose
+and still rots."* `CLAUDE.md` now points at the computation instead of listing, and a test
+forbids it spelling any declared module by hand.
+
+A reason is not decoration. Three of the twelve are settled and will never be ported; an
+inventory that cannot tell those from unbuilt work overstates the job exactly as badly as the
+room count understated it.
+
+### TWO MEASUREMENT BUGS IN MY OWN INSTRUMENT, BOTH SILENT, BOTH CORRECTED
+
+Neither crashed. Each returned a confident number about the wrong set of files -- the family
+`engine-measurement` is written to catch.
+
+1. **A NAME COLLISION IN THE SEEDS.** Round 5 and round 7 each hold a `build_dashboard.py`.
+   Seeding the walk with module NAMES resolved whichever directory came first and silently
+   dropped the other, which reported **13 modules / 3,870 lines**. Seeded by PATH it is
+   **12 / 3,760**: `front_page` is reached by round 5's dashboard builder. The first figure
+   was wrong and is corrected here rather than edited away.
+2. **A GREP THAT MISSED HALF ITS MATCHES.** `grep 'import pick_ledger'` does not match
+   `from pick_ledger import ...`, so a first pass reported `pick_ledger` as having NO importer
+   at all -- dead code. It is imported by `app.py`. Same shape as `#457`'s form-tag regex, in
+   the same session, which is the argument for matching on the thing itself and not on one
+   spelling of it.
+
+### `#352` MUTATION: 11 arms, 11 CAUGHT, every arm with `-B` (`#443`)
+
+Two survived the first pass, and **both survivors were the same defect in my own work: a
+second mechanism for one job** (`#126`), which is the rule this repo opens with.
+
+- **A DEAD MECHANISM CARRYING A FALSE REASON.** `_imports_of` also scanned source for
+  `"<module>.py"` string literals, to follow the `importlib` loads round 7 uses on round 5 --
+  and a comment claimed that scan was why `front_page` reads as served. Deleting it failed no
+  test. **Ablation: the orphan set is 12 either way.** Every module that `importlib`-loads
+  another is already a seed, and what they load is seeded too. What actually does the work is
+  `SERVED_SEEDS` naming round 5's builders, and arm 6 proves THAT is defended. The scan is
+  gone and the comment that justified it is corrected, in the file and in the test that
+  repeated the claim.
+- **TWO POINTERS IN ONE PARAGRAPH.** `CLAUDE.md` said "ask `retirement.py`" and then "run
+  (`python3 retirement.py`)". Swapping the first for "ask the register" -- which does not
+  compute it -- survived, because the test only asked whether the file was mentioned. The
+  paragraph names it once now, and the test reads the exclusivity SENTENCE rather than the
+  document.
+
+### WHAT THIS DOES NOT DO
+
+It does not port anything. It measures what porting costs and makes the measurement
+un-rottable, which is what the next item needs before it picks a target. Two candidates carry
+a flag to check FIRST rather than build: `lineup_readiness` sits next to what the Matchup room
+already answers, and `pick_ledger` sits next to `#451d`'s `held_picks` -- league-wide versus
+mine. Either could be a collapse (`#126`) rather than a port, and assuming otherwise is how a
+second implementation gets written.
