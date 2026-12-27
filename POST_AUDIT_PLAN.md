@@ -30216,3 +30216,78 @@ legitimately moves down. **A rule that forbids that forbids stacking.** Two of i
 were also probe artifacts -- eight row menus sharing one label, collapsed by name, and a
 `<select>` inside a collapsed upload form reporting a zero rect. What must not move down is the
 thing the page exists to let you do, so the gate measures that and nothing else.
+
+## `#455` — A UNIT IS NOT A FINDING, SO IT IS STATED ONCE WHATEVER THE COUNT
+
+`#453` scoped the dashboard's currency stamp OUT, and said why: `.currency` is not an absence
+(the figure is present; its UNIT needs saying) and its four call sites sit inside round5's
+claim-prose chain. This is that piece, and working it showed the scoping note had the rule
+slightly wrong.
+
+### IT IS A SIBLING OF `#453`, NOT AN INSTANCE OF IT
+
+`#453` lifts a reason because REPEATING it claims two findings where there is one, so it fires
+only on repetition. **A unit is not a finding at all** -- it is a property of every value the
+page prints -- so it is stated once whether the page shows four figures or one. `#426` is the
+ruling that such a reason is typeset as prose, and `#374` already called
+`CURRENCY_TRADE_VALUE` *"the single most important caveat the dashboard makes"*. It was **327
+characters inside a `title`**, which `#428` measured never fires on touch. The x4 is what made
+it conspicuous; the tooltip was the defect.
+
+That reframing is also what made the change small. No plan, no `two_pass`, no region: the page
+passes `""` -- the middle value of `#453`'s three-way `mark` contract -- and places the caveat
+once beneath the hero figure.
+
+| | before | after |
+|---|---|---|
+| titled currency stamps, all pages | 7 | **0** |
+| `dashboard.html` | 4 tooltips, 0 notes | 4 lifted, **1** note |
+| `dashboard_accepted.html` | 3 tooltips, 0 notes | 3 lifted, **1** note |
+| `dashboard_quiet.html` | 0, 0 | 0, 0 |
+
+**THE QUIET PAGE IS THE ONE THAT PROVES THE RULE.** It shows no claim, so it prices nothing, so
+it carries neither a stamp nor a note. A unit note on a page with no value figures is `#366`
+exactly -- a surface stating something no producer filled.
+
+**ROUND 5 DOES NOT MOVE.** Its three committed pages are gated byte-for-byte and the new
+parameter defaults to `None`, the old behaviour -- the same discipline `#375` used for
+`expansion(detail=...)`. Verified by hash before and after.
+
+### AND THE REASON WAS NOT TYPESET, ONLY MOVED
+
+Rendering it found what a tooltip had hidden for months. **`#426` has two halves and only the
+first had ever been needed:**
+
+1. **Literal backticks.** The reason names `` `bye_collision` `` in backticks -- invisible in a
+   `title`, raw punctuation the moment it becomes prose.
+2. **Two dash styles in one sentence.** These reasons are written in source, where ` -- ` is
+   how this codebase spells an em dash. Typeset, the note printed a real em dash from its own
+   frame and a double hyphen from the reason, one clause apart. **That is `#435` verbatim**, and
+   it was found the same way `#435` was: by looking at the page.
+
+`typeset()` is the one home for both (`#126`), beside `esc` and used by BOTH note builders --
+so the `#453` notes shipped two days ago were silently carrying the same double hyphen, and are
+fixed by the same change. Escaping happens first, so the only markup it can introduce is its
+own `<code>`; the dash rule requires spaces on both sides, so `--check` is left alone.
+
+### `#352` MUTATION: 13 arms, 13 caught, 0 survived, every arm with `-B` (`#443`)
+
+Including the defect itself (`LIFTED = None`), the half-applied version (one stamp keeping its
+tooltip while the others lift -- `#438`), a unit note on a page that prices nothing, each half
+of `typeset` separately, dropping the escape so a reason could inject markup, and widening the
+dash rule so it mangles a flag.
+
+### A TEST OF MY OWN FAILED, AND THE FAILURE WAS RIGHT
+
+`test_a_note_states_how_many_cells_it_covers` required every `.rnote` to print a count. A unit
+note covers "every value on this page", not N cells, so it had none. **The rule was written for
+one kind of note and met another, and said so** -- rather than being widened to accept anything.
+It now asserts a note is one of exactly two honest kinds: a counted SET, or a named UNIT, with
+both required to exist so the check cannot pass by measuring zero of either.
+
+### WHAT IS NOT FIXED
+
+The five within-page repeats left on the dashboard variants are the `who_line` case `#453`
+already recorded as a DIFFERENT shape: that function appears once in the source, and the x2 is
+the same summary line deliberately printed in both the page header and the Provenance panel, as
+its own docstring explains.

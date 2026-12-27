@@ -103,9 +103,41 @@ ROOMS = ("Matchup", "Roster Maintenance", "Draft Room", "League", "Import Audit"
 DOCK = "The Prytaneum"
 
 
+#: `#455`: one backticked term per match, non-greedy, so two terms in one
+#: sentence do not merge into a single span.
+_BACKTICKED = __import__("re").compile(r"`([^`]+?)`")
+#: SPACES REQUIRED on both sides, so `--check` and any other flag is left alone.
+_SOURCE_DASH = __import__("re").compile(r" -- ")
+
+
 def esc(value) -> str:
     return (str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace('"', "&quot;"))
+
+
+def typeset(text: str) -> str:
+    """A producer's reason, escaped AND TYPESET -- `#426`'s other half.
+
+    `#426` ruled that a reason lifted out of a tooltip is typeset as prose. `#455` found the
+    half of that nobody had needed yet: `CURRENCY_TRADE_VALUE` names `bye_collision` in
+    backticks, which is invisible inside a `title` and renders as literal backtick characters
+    the moment the sentence becomes prose. Moving a reason onto the page is not the whole of
+    typesetting it.
+
+    Escaping happens FIRST, so the only markup this can introduce is its own `<code>`. Exactly
+    one reason in this codebase carries a backticked term today; the substitution lives here
+    rather than at that one call site so the next one is typeset without anybody noticing it
+    needed to be.
+
+    THE DASH IS THE SAME DEFECT IN THE SAME SENTENCE. These reasons are written in source, where
+    ` -- ` is how this codebase spells an em dash, and that is invisible in a `title`. Typeset,
+    the note printed a real em dash from its own frame and a double hyphen from the reason, one
+    clause apart -- which is `#435` verbatim ("one sentence, two dash styles"), found the same
+    way `#435` was: by looking at it. Two of the four reasons that reach a note carry one, and
+    neither is a command-line flag; the substitution requires the surrounding spaces so one
+    never could be.
+    """
+    return _SOURCE_DASH.sub(" &mdash; ", _BACKTICKED.sub(r"<code>\1</code>", esc(text)))
 
 
 def absent(reason: str, mark: str | None = None) -> str:
@@ -134,6 +166,23 @@ def absent(reason: str, mark: str | None = None) -> str:
     return f'<span class="absent lift">&mdash;{sup}</span>'
 
 
+def unit_note(unit: str, reason: str) -> str:
+    """THE PAGE'S UNIT, STATED ONCE FOR THE PAGE (`#455`).
+
+    This is a SIBLING of `#453`'s rule, not an instance of it, and the difference is worth
+    stating because the two look alike. `#453` lifts a reason because REPEATING it claims two
+    findings where there is one; it therefore fires only on repetition. A unit is not a finding
+    at all -- it is a property of every value the page prints -- so it is stated once whether
+    the page shows four figures or one, and `#426` is the ruling that such a reason is typeset
+    as prose rather than kept in a tooltip.
+
+    `#374` called `CURRENCY_TRADE_VALUE` "the single most important caveat the dashboard makes".
+    It was 327 characters inside a `title`, which `#428` measured never fires on touch.
+    """
+    return (f'<p class="rnote">Every value on this page is in <b>{esc(unit)}</b> &mdash; '
+            f'{typeset(reason)}</p>')
+
+
 def reason_notes(notes) -> str:
     """`shared_reasons.Note`s, typeset as PROSE for the set they are true of (`#426`).
 
@@ -155,7 +204,7 @@ def reason_notes(notes) -> str:
                     f'one reason: ')
         else:
             lead = f'All <b>{n.cells}</b> share one reason: '
-        out += f'<p class="rnote">{lead}{esc(n.reason)}</p>'
+        out += f'<p class="rnote">{lead}{typeset(n.reason)}</p>'
     return out
 
 
@@ -199,7 +248,7 @@ def currency_stamp(text: str, mark: str | None = None) -> str:
 # ---------------------------------------------------------------------------------------------
 # CLAIM PROSE AND ITS EXPANSION
 # ---------------------------------------------------------------------------------------------
-def claim_parts(c: dict) -> dict:
+def claim_parts(c: dict, currency_mark: str | None = None) -> dict:
     """`{eyebrow, figure, unit, headline, body}` for one claim.
 
     THE FIGURE IS THE HERO, which is the structural correction this page needed. The first pass
@@ -234,7 +283,7 @@ def claim_parts(c: dict) -> dict:
         # needs a last-place threshold this engine withholds the neighbours of.
         return {"eyebrow": "Bye damage",
                 "figure": f"{floor}{esc(loss)}",
-                "unit": currency_stamp("trade value"),
+                "unit": currency_stamp("trade value", currency_mark),
                 "headline": f'Week <b>{esc(c["worst_week"])}</b>',
                 "body": ("The largest of the weeks still ahead."
                          + (f' <b>{esc(out)}</b> starter{"s" if out != 1 else ""} out that week.'
@@ -262,7 +311,7 @@ def claim_headline(c: dict) -> str:
     return f'{parts["eyebrow"]}: {parts["headline"].replace("<b>", "").replace("</b>", "")}'
 
 
-def worst_week_block(fx: dict) -> str:
+def worst_week_block(fx: dict, currency_mark: str | None = None) -> str:
     """`#375`: the worst week, as the six figures the ENGINE measured for it.
 
     THIS IS THE FIRST THING ON ANY SURFACE HERE THAT SERVES THE SECOND HALF OF THE OWNER'S RULE
@@ -325,10 +374,12 @@ def worst_week_block(fx: dict) -> str:
     return (f'<dl class="kv">{rows}</dl>'
             f'<p class="popnote">Week {esc(week)} is the worst of the measured weeks. '
             f'&ldquo;Promoted&rdquo; means the lineup solve moved a bench player into a starting '
-            f'slot left open by a bye. {tail} Figures are in {currency_stamp("trade value")}.</p>')
+            f'slot left open by a bye. {tail} Figures are in '
+            f'{currency_stamp("trade value", currency_mark)}.</p>')
 
 
-def expansion(c: dict, fx: dict, detail: bool = False) -> str:
+def expansion(c: dict, fx: dict, detail: bool = False,
+              currency_mark: str | None = None) -> str:
     """The popout for one claim, or "" where the engine computes no second layer.
 
     RULE 2 OF EXPANSION, AND IT IS STRICT: what expands must be something the engine computes
@@ -359,9 +410,10 @@ def expansion(c: dict, fx: dict, detail: bool = False) -> str:
                 f'<td class="barcell"><span class="bar {tone}" '
                 f'style="width:{max(2, round(share * 100))}%"></span></td></tr>')
         if detail:
-            return worst_week_block(fx)
+            return worst_week_block(fx, currency_mark)
         return (f'<p class="popnote">Every week with a measured bye cost, in '
-                f'{currency_stamp("trade value")}. Each week is its own solve of the lineup with '
+                f'{currency_stamp("trade value", currency_mark)}. Each week is its own solve '
+                f'of the lineup with '
                 f'that week\'s byes removed &mdash; eighteen separate results, not one number '
                 f'spread out.</p>'
                 f'<table class="weeks"><tbody>{"".join(rows)}</tbody></table>')
@@ -657,7 +709,7 @@ def bye_ledger(fx: dict, reason: str = "") -> str:
             f'<th></th><th>Away</th></tr></thead><tbody>{"".join(rows)}</tbody></table>{foot}')
 
 
-def verdict_prose(claims: list, fx: dict) -> str:
+def verdict_prose(claims: list, fx: dict, currency_mark: str | None = None) -> str:
     """The hero paragraph, composed as SENTENCES rather than enumerated as labels.
 
     The first build of this hero printed "Bye damage: Week 6. Thin room: DEF. Thin room: TE." --
@@ -677,7 +729,7 @@ def verdict_prose(claims: list, fx: dict) -> str:
         loss = ds.figure(bye.get("worst_week_loss"))
         against = (f" of the season's <b>{esc(total)}</b>" if total else "")
         bits.append(f'Week <b>{esc(bye["worst_week"])}</b> costs <b>{esc(loss)}</b>{against} '
-                    f'in {currency_stamp("bye trade value")}.')
+                    f'in {currency_stamp("bye trade value", currency_mark)}.')
     holes = next((c for c in claims if c["kind"] == "hole"), None)
     if holes is not None:
         ps = holes.get("positions") or []

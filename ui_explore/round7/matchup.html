@@ -357,6 +357,10 @@ a{color:inherit}
 .rnote{font:400 .78rem/1.55 var(--sans);color:var(--dim);margin:8px 0 0;max-width:62ch;
   white-space:normal;overflow-wrap:anywhere}
 .rnote b{color:var(--ink);font-weight:600}
+/* `#455`: a backticked term in a reason becomes a real code span once the reason is
+   prose. Sized in rem and at the floor, because it inherits nothing smaller by
+   accident the way a bare `code` element would. */
+.rnote code{font:400 .75rem/1.4 var(--mono);color:var(--muted)}
 .rnote .rmk{margin:0 5px 0 0}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
@@ -572,7 +576,7 @@ a{color:inherit}
 <div class="pgrp"><span class="pill" style="background:rgba(255,96,66,0.18);color:#ff6042">TE</span><ul class="plist"><li><span class="nm">Dallas Goedert</span><span class="vl">9</span></li><li><span class="nm">Mark Andrews</span><span class="vl">9</span></li><li><span class="nm">Pat Freiermuth</span><span class="vl">7</span></li></ul></div>
 <div class="pgrp"><span class="pill" style="background:rgba(250,184,126,0.18);color:#fab87e">K</span><ul class="plist"><li><span class="nm">Brandon Aubrey</span><span class="vl">18</span></li><li><span class="nm">Cairo Santos</span><span class="vl"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></span></li></ul></div>
 <div class="pgrp"><span class="pill" style="background:rgba(239,127,192,0.18);color:#ef7fc0">DEF</span><ul class="plist"><li><span class="nm">Green Bay Packers</span><span class="vl">5</span></li><li><span class="nm">Baltimore Ravens</span><span class="vl">4</span></li></ul></div>
-</section></div><p class="rnote"><sup class="rmk">a</sup><b>4</b> of these share one reason: no provider priced this player, so he has no trade value here. This is not a value of zero -- an unpriced player and a player measured at zero are different facts and the page keeps them apart</p>
+</section></div><p class="rnote"><sup class="rmk">a</sup><b>4</b> of these share one reason: no provider priced this player, so he has no trade value here. This is not a value of zero &mdash; an unpriced player and a player measured at zero are different facts and the page keeps them apart</p>
   <p class="mfoot">Both rosters are priced in one pass with one contested set, so the same player carries the same number on either side. Coverage is stated per side: <b>13</b> of <b>16</b> here against <b>15</b> of <b>16</b> there &mdash; comparing two measurements of different reach without saying so is how a total becomes a lie.</p>
 </div>
 </body></html>

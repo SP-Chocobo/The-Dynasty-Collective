@@ -357,6 +357,10 @@ a{color:inherit}
 .rnote{font:400 .78rem/1.55 var(--sans);color:var(--dim);margin:8px 0 0;max-width:62ch;
   white-space:normal;overflow-wrap:anywhere}
 .rnote b{color:var(--ink);font-weight:600}
+/* `#455`: a backticked term in a reason becomes a real code span once the reason is
+   prose. Sized in rem and at the floor, because it inherits nothing smaller by
+   accident the way a bare `code` element would. */
+.rnote code{font:400 .75rem/1.4 var(--mono);color:var(--muted)}
 .rnote .rmk{margin:0 5px 0 0}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
@@ -756,7 +760,7 @@ a{color:inherit}
   <td class="val">9</td>
 </tr></tbody>
   </table>
-</section><p class="rnote"><sup class="rmk">a</sup><b>3</b> of these share one reason: no provider priced this player, so he has no trade value here. This is not a value of zero -- an unpriced player and a player measured at zero are different facts and the page keeps them apart</p><p class="rnote"><sup class="rmk">b</sup><b>2</b> of these share one reason: this room was rated by comparing how many players are in it, not what they are worth: at least one team in the league has no price on file at this position, so there is no value average to rate against. A room counted and found ordinary is not the same claim as a room priced and found ordinary</p>
+</section><p class="rnote"><sup class="rmk">a</sup><b>3</b> of these share one reason: no provider priced this player, so he has no trade value here. This is not a value of zero &mdash; an unpriced player and a player measured at zero are different facts and the page keeps them apart</p><p class="rnote"><sup class="rmk">b</sup><b>2</b> of these share one reason: this room was rated by comparing how many players are in it, not what they are worth: at least one team in the league has no price on file at this position, so there is no value average to rate against. A room counted and found ordinary is not the same claim as a room priced and found ordinary</p>
   <!-- `#453`: THIS FOOTER USED TO END ITS SECOND SENTENCE WITH "an unpriced player and a
        player measured at zero are different facts" -- the same clause `live_source.WHY_UNPRICED`
        carries, which the note above now typesets in full. Two copies 300px apart, and the

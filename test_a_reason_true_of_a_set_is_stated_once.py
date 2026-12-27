@@ -303,11 +303,27 @@ class NoPageRendersOneFactTwoWays(unittest.TestCase):
                 self.assertTrue(notes, f"{page.name} lifts a cell and states no reason "
                                        f"anywhere -- `#187` with the reason simply deleted")
 
-    def test_a_note_states_how_many_cells_it_covers(self):
+    def test_every_note_says_WHAT_IT_COVERS_in_one_of_the_two_honest_ways(self):
+        """TWO KINDS OF NOTE AND NEITHER MAY BE VAGUE. A `#453` SET note covers a counted
+        number of cells and must say the count; a `#455` UNIT note covers every value the page
+        prints and names the unit instead. This asserted the count alone until `#455` added the
+        second kind -- which is the right failure: a rule written for one kind met another and
+        said so, rather than being widened to accept anything."""
+        seen = {"set": 0, "unit": 0}
         for page in committed_pages():
             for note in NOTE.findall(page.read_text()):
-                self.assertRegex(note, r"<b>\d+</b>",
-                                 f"{page.name} has a note that cannot say what it covers")
+                with self.subTest(page=page.name):
+                    if "share one reason" in note:
+                        seen["set"] += 1
+                        self.assertRegex(note, r"<b>\d+</b>",
+                                         f"{page.name}: a set note that cannot say how many")
+                    else:
+                        seen["unit"] += 1
+                        self.assertIn("Every value on this page is in", note,
+                                      f"{page.name}: a note that is neither a counted set nor "
+                                      f"a named unit, so it covers nothing a reader can tell")
+        self.assertTrue(seen["set"] and seen["unit"],
+                        f"both kinds must exist for this to be checking anything: {seen}")
 
     def test_the_marker_declares_its_own_size_above_the_floor(self):
         """A browser's own `sup{font-size:smaller}` would shrink it below the floor
@@ -367,6 +383,122 @@ class TheUnpricedSentenceHasOneHome(unittest.TestCase):
         foot = html[html.index('<p class="rfoot">'):]
         self.assertNotIn("different facts", foot[:600])
         self.assertIn("never a zero", foot[:600], "the page's own POLICY still stands")
+
+
+# ---------------------------------------------------------------------------------------------
+# `#455` -- the page's UNIT, which is a sibling rule rather than an instance of `#453`
+
+
+class AUnitIsStatedOnceForThePage(unittest.TestCase):
+    """`#455`. `#453` lifts a reason because REPEATING it claims two findings where there is
+    one, so it fires only on repetition. A unit is not a finding at all -- it is a property of
+    every value the page prints -- so it is stated once whether the page shows four figures or
+    one, and `#426` is the ruling that such a reason is typeset as prose.
+
+    `#374` called `CURRENCY_TRADE_VALUE` "the single most important caveat the dashboard makes".
+    It was 327 characters inside a `title`, four times on one page, and `#428` measured that a
+    `title` never fires on touch.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "r5_dash_455", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
+        cls.dash = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.dash)
+
+    def test_no_committed_page_still_hides_the_caveat_in_a_tooltip(self):
+        for page in committed_pages():
+            stamps = [r for k, r in TITLED.findall(page.read_text()) if k == "currency"]
+            self.assertEqual([], stamps,
+                             f"{page.name} keeps the unit caveat in a `title`, where `#428` "
+                             f"measured it never fires on touch")
+
+    def test_a_page_with_lifted_stamps_states_the_unit_EXACTLY_once(self):
+        found = 0
+        for page in committed_pages():
+            html = page.read_text()
+            lifted = len(re.findall(r'class="currency lift"', html))
+            notes = len(re.findall(r"Every value on this page is in", html))
+            with self.subTest(page=page.name):
+                if lifted:
+                    found += 1
+                    self.assertEqual(1, notes,
+                                     f"{page.name} lifts {lifted} stamp(s) and states the unit "
+                                     f"{notes} time(s)")
+                else:
+                    self.assertEqual(0, notes, f"{page.name} states a unit it never prices in "
+                                               f"-- `#366`, a surface filled by no producer")
+        self.assertTrue(found, "no committed page lifts a stamp; this test proves nothing")
+
+    def test_the_note_names_the_unit_and_carries_the_whole_reason(self):
+        out = self.dash.unit_note("trade value", self.dash.CURRENCY_TRADE_VALUE)
+        self.assertIn("<b>trade value</b>", out, "the note does not name the unit")
+        tail = self.dash.CURRENCY_TRADE_VALUE.split(" -- ")[-1][:40]
+        self.assertIn(tail, out, "the note truncates the reason it exists to state")
+
+    def test_round5_keeps_its_tooltip_on_the_default(self):
+        """Its committed pages are gated byte-for-byte, so the new parameter must default to
+        the old behaviour -- the same discipline `#375` used for `expansion(detail=...)`."""
+        self.assertIn("title=", self.dash.currency_stamp("trade value"))
+        # DERIVED, not listed: round5's quiet page prices nothing and carries no stamp, exactly
+        # as round7's does. Naming both would have asserted a stamp onto a page that never had
+        # one -- the test's bug, and it found it by failing.
+        r5 = ROOT / "ui_explore" / "round5"
+        carry = [f for f in sorted(r5.glob("*.html")) if 'class="currency' in f.read_text()]
+        self.assertTrue(carry, "no round5 page carries a stamp; this test proves nothing")
+        for f in carry:
+            self.assertIn('<span class="currency" tabindex="0" title=', f.read_text(),
+                          f"round5/{f.name} moved; its default is no longer the old shape")
+
+
+class AReasonIsTYPESETAndNotMerelyMoved(unittest.TestCase):
+    """`#426`'s other half, which nothing needed until a reason became prose (`#455`)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "r5_dash_455b", ROOT / "ui_explore" / "round5" / "build_dashboard.py")
+        cls.dash = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.dash)
+
+    def test_a_backticked_term_becomes_a_code_span(self):
+        self.assertEqual("a <code>fn</code> here", self.dash.typeset("a `fn` here"))
+
+    def test_two_terms_in_one_sentence_do_not_merge(self):
+        self.assertEqual("<code>a</code> and <code>b</code>", self.dash.typeset("`a` and `b`"))
+
+    def test_the_source_dash_becomes_an_em_dash(self):
+        """`#435`: one sentence, two dash styles. The note's frame prints a real em dash and
+        the reason printed a double hyphen one clause away."""
+        self.assertEqual("x &mdash; y", self.dash.typeset("x -- y"))
+
+    def test_a_command_line_flag_is_LEFT_ALONE(self):
+        """The spaces are required on both sides for exactly this."""
+        self.assertIn("--check", self.dash.typeset("run it with --check first"))
+
+    def test_escaping_happens_FIRST_so_only_its_own_markup_survives(self):
+        out = self.dash.typeset("<b>x</b> `y`")
+        self.assertIn("&lt;b&gt;", out)
+        self.assertEqual(1, out.count("<code>"), "a reason could inject markup")
+
+    def test_no_committed_note_renders_a_raw_backtick_or_double_hyphen(self):
+        for page in committed_pages():
+            for note in NOTE.findall(page.read_text()):
+                with self.subTest(page=page.name):
+                    self.assertNotIn("`", note, "a note renders literal backticks")
+                    self.assertNotIn(" -- ", note, "a note renders a source dash as prose")
+
+    def test_BOTH_note_builders_typeset_rather_than_only_escaping(self):
+        """`#126`: one home for the transformation, so a reason that gains a backtick is
+        typeset wherever it lands rather than only where somebody remembered."""
+        src = (ROOT / "ui_explore" / "round5" / "build_dashboard.py").read_text()
+        for fn in ("def unit_note(", "def reason_notes("):
+            body = src[src.index(fn):]
+            body = body[:body.index("\ndef ", 1)]
+            self.assertIn("typeset(", body, f"{fn} escapes without typesetting")
 
 
 if __name__ == "__main__":

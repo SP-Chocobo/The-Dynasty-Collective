@@ -73,6 +73,12 @@ _spec.loader.exec_module(_r5)
 basis_note, bye_ledger, claim_headline = _r5.basis_note, _r5.bye_ledger, _r5.claim_headline
 claim_parts, expansion, pill, verdict_prose = (_r5.claim_parts, _r5.expansion, _r5.pill,
                                                _r5.verdict_prose)
+#: `#455`: THE UNIT IS STATED ONCE FOR THE PAGE, so every stamp on it is lifted. `""` is the
+#: three-way `mark` contract's middle value (`#453`): lifted, and needing no marker, because
+#: there is exactly one currency caveat in this codebase and every stamp here carries it. Round
+#: 5's default is `None`, so its own committed pages keep the per-stamp tooltip and do not move.
+LIFTED = ""
+unit_note, CURRENCY = _r5.unit_note, _r5.CURRENCY_TRADE_VALUE
 # ---- THE CHROME: one home, and it is the landing page's (see the module docstring) ----------
 #
 # ALSO LOADED BY PATH, AND FOR THE SAME REASON AS ROUND 5 ABOVE -- which I half-learned and then
@@ -396,11 +402,17 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
     headline = (f'{words.get(n, str(n) + " things")} {"is" if n == 1 else "are"} open.' if n
                 else "Nothing open this week." if summary["all_clean"]
                 else "Nothing was checked.")
+    # `#455`: ONLY WHERE THERE IS A VALUE TO QUALIFY. With no claim shown this page's
+    # figure is a COUNT of checks, not a price, and a note about the currency of values
+    # that are not on the page is `#366` exactly -- a surface stating something no
+    # producer filled. `claim_parts` and `verdict_prose` are the only stamp sites and
+    # both run only inside this branch, so the note and the stamps appear together.
+    unit = unit_note('trade value', CURRENCY) if shown else ''
     if shown:
-        lead = claim_parts(shown[0])
+        lead = claim_parts(shown[0], LIFTED)
         figure = (f'<div><span class="big">{lead["figure"]}</span>'
                   f'<span class="u">{lead["unit"]}</span></div>')
-        prose = verdict_prose(shown + hidden, fx)
+        prose = verdict_prose(shown + hidden, fx, LIFTED)
         sub = f'<p class="sub">{lead["eyebrow"]} &middot; {lead["headline"]}</p>'
     elif summary["all_clean"]:
         figure = (f'<div><span class="big">{summary["ran"]}</span>'
@@ -435,7 +447,8 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
         # `detail=True` is `#375`: the bye popover becomes the worst week's six measured figures
         # instead of a week table that was a strict SUBSET of the ledger 400px below it.
         # Round 5 keeps the old behaviour on the default, so its committed pages do not move.
-        parts, exp, pid = claim_parts(c), expansion(c, fx, detail=True), f"exp{i}"
+        parts, exp, pid = (claim_parts(c, LIFTED),
+                           expansion(c, fx, detail=True, currency_mark=LIFTED), f"exp{i}")
         pos = c.get("position") or (c.get("positions") or [None])[0]
         controls = [f'<a class="btn ghost" href="#{esc(c["route"].lower().replace(" ", "-"))}">'
                     f'{esc(c["route"])} &rsaquo;</a>']
@@ -553,6 +566,7 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
         {figure}
         <div><h1>{headline}</h1><p>{prose}</p>{sub}</div>
       </section>
+      {unit}
       {"".join(cards)}
       {sechead("chart", "The bye weeks",
                "Each week below is the lineup solved again with that week&rsquo;s byes removed. "

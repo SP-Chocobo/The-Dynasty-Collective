@@ -357,6 +357,10 @@ a{color:inherit}
 .rnote{font:400 .78rem/1.55 var(--sans);color:var(--dim);margin:8px 0 0;max-width:62ch;
   white-space:normal;overflow-wrap:anywhere}
 .rnote b{color:var(--ink);font-weight:600}
+/* `#455`: a backticked term in a reason becomes a real code span once the reason is
+   prose. Sized in rem and at the floor, because it inherits nothing smaller by
+   accident the way a bare `code` element would. */
+.rnote code{font:400 .75rem/1.4 var(--mono);color:var(--muted)}
 .rnote .rmk{margin:0 5px 0 0}
 .stamp{display:inline-flex;align-items:center;gap:7px;font:400 .75rem/1 var(--mono);
   letter-spacing:.08em;text-transform:uppercase;color:var(--gold);

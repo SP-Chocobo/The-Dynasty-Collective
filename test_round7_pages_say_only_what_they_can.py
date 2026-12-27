@@ -2290,16 +2290,53 @@ class ATHUMBCanReachEveryReason(unittest.TestCase):
             finally:
                 browser.close()
 
-    def test_a_tap_reveals_THE_CURRENCY_CAVEAT_TOO(self):
-        """`.currency` is the same affordance and carries, in `#374`'s words, "the single most
-        important caveat the dashboard makes" -- that a figure is dynasty trade value and NOT
-        this league's points. It lives only on the dashboard, so a probe that taps the first
-        `.absent, .currency` on the landing page never touches it: dropping `.currency` from the
-        rule SURVIVED mutation until this test existed."""
-        got = self._probe("dashboard", "iPhone 13", do_tap=True, selector=".currency")
-        self.assertTrue(got["present"], "the dashboard carries no .currency to tap")
-        self.assertTrue(got["revealed"],
-                        f"tapping the currency caveat revealed nothing; it was {got['after']!r}")
+    def test_THE_CURRENCY_CAVEAT_NEEDS_NO_TAP_AT_ALL(self):
+        """`#455` REPLACED THE TAP WITH SOMETHING STRONGER, AND THIS RECORDS WHY.
+
+        This used to tap a `.currency` and assert the caveat appeared -- `.currency` carries,
+        in `#374`'s words, "the single most important caveat the dashboard makes", and dropping
+        it from `#429`'s rule SURVIVED mutation until that test existed.
+
+        `#455` then took it out of the tooltip entirely: a unit is a property of every value
+        the page prints, not a finding about one of them, so it is stated once as prose. There
+        is now nothing on any committed page to tap, and tapping correctly reveals nothing.
+        The obligation did not go away -- it got easier to meet, and this asserts the harder
+        half: the caveat is on the screen before the owner touches anything, MEASURED as
+        rendered rather than found as a string, because a note at `display:none` or 8px would
+        satisfy a text search and serve no reader.
+        """
+        import browser_binary
+        from playwright.sync_api import sync_playwright
+        priced = [n for n in _committed_pages()
+                  if 'class="currency lift"' in (R7 / f"{n}.html").read_text()]
+        self.assertTrue(priced, "no committed page prices in a stamped unit; this proves nothing")
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=browser_binary.find_chromium(),
+                                         args=["--no-sandbox"])
+            try:
+                page = browser.new_context(**dict(pw.devices["iPhone 13"])).new_page()
+                for name in priced:
+                    page.goto(f"file://{R7 / (name + '.html')}")
+                    got = page.evaluate("""() => {
+                        const n = [...document.querySelectorAll('.rnote')].find(
+                            e => e.textContent.includes('Every value on this page is in'));
+                        if (!n) return null;
+                        const r = n.getBoundingClientRect();
+                        return { chars: n.textContent.trim().length, w: Math.round(r.width),
+                                 h: Math.round(r.height),
+                                 size: parseFloat(getComputedStyle(n).fontSize),
+                                 stamps: document.querySelectorAll('.currency[title]').length };
+                    }""")
+                    with self.subTest(page=name):
+                        self.assertIsNotNone(got, f"{name}: lifts a stamp and states no unit")
+                        self.assertGreater(got["chars"], 100, f"{name}: the unit note says little")
+                        self.assertGreater(got["w"], 80, f"{name}: the unit note has no width")
+                        self.assertGreater(got["h"], 8, f"{name}: the unit note has no height")
+                        self.assertGreaterEqual(got["size"], 12.0, f"{name}: below the type floor")
+                        self.assertEqual(0, got["stamps"],
+                                         f"{name}: a stamp still hides the caveat in a title")
+            finally:
+                browser.close()
 
     def test_the_same_tap_reveals_NOTHING_on_a_pointer_device(self):
         """The scoping, asked rather than assumed. If this also revealed, the rule would be
