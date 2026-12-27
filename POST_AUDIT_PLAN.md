@@ -30390,3 +30390,160 @@ It required the row to NAME every unmeasured check. With nothing run the row say
 ran; 3 could not be measured" -- a count, because a triage row listing every rung when none of
 them ran spends its one line on a list whose content is "all of them", and the page below does
 name them. The rule now asks for names where some ran and the count where none did.
+
+---
+
+## `#457` THE OWNER'S CONCESSION WAS BUILT INTO FOUR LAYERS AND REACHABLE FROM NONE
+
+`claim_standing.accept(league_id, claim, note="")` takes a note. The record stores it. The
+league's own dashboard renders it beside the date. The route reads it off the form:
+
+```python
+if not claim_standing.accept(lid, claim, str(form.get("note") or "")):
+```
+
+**No served form could send one.** Measured on the running server before the repair, by reading
+the accept form's own markup rather than the builder's source:
+
+```
+fields the form carries: ['csrf', 'league_id', 'signature', 'action']   note field: False
+```
+
+and then by accepting a real claim end to end and reading what landed on disk:
+
+```json
+{"SYNTHOLE": {"hole:TE": {"standing": "accepted", "signature": "hole:TE",
+                          "note": "", "accepted_on": "2026-12-27"}}}
+```
+
+So every acceptance a real owner has ever made stored `"note": ""`, and the committed
+`dashboard_accepted.html` -- which demonstrates one, reading *"carrying this on purpose -- the
+waiver cost is worse than the hole"* -- showed a state no owner could reach. That is `#366`'s
+family with the direction reversed: not a surface showing what no producer fills, but a
+producer, a store and a surface all filled by a hand nobody had given the owner.
+
+### IT IS THE OWNER'S OWN RULING, NOT A NICETY
+
+2026-12-24, in full:
+
+> "there should also be a manual override on a decision that it is recommending to let that be
+> cleared out. **Or have some concession to the fact that you are deviating From what it
+> recommends as the most optimal options**"
+
+`#447` built the override -- the accept, the clear, the severity re-sort. The note is the
+SECOND half of that sentence, and it was the half with no door.
+
+### WHY FOUR GREEN GATES AND 5,740 TESTS MISSED IT: THREE OF THE FOUR LAYERS WERE TESTED
+
+This is the part worth keeping. The note was not neglected. Since `#447`,
+`test_the_owner_may_accept_a_call_the_engine_makes` has held:
+
+| layer | test | status before `#457` |
+|---|---|---|
+| the producer takes one | `test_the_owners_note_reaches_the_record` | green since `#447` |
+| the record keeps one | same test, reading the stored dict | green since `#447` |
+| the page renders one | `test_the_owners_own_reason_is_placed` | green since `#447` |
+| **a form can send one** | **nothing** | **the layer did not exist** |
+
+Every layer test POSTed a **hand-written** body (`note="two is enough"`), so each one proved
+its own layer and the chain was never walked. A test that builds its POST from the rendered
+markup is the only shape that could have failed here, and that is now what
+`test_a_note_sent_THROUGH_THE_FORMS_OWN_FIELDS_reaches_the_record` does.
+
+### THE RATCHET, WHICH IS THE GENERAL FORM AND NOT ABOUT THE NOTE
+
+`test_every_key_the_route_reads_can_be_sent_from_some_page` derives BOTH halves:
+
+- the keys, from `server.py`'s AST -- every `form.get("K")` inside `claim_standing_route`
+- the names, from the `name="..."` attributes of every `/claim-standing` form in every
+  committed page
+
+and asserts the difference is empty. A route reading a field nothing can send is reading a
+field that is empty forever. `csrf` needs no special case: `_csrf_ok` reads the request, not the
+form, so it never appears as a `form.get`.
+
+**A CORRECTION TO MY OWN FIRST MEASUREMENT.** The first version of that scan matched
+`<form method="post" action="/claim-standing">` exactly, which skips the one form carrying a
+`class` attribute, and it reported `back` as a SECOND unsendable key. It is not: the league
+page's reopen form has always sent `back=league`. The helper matches on the action attribute
+now, and arm 11 of the mutation run narrows it again to prove the breadth is load-bearing.
+A scan that silently covers fewer pages than it claims is `#445`.
+
+### WHAT THE FIELD SAYS, AND THE TWO THINGS IT DELIBERATELY DOES NOT DO
+
+It lives inside the row's popover -- a place the owner opened on purpose, beside the call named
+by `claim_line(row, more=False)` and the cost spelled by `STANDING_MEANS` -- so it is not row
+noise. The label names where the text goes, because a field that does not is a field nobody
+fills:
+
+> Why you are carrying it &mdash; shows beside the date on the league's own page.
+
+- **NO `maxlength`** (`#56`). `claim_standing.accept` states no bound and nobody has argued one.
+  A number chosen to look tidy would silently truncate the owner's own reasoning. A test
+  forbids one.
+- **NO `required`, and no invented reason for a blank one** (`#187`). An owner who accepts
+  without explaining has made a complete decision, not an unmeasurable one -- so the page
+  prints nothing rather than *"no reason given"*. `#187` governs a value that could not be
+  MEASURED; this is one the owner declined to give, and the two are not the same absence.
+  **One ambiguity is left standing and is recorded rather than fixed:** records written before
+  this commit also read `""`, so on a live tree "declined to say" and "was never asked" are
+  indistinguishable. `accepted_at` separates them by date, and a schema field for a one-time
+  migration of a single-user local store is a magnitude nobody argued for.
+
+The owner's text is **not** typeset on render. `esc(note)` escapes it and stops; `typeset()` is
+for this repo's own prose, where ` -- ` is a source convention for an em dash (`#435`). Rewriting
+the owner's characters would be editing what they wrote.
+
+### A DEFECT IN MY OWN FIRST MARKUP, FOUND BY RENDERING IT
+
+The label shipped in the MONO face, copied from `.popmeta` beside it. On this page mono means a
+machine fact -- the league id, the check tally -- while every explainer in that popover
+(`.pcost`) is set in the sans face. It is prose addressed to the owner, so it reads in the prose
+face now, and its margins group it downward with the field it labels rather than upward with the
+claim. `#426` is the same mistake one layer up. **No gate had an opinion; a screenshot did**,
+which is the tally `CLAUDE.md` keeps asking this file to keep.
+
+### `#352` MUTATION: 11 arms, 11 CAUGHT, every arm with `-B` (`#443`)
+
+| # | arm | failing tests |
+|---|---|---|
+| 1 | the note input is gone entirely | 6 |
+| 2 | the field is named `reason`, the route reads `note` | 4 |
+| 3 | the label is gone | 2 |
+| 4 | the label no longer binds to the input | 1 |
+| 5 | the label stops saying where the note lands | 1 |
+| 6 | every league shares one input id | 2 |
+| 7 | the field is made required | 1 |
+| 8 | a `maxlength` nobody argued for | 1 |
+| 9 | the note is rendered unescaped | 1 |
+| 10 | the route stops reading the field | 5 |
+| 11 | the page-scan regex narrows and misses a form | 1 |
+
+Arm 2 is the one worth naming: a field called `reason` here and read as `note` there raises no
+error and logs no warning. It produces a permanently blank record, which is this repo's
+key-name-mismatch family (`optimize_lineup` taking `id` and returning `player_id`) landing in
+markup instead of in a probe.
+
+### VERIFIED LIVE, NOT ONLY IN FIXTURES
+
+Neither synthetic league raises a claim, so the whole accept flow had never been exercised
+against a running server. `SYNTHOLE_latest.json` -- SYNTH16 with all three TE dropped from
+roster 1, gitignored like every other synthetic snapshot -- makes one fire. `/league/SYNTHOLE`
+leads with `1 | slot | One thing is open. | No rostered player can fill TE.`, the accept form
+carries the note, the POST returns 303, and the league page then reads:
+
+```html
+<p class="accepted"><b>Accepted 2026-12-27</b> &middot; <i>carrying it -- the only TE on
+waivers is worse than the hole</i></p>
+```
+
+`#447`'s clear/reopen half was confirmed working end to end in the same pass.
+
+**AND THE REAL STORE PAID FOR IT.** That live POST wrote `data/claim_standing.json`, which
+failed `test_accepting_under_the_redirect_writes_only_the_redirected_file` on the next run --
+`#446`'s guard catching a hand-run probe exactly as designed. The file is gitignored and held
+only the SYNTHOLE record; it was removed before the suite.
+
+Geometry: the input sits 22px inside the popover on both edges at 1280px and at 390px, 45px
+tall, and the popover does not scroll at either. Committed pages unchanged at 25; all 25 were
+rebuilt, because the CSS lives in the shared sheet.

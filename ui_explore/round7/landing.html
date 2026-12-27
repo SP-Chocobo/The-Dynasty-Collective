@@ -243,6 +243,20 @@ a{color:inherit}
 .pop::backdrop{background:rgba(0,0,0,.64)}
 .popttl{font:400 1.1rem/1.2 var(--sans);margin:0 0 3px}
 .popmeta{font:400 .76rem/1.45 var(--mono);color:var(--dim);margin:0 0 15px}
+/* `#457`: THE NOTE FIELD. `box-sizing` is load-bearing and not a style preference -- the
+   popover is `max-width:28rem` with 21px of side padding, so a `width:100%` input that counted
+   its own padding OUTSIDE that width would paint past the dialog and trip the clipping gate.
+   44px minimum because `#428` is the same page: a control sized for a mouse is a control a
+   phone cannot hit. */
+/* The SANS face, not `.popmeta`'s mono: this is prose addressed to the owner, and on
+   this page mono means a machine fact -- the league id, the check tally. `#426` is the
+   same mistake one layer up. Margins group it DOWNWARD, with the field it labels. */
+.pwhy{display:block;font:400 .8rem/1.55 var(--sans);color:var(--dim);margin:11px 0 6px}
+.pwhyin{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:0 0 11px;
+  padding:12px 13px;border-radius:6px;border:1px solid var(--line-2);
+  font:400 .86rem/1.4 var(--sans);color:var(--ink);background:var(--surface-2)}
+.pwhyin::placeholder{color:var(--dim)}
+.pwhyin:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(117,80,36,.26)}
 .pact{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:44px;
   margin:0 0 2px;cursor:pointer;font:600 .76rem/1 var(--display);letter-spacing:.15em;
   text-transform:uppercase;padding:14px 15px;border-radius:6px;border:1px solid var(--line-2);
@@ -637,6 +651,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat02">
       <input type="hidden" name="signature" value="thin:DEF:1">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat02">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat02" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again. This accepts this one call. The other 2 stay open &mdash; they are separate decisions.</p>
@@ -678,6 +695,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat04">
       <input type="hidden" name="signature" value="thin:DEF:1">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat04">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat04" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again. This accepts this one call. The other 2 stay open &mdash; they are separate decisions.</p>
@@ -719,6 +739,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat05">
       <input type="hidden" name="signature" value="thin:DEF:1">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat05">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat05" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again. This accepts this one call. The other 2 stay open &mdash; they are separate decisions.</p>
@@ -760,6 +783,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat01">
       <input type="hidden" name="signature" value="thin:DEF:1">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat01">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat01" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again. This accepts this one call. The other 1 stay open &mdash; they are separate decisions.</p>
@@ -801,6 +827,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat07">
       <input type="hidden" name="signature" value="thin:RB:3">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat07">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat07" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again. This accepts this one call. The other 1 stay open &mdash; they are separate decisions.</p>
@@ -842,6 +871,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat08">
       <input type="hidden" name="signature" value="thin:QB:1">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat08">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat08" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again. This accepts this one call. The other 1 stay open &mdash; they are separate decisions.</p>
@@ -883,6 +915,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat03">
       <input type="hidden" name="signature" value="thin:WR:4">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat03">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat03" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again.</p>
@@ -924,6 +959,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat06">
       <input type="hidden" name="signature" value="thin:QB:2">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat06">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat06" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again.</p>
@@ -1037,6 +1075,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat09">
       <input type="hidden" name="signature" value="thin:WR:3">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat09">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat09" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again.</p>
@@ -1078,6 +1119,9 @@ a{color:inherit}
       <input type="hidden" name="league_id" value="seat12">
       <input type="hidden" name="signature" value="thin:DEF:1">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-seat12">Why you are carrying it &mdash; shows beside the date on the league&rsquo;s own page.</label>
+      <input class="pwhyin" id="why-seat12" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">Accepting this does not fix it and does not hide it — the claim stays on the page and stays true. It stops asking you to act, because you already decided. If the shape of the problem changes — a position gets thinner, a different slot opens — that is a different claim, and it will ask again. This accepts this one call. The other 1 stay open &mdash; they are separate decisions.</p>

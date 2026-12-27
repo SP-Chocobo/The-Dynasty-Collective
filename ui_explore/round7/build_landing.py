@@ -438,6 +438,9 @@ def standing_block(row):
       <input type="hidden" name="league_id" value="{esc(row['seat'])}">
       <input type="hidden" name="signature" value="{esc(top['signature'])}">
       <input type="hidden" name="action" value="accept">
+      <label class="pwhy" for="why-{esc(row['seat'])}">{WHY_YOU_ARE_CARRYING_IT}</label>
+      <input class="pwhyin" id="why-{esc(row['seat'])}" type="text" name="note"
+             autocomplete="off" placeholder="optional">
       <button class="pact" type="submit">Accept this call</button>
     </form>
     <p class="pcost">{STANDING_MEANS} {STANDING_RETURNS}{scope}</p>""")
@@ -452,6 +455,18 @@ def standing_block(row):
     <p class="pcost">Puts this call back in the queue. It was never hidden &mdash; it is on the
       league&rsquo;s own page either way.</p>""")
     return "".join(out)
+
+
+#: `#457`: THE OWNER'S OWN WORDS ASKED FOR THIS. The ruling was "a manual override on a
+#: decision that it is recommending to let that be cleared out. Or have some CONCESSION TO THE
+#: FACT THAT YOU ARE DEVIATING from what it recommends as the most optimal options" -- and the
+#: note is that concession. `claim_standing.accept` takes one, `server` reads one off the form,
+#: the record keeps one and the league page renders one beside the date. No surface could send
+#: one, so every acceptance a real owner made stored `"note": ""`.
+#:
+#: IT SAYS WHERE THE NOTE LANDS, because a field that does not is a field nobody fills.
+WHY_YOU_ARE_CARRYING_IT = ("Why you are carrying it &mdash; shows beside the date on the "
+                           "league&rsquo;s own page.")
 
 
 def sync_sentence(sl) -> str:
@@ -988,6 +1003,20 @@ a{color:inherit}
 .pop::backdrop{background:rgba(0,0,0,.64)}
 .popttl{font:400 1.1rem/1.2 var(--sans);margin:0 0 3px}
 .popmeta{font:400 .76rem/1.45 var(--mono);color:var(--dim);margin:0 0 15px}
+/* `#457`: THE NOTE FIELD. `box-sizing` is load-bearing and not a style preference -- the
+   popover is `max-width:28rem` with 21px of side padding, so a `width:100%` input that counted
+   its own padding OUTSIDE that width would paint past the dialog and trip the clipping gate.
+   44px minimum because `#428` is the same page: a control sized for a mouse is a control a
+   phone cannot hit. */
+/* The SANS face, not `.popmeta`'s mono: this is prose addressed to the owner, and on
+   this page mono means a machine fact -- the league id, the check tally. `#426` is the
+   same mistake one layer up. Margins group it DOWNWARD, with the field it labels. */
+.pwhy{display:block;font:400 .8rem/1.55 var(--sans);color:var(--dim);margin:11px 0 6px}
+.pwhyin{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:0 0 11px;
+  padding:12px 13px;border-radius:6px;border:1px solid var(--line-2);
+  font:400 .86rem/1.4 var(--sans);color:var(--ink);background:var(--surface-2)}
+.pwhyin::placeholder{color:var(--dim)}
+.pwhyin:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(117,80,36,.26)}
 .pact{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:44px;
   margin:0 0 2px;cursor:pointer;font:600 .76rem/1 var(--display);letter-spacing:.15em;
   text-transform:uppercase;padding:14px 15px;border-radius:6px;border:1px solid var(--line-2);

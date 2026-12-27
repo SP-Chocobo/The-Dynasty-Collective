@@ -636,3 +636,185 @@ class RedirectingTheStandingStoreIsEnough(Redirected):
         self.assertTrue(CS.STANDING_PATH.exists())
         self.assertFalse((ROOT / "data" / "claim_standing.json").exists(),
                          "the real store was written by a redirected test")
+
+
+# ---------------------------------------------------------------------------------------------
+# `#457`: the one layer of the note that was never built
+
+
+def _route_form_keys():
+    """Every key `/claim-standing` reads off its form, derived from `server.py`'s own AST.
+
+    DERIVED, NEVER LISTED, because a hand-list is what let this defect live: three of the four
+    layers of the note had tests and the list of "fields the form sends" was written once, by
+    hand, in markup. `csrf` is absent here on purpose -- `_csrf_ok` reads the request, not the
+    form, so it never appears as a `form.get` and needs no special case.
+    """
+    import ast
+    tree = ast.parse((ROOT / "server.py").read_text())
+    fn = next(n for n in ast.walk(tree)
+              if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+              and "claim_standing_route" in n.name)
+    return {n.args[0].value for n in ast.walk(fn) if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute) and n.func.attr == "get"
+            and isinstance(n.func.value, ast.Name) and n.func.value.id == "form"
+            and n.args and isinstance(n.args[0], ast.Constant)}
+
+
+_FORM = re.compile(r'<form[^>]*action="/claim-standing"[^>]*>(.*?)</form>', re.S)
+
+
+def _sendable_from_committed_pages():
+    """Field name -> the committed pages whose `/claim-standing` forms carry it.
+
+    The regex matches the form tag by its ACTION rather than by its exact opening tag: the
+    first version of this helper required `action="/claim-standing">` to close the tag, which
+    silently skipped the one form carrying a `class` attribute and reported a field nothing
+    sends. A measurement that quietly covers fewer pages than it claims is `#445`.
+    """
+    out = {}
+    for page in sorted(R7.glob("*.html")):
+        for body in _FORM.findall(page.read_text()):
+            for name in re.findall(r'name="([^"]+)"', body):
+                out.setdefault(name, set()).add(page.name)
+    return out
+
+
+class TheOwnerCanActuallySendTheReason(Redirected):
+    """`#457`. EVERY LAYER OF THE NOTE WAS BUILT, AND THREE OF THE FOUR WERE TESTED.
+
+    `claim_standing.accept` takes a note; the record keeps it; `build_dashboard` renders it
+    beside the date. `test_the_owners_note_reaches_the_record` and
+    `test_the_owners_own_reason_is_placed`, both above, have asserted exactly that since
+    `#447`. What no test covered was the layer that SENDS one -- because it did not exist. No
+    served form carried a `note` input, so every acceptance a real owner made stored `""`, and
+    `dashboard_accepted.html` demonstrated a state no owner could reach. That is `#366`'s
+    family: a surface showing something no producer fills, with the direction reversed.
+
+    It is also the owner's own ruling rather than a nicety. 2026-12-24:
+
+    > "there should also be a manual override on a decision that it is recommending to let that
+    > be cleared out. Or have some concession to the fact that you are deviating From what it
+    > recommends as the most optimal options"
+
+    `#447` built the override. The NOTE is the concession, and it was unreachable.
+    """
+
+    LEAGUE = "L1"
+
+    def setUp(self):
+        super().setUp()
+        from starlette.testclient import TestClient
+        import server
+        self.server = server
+        self.client = TestClient(server.app)
+        fx = fixture(league_id=self.LEAGUE)
+        self._priced, self._warm = server._priced, server.ENGINE.ensure_warm
+        server._priced = lambda lid: fx if lid == self.LEAGUE else None
+        server.ENGINE.ensure_warm = lambda *a, **k: None
+        self.addCleanup(setattr, server, "_priced", self._priced)
+        self.addCleanup(setattr, server.ENGINE, "ensure_warm", self._warm)
+        band = fc.compose(fx)
+        self.sig = {c["kind"]: c["signature"] for c in band["shown"] + band["hidden"]}
+
+    def block(self):
+        attention, quiet, _ = LAND.league_rows_from([(self.LEAGUE, fixture(league_id=self.LEAGUE))],
+                                                    set(), None)
+        return LAND.standing_block((attention or quiet)[0])
+
+    def test_every_key_the_route_reads_can_be_sent_from_some_page(self):
+        """THE RATCHET, and the one test that would have caught this on the day it landed.
+
+        A route that reads a field nothing can send is reading a field that is always empty.
+        Both halves derive -- the keys from `server.py`'s AST, the names from the committed
+        markup -- so a sixth field added to the handler fails here rather than quietly joining
+        `note` in never arriving."""
+        unsendable = _route_form_keys() - set(_sendable_from_committed_pages())
+        self.assertEqual(unsendable, set(),
+                         f"/claim-standing reads {sorted(unsendable)} and no committed page "
+                         f"sends it; the handler would see those as empty forever")
+
+    def test_the_accept_form_carries_a_note_input(self):
+        self.assertIn('name="note"', self.block())
+        self.assertIn('class="pwhyin"', self.block())
+
+    def test_the_name_is_the_one_the_route_actually_reads(self):
+        """The interface-mismatch family: a field named `reason` here and read as `note`
+        there produces no error and no warning, only a permanently blank record."""
+        self.assertIn("note", _route_form_keys())
+        self.assertIn('name="note"', self.block())
+
+    def test_the_field_is_bound_to_a_label(self):
+        html = self.block()
+        ident = re.search(r'<input class="pwhyin" id="([^"]+)"', html)
+        self.assertIsNotNone(ident, "the note input carries no id to bind a label to")
+        self.assertIn(f'<label class="pwhy" for="{ident.group(1)}"', html)
+
+    def test_the_label_says_WHERE_THE_NOTE_LANDS(self):
+        """A field that does not say where its text goes is a field nobody fills. The league's
+        own page is where `build_dashboard` puts it, and the label names that page."""
+        self.assertIn("league", LAND.WHY_YOU_ARE_CARRYING_IT.lower())
+        self.assertIn(LAND.WHY_YOU_ARE_CARRYING_IT, self.block())
+
+    def test_two_leagues_do_not_share_one_input_id(self):
+        """An `id` is document-unique and the landing page renders one popover per league."""
+        rows, quiet, _ = LAND.league_rows_from(
+            [("L1", fixture(league_id="L1")), ("L2", fixture(league_id="L2"))], set(), None)
+        ids = re.findall(r'<input class="pwhyin" id="([^"]+)"',
+                         "".join(LAND.standing_block(r) for r in (rows + quiet)))
+        self.assertEqual(len(ids), 2)
+        self.assertEqual(len(set(ids)), 2, f"both leagues render the same input id: {ids}")
+
+    def test_a_note_sent_THROUGH_THE_FORMS_OWN_FIELDS_reaches_the_record(self):
+        """END TO END, and deliberately not a hand-written POST body: the fields come off the
+        rendered markup, so a form that stopped carrying one fails here. Hand-writing the body
+        is how the three existing layer tests all passed while the chain was broken."""
+        block = self.block()
+        fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', block))
+        fields["note"] = "carrying it on purpose"
+        self.assertIn("note", re.findall(r'name="([^"]+)"', block))
+        r = self.client.post("/claim-standing", data=dict(fields, csrf=self.server.CSRF),
+                             follow_redirects=False)
+        self.assertEqual(r.status_code, 303)
+        stored = CS.accepted_for(self.LEAGUE)[fields["signature"]]
+        self.assertEqual(stored["note"], "carrying it on purpose")
+
+    def test_and_it_reaches_the_page_the_label_promised(self):
+        """The whole chain in one test: markup -> route -> store -> the league's own page."""
+        fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', self.block()))
+        self.client.post("/claim-standing",
+                         data=dict(fields, csrf=self.server.CSRF, note="the hole is cheaper"),
+                         follow_redirects=False)
+        page = DASH.build(fixture(league_id=self.LEAGUE),
+                          accepted=CS.accepted_for(self.LEAGUE))
+        self.assertIn("the hole is cheaper", page)
+
+    def test_the_owners_own_words_are_ESCAPED_not_rendered(self):
+        """The note is the only free text an owner can put on a page in this whole app."""
+        fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', self.block()))
+        self.client.post("/claim-standing",
+                         data=dict(fields, csrf=self.server.CSRF,
+                                   note='<script>x</script> & "quoted"'),
+                         follow_redirects=False)
+        page = DASH.build(fixture(league_id=self.LEAGUE),
+                          accepted=CS.accepted_for(self.LEAGUE))
+        self.assertNotIn("<script>x</script>", page)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", page)
+
+    def test_the_field_is_OPTIONAL_because_accepting_with_no_reason_is_a_whole_act(self):
+        """The owner declining to say why is not an absence that needs a reason (`#187`) -- it
+        is a complete decision. The page prints nothing rather than inventing `no reason
+        given`, and the form does not block the submit."""
+        block = self.block()
+        self.assertNotIn("required", block)
+        fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', block))
+        r = self.client.post("/claim-standing", data=dict(fields, csrf=self.server.CSRF),
+                             follow_redirects=False)
+        self.assertEqual(r.status_code, 303)
+        self.assertEqual(CS.accepted_for(self.LEAGUE)[fields["signature"]]["note"], "")
+
+    def test_no_length_bound_is_invented_for_it(self):
+        """`#56`: `claim_standing.accept` states no bound and nobody has argued one. A
+        `maxlength` here would be a magnitude chosen to look tidy, and it would silently
+        truncate the owner's own reasoning."""
+        self.assertNotIn("maxlength", self.block())

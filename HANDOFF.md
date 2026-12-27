@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#456`, 2026-12-27 (everything through `#455` pushed)
+## WHERE THINGS STAND — as of `#457`, 2026-12-27 (everything through `#456` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -108,6 +108,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#451c` a SECOND ordering, on the one scale a pick can appear on | **BUILT** — the owner ruled for it on 2026-12-26. The Draft Room re-ranks its own top candidates on the trade-value chart with the pick among them, and **counts the flips**: measured at 33 of 66 pairs in opposite order, so it is a second opinion and not the board restated. Closed a unit hazard on the way — `merge_player` and `pick_value` are two different charts |
 | `#451d` a roster holds the 1.04, the 2.01 and the 3.07, not three kickers | **BUILT** — `placeholder_selections` is one walk with two cuts (`#126`); the Roster room suppresses the position's group and lists the picks with what each stands in for, their total, and four absences kept apart by name. Three defects found by rendering, two of them rules this session had just written |
 | `#452` the Draft Room cost 9s a load and half was overhead | **BUILT** — `score_row` on plain dicts and a one-entry memo on the player-database fingerprint. **2.9x a board, 2.1x a request** (8.79s → 4.14s), boards verified byte-identical field by field against a baseline captured at `099f589`. Corrected `CLAUDE.md:84`'s "~2s warm", wrong by 4x. The mutation arm that SURVIVED is the one worth reading: `==` for `is` keeps every answer correct and destroys the only reason the cache exists |
+| `#457` the owner's concession was built into four layers and reachable from none | **FIXED** — `claim_standing.accept` takes a `note`, the record keeps it, the league page renders it, the route reads it off the form, and **no served form could send one**: every acceptance a real owner made stored `"note": ""`, while `dashboard_accepted.html` demonstrated a state nobody could reach. The owner's own ruling asked for it — *"some concession to the fact that you are deviating"*. **Three of the four layers had green tests since `#447`**; each POSTed a hand-written body, so the chain was never walked. The new ratchet derives the route's form keys from `server.py`'s AST and the names from every committed form, and asserts the difference is empty. No `maxlength` (`#56`), no `required` (`#187`). Mutation 11/11. Verified live against a third synthetic league built to raise a claim, because neither existing one does — which is why this flow had never run end to end |
 | `#456` the page denied work it had done, under its own count of it | **FIXED** — the `/` row said "Nothing open. 2 checks — holes, depth clean; byes not measured" and the page it links to said **"Nothing was checked."** two lines under its own figure "2 of 3 checks ran". `all_clean` means "everything ran AND nothing fired" and the page branched TWO ways on it (`#438`). False in 2 of 4 states, **exactly the two where work was done** — and both synthetic leagues sit in one. The verdict is classified once and placed four times; `build_landing.summary_sentence` had been right all along. Mutation 11 arms, 10 caught, 1 equivalent — one survivor was a real hole, one a COVERAGE gap (nothing in the fixtures ever *fired*) |
 | `#455` the dashboard's unit caveat was 327 chars in a tooltip, x4 | **FIXED** — a unit is not a FINDING, so it is stated once whatever the count: a sibling of `#453`'s rule, not an instance. Titled currency stamps **7 → 0**; each dashboard with value figures states the caveat once as prose; the quiet page states neither (`#366`). Rendering it found `#426`'s other half — the reason carried literal backticks and a source `--` beside the note's own em dash (`#435` verbatim), so `typeset()` now fixes both for BOTH note builders. Round5's pages verified byte-identical. Mutation 13/13 |
 | `#454` the phone front door put its one action three screens down | **FIXED** — `#369`'s "answer first once the columns stack" was written as a FIXED order, right for the synced page and wrong for the empty one. On the served `/` with no leagues the username field was at **y=1977** of a 2382px page; it is at **y=343** now, desktop unchanged at 234. Mutation 6/6 — and the first arm, the defect itself, SURVIVED: the new gate asked the page which rail held its answer, so removing the class satisfied it. It derives that from the empty-state block now |
@@ -465,10 +466,13 @@ differ per board by construction. Going below ~4s means building FEWER boards, a
 boards survival needs is `#450`'s model, not a budget. Nobody has argued for a different one,
 so this is recorded rather than attempted (`#56`: never invent a magnitude).
 
-The two blockers the same measurement pass found are still open and are NOT performance:
-the phone front door (the username input at y=1902 of a 2382px page) and the matchup
-tap-to-reveal blowing a 390px viewport to 1623px, whose real fix is the 63-absences /
-41-distinct-reasons repetition above it (`#426`'s ruling, applied to a SET).
+**BOTH BLOCKERS THAT PARAGRAPH LISTED ARE NOW CLOSED, AND ITS FIGURES WERE WRONG.** It named
+the phone front door at y=1902 and the matchup tap-to-reveal at 1623px, "whose real fix is the
+63-absences / 41-distinct-reasons repetition above it". `#453` closed the second and corrected
+the count in the same pass -- the real figures are **56 absences across 24 distinct reasons**,
+not 63/41, which was the SUM of each page's distinct reasons counted separately. `#454` closed
+the first, and measured it at y=1977, not y=1902. Two stale numbers in one sentence, in the
+file that exists to hold current state.
 
 ### WHAT `#451b` LEFT OPEN, AND WHY EACH IS A QUESTION RATHER THAN A DEFECT
 
