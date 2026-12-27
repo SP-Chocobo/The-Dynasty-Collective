@@ -2519,6 +2519,225 @@
         "early_returns": 0
       }
     },
+    "test_a_starter_who_may_not_play_is_said_before_kickoff.py": {
+      "test_methods": 60,
+      "asserts": {
+        "assertEqual": 41,
+        "assertFalse": 1,
+        "assertGreater": 3,
+        "assertIn": 12,
+        "assertIsNone": 7,
+        "assertIsNotNone": 3,
+        "assertLess": 1,
+        "assertLessEqual": 1,
+        "assertNotEqual": 4,
+        "assertNotIn": 5,
+        "assertTrue": 13
+      },
+      "by_method": {
+        "AProjectionOfZeroIsNotAMissingProjection.test_a_measured_zero_earns_its_own_tier": {
+          "assertEqual": 3
+        },
+        "AProjectionOfZeroIsNotAMissingProjection.test_a_player_with_NO_LINE_is_not_flagged_at_all": {
+          "assertEqual": 1
+        },
+        "AProjectionOfZeroIsNotAMissingProjection.test_a_scored_sweep_says_so": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "AProjectionOfZeroIsNotAMissingProjection.test_a_scoring_player_is_not_flagged": {
+          "assertEqual": 1
+        },
+        "AProjectionOfZeroIsNotAMissingProjection.test_and_the_missing_half_is_NAMED_rather_than_silently_skipped": {
+          "assertNotEqual": 1,
+          "assertTrue": 2
+        },
+        "AProjectionOfZeroIsNotAMissingProjection.test_with_no_projections_at_all_the_designations_still_run": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "AnAcceptedClaimKeepsItsCardEvenOnAFullBand.test_accepting_the_top_claim_does_not_delete_its_card": {
+          "assertIn": 1
+        },
+        "AnAcceptedClaimKeepsItsCardEvenOnAFullBand.test_it_still_sorts_below_everything_still_asking": {
+          "assertTrue": 1
+        },
+        "AnAcceptedClaimKeepsItsCardEvenOnAFullBand.test_the_cap_still_caps_what_is_ASKING": {
+          "assertLessEqual": 1
+        },
+        "AnAcceptedClaimKeepsItsCardEvenOnAFullBand.test_the_fixture_really_does_exceed_the_cap": {
+          "assertGreater": 1
+        },
+        "EveryTierHasACommittedPage.test_and_states_where_it_came_from": {
+          "assertTrue": 1
+        },
+        "EveryTierHasACommittedPage.test_every_seat_fixture_carries_the_field": {
+          "assertIn": 1,
+          "assertIsNotNone": 1
+        },
+        "EveryTierHasACommittedPage.test_it_shows_both_rungs": {
+          "assertIn": 2
+        },
+        "EveryTierHasACommittedPage.test_its_fixture_really_carries_all_four_tiers": {
+          "assertEqual": 1
+        },
+        "EveryTierHasACommittedPage.test_the_loud_dashboard_shows_the_check_too": {
+          "assertIsNotNone": 1,
+          "assertTrue": 1
+        },
+        "EveryTierHasACommittedPage.test_the_page_exists": {
+          "assertTrue": 1
+        },
+        "ItAsksAboutTheLineupTheOwnerActuallySubmitted.test_an_empty_lineup_is_a_MEASURED_empty_answer": {
+          "assertEqual": 2
+        },
+        "ItAsksAboutTheLineupTheOwnerActuallySubmitted.test_it_counts_what_it_examined": {
+          "assertEqual": 1
+        },
+        "ItAsksAboutTheLineupTheOwnerActuallySubmitted.test_no_lineup_is_an_absence_not_an_empty_answer": {
+          "assertIsNone": 1
+        },
+        "ItAsksAboutTheLineupTheOwnerActuallySubmitted.test_the_bench_is_not_swept": {
+          "assertEqual": 2
+        },
+        "OneProblemIsOneFlag.test_a_ruled_out_starter_projecting_zero_is_not_reported_twice": {
+          "assertEqual": 2
+        },
+        "OneProblemIsOneFlag.test_doubtful_sorts_above_questionable_INSIDE_the_game_time_tier": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "OneProblemIsOneFlag.test_the_cost_travels_with_the_flag_where_a_rule_supplies_one": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "OneProblemIsOneFlag.test_the_designation_is_carried_verbatim": {
+          "assertEqual": 1
+        },
+        "OneProblemIsOneFlag.test_the_worst_tier_sorts_first": {
+          "assertEqual": 1
+        },
+        "TheFixtureKeyHasExactlyOneHome.test_every_check_resolves_to_one_too": {
+          "assertEqual": 1
+        },
+        "TheFixtureKeyHasExactlyOneHome.test_every_rung_resolves_to_a_fixture_key": {
+          "assertEqual": 1
+        },
+        "TheFixtureKeyHasExactlyOneHome.test_neither_map_is_empty": {
+          "assertTrue": 2
+        },
+        "TheFixtureKeyHasExactlyOneHome.test_no_surface_spells_the_map_out_again": {
+          "assertNotIn": 2
+        },
+        "TheGradesAreReadOffTheVocabularyNotInvented.test_a_game_time_call_is_its_own_tier": {
+          "assertEqual": 1
+        },
+        "TheGradesAreReadOffTheVocabularyNotInvented.test_a_rule_floor_means_ruled_out": {
+          "assertEqual": 1
+        },
+        "TheGradesAreReadOffTheVocabularyNotInvented.test_anything_else_is_UNRECOGNISED_never_playable": {
+          "assertEqual": 1
+        },
+        "TheGradesAreReadOffTheVocabularyNotInvented.test_both_of_the_owners_named_designations_are_in_it": {
+          "assertIn": 2
+        },
+        "TheGradesAreReadOffTheVocabularyNotInvented.test_every_tier_in_the_ladder_carries_its_reason": {
+          "assertGreater": 1,
+          "assertTrue": 1
+        },
+        "TheGradesAreReadOffTheVocabularyNotInvented.test_no_designation_is_not_a_tier": {
+          "assertIsNone": 1
+        },
+        "TheGradesAreReadOffTheVocabularyNotInvented.test_the_ladder_covers_every_tier_exactly_once": {
+          "assertEqual": 2
+        },
+        "TheServedFixtureActuallyCarriesIt.test_an_unresolvable_owner_leaves_it_absent_with_a_reason": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "TheServedFixtureActuallyCarriesIt.test_and_it_is_stamped_so_the_page_can_say_where_it_came_from": {
+          "assertTrue": 1
+        },
+        "TheServedFixtureActuallyCarriesIt.test_and_it_is_the_producers_own_answer": {
+          "assertEqual": 1
+        },
+        "TheServedFixtureActuallyCarriesIt.test_from_snapshot_writes_the_key": {
+          "assertIn": 1,
+          "assertIsNotNone": 1
+        },
+        "TheStandingStoreKnowsTheNewKinds.test_a_different_starter_is_a_different_question": {
+          "assertNotEqual": 1
+        },
+        "TheStandingStoreKnowsTheNewKinds.test_a_starter_getting_worse_asks_again": {
+          "assertNotEqual": 1
+        },
+        "TheStandingStoreKnowsTheNewKinds.test_each_kind_gets_its_own_identity": {
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheStandingStoreKnowsTheNewKinds.test_the_feeds_ordering_does_not_make_one_roster_two_problems": {
+          "assertEqual": 1
+        },
+        "TheStandingStoreKnowsTheNewKinds.test_the_two_kinds_never_collide": {
+          "assertNotEqual": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_a_clean_sweep_reports_CLEAN_not_absent": {
+          "assertEqual": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_a_game_time_call_is_the_LOWEST_rung_there_is": {
+          "assertEqual": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_a_game_time_call_raises_only_the_watch_rung": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_a_man_who_will_not_play_outranks_a_bye": {
+          "assertGreater": 1,
+          "assertLess": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_a_measured_zero_raises_it_too": {
+          "assertIn": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_a_roster_with_both_raises_both_separately": {
+          "assertEqual": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_an_unrecognised_designation_raises_it_too": {
+          "assertIn": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_and_a_missing_key_reports_ABSENT": {
+          "assertEqual": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_and_the_check_fires_from_either_rung": {
+          "assertEqual": 1
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_and_the_problem_card_does_not_carry_the_watch_items": {
+          "assertEqual": 2
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_one_check_covers_both_rungs": {
+          "assertEqual": 2
+        },
+        "TheTwoRungsEncodeAppropriateLevels.test_ruled_out_raises_the_problem_rung": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThisIsNotThePricingPredicateAndMustNotBecomeIt.test_and_a_real_roster_shows_the_difference": {
+          "assertEqual": 2
+        },
+        "ThisIsNotThePricingPredicateAndMustNotBecomeIt.test_but_the_band_still_raises_one": {
+          "assertEqual": 1
+        },
+        "ThisIsNotThePricingPredicateAndMustNotBecomeIt.test_the_pricing_predicate_still_ignores_a_game_time_call": {
+          "assertFalse": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_a_stored_board_can_be_read_back.py": {
       "test_methods": 28,
       "asserts": {
@@ -5653,7 +5872,7 @@
         "assertIn": 1,
         "assertIsNone": 1,
         "assertNotEqual": 1,
-        "assertNotIn": 3,
+        "assertNotIn": 2,
         "assertTrue": 3
       },
       "by_method": {
@@ -5675,7 +5894,7 @@
         },
         "TheDeclaredChecksMatchTheLadderTests.test_there_are_three_checks_not_the_five_the_voice_spec_claimed": {
           "assertEqual": 2,
-          "assertNotIn": 2
+          "assertNotIn": 1
         },
         "TheSummaryRefusesTheVacuousAllClearTests.test_a_fired_check_is_not_counted_clean": {
           "assertEqual": 2,
@@ -10172,11 +10391,11 @@
     "test_front_pages_match_their_builders.py": {
       "test_methods": 12,
       "asserts": {
-        "assertEqual": 7,
+        "assertEqual": 9,
         "assertGreater": 2,
         "assertIn": 4,
         "assertNotIn": 4,
-        "assertTrue": 4
+        "assertTrue": 3
       },
       "by_method": {
         "AFrozenPageThatStatesAnAgeSaysWhenItMeasuredTests.test_a_page_showing_an_age_or_a_grade_also_shows_its_capture_date": {
@@ -10202,9 +10421,8 @@
           "assertNotIn": 1
         },
         "TheChecksSentenceIsDerivedNotHardcodedTests.test_the_quiet_page_names_exactly_the_checks_the_engine_ran": {
-          "assertEqual": 1,
-          "assertIn": 2,
-          "assertTrue": 1
+          "assertEqual": 3,
+          "assertIn": 2
         },
         "TheChecksSentenceIsDerivedNotHardcodedTests.test_the_quiet_page_stamps_its_clock_as_constructed_not_measured": {
           "assertEqual": 1,
@@ -12254,7 +12472,7 @@
         "assertAlmostEqual": 1,
         "assertEqual": 188,
         "assertFalse": 12,
-        "assertGreater": 3,
+        "assertGreater": 5,
         "assertGreaterEqual": 11,
         "assertIn": 158,
         "assertIs": 9,
@@ -12740,22 +12958,24 @@
           "assertIn": 2,
           "assertNotIn": 1
         },
+        "SIXFailuresForONECauseIsONEProblem.test_every_failure_of_the_one_cause_is_still_reported": {
+          "assertEqual": 1
+        },
         "SIXFailuresForONECauseIsONEProblem.test_no_row_states_a_cause_that_is_not_the_cause": {
           "assertEqual": 1,
           "assertIn": 1,
           "assertNotIn": 1
         },
-        "SIXFailuresForONECauseIsONEProblem.test_one_of_them_is_the_problem_and_five_are_what_followed": {
-          "assertEqual": 2
+        "SIXFailuresForONECauseIsONEProblem.test_one_of_them_is_the_problem_and_the_rest_are_what_followed": {
+          "assertEqual": 2,
+          "assertGreater": 1
         },
         "SIXFailuresForONECauseIsONEProblem.test_the_banner_places_the_reports_sentence_rather_than_its_own": {
           "assertIn": 2,
           "assertNotIn": 1
         },
-        "SIXFailuresForONECauseIsONEProblem.test_the_six_failures_are_still_all_reported": {
-          "assertEqual": 1
-        },
         "SIXFailuresForONECauseIsONEProblem.test_the_verdict_counts_PROBLEMS_and_its_words_agree_with_its_numbers": {
+          "assertGreater": 1,
           "assertIn": 2,
           "assertNotIn": 2
         },
@@ -18695,7 +18915,7 @@
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
-        "assertIsNotNone": 8,
+        "assertIsNotNone": 9,
         "assertLess": 3,
         "assertLessEqual": 3,
         "assertNotEqual": 7,
@@ -19293,6 +19513,7 @@
         },
         "TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost.test_the_served_popover_no_longer_duplicates_the_panel_below_it": {
           "assertIn": 1,
+          "assertIsNotNone": 1,
           "assertNotIn": 1
         }
       },

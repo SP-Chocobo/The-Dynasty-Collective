@@ -487,3 +487,142 @@ def matching_players(universe: list[dict], query: str, limit: int = 12) -> list[
         if overlap:
             matches.append((overlap, row))
     return [row for _, row in sorted(matches, key=lambda item: (-item[0], item[1]["name"]))[:limit]]
+
+
+#: `#459`: THE CAUTION LADDER FOR A SUBMITTED LINEUP, a CLOSED vocabulary.
+#:
+#: The owner's ruling, 2026-12-27: *"doubtful and questionable tags should hold appropriate
+#: levels of caution as well in flagging. and if a projection says 0 even if they arent ruled
+#: fully out yet, worth an eye"*. So this is graded, never a boolean -- and the grades are read
+#: off the vocabulary ABOVE rather than invented here, which is what keeps `#56` satisfied:
+#: `GAMES_MISSED_FLOOR` supplies the first, `GAME_TIME_CALL_DESIGNATIONS` the third, and
+#: `RECOGNISED_DESIGNATIONS` decides what falls into the second.
+#:
+#: THIS IS NOT `is_material_injury_status` AND MUST NOT BE COLLAPSED INTO IT. That predicate
+#: answers "should the ENGINE price this designation", and `#191` excludes `Questionable` from
+#: it on purpose, because a game-time call guarantees no games missed and so must not move a
+#: valuation. The question HERE is different: "should the owner look at this before lineups
+#: lock". A coin flip is worth looking at and is not worth repricing. Two questions, two
+#: predicates; merging them would either put Questionable back into valuation (breaking `#191`)
+#: or drop it from the band (breaking the owner's ruling above).
+CAUTION_RULED_OUT = "ruled_out"
+CAUTION_UNRECOGNISED = "unrecognised"
+CAUTION_GAME_TIME = "game_time"
+CAUTION_PROJECTED_ZERO = "projected_zero"
+
+#: Most urgent first, and the reason each outranks the next -- the same house style as
+#: `front_claims.LADDER`, so the order can be argued with rather than merely obeyed.
+CAUTION_LADDER = (
+    (CAUTION_RULED_OUT,
+     "an NFL rule floor says he misses games; nothing about the week can change it"),
+    (CAUTION_UNRECOGNISED,
+     "a designation this engine has no ruling for -- it may be anything, and painting an "
+     "unknown as playable is the absence failure `#187` exists to prevent"),
+    (CAUTION_GAME_TIME,
+     "a game-time call: he may well play, which is exactly why it needs an eye and not a "
+     "verdict"),
+    (CAUTION_PROJECTED_ZERO,
+     "nothing flags him at all, and this league's own scoring makes his week a measured "
+     "zero -- the quietest of these, and the one no designation would ever surface"),
+)
+
+CAUTION_ORDER = {tier: i for i, (tier, _why) in enumerate(CAUTION_LADDER)}
+
+
+def caution_for_status(status: Optional[str]) -> Optional[str]:
+    """Which caution tier a designation earns, or None if it earns none.
+
+    `None`/`""` is NOT a tier: a player nobody has flagged is not a caution, and `#187` is the
+    reason this returns None rather than a "fine" tier -- "nothing is known about him" and "he
+    is fine" are different states and only one of them is measured here.
+    """
+    if not status:
+        return None
+    if status in GAMES_MISSED_FLOOR:
+        return CAUTION_RULED_OUT
+    if status in GAME_TIME_CALL_DESIGNATIONS:
+        return CAUTION_GAME_TIME
+    return CAUTION_UNRECOGNISED
+
+
+def lineup_cautions(starters, players_db, projections, scoring_settings) -> dict:
+    """Which of MY SUBMITTED starters are worth a look before lineups lock.
+
+    `starters` is Sleeper's own starters array -- the lineup the owner ACTUALLY set, never the
+    one `optimize_lineup` would recommend. The question is "is there a problem with my active
+    lineup right now", and answering it off a recommendation would be answering about a
+    different lineup than the one that scores.
+
+    Returns `{"flags", "starters_checked", "projection_basis", "no_projection_reason"}`, or
+    None when no lineup was submitted at all -- that absence belongs to the caller, which
+    already owns the sentence for it.
+
+    THE PROJECTION HALF CAN BE ABSENT WHILE THE DESIGNATION HALF RUNS, and collapsing that is
+    the `#187` failure this shape exists to prevent. A player with NO projection line has not
+    been measured at zero; he has not been measured. Only a line that exists and scores 0.0
+    earns `projected_zero`, and when the sweep could not run at all every flag carries
+    `projected_points: None` with `no_projection_reason` saying why.
+
+    A PLAYER EARNS AT MOST ONE TIER. A starter on IR whose projection is also zero is one
+    problem, not two, and the zero is its consequence -- so `projected_zero` fires only where
+    no designation did. Reporting both would be the enumeration failure `#447` named: spending
+    the band on one problem said twice.
+    """
+    if starters is None:
+        return None
+    db = players_db or {}
+    lines = projections if isinstance(projections, dict) else None
+    scoring = scoring_settings or {}
+    # A projection sweep needs BOTH the lines and the rules to score them under. Missing either
+    # is an absence with a different sentence, so they are distinguished rather than merged.
+    if lines is None:
+        no_projection = "this snapshot carries no weekly projections"
+    elif not scoring:
+        no_projection = "this league's scoring settings did not reach the page"
+    else:
+        no_projection = None
+
+    flags = []
+    for pid in starters:
+        pid = str(pid)
+        info = db.get(pid) or {}
+        status = info.get("injury_status")
+        tier = caution_for_status(status)
+        points = None
+        if no_projection is None:
+            line = lines.get(pid)
+            # `is not None`, never truthiness: an EMPTY stat line is a measured line that
+            # scores zero, and `or {}` would have turned "measured at nothing" into "not
+            # measured" -- the exact erasure `price_rows` records one layer down.
+            if line is not None:
+                points = score_projection(line, scoring)
+        if tier is None:
+            if points == 0.0:
+                tier = CAUTION_PROJECTED_ZERO
+            else:
+                continue
+        flags.append({
+            "player_id": pid,
+            "name": player_name(info, pid),
+            "position": player_position(info),
+            "tier": tier,
+            # The designation VERBATIM, never normalised: the page says what the feed said.
+            "status": status or None,
+            # The cost, where a rule supplies one. None is not zero -- a game-time call has no
+            # floor at all, and `ASSUMED_GAMES_MISSED` is the one licensed exception (`#56`).
+            "games_missed_floor": GAMES_MISSED_FLOOR.get(status),
+            "assumed_games_missed": ASSUMED_GAMES_MISSED.get(status),
+            "projected_points": points,
+        })
+    flags.sort(key=lambda f: (CAUTION_ORDER[f["tier"]],
+                              # Doubtful before Questionable INSIDE the game-time tier, on the
+                              # ordering `ASSUMED_GAMES_MISSED` already states (0.5 vs none) --
+                              # a reuse of an existing decision, not a second one.
+                              -(f["assumed_games_missed"] or 0.0),
+                              f["name"]))
+    return {
+        "flags": flags,
+        "starters_checked": len(starters),
+        "projection_basis": None if no_projection else "scored under this league's own rules",
+        "no_projection_reason": no_projection,
+    }

@@ -59,7 +59,12 @@ class TheLadderRanksAcrossIncomparableUnitsTests(unittest.TestCase):
         wiring the draft clock later has to come past this test rather than silently satisfy it."""
         self.assertIn("clock", [k for k, _ in fc.LADDER])
         self.assertNotIn("clock", fc.RUNGS_PRODUCED_HERE)
-        self.assertEqual(("hole", "bye", "thin"), fc.RUNGS_PRODUCED_HERE)
+        # DERIVED at `#459`: the claim is "clock is the ONLY declared rung nothing
+        # produces", and a hand-written tuple made that claim a literal -- so adding a
+        # fifth rung edited this test instead of being checked by it. A rung declared in
+        # LADDER and missing from RUNGS_PRODUCED_HERE now fails here unless it is clock.
+        self.assertEqual(tuple(r for r, _why in fc.LADDER if r != "clock"),
+                         fc.RUNGS_PRODUCED_HERE)
 
 
 class FuturityIsTheByeRungsWholeReasonTests(unittest.TestCase):

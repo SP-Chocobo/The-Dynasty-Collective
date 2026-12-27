@@ -30652,3 +30652,136 @@ a flag to check FIRST rather than build: `lineup_readiness` sits next to what th
 already answers, and `pick_ledger` sits next to `#451d`'s `held_picks` -- league-wide versus
 mine. Either could be a collapse (`#126`) rather than a port, and assuming otherwise is how a
 second implementation gets written.
+
+---
+
+## `#459` THE CHECK `VOICE.md` NAMED AND NOBODY BUILT, GRADED THE WAY THE OWNER RULED
+
+`front_claims.CHECKS` has carried the confession in a comment since it was written:
+
+> `VOICE.md` ... says "Five checks, all clean -- starters, holes, depth, byes, record" ... THE
+> HONEST NUMBER IS THREE, because three is what this function evaluates. `starters` and
+> `record` are NOT checked here.
+
+`record` is off the page on `#341`'s ruling. **`starters` was simply unbuilt**, and the fact it
+needed was never missing: `player_universe` has held the injury vocabulary, the NFL rule floors
+and `score_projection` the whole time. `live_source.roster_rows` dropped `injury_status` on the
+floor when it built a row, and **no served page contained the word**. Measured before the
+repair, across `roster.html`, `matchup.html` and `dashboard.html`:
+
+```
+occurrences of injur* / questionable / doubtful : 0
+players_db rows carrying a real injury_status   : 494 of 6,594
+```
+
+### THE OWNER'S RULING IS WHY IT IS GRADED AND NOT A BOOLEAN
+
+Mid-build, 2026-12-27:
+
+> "doubtful and questionable tags should hold appropriate levels of caution as well in
+> flagging. and if a projection says 0 even if they arent ruled fully out yet, worth an eye"
+
+Both halves changed the design, and the first half **reversed a standing rule**, which is
+recorded here rather than quietly done.
+
+`player_universe.is_material_injury_status` EXCLUDES `Questionable` by `#191`, and
+`ui_explore/round2/MAIN_PAGE.md` forbade the word on the front page for that reason: *"a front
+page that widens the net to look busier breaks a ruling that is already enforced in code"*.
+`test_dashboard_draws_only_what_the_engine_returns` listed `"questionable"` among forbidden
+quantities beside "playoff odds" and "% rostered".
+
+**Both were right about the question they were answering, and it is not this one.** `#191` asks
+*should the ENGINE price this designation* -- and a game-time call guarantees nothing, so no.
+The band asks *should the OWNER look before lineups lock* -- and a coin flip is worth looking
+at. Two questions, two predicates, and the tiers are read off vocabulary that already existed
+rather than invented (`#56`): `GAMES_MISSED_FLOOR` gives `ruled_out`,
+`GAME_TIME_CALL_DESIGNATIONS` gives `game_time`, everything else is `unrecognised`.
+
+### MEASURED, AND THE MEASUREMENT DECIDED THE SHAPE
+
+Across the twelve committed seats, from the real capture:
+
+| tier | count |
+|---|---|
+| `ruled_out` (one IR) | 1 |
+| `unrecognised` (one NA) | 1 |
+| `game_time` (Questionable) | 25 |
+| **seats with a NON-game-time caution** | **2 of 12** |
+
+**One rung would have led the triage band with "4 starters need a look" on ten rosters where
+nobody is ruled out.** That is the overclaiming the standing rule forbids -- *"I dont need all
+the variables"* -- so "appropriate levels" became TWO rungs:
+
+- **`lineup`**, above `bye`: he will not play, or his designation has no ruling. A this-week
+  problem with a real deadline, where a bye is a future week you can still plan around.
+- **`watch`**, the BOTTOM of the ladder, below a standing weakness: a game-time call. The
+  owner's own words -- *"worth an eye"*, not a verdict.
+
+### THE SECOND HALF: A MEASURED ZERO IS NOT A MISSING PROJECTION
+
+`projected_zero` fires only on a stat line that EXISTS and scores 0.0 under this league's own
+rules, through `score_projection` -- the one home. A starter with no line was not measured at
+zero; he was not measured, and `#187` is the whole difference. The sweep reports which of the
+two absences it hit (`no weekly projections` vs `scoring settings did not reach the page`) so a
+card cannot read as the whole answer when the projection half could not run. A player earns at
+most ONE tier: a man on IR whose projection is also zero is one problem, not two.
+
+### THREE LATENT DEFECTS IT MADE REACHABLE, ALL IN EXISTING CODE
+
+1. **ACCEPTING A CALL DELETED ITS CARD** (`#447`). `shown` was `claims[:CAP]`, a flat slice,
+   and an accepted claim sorts LAST -- so on a band at its three, the claim the owner had just
+   accepted was the one the cap threw away. `#447`'s own words: *"a surface that deleted the
+   row would be agreeing that the problem went away, which is the opposite of what accepting it
+   means."* Latent from the day it shipped; unreachable until a fourth rung pushed a real
+   fixture past three. The cap ranks what is ASKING, and a settled claim has stopped competing,
+   so it keeps its card below them and takes no slot.
+2. **FOUR HAND-WRITTEN COPIES OF ONE MAP** (`#126`). `{"bye": "bye_profile", ...}` appeared in
+   round 5's card loop and check loop and in round 7's two, so a new rung had to be taught to
+   all four -- and the one it did not reach rendered its basis note as an em dash reading
+   "nothing recorded how this was measured". `front_claims.CHECKS` already paired every rung
+   with its key; `KEY_FOR_RUNG` and `KEY_FOR_CHECK` derive from it.
+3. **AN EMPTY BASIS CLAIMED "measured"**. `basis_note`'s stamp ladder ended in `else:
+   "measured"`, so a key the provenance never recorded printed `measured &middot;` with nothing
+   after the separator -- provenance ASSERTED for a field nothing stamped. Latent in every key;
+   a new key is what walked into it. **Found by rendering the page, not by a test.**
+
+### AND ONE OF MY OWN, THE SAME DAY I WROTE IT
+
+`#455` placed the currency caveat `if shown` -- a proxy for "this lead prices something", true
+while every claim kind carried a trade-value figure and false the moment one carried a COUNT OF
+STARTERS. Two committed pages stated the unit over a page with no price on it, which is the
+`#366` that item's own comment was written to prevent, arriving by the one route it did not
+consider. It is asked of the emitted markup now (`'currency lift' in figure + prose`), so a
+sixth rung cannot reach it.
+
+### THE CAPTURE NO LONGER HOLDS A SILENT ROSTER, AND THAT IS NOT A REGRESSION
+
+Seats 10 and 11 were the quiet ones -- no holes, no thin, every bye behind. Both carry real
+`Questionable` starters, so both now raise the lowest rung and `seat11` stops being the repo's
+all-clean exemplar. No seat has BOTH an empty band and an undesignated lineup. Four test
+modules and the round 3 quiet page assumed one existed; each now builds the state through the
+real producer over a roster whose starters carry no designation (seats 03 and 12 prove that
+occurs), rather than by writing the shape in by hand (`#204`). **No second fixture file was
+committed** -- `#405` deleted the last near-duplicate of `seat11`, and the first draft of
+`make_seat_cautions.py` re-created it before the guard caught it.
+
+### `#352` MUTATION: 15 arms, 15 CAUGHT, every arm with `-B` (`#443`)
+
+Three survived the first pass:
+
+- **A VACUOUS TEST OF MINE.** `test_doubtful_sorts_above_questionable` used "Doubtful Man" and
+  "Questionable Man", and D sorts before Q -- so deleting the games-missed term from the sort
+  key changed nothing. The names fight the alphabet now ("Zeb Doubtful" before "Abe
+  Questionable"), so only the real rule can pass it.
+- **A PRODUCER WITH NO CONSUMER TEST.** Deleting the `live_source` call that writes
+  `lineup_cautions` into `fx` failed NOTHING: every test exercised the producer and the band,
+  none asked whether the server put the value in the fixture. That is `#366`'s shape in the
+  test suite rather than on a page.
+- **AN UN-RUN ARM, NOT A SURVIVING ONE.** The currency-note arm edits a BUILDER, so its effect
+  does not exist until the committed pages are rebuilt -- and the gate that catches it reads
+  those pages. The harness rebuilds every page per arm now. An arm whose change never reaches
+  what the test reads looks exactly like one that survived.
+
+Committed pages 25 -> 26: `dashboard_lineup.html` carries all four tiers, because the capture
+supplies only two and `#445` is standing law -- a visual state with no page in that directory
+is a state nothing measures.

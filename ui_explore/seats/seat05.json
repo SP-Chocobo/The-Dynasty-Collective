@@ -8,7 +8,8 @@
    "starters": "CONSTRUCTED -- optimize_lineup's best legal lineup. slot='Starter' is assigned in app.py from Sleeper's own `starters` array, which is a lineup a human submitted; a drafted roster has none, so this cannot be measured from a draft and is not presented as if it were",
    "structural_holes": "measured -- slots_from_roster_positions + slot_coverage",
    "team": "CONSTRUCTED -- the seat's label in a replayed battery, not an owner's team name. A live league has the real one",
-   "thin_positions": "measured -- positional_depth + depth_ratings.depth_label"
+   "thin_positions": "measured -- positional_depth + depth_ratings.depth_label",
+   "lineup_cautions": "measured -- player_universe.lineup_cautions over the submitted starters"
   },
   "format": "12T_ppr_K_DEF",
   "players_db": {
@@ -314,5 +315,32 @@
    "value_label": " (15)",
    "valued_count": 2
   }
- ]
+ ],
+ "lineup_cautions": {
+  "flags": [
+   {
+    "player_id": "4217",
+    "name": "George Kittle",
+    "position": "TE",
+    "tier": "game_time",
+    "status": "Questionable",
+    "games_missed_floor": null,
+    "assumed_games_missed": null,
+    "projected_points": null
+   },
+   {
+    "player_id": "9493",
+    "name": "Puka Nacua",
+    "position": "WR",
+    "tier": "game_time",
+    "status": "Questionable",
+    "games_missed_floor": null,
+    "assumed_games_missed": null,
+    "projected_points": null
+   }
+  ],
+  "starters_checked": 10,
+  "projection_basis": null,
+  "no_projection_reason": "this snapshot carries no weekly projections"
+ }
 }

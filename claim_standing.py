@@ -83,6 +83,11 @@ def signature(claim: dict) -> str:
              "thin at RB with 1" -- the room got worse and that is a new question.
       bye    the worst week AND how many starters are out in it. A week whose cost grows is
              not the week that was accepted.
+      lineup WHO is flagged and at what TIER, as a set (`#459`). A different starter is a
+             different question, and the same starter going Questionable -> Out is a worse
+             one, so both change the signature. The WEEK is deliberately not in it: "I know
+             he is on IR and I am carrying him" is the same decision next Sunday, and a
+             signature carrying the week would expire every acceptance every seven days.
 
     WHAT IT DELIBERATELY DOES NOT NOTICE, stated because a signature's blind spots are the
     thing that bites: a thin room whose COUNT holds but whose quality falls (two replacement
@@ -99,6 +104,11 @@ def signature(claim: dict) -> str:
         return f"thin:{claim.get('position')}:{claim.get('count')}"
     if kind == "bye":
         return f"bye:{claim.get('worst_week')}:{claim.get('starters_out')}"
+    if kind in ("lineup", "watch"):
+        # SORTED, so the feed's ordering cannot make one roster look like two problems -- the
+        # same reason `hole` sorts its positions.
+        return f"{kind}:" + ",".join(sorted(
+            f"{f.get('player_id')}:{f.get('tier')}" for f in (claim.get("flags") or [])))
     # A kind this module has never seen gets an identity anyway, rather than a crash or a
     # silent collapse onto another claim's signature (`#187`: a missing case is not an empty
     # one). It simply will not be acceptable until someone teaches this function about it.

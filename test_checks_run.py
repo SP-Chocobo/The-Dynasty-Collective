@@ -32,9 +32,21 @@ def _measured_bye(**over):
     return b
 
 
+#: `#459`: a MEASURED clean sweep of the submitted starters -- `{"flags": [], ...}`, never
+#: `None` and never `{}`. Both of those mean "never ran" to `checks_run`, which is the
+#: distinction this whole module is about; a quiet fixture that used one would have made every
+#: test below quietly about an ABSENT check instead of a clean one.
+def _measured_starters(**over):
+    c = {"flags": [], "starters_checked": 9,
+         "projection_basis": "scored under this league's own rules",
+         "no_projection_reason": None}
+    c.update(over)
+    return c
+
+
 def _quiet(**over):
     base = {"structural_holes": [], "thin_positions": [], "bye_profile": _measured_bye(),
-            "current_week": 7}
+            "lineup_cautions": _measured_starters(), "current_week": 7}
     base.update(over)
     return base
 
@@ -47,8 +59,11 @@ class TheThreeStatesAreDistinctTests(unittest.TestCase):
         return {c["name"]: c["state"] for c in out["checks"]}
 
     def test_a_measured_empty_result_is_CLEAN(self):
-        self.assertEqual({"holes": fc.CHECK_CLEAN, "byes": fc.CHECK_CLEAN,
-                          "depth": fc.CHECK_CLEAN}, self._states(_quiet()))
+        # DERIVED (`#459`): every declared check, all clean. Spelling the three by name made
+        # a fourth check a test edit; what this asserts is that a measured-empty result reads
+        # CLEAN for every check there is.
+        self.assertEqual({name: fc.CHECK_CLEAN for name, _k, _r in fc.CHECKS},
+                         self._states(_quiet()))
 
     def test_a_check_whose_rung_fired_is_FIRED_never_clean(self):
         st = self._states(_quiet(structural_holes=["K"]))
@@ -91,7 +106,7 @@ class TheSummaryRefusesTheVacuousAllClearTests(unittest.TestCase):
     def test_all_clean_is_true_only_when_every_check_ran_and_none_fired(self):
         s = fc.checks_summary(fc.compose(_quiet())["checks"])
         self.assertTrue(s["all_clean"])
-        self.assertEqual(3, s["ran"])
+        self.assertEqual(len(fc.CHECKS), s["ran"])
 
     def test_all_clean_is_FALSE_when_a_check_never_ran(self):
         """THE TRAP THIS GUARDS. With a check absent, `not fired` is still true, so a naive
@@ -110,14 +125,14 @@ class TheSummaryRefusesTheVacuousAllClearTests(unittest.TestCase):
     def test_ran_is_not_the_number_of_checks_declared(self):
         """`ran` counts what ACTUALLY ran. A surface using `len(CHECKS)` would overclaim."""
         s = fc.checks_summary(fc.compose(_quiet(thin_positions=None))["checks"])
-        self.assertEqual(2, s["ran"])
+        self.assertEqual(len(fc.CHECKS) - 1, s["ran"])
         self.assertNotEqual(len(fc.CHECKS), s["ran"])
 
     def test_a_fired_check_is_not_counted_clean(self):
         s = fc.checks_summary(fc.compose(_quiet(structural_holes=["K"]))["checks"])
         self.assertEqual(["holes"], s["fired"])
         self.assertNotIn("holes", s["clean"])
-        self.assertEqual(3, s["ran"], "firing is still running")
+        self.assertEqual(len(fc.CHECKS), s["ran"], "firing is still running")
 
 
 class TheDeclaredChecksMatchTheLadderTests(unittest.TestCase):
@@ -125,22 +140,39 @@ class TheDeclaredChecksMatchTheLadderTests(unittest.TestCase):
     the page report "all clean" while a whole category went unexamined."""
 
     def test_every_check_maps_to_a_rung_the_band_actually_produces(self):
-        self.assertEqual(set(fc.RUNGS_PRODUCED_HERE), {rung for _, _, rung in fc.CHECKS},
+        # `#459`: a check may name SEVERAL rungs -- one sweep of the starters can land on
+        # `lineup` or on `watch` -- so the comparison flattens rather than assuming one each.
+        named = {r for _n, _k, rung in fc.CHECKS
+                 for r in (rung if isinstance(rung, tuple) else (rung,))}
+        self.assertEqual(set(fc.RUNGS_PRODUCED_HERE), named,
                          "a produced rung has no check, or a check names a rung nothing raises")
 
     def test_the_checks_are_in_ladder_order(self):
-        order = {kind: i for i, (kind, _) in enumerate(fc.LADDER)}
-        rungs = [rung for _, _, rung in fc.CHECKS]
-        self.assertEqual(sorted(rungs, key=lambda r: order[r]), rungs)
+        """BY EACH CHECK'S HIGHEST RUNG (`#459`), because one check can now name two that are
+        not adjacent: the starters sweep raises `lineup` (above `bye`) or `watch` (the bottom
+        of the ladder), and which one depends on what it found. Flattening every rung and
+        demanding the flat list be sorted would make a check's reporting position depend on
+        its mildest possible outcome, which is backwards -- a check reports where its worst
+        finding would sit."""
+        order = {kind: i for i, (kind, _why) in enumerate(fc.LADDER)}
+        best = [min((order[r] for r in (rung if isinstance(rung, tuple) else (rung,))))
+                for _n, _k, rung in fc.CHECKS]
+        self.assertEqual(sorted(best), best)
 
     def test_there_are_three_checks_not_the_five_the_voice_spec_claimed(self):
         """`VOICE.md` said five and named `starters` and `record`; two designers drew four.
         Neither number was computed by anything. Three is what `compose` evaluates."""
-        self.assertEqual(3, len(fc.CHECKS))
+        # `#459`: FOUR. `starters` was one of the two the `VOICE.md` spec named and nobody
+        # built; it is built now, and `record` is still deliberately absent on `#341`'s
+        # ruling. The point of this test is that the number is the one the engine EVALUATES,
+        # not the one a spec hoped for, so it moves when the engine does.
+        self.assertEqual(4, len(fc.CHECKS))
         names = {name for name, _, _ in fc.CHECKS}
-        self.assertEqual({"holes", "byes", "depth"}, names)
+        # `#459`: `starters` is the fourth, and it is one of the TWO the spec named and
+        # nobody had built. `record` is still absent, on `#341`'s ruling, so the spec's five
+        # is still not this module's number -- it is four because four is what runs.
+        self.assertEqual({"holes", "starters", "byes", "depth"}, names)
         self.assertNotIn("record", names)
-        self.assertNotIn("starters", names)
 
     def test_the_names_are_unique(self):
         names = [name for name, _, _ in fc.CHECKS]
@@ -160,9 +192,10 @@ class TheCheckStateIsDerivedNotRecomputedTests(unittest.TestCase):
         fired_rungs = {c["kind"] for c in out["shown"] + out["hidden"]}
         for check in out["checks"]:
             rung = next(r for n, _, r in fc.CHECKS if n == check["name"])
-            if rung in fired_rungs:
+            rungs = rung if isinstance(rung, tuple) else (rung,)
+            if fired_rungs & set(rungs):
                 self.assertEqual(fc.CHECK_FIRED, check["state"],
-                                 f"{check['name']} says {check['state']} while {rung} fired")
+                                 f"{check['name']} says {check['state']} while {rungs} fired")
 
     def test_a_claim_pushed_to_hidden_by_the_cap_still_counts_as_fired(self):
         """`CAP` is a display limit, not a measurement. A check whose claim was capped out of

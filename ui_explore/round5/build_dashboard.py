@@ -35,6 +35,9 @@ sys.path.insert(0, str(HERE.parents[1]))
 import design_system as ds
 import front_claims as fc
 import front_page as fp
+# `#459`: the caution vocabulary is READ here, never restated -- the page places the
+# engine's tier names and its ladder order (`#338`).
+import player_universe as pu
 
 FIX = pathlib.Path("ui_explore/front_fixture.json")
 OUT = HERE / "dashboard.html"
@@ -288,6 +291,40 @@ def claim_parts(c: dict, currency_mark: str | None = None) -> dict:
                 "body": ("The largest of the weeks still ahead."
                          + (f' <b>{esc(out)}</b> starter{"s" if out != 1 else ""} out that week.'
                             if out else ""))}
+    if kind in ("lineup", "watch"):
+        flags = c.get("flags") or []
+        n = len(flags)
+        worst = flags[0] if flags else {}
+        # THE ENGINE'S OWN WORD FOR THE SEVERITY (`#338`): `CAUTION_LADDER` ranks these and
+        # says why, so this places the tier rather than grading the designations again.
+        lead = {pu.CAUTION_RULED_OUT: "will miss games",
+                pu.CAUTION_UNRECOGNISED: "carries a designation this engine has no ruling for",
+                pu.CAUTION_GAME_TIME: "is a game-time call",
+                pu.CAUTION_PROJECTED_ZERO: "projects zero under this league's scoring"
+                }.get(worst.get("tier"), "is flagged")
+        floor = worst.get("games_missed_floor")
+        cost = (f' At least <b>{esc(floor)}</b> game{"s" if floor != 1 else ""}.' if floor else "")
+        # PARTIAL IS SAID, NOT IMPLIED. Without projections the sweep cannot have found a
+        # `projected_zero`, and a count read as the whole answer would be overclaiming (`#187`).
+        # SENTENCE CASE, because this reason BEGINS a sentence here. Reasons are written
+        # lowercase in this repo so they can follow an em dash; dropped after a full stop one
+        # reads as a fragment, which is what the first render of this card showed.
+        _why = esc(c.get("no_projection_reason") or "")
+        gap = (f' {_why[:1].upper()}{_why[1:]}, so a starter projecting zero would not show '
+               f'here.' if (_why and c.get("say_projection_gap")) else "")
+        # THE OWNER'S OWN WORDS FOR THE LOWER RUNG. They asked that a game-time call be
+        # "worth an eye", and an eyebrow reading "Lineup risk" over a man who may well play
+        # would be the page promoting a watch item into a problem.
+        return {"eyebrow": "Lineup risk" if kind == "lineup" else "Worth an eye",
+                "figure": str(n),
+                "unit": "starter" + ("s" if n != 1 else ""),
+                "headline": esc(", ".join(f.get("name") or "?" for f in flags)) or "&mdash;",
+                "body": ((f'Worst: <b>{esc(worst.get("name") or "?")}</b> {lead}.{cost}{gap} '
+                          if kind == "lineup" else
+                          f'<b>{esc(worst.get("name") or "?")}</b> {lead}'
+                          f'{", and " + str(n - 1) + " more" if n > 1 else ""}.{gap} '
+                          f'Not a verdict &mdash; he may well play. ')
+                         + 'Checked against the lineup you submitted, not a recommended one.')}
     if kind == "thin":
         count, covered = c.get("count") or 0, c.get("valued_count")
         band = c.get("label")
@@ -384,9 +421,17 @@ def expansion(c: dict, fx: dict, detail: bool = False,
 
     RULE 2 OF EXPANSION, AND IT IS STRICT: what expands must be something the engine computes
     SEPARATELY. If opening a row would require this file to compute the detail, the detail is not
-    expandable -- it is fabricated. Four of the five claim kinds pass. The injury flag does NOT:
-    `is_material_injury_status` returns a BOOLEAN, there is no second layer, and a drill-down
-    would have to invent severity. That is exactly where a designer would most want one.
+    expandable -- it is fabricated.
+
+    THIS PARAGRAPH USED TO SAY THE INJURY FLAG COULD NOT EXPAND, and `#459` is why it no longer
+    does. It read: "the injury flag does NOT: `is_material_injury_status` returns a BOOLEAN,
+    there is no second layer, and a drill-down would have to invent severity. That is exactly
+    where a designer would most want one." That was true and is now the record of a gap that
+    got filled. `player_universe.CAUTION_LADDER` IS the second layer -- four graded tiers, each
+    read off a vocabulary that already existed (`GAMES_MISSED_FLOOR`,
+    `GAME_TIME_CALL_DESIGNATIONS`, `RECOGNISED_DESIGNATIONS`) rather than invented to fill this
+    table, which is the distinction the old paragraph was protecting. Every cell below is a
+    field `lineup_cautions` computed; this file grades nothing.
     """
     kind = c["kind"]
     if kind == "bye":
@@ -427,6 +472,27 @@ def expansion(c: dict, fx: dict, detail: bool = False,
                 f'<p class="popnote">The band is a RATIO against this league\'s own mean, not a '
                 f'rank. Nothing here orders teams within a position, so there is no "worst in '
                 f'the league" to report.</p>')
+    if kind in ("lineup", "watch"):
+        rows = []
+        for f in (c.get("flags") or []):
+            why = esc(f.get("status") or "") or absent("no designation; the projection is what flagged him")
+            floor, assumed = f.get("games_missed_floor"), f.get("assumed_games_missed")
+            cost = (f'&ge;&thinsp;{esc(floor)} game{"s" if floor != 1 else ""}' if floor
+                    else (f'{esc(assumed)} game assumed' if assumed
+                          else absent("a game-time call carries no rule floor")))
+            pts = f.get("projected_points")
+            proj = (esc(ds.figure(pts)) if pts is not None
+                    else absent(c.get("no_projection_reason") or "no projection line for him"))
+            rows.append(f'<tr><th>{esc(f.get("name") or "?")}</th><td>{why}</td>'
+                        f'<td>{cost}</td><td class="n">{proj}</td></tr>')
+        return ('<table class="weeks"><thead><tr><th>starter</th><th>says</th>'
+                '<th>costs</th><th>projects</th></tr></thead>'
+                f'<tbody>{"".join(rows)}</tbody></table>'
+                '<p class="popnote">Severity is <b>' + esc(pu.CAUTION_LADDER[0][0]) + '</b> '
+                'down to <b>' + esc(pu.CAUTION_LADDER[-1][0]) + '</b>, the order '
+                '<code>player_universe.CAUTION_LADDER</code> states and explains. A game-time '
+                'call is not a verdict &mdash; he may well play, which is exactly why it is '
+                'here and not decided for you.</p>')
     if kind == "hole":
         return ('<ul class="slots">' + "".join(
             f'<li>{esc(p)}</li>' for p in (c.get("positions") or [])) + '</ul>'
@@ -638,6 +704,13 @@ def basis_note(basis: dict, key: str) -> str:
     box. Absent and constructed stamps are rendered through the same grammar as any figure.
     """
     raw = (basis or {}).get(key) or ""
+    # `#459`: AN EMPTY BASIS IS NOT A MEASUREMENT. The `else` of the stamp ladder below is
+    # "measured", so a key the provenance never recorded fell through to it and the card
+    # printed `measured &middot;` with nothing after the separator -- provenance ASSERTED for a
+    # field nothing stamped. Found by rendering `dashboard_lineup.html`, not by a test; the
+    # defect was latent in every key and a new key is what walked into it.
+    if not raw:
+        return f'<span class="basis">{absent("nothing recorded how this was measured")}</span>'
     kind = fp.stamp_kind(raw) if hasattr(fp, "stamp_kind") else (
         "absent" if raw.startswith("ABSENT") else
         "constructed" if raw.startswith("CONSTRUCTED") else "measured")
@@ -734,6 +807,21 @@ def verdict_prose(claims: list, fx: dict, currency_mark: str | None = None) -> s
     if holes is not None:
         ps = holes.get("positions") or []
         bits.append(f'No rostered player can fill {esc(", ".join(ps))}.')
+    lineup = next((c for c in claims if c["kind"] == "lineup"), None)
+    if lineup is not None:
+        n = lineup.get("count") or 0
+        # ALWAYS PLURAL after "of your submitted": "1 of your submitted starter" is not a
+        # sentence. The VERB agrees with the count; the noun agrees with the set it is out of.
+        bits.append(f'<b>{esc(n)}</b> of your submitted starters '
+                    f'will not play, or carr{"ies" if n == 1 else "y"} a designation nobody '
+                    f'has ruled on.')
+    watch = next((c for c in claims if c["kind"] == "watch"), None)
+    if watch is not None:
+        n = watch.get("count") or 0
+        bits.append(f'Another <b>{esc(n)}</b> {"is" if n == 1 else "are"} a game-time call.'
+                    if lineup is not None else
+                    f'<b>{esc(n)}</b> of your starters {"is" if n == 1 else "are"} a '
+                    f'game-time call &mdash; worth an eye, not a verdict.')
     thin = [c for c in claims if c["kind"] == "thin"]
     if thin:
         names = ", ".join(esc(c["position"]) for c in thin[:-1])
@@ -789,8 +877,9 @@ def build(fx: dict) -> str:
             pops.append(f'<div id="{pid}" popover><h4>{parts["eyebrow"]}</h4>{exp}'
                         f'<div class="popclose"><button class="btn" popovertarget="{pid}" '
                         f'popovertargetaction="hide">Close</button></div></div>')
-        key = {"bye": "bye_profile", "thin": "thin_positions", "hole": "structural_holes"}.get(
-            c["kind"], "")
+        # DERIVED (`#459`): `front_claims.CHECKS` pairs every rung with the fixture key it
+        # reads, so a new rung cannot arrive here untaught.
+        key = fc.KEY_FOR_RUNG.get(c["kind"], "")
         cards.append(
             f'<article class="claim {esc(c["kind"])}">'
             f'<div class="chead">{pill(pos) if pos else ""}'
@@ -807,8 +896,7 @@ def build(fx: dict) -> str:
     # ---- CLEARED: what was checked and passed, each with its basis ---------------------------
     cgs = []
     for check in band["checks"]:
-        key = {"byes": "bye_profile", "depth": "thin_positions",
-               "holes": "structural_holes"}.get(check["name"], "")
+        key = fc.KEY_FOR_CHECK.get(check["name"], "")   # `#459`: derived, see `front_claims`
         if check["state"] == fc.CHECK_CLEAN:
             cgs.append(f'<div class="cg"><div class="t"><span class="tick">&check;</span>'
                        f'<span>{esc(check["name"]).title()}: nothing found</span></div>'

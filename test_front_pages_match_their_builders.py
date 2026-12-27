@@ -52,8 +52,15 @@ PAGES = [
     # say. The brief calls this the most frequent state and the feature; it is also the state
     # whose ENTIRE content is the checks line, so a page that goes stale here goes stale in the
     # one place a reader has nothing else to read. Same builder as `front`, a different seat and
-    # a clock: seat 11 of the replayed league is measurably quiet (0 holes, 0 thin) and week 15
-    # puts every one of its byes behind us.
+    # a clock: seat 11 of the replayed league has 0 holes and 0 thin, and week 15 puts every one
+    # of its byes behind us.
+    #
+    # IT IS NO LONGER SILENT, AND THAT IS THE FEATURE (`#459`). This line called seat 11
+    # "measurably quiet"; four of its ten submitted starters carry a real `Questionable` from
+    # the capture, so the starters check now raises the `watch` rung -- the LOWEST on the
+    # ladder, an eye rather than a problem. A page that still read "Nothing open this week"
+    # over four flagged starters would be the quiet state lying, which is the one thing this
+    # row exists to catch.
     ("quiet", "ui_explore.round3.build_front",
      "ui_explore/seats/seat11.json", "ui_explore/round3/front_quiet.html"),
 ]
@@ -187,11 +194,19 @@ class TheChecksSentenceIsDerivedNotHardcodedTests(unittest.TestCase):
         text = (ROOT / "ui_explore/round3/front_quiet.html").read_text()
         fx = json.loads((ROOT / "ui_explore/seats/seat11.json").read_text())
         summary = fc.checks_summary(fc.compose(fx)["checks"])
-        self.assertEqual(3, summary["ran"])
-        self.assertTrue(summary["all_clean"])
-        self.assertIn(f"<b>{summary['ran']}</b> checks, all clean", text)
+        # `#459`: EVERY CHECK RAN AND ONE OF THEM FOUND SOMETHING. This asserted
+        # `all_clean` and the literal "3 checks, all clean" until seat 11's four real
+        # `Questionable` starters reached the band on its lowest rung. The CLAIM this test
+        # makes is unchanged -- the page names the checks the engine ran and no others -- so
+        # both halves derive now, and the page may say "all clean" only when it is.
+        self.assertEqual(len(fc.CHECKS), summary["ran"], "a check never ran on this seat")
+        self.assertEqual([], summary["absent"])
+        self.assertEqual("all clean" in text, summary["all_clean"],
+                         "the page's all-clear and the engine's disagree")
         for check_name in summary["clean"]:
             self.assertIn(check_name, text)
+        for check_name in summary["fired"]:
+            self.assertIn(check_name, text, "a check that FOUND something went unnamed")
 
     def test_the_quiet_page_does_not_flatter(self):
         """`VOICE.md` rule 3. A clean week is a fact, not a compliment, and `#338`'s own argument

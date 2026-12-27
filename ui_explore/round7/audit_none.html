@@ -208,6 +208,13 @@ a{color:inherit}
 .lrow.hole .rail{background:linear-gradient(180deg,var(--gold-b),var(--gold))}
 .lrow.bye .rail{background:var(--gold)}
 .lrow.thin .rail{background:var(--tie-b)}
+/* `#459`: the same two, on the triage row's rail. `watch` carries an opacity for the
+   same reason `.quiet` does -- it is the lowest rung on the ladder and must read as
+   one at a glance, before any word is read. */
+.lrow.lineup .rail{background:var(--crimson)}
+.dot.lineup{background:var(--crimson-b)}
+.dot.watch{background:var(--amber)}
+.lrow.watch .rail{background:var(--amber);opacity:.65}
 .lrow.quiet .rail{background:var(--status-ok);opacity:.5}
 .lid{padding:13px 0 13px 16px;text-decoration:none;display:block;min-height:44px}
 .lname{font:400 1rem/1.25 var(--sans);color:var(--ink);margin:0}

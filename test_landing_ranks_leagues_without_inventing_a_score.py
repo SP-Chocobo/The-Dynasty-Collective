@@ -13,6 +13,9 @@ compares across leagues -- a hole is a hole. The FIGURE does not.
 """
 from __future__ import annotations
 
+import atexit
+import shutil
+import tempfile
 import glob
 import json
 import pathlib
@@ -25,9 +28,41 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import build_landing as bl
+import player_universe as pu
 import front_claims as fc
 
-PATHS = sorted(glob.glob(str(ROOT / "ui_explore/seats/seat*.json")))
+_SEATS = sorted(glob.glob(str(ROOT / "ui_explore/seats/seat*.json")))
+
+#: `#459`: A SILENT LEAGUE, BECAUSE THE CAPTURE NO LONGER HOLDS ONE.
+#:
+#: Seats 10 and 11 were the quiet ones -- no holes, no thin, every bye behind. Both carry real
+#: `Questionable` designations on their submitted starters, so the starters check now raises
+#: its lowest rung on each of them and neither is silent. No seat in this capture has both an
+#: empty claim band AND an undesignated lineup, so the state these tests are about has to be
+#: made rather than found.
+#:
+#: IT IS MADE BY THE REAL PRODUCER, not by writing `{"flags": []}` into a file: the fiction is
+#: a roster whose starters carry no designation, which seats 03 and 12 prove occurs, and
+#: `lineup_cautions` is what turns that into the fixture's shape (`#204`). A committed
+#: thirteenth seat would be a thirteenth team in a twelve-team league, so this lives in a
+#: temporary directory that goes with the test run.
+_TMP = pathlib.Path(tempfile.mkdtemp(prefix="silent_seat_"))
+atexit.register(shutil.rmtree, _TMP, True)
+
+
+def _silent_seat(source: str) -> str:
+    fx = json.loads(pathlib.Path(source).read_text())
+    fx["lineup_cautions"] = pu.lineup_cautions(fx.get("starters") or [], {}, None, {})
+    fx["team"] = "Silent Example"
+    fx.setdefault("_provenance", {}).setdefault("basis", {})["lineup_cautions"] = (
+        "CONSTRUCTED -- a roster whose starters carry no designation (`#459`)")
+    out = _TMP / "seat99.json"
+    out.write_text(json.dumps(fx, indent=1) + "\n")
+    return str(out)
+
+
+PATHS = _SEATS + [_silent_seat(
+    next(p for p in _SEATS if p.endswith("seat11.json")))]
 
 #: The page's closing line NAMES the aggregates it refuses to draw.
 REFUSAL = "A count of real things, never a score."

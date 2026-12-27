@@ -380,6 +380,20 @@ def claim_line(row, *, more=True):
         bits.append('<span class="dot hole"></span>')
         bits.append(f'<span class="txt">Unfilled starting slot &middot; '
                     f'<b>{esc(top.get("slot") or top.get("position") or "")}</b></span>')
+    elif kind in ("lineup", "watch"):
+        # WHO, FIRST. The owner's standing rule opens with "clean who, why" and a lineup claim's
+        # subject is a PERSON, not a position -- so the row names him. Falling through to the
+        # `else` below would have printed an empty span: these claims carry neither `label` nor
+        # `position`, which is `#409`'s em-dash defect with a different cause.
+        flags = top.get("flags") or []
+        who = esc((flags[0].get("name") if flags else "") or "a starter")
+        more_n = len(flags) - 1
+        bits.append(f'<span class="dot {esc(kind)}"></span>')
+        bits.append(f'<span class="txt">'
+                    + (f'<b>{who}</b> will not play' if kind == "lineup"
+                       else f'<b>{who}</b> is a game-time call')
+                    + (f' &middot; <b>{more_n}</b> more' if more_n > 0 else "")
+                    + '</span>')
     else:
         bits.append(f'<span class="txt">{esc(label)}</span>')
     rest = row["open"] - 1
@@ -968,6 +982,13 @@ a{color:inherit}
 .lrow.hole .rail{background:linear-gradient(180deg,var(--gold-b),var(--gold))}
 .lrow.bye .rail{background:var(--gold)}
 .lrow.thin .rail{background:var(--tie-b)}
+/* `#459`: the same two, on the triage row's rail. `watch` carries an opacity for the
+   same reason `.quiet` does -- it is the lowest rung on the ladder and must read as
+   one at a glance, before any word is read. */
+.lrow.lineup .rail{background:var(--crimson)}
+.dot.lineup{background:var(--crimson-b)}
+.dot.watch{background:var(--amber)}
+.lrow.watch .rail{background:var(--amber);opacity:.65}
 .lrow.quiet .rail{background:var(--status-ok);opacity:.5}
 .lid{padding:13px 0 13px 16px;text-decoration:none;display:block;min-height:44px}
 .lname{font:400 1rem/1.25 var(--sans);color:var(--ink);margin:0}

@@ -198,7 +198,10 @@ class TheProducerKeepsTheAbsenceContract(unittest.TestCase):
         """THE CONSEQUENCE, asserted end to end rather than inferred from the key's absence."""
         fx, _report = ls.from_snapshot(snapshot(), PLAYERS, BYES, owner_id="u1")
         summary = fc.checks_summary(fc.compose(fx).get("checks"))
-        self.assertEqual(summary["ran"], 1, f"expected one runnable check, got {summary}")
+        # DERIVED from `CHECKS`: the claim is "byes and depth never ran", and spelling the
+        # survivors as a literal made a fourth check a test edit instead of a measurement.
+        self.assertEqual(summary["ran"], len(fc.CHECKS) - 2,
+                         f"expected all but two checks to run, got {summary}")
         self.assertEqual(sorted(summary["absent"]), ["byes", "depth"])
         self.assertFalse(summary["all_clean"],
                          "a page would have said 'all clean' on one of three checks")
@@ -1625,8 +1628,21 @@ class AFailedReadNeverReportsAnAllClear(unittest.TestCase):
         fx = dict(fx)
         for key in states:
             fx.pop(key, None)
+        # `#459`: EVERY key a check reads, so "nothing was checked" means nothing. The callers
+        # below hand-list the three they are about; a fourth check arrived and a page with one
+        # rung still running could not say "Nothing was checked" -- correctly. What the test
+        # means by `states` is "the checks under test", and the rest must be silenced for the
+        # page to be in the state it is being asked about.
+        if set(states) >= {"structural_holes", "bye_profile", "thin_positions"}:
+            for _n, key, _r in fc.CHECKS:
+                fx.pop(key, None)
         fx["_provenance"] = dict(fx.get("_provenance") or {},
-                                 basis={k: ls.READ_FAILED for k in states},
+                                 basis={k: ls.READ_FAILED
+                                        for k in (set(states) | {key for _n, key, _r in fc.CHECKS}
+                                                  if set(states) >= {"structural_holes",
+                                                                     "bye_profile",
+                                                                     "thin_positions"}
+                                                  else states)},
                                  why={k: "the read is at fault" for k in states})
         return mod.build(fx)
 
@@ -1653,7 +1669,17 @@ class AFailedReadNeverReportsAnAllClear(unittest.TestCase):
         mod = ilu.module_from_spec(spec)
         sys.modules.setdefault("r7_dash_clean", mod)
         spec.loader.exec_module(mod)
+        # `#459`: SEAT 11 IS NO LONGER THE CLEAN ONE, and that is the feature working. Four of
+        # its ten submitted starters carry a real `Questionable` from the capture, so the
+        # starters check now fires its `watch` rung -- the owner asked to be told about exactly
+        # that. The clean state is reached by a roster whose starters carry no designation,
+        # which seats 03 and 12 prove occurs; it is constructed here from a real fixture rather
+        # than taken from a seat, because no seat is clean on every OTHER check as well.
         fx, _r = ls.from_fixture(ROOT / "ui_explore" / "seats" / "seat11.json")
+        fx = dict(fx, lineup_cautions={
+            "flags": [], "starters_checked": len(fx.get("starters") or []),
+            "projection_basis": "scored under this league's own rules",
+            "no_projection_reason": None})
         page = mod.build(fx)
         self.assertIn("all clean", page)
 
@@ -3985,20 +4011,31 @@ class SIXFailuresForONECauseIsONEProblem(unittest.TestCase):
         }
         return ls.from_snapshot(snap, {}, {}, owner_id="me")
 
-    def test_the_six_failures_are_still_all_reported(self):
+    def test_every_failure_of_the_one_cause_is_still_reported(self):
         """The collapse must not DELETE anything. Each field genuinely did not arrive, and a
-        report that hid five of them would be a worse lie than the count was."""
+        report that hid the rest of them would be a worse lie than the count was.
+
+        THE SET GREW BY ONE AT `#459` and the name of this test changed with it: an
+        unresolvable owner means no roster, so there is no submitted lineup to check either,
+        and `lineup_cautions` joins the five fields that already failed for that one cause.
+        Six became seven. The item is still about how they are COUNTED and EXPLAINED."""
         _fx, report = self._unresolved()
         self.assertEqual(
-            {"team", "roster", "starters", "whose_roster", "structural_holes", "bye_profile"},
+            {"team", "roster", "starters", "whose_roster", "structural_holes", "bye_profile",
+             "lineup_cautions"},
             {f.name for f in report.failures},
             "the set of failures changed; this item is about how they are COUNTED and "
             "EXPLAINED, not about which of them exist")
 
-    def test_one_of_them_is_the_problem_and_five_are_what_followed(self):
+    def test_one_of_them_is_the_problem_and_the_rest_are_what_followed(self):
+        """DERIVED, not re-pinned. The claim is "exactly one root, everything else a
+        consequence" -- a hand-written 5 made adding a seventh field a test edit rather than a
+        measurement, which is how a count in a test becomes the thing being tested."""
         _fx, report = self._unresolved()
         self.assertEqual(["whose_roster"], [f.name for f in report.root_failures])
-        self.assertEqual(5, len(report.consequences_of("whose_roster")))
+        self.assertEqual(len(report.failures) - 1,
+                         len(report.consequences_of("whose_roster")))
+        self.assertGreater(len(report.consequences_of("whose_roster")), 1)
 
     def test_no_row_states_a_cause_that_is_not_the_cause(self):
         """The half that matters most. Every failing row now carries the SAME reason, which is
@@ -4017,10 +4054,17 @@ class SIXFailuresForONECauseIsONEProblem(unittest.TestCase):
         """`#431`'s defect, guarded here before it could ship twice: a first version read
         "1 problem(s) ... because of them"."""
         _fx, report = self._unresolved()
+        followed = len(report.consequences_of("whose_roster"))
         self.assertIn("1 problem in the read", report.verdict)
-        self.assertIn("5 more fields could not be read because of it", report.verdict)
+        # DERIVED at `#459`, for the reason the sibling test above now states: the number of
+        # fields that FOLLOW one cause is data, and a literal here made adding a field a test
+        # edit. What this test is actually about is that the sentence reads as English and
+        # agrees with its own numbers, which it does at any count.
+        self.assertIn(f"{followed} more fields could not be read because of it",
+                      report.verdict)
+        self.assertGreater(followed, 1)
         self.assertNotIn("(s)", report.verdict)
-        self.assertNotIn("6 expected field", report.verdict)
+        self.assertNotIn(f"{followed + 1} expected field", report.verdict)
 
     def test_every_count_shape_reads_as_english(self):
         """Exercised directly, because the snapshot above can only produce one of them."""

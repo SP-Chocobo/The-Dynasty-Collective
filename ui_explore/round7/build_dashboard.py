@@ -56,6 +56,7 @@ sys.path.insert(0, str(HERE))
 import claim_standing as CS
 import design_system as ds
 import front_claims as fc
+import player_universe as pu
 
 # ---- THE CONTENT: every claim on this page is composed by round 5, not here -----------------
 #
@@ -120,6 +121,18 @@ OUT_ACCEPTED = HERE / "dashboard_accepted.html"
 #: the way a league gets there in production (`#204`: production's inputs in production's
 #: shape), rather than by writing the state out by hand.
 OUT_PARTIAL = HERE / "dashboard_partial.html"
+
+#: `#459`. THE TIERS NO REAL FIXTURE REACHES. The capture gives `ruled_out` and `game_time`
+#: for free -- `dashboard.html` carries both -- but it holds no `projected_zero` (it has no
+#: weekly projection lines at all) and its one `unrecognised` sits on a seat that is not a
+#: committed page. `#445` is the standing rule: a visual state with no page here is a state
+#: nothing measures, and three rendering gates read this directory.
+#:
+#: COMPOSED, AND STAMPED AS COMPOSED -- the same bargain `make_league_fixture` strikes for its
+#: records. The designations are real strings from `player_universe`'s own vocabulary and the
+#: flags go through `lineup_cautions`, so the SHAPE is production's (`#204`); what is invented
+#: is that one roster carries all four at once, which is the point of a demonstration page.
+OUT_TIERS = HERE / "dashboard_lineup.html"
 
 #: This page is a ROOM, and the room is Matchup. The crest is the tribal mark banked in `#349i`;
 #: it is drawn at 96px because `#349f` measured the medallion format dying below about 48.
@@ -254,6 +267,15 @@ def dash_css() -> str:
 .dash .claim.hole{border-left-color:var(--gold-b)}
 .dash .claim.bye{border-left-color:var(--gold)}
 .dash .claim.thin{border-left-color:var(--tie-b)}
+/* `#459`. CRIMSON OVER AMBER, and the ORDER is the point: the owner asked that these
+   hold APPROPRIATE levels of caution, so a watch item must not out-shout a problem. The
+   first spelling used `--status-bad` (#7b7059, a muted brown) for the problem and
+   `--amber` (#d4700a) for the watch -- which painted the lower rung BRIGHTER than the
+   higher one, the ruling inverted in CSS. These two are also the only claim colours that
+   are not warm golds, because this is the only rung about a PERSON failing rather than a
+   structure or a week. */
+.dash .claim.lineup{border-left-color:var(--crimson-b)}
+.dash .claim.watch{border-left-color:var(--amber)}
 .dash .chead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dash .chead h3{font:400 1.04rem/1.3 var(--sans);color:var(--ink);margin:0}
 .dash .claim p{margin:9px 0 0;color:var(--muted);font-size:.9rem;line-height:1.55}
@@ -439,13 +461,24 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
     # that are not on the page is `#366` exactly -- a surface stating something no
     # producer filled. `claim_parts` and `verdict_prose` are the only stamp sites and
     # both run only inside this branch, so the note and the stamps appear together.
-    unit = unit_note('trade value', CURRENCY) if shown else ''
+    unit = ''          # decided below, from what the lead ACTUALLY emitted
     if shown:
         lead = claim_parts(shown[0], LIFTED)
         figure = (f'<div><span class="big">{lead["figure"]}</span>'
                   f'<span class="u">{lead["unit"]}</span></div>')
         prose = verdict_prose(shown + hidden, fx, LIFTED)
         sub = f'<p class="sub">{lead["eyebrow"]} &middot; {lead["headline"]}</p>'
+        # `#459` CORRECTS `#455`'s PROXY. The condition was `if shown`, standing in for "this
+        # lead prices something" -- true while every claim kind carried a trade-value figure,
+        # and false the moment one carried a COUNT OF STARTERS instead. `dashboard_lineup.html`
+        # and `dashboard_quiet.html` both stated the currency caveat over a page with no price
+        # on it, which is the `#366` the comment above was written to prevent, arriving by the
+        # one route the comment did not consider.
+        #
+        # ASKED OF THE OUTPUT, NOT OF THE CLAIM KIND. `currency_stamp` marks a lifted stamp
+        # with its own class, so "did this lead price anything" is answerable from the markup
+        # and cannot go stale when a sixth rung arrives.
+        unit = unit_note('trade value', CURRENCY) if 'currency lift' in figure + prose else ''
     elif verdict == "all_clean":   # `#456`: the SAME classification, not the boolean again
         figure = (f'<div><span class="big">{summary["ran"]}</span>'
                   f'<span class="u">checks, all clean</span></div>')
@@ -493,8 +526,7 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
             pops.append(f'<div id="{pid}" popover><h4>{parts["eyebrow"]}</h4>{exp}'
                         f'<div class="popclose"><button class="btn ghost" popovertarget="{pid}" '
                         f'popovertargetaction="hide">Close</button></div></div>')
-        key = {"bye": "bye_profile", "thin": "thin_positions",
-               "hole": "structural_holes"}.get(c["kind"], "")
+        key = fc.KEY_FOR_RUNG.get(c["kind"], "")   # `#459`: derived, see `front_claims`
         # `#447`: AN ACCEPTED CALL STILL GETS ITS CARD, with its figure and its basis note
         # intact. The owner ruled that deviating from the engine's recommendation is not
         # inherently wrong, so what accepting changes is whether the claim is ASKING -- not
@@ -550,8 +582,7 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
     # ---- the register: what ran, each with its basis. `checks_run` (`#342`) drives it. -----
     rows = []
     for check in band["checks"]:
-        key = {"byes": "bye_profile", "depth": "thin_positions",
-               "holes": "structural_holes"}.get(check["name"], "")
+        key = fc.KEY_FOR_CHECK.get(check["name"], "")   # `#459`: derived
         glyph = {"clean": ("check", "ok"), "fired": ("crown", ""),
                  "absent": ("search", "off")}.get(check["state"], ("check", ""))
         said = {"clean": "nothing found", "fired": "raised something",
@@ -639,11 +670,28 @@ def main(argv=None):
     # mark with no control -- which is the state this page exists to show WITH the control.
     loud = json.loads(LOUD.read_text())
     loud["league_id"] = "committed-example"
-    first = (fc.compose(loud)["shown"] or [None])[0]
-    standing = {} if first is None else {first["signature"]: {
-        "standing": CS.ACCEPTED, "kind": first["kind"], "signature": first["signature"],
-        "note": "carrying this on purpose \u2014 the waiver cost is worse than the hole",
-        "accepted_on": "2026-12-24"}}
+    # `#459`: NOT SIMPLY `shown[0]`. An accepted claim sorts LAST (`#447`), so on a band at
+    # its CAP the claim you accept is the one that falls off -- and this page, whose whole job
+    # is to show an accepted card WITH its control, rendered none. It was `shown[0]` until the
+    # starters check added a fourth claim to this fixture and pushed the total past CAP.
+    #
+    # So: take the first claim that is still VISIBLE once accepted. That is a property of the
+    # band, so it is asked of the band rather than reasoned about here, and it cannot go stale
+    # when a fixture gains or loses a claim again.
+    def _standing_for(claim):
+        return {claim["signature"]: {
+            "standing": CS.ACCEPTED, "kind": claim["kind"], "signature": claim["signature"],
+            "note": "carrying this on purpose \u2014 the cost of fixing it is worse",
+            "accepted_on": "2026-12-24"}}
+
+    standing = {}
+    for candidate in fc.compose(loud)["shown"]:
+        trial = _standing_for(candidate)
+        if any(c.get("accepted") for c in fc.compose(loud, accepted=trial)["shown"]):
+            standing = trial
+            break
+    assert standing, ("no claim in this fixture stays visible once accepted, so the page "
+                      "cannot show the state it exists to show")
     OUT_ACCEPTED.write_text(build(loud, accepted=standing))
     print(f"{OUT_ACCEPTED}  {len(OUT_ACCEPTED.read_text()):,} bytes  "
           f"from {LOUD.name} + one accepted standing")
@@ -657,6 +705,31 @@ def main(argv=None):
     OUT_PARTIAL.write_text(build(partial))
     print(f"{OUT_PARTIAL}  {len(OUT_PARTIAL.read_text()):,} bytes  "
           f"from {QUIET.name} with {fc.CHECKS[1][1]} unmeasured")
+
+    # THROUGH THE PRODUCER, never hand-written rows. A page built from flags typed here would
+    # demonstrate a shape nothing emits, which is `#332`'s defect with the arrow reversed.
+    tiers = json.loads(QUIET.read_text())
+    demo_db = {
+        "d1": {"full_name": "Rashee Rice", "position": "WR", "injury_status": "IR"},
+        "d2": {"full_name": "Brian Thomas Jr.", "position": "WR", "injury_status": "Sus"},
+        "d3": {"full_name": "Trey McBride", "position": "TE", "injury_status": "Doubtful"},
+        "d4": {"full_name": "Jaxon Smith-Njigba", "position": "WR",
+               "injury_status": "Questionable"},
+        "d5": {"full_name": "Cam Little", "position": "K"},
+        "d6": {"full_name": "Bo Nix", "position": "QB"},
+    }
+    tiers["lineup_cautions"] = pu.lineup_cautions(
+        list(demo_db), demo_db,
+        # `d5` has a line that scores NOTHING; `d6` has one that scores. The difference between
+        # a measured zero and an unmeasured player is the whole `#187` half of this feature, so
+        # the page has to show one of each.
+        {"d1": {"rec": 2}, "d2": {"rec": 1}, "d3": {"rec": 3}, "d4": {"rec": 4},
+         "d5": {}, "d6": {"rec": 9}},
+        {"rec": 1.0},
+    )
+    OUT_TIERS.write_text(build(tiers))
+    print(f"{OUT_TIERS}  {len(OUT_TIERS.read_text()):,} bytes  "
+          f"from {QUIET.name} + a COMPOSED lineup carrying all four caution tiers")
     return 0
 
 

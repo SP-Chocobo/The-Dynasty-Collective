@@ -1114,6 +1114,16 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         holes = holes_from(rows, positions, placeholders)
         profile, refusal = bye_profile_from(rows, positions)
 
+    # `#459`: THE OWNER'S SUBMITTED LINEUP, not the one `optimize_lineup` would recommend.
+    # `lineup_cautions` returns None when no lineup was submitted, which is the state
+    # `NO_LINEUP_MEANS` already has a sentence for one field up -- so the absence is reused
+    # rather than re-worded (`#126`).
+    cautions = None if owner_unresolved else pu.lineup_cautions(
+        mine.get("starters") or None, players_db,
+        (snap or {}).get("projections"),
+        (league.get("scoring_settings") or {}),
+    )
+
     fields = [
         _state_for("league_name", league.get("name"), kind),
         _state_for("current_week", nfl.get("week"), kind),
@@ -1136,6 +1146,13 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
                     owner_unresolved or refusal)),
         (Field("thin_positions", thin, MEASURED) if thin_state == MEASURED
          else Field("thin_positions", None, thin_state, thin_why)),
+        # `#459`. NOT_COMPUTED rather than READ_FAILED when no lineup was submitted: a roster
+        # with an empty starters array is a real preseason state, not a broken read, and
+        # `#422`/`#424` are both about a legitimate state painted as a fault.
+        (Field("lineup_cautions", cautions, MEASURED) if cautions is not None
+         else Field("lineup_cautions", None,
+                    READ_FAILED if owner_unresolved else NOT_COMPUTED,
+                    owner_unresolved or NO_LINEUP_MEANS)),
         # `#395`. REPORTED, NOT YET IN THE PAYLOAD, and that is `#381`'s shape deliberately
         # repeated: `starters` was measured and reported as a field long before it entered
         # `fx`, because nothing read it, and `page_contract` would call an unread payload key
@@ -1230,6 +1247,7 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         "lineup_options": options,
         "roster": jsonable_rows(rows),
         "structural_holes": holes,
+        "lineup_cautions": cautions,
         "_provenance": {
             "source": kind, "synced_at": (snap or {}).get("synced_at"),
             "basis": {f.name: f.state for f in fields},

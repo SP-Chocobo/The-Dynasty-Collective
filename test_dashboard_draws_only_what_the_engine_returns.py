@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 import build_dashboard as bd
 import design_system as ds
 import front_claims as fc
+import player_universe as pu
 
 LOUD = json.loads((ROOT / "ui_explore/front_fixture.json").read_text())
 QUIET = json.loads((ROOT / "ui_explore/seats/seat11.json").read_text())
@@ -126,8 +127,15 @@ class ThePageDrawsTheEnginesClaimsAndNoOthersTests(unittest.TestCase):
         three small lines read as "too spartan" and was indistinguishable from unfinished. The
         FACT asserted is unchanged -- the number on the page is the engine's, not the renderer's.
         """
-        page = bd.build(QUIET)
-        summary = fc.checks_summary(fc.compose(QUIET)["checks"])
+        # `#459`: A SILENT FIXTURE, BUILT, BECAUSE THE CAPTURE NO LONGER HOLDS ONE. Seat 11
+        # has four real `Questionable` starters, so its starters check raises the `watch` rung
+        # and the page correctly stops saying "all clean". The state under test here is still
+        # reachable -- a roster whose starters carry no designation -- so it is made by the
+        # real producer rather than by writing the shape into the test (`#204`).
+        quiet = dict(QUIET, lineup_cautions=pu.lineup_cautions(
+            QUIET.get("starters") or [], {}, None, {}))
+        page = bd.build(quiet)
+        summary = fc.checks_summary(fc.compose(quiet)["checks"])
         self.assertTrue(summary["all_clean"])
         self.assertIn(f'class="big">{summary["ran"]}', page)
         self.assertIn("checks, all clean", page)
@@ -136,7 +144,8 @@ class ThePageDrawsTheEnginesClaimsAndNoOthersTests(unittest.TestCase):
 
     def test_the_check_count_is_not_repeated_once_it_is_the_hero(self):
         """The standing constraint: the same fact twice is the failure it names."""
-        page = bd.build(QUIET)
+        page = bd.build(dict(QUIET, lineup_cautions=pu.lineup_cautions(
+            QUIET.get("starters") or [], {}, None, {})))      # `#459`, see above
         self.assertEqual(1, page.count("checks, all clean"))
 
 
@@ -147,7 +156,15 @@ class ForbiddenQuantitiesAppearNowhereTests(unittest.TestCase):
     FORBIDDEN = (
         "team rating", "team index", "playoff odds", "title odds", "win probability",
         "championship odds", "% rostered", "percent rostered", "trending add", "primary add",
-        "questionable", "roster score", "power rank", "grade:",
+        # `#459`: "questionable" LEFT THIS LIST ON THE OWNER'S OWN RULING, 2026-12-27:
+        # "doubtful and questionable tags should hold appropriate levels of caution as well in
+        # flagging". It was here because `compute_readiness` excludes Questionable (`#191`,
+        # the VALUATION question) and `ui_explore/round2/MAIN_PAGE.md` argued that "a front
+        # page that widens the net to look busier breaks a ruling that is already enforced in
+        # code". That concern was right and is answered rather than ignored: the designation
+        # reaches the page on the LOWEST rung of the ladder, below a standing weakness, as an
+        # eye and not a problem. The net is not wider at the top, which is what "busier" meant.
+        "roster score", "power rank", "grade:",
     )
 
     def test_no_page_state_names_a_withheld_or_fabricated_quantity(self):
@@ -218,7 +235,9 @@ class TheCurrencyIsStampedOnTheFigureTests(unittest.TestCase):
 
     def test_a_quiet_page_with_no_bye_claim_needs_no_stamp_on_a_claim(self):
         """The stamp belongs to a figure, not to the page. No figure, no stamp."""
-        self.assertEqual([], fc.compose(QUIET)["shown"])
+        quiet = dict(QUIET, lineup_cautions=pu.lineup_cautions(
+            QUIET.get("starters") or [], {}, None, {}))      # `#459`, see above
+        self.assertEqual([], fc.compose(quiet)["shown"])
 
 
 class ExpansionsOnlyWhereTheEngineComputesASecondLayerTests(unittest.TestCase):

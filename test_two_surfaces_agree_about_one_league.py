@@ -34,7 +34,8 @@ ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
-import front_claims as fc  # noqa: E402
+import front_claims as fc
+import player_universe as pu  # noqa: E402
 
 R7 = ROOT / "ui_explore" / "round7"
 
@@ -56,6 +57,17 @@ LAND = _mod("r7_land_456", R7 / "build_landing.py")
 #: the loud fixture never reaches them however its ladder is cut. Both paths are asked of the
 #: builder rather than spelled here, because a second spelling of a path is a second home.
 FIXTURE = json.loads(pathlib.Path(DASH.QUIET).read_text())
+
+#: `#459`: SILENCED, BECAUSE THIS MODULE IS ABOUT THE LADDER AND NOT ABOUT ONE CAPTURE.
+#:
+#: Every state below is reached by dropping check keys from a fixture that starts ALL CLEAN,
+#: so the baseline has to be all clean or the states stop meaning what they are named. Seat 11
+#: carries four real `Questionable` starters, so its starters check now raises the `watch`
+#: rung and the baseline is not clean -- which is the feature working, not a fault in it.
+#:
+#: Made by the real producer over a roster whose starters carry no designation (seats 03 and
+#: 12 prove that occurs), rather than by writing the shape in by hand (`#204`).
+FIXTURE["lineup_cautions"] = pu.lineup_cautions(FIXTURE.get("starters") or [], {}, None, {})
 LOUD_FIXTURE = json.loads(pathlib.Path(DASH.LOUD).read_text())
 
 #: DERIVED from the producer's own ladder (`#126`), so a fourth check cannot leave this file

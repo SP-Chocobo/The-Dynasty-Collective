@@ -122,6 +122,22 @@ def claim_prose(c):
                 f"<b>{ge}{num(c['worst_week_loss'], 0, 'the worst week was not measured')} "
                 f"{esc(ds.VALUE_UNIT_SHORT)}</b>",
                 f"{who}{shape_txt}.{floor}{when}")
+    # `#459`: THE STARTERS RUNGS. This function ends in a `thin` fall-through rather than an
+    # explicit branch, so a kind it had never heard of did not raise "unknown claim" -- it
+    # reached for `valued_count` and died with a KeyError. The branch is here rather than a
+    # guard at the top because this page states each claim in its own words, and a rung with
+    # no words is a rung this page cannot show.
+    if c["kind"] in ("lineup", "watch"):
+        flags = c.get("flags") or []
+        who = esc((flags[0].get("name") if flags else "") or "a starter")
+        rest = len(flags) - 1
+        more = f" and <b>{rest}</b> more" if rest > 0 else ""
+        if c["kind"] == "lineup":
+            return (f"<b>{who}</b>{more} will not play",
+                    "Checked against the lineup you submitted, not a recommended one. "
+                    "The lineup locks at kickoff.")
+        return (f"<b>{who}</b>{more} is a game-time call",
+                "He may well play &mdash; this is an eye, not a verdict.")
     # ONE WORD FOR ONE BUCKET. "Thin" is this page's name for the bucket whose members are
     # depth_ratings' WEAK and NO_PLAYERS labels.
     covered, count = c["valued_count"], c["count"]

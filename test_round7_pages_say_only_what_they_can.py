@@ -429,8 +429,14 @@ class TheWorstWeekSaysWhatTheOtherOptionWasAndWhatItCost(unittest.TestCase):
         """It used to hold a week table that was a strict SUBSET of the ledger 400px down, so
         this change spends space that was already being wasted rather than adding any."""
         page = (ROOT / "ui_explore" / "round7" / "dashboard.html").read_text()
-        exp = page[page.index('id="exp0"'):]
-        exp = exp[:exp.index("</div>")]
+        # ANCHORED ON THE BYE POPOVER, not on `exp0`. The popovers are numbered in band order,
+        # and `#459` put a claim above `bye` on the ladder -- so `exp0` became the Lineup risk
+        # popover, which legitimately holds a table, and this test began policing the wrong
+        # box. A positional anchor is a claim about the ladder that this test never meant.
+        exps = [page[m.start():] for m in re.finditer(r'id="exp\d+" popover>', page)]
+        exp = next((e[:e.index("</div>")] for e in exps if "Bye damage" in e[:e.index("</div>")]),
+                   None)
+        self.assertIsNotNone(exp, "no bye popover on the page; this test reads nothing")
         self.assertNotIn("<table", exp, "the bye popover is a week table again")
         self.assertIn("bench promoted", exp)
 
