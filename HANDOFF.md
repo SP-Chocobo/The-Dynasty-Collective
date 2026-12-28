@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#465`, 2026-12-28 (everything through `#460` pushed)
+## WHERE THINGS STAND — as of `#469b`, 2026-12-28 (everything through `#469b` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -122,6 +122,13 @@ server. `#411` is the first one and the pattern for the rest.
 | `#463` a misplaced paren served 500 for every room of an undrafted league | **DONE** — found by pointing it at the owner's real Sleeper account for the first time |
 | `#464` the engine was reasoning about half the league (6,594 of 12,229) | **DONE** — live `/players/nfl` first, capture as a STATED fallback; all 8 unknown ids on the owner's roster were defenders |
 | `#465` the baseline was 132 days old; the provider's own rank column is a trap | **DONE** — 4 format files at 394 rows each, rank DERIVED from 3D Value; unpriced on the owner's roster 23 -> 5 |
+| `#465b` the 1QB exports | **DONE** — removed the duplication and exposed a signed scale |
+| `#465c` truncate at zero | **DONE** — the owner's call, after my "withhold" recommendation was measured WRONG (21 -> 25 failures) |
+| `#465d` 22 failures, only 2 a defect | **DONE** — `_resolve` returned on a namespace rejection instead of falling through; the half-PPR claim had 3 homes |
+| `#466` six more the targeted run could not see | **DONE** — nine hand-picked modules, six failures elsewhere; not one was a defect |
+| `#467` README told the owner to run the retired interface | **DONE** — Setup is `start.bat` now, no venv, no API keys; NOT verified on Windows |
+| `#468` the pre-draft false alarm on the owner's own league | **DONE** — five false claims, one cause: `starters: ['0'] * 20` read as a submitted lineup |
+| `#469` + `#469b` one key, two vocabularies | **DONE** — every rung of every room printed `measured · measured`; and I hand-picked a CLASS to certify it |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 
@@ -463,7 +470,36 @@ not rediscovered.
 
 ## IN FLIGHT
 
-Nothing. Working tree clean.
+Nothing. Working tree clean, everything through `#469b` pushed.
+
+### WHAT THIS SESSION LEFT OPEN — three items, each with its measurement
+
+1. **`stamp_kind` has two implementations and the page uses the copy** (`#469`'s second
+   finding, recorded not fixed). `ui_explore/round5/build_dashboard.py` reads
+   `fp.stamp_kind(raw) if hasattr(fp, "stamp_kind")` and falls back to an inline
+   re-implementation. **`front_page.stamp_kind` does not exist**, so the `hasattr` is always
+   False and the copy is the only branch that ever runs — while `build_front.py:72` says the
+   rule is "Re-exported from its one home (`#334`)". They agree today, which is exactly the
+   state in which a second copy drifts unnoticed.
+
+2. **`HEALTH_DISCOUNT_RATE` has no `Questionable` key at all** (`#466`), so 99 of the 149
+   Questionable players on the owner's board price as if healthy. It holds `IR -0.235`,
+   `PUP -0.235`, `Out -0.059` and `Doubtful -0.029` — a graded ladder with one rung missing.
+   The owner ruled on 2026-12-27 that doubtful and questionable "should hold appropriate levels
+   of caution as well in **flagging**", and `#459` served the flagging half, which is what was
+   asked for. A PRICING rate is a magnitude nobody has argued for (`#56`). **OWNER QUESTION.**
+
+3. **The threshold band lost its stability basin** (`#465d`). `QB_STARTABLE_FLOOR_FRACTION`'s
+   0.45–0.60 plateau is gone — every 0.05 now costs about one quarterback, because the
+   projection curve around the startable boundary is a smooth ramp where it used to have a
+   cliff. The arithmetic invariant is still asserted; whether 0.5 is still the right constant
+   is a decision, not a test. **OWNER/ENGINE QUESTION.**
+
+### THE REFRESH RULING IS DESIGNED AND UNBUILT
+
+Two buttons, not one — a live-draft refresh (draft picks + rosters, measured **0.40s**) that is
+INCAPABLE of touching valuation, and a verification refresh (full sync + external sources,
+~5–10s). `LIVE_DATA_ACCESS.md` holds the ruling and its reasoning. Nothing is built.
 
 ### WHAT `#452` LEFT OPEN — one thing, and it is a VALUATION question
 
@@ -496,6 +532,11 @@ file that exists to hold current state.
    Roster room places it; the ordinal follows the SELECTION, not the drafter, so a traded
    placeholder carries its pick. `rookie_picks.held_by` remains for a caller that has ordinals
    and no roster.
-3. **The chart is 12 slots deep and this league drafts 16 a round**, so 1.13–1.16 (and 2.13–,
-   3.13–) carry no price, with their reason. A 16-team chart would close it; the round's flat
-   price would OVERSTATE them, because the slots a 12-team chart omits are the round's worst.
+3. ~~**The chart is 12 slots deep and this league drafts 16 a round**~~ — **SETTLED BY THE
+   OWNER on 2026-12-28, AND IT WAS NEVER A DATA GAP.** This said 1.13–1.16 "carry no price,
+   with their reason". **Overall pick number is the key; `round.slot` is only a 12-team way of
+   writing it.** 16-team `1.13` is the 13th pick overall, which is `2.01` on the chart. The
+   league drafts **3 rookie rounds** (Sleeper's own `draft_rounds: 3`), so 16 x 3 = 48 picks —
+   the same 48 a 12-team league takes in 4 rounds. Verified against `values-picks.csv`:
+   **48 of 48 map, 12 to spare.** The arithmetic and the standing warning not to "fix" it by
+   fetching fresher data are in `LIVE_DATA_ACCESS.md`.
