@@ -1619,13 +1619,28 @@ class NoPathAnywhereSubstitutesARoster(unittest.TestCase):
                 "nfl_state": {"week": 15}}
         fx, report = ls.from_snapshot(snap, {}, {}, owner_id="me")
         basis = (fx["_provenance"] or {})["basis"]
+        states = {f.name: f.state for f in report.fields}
         # `thin_positions` is NOT in this list, and that is a real distinction rather than an
         # omission: with no merger `priced_claims` is never called at all, so that field is
         # not_computed (nothing tried) rather than read_failed (something tried and broke).
         # Its refusal is pinned separately, where a merger exists to refuse with.
+        #
+        # `#469`: THIS READ THE STATE OUT OF `_provenance.basis`, WHICH IS THE VERY CONFUSION
+        # THAT ITEM IS ABOUT. The basis is a provenance STAMP and the state is the field's own;
+        # they were interchangeable only while the producer wrote states into the stamp key.
+        # Asserted from the report now, where the state lives -- and the stamp is asserted
+        # BESIDE it rather than instead of it, so this test covers both halves of the
+        # boundary that used to be one.
         for field in ("structural_holes", "bye_profile", "whose_roster"):
-            self.assertEqual(basis[field], ls.READ_FAILED,
-                             f"{field} was computed over a roster nobody could identify")
+            with self.subTest(field=field):
+                self.assertEqual(states[field], ls.READ_FAILED,
+                                 f"{field} was computed over a roster nobody could identify")
+                self.assertTrue(
+                    basis[field].startswith("ABSENT -- "),
+                    f"{field} is a read failure and its provenance stamp is "
+                    f"{basis[field]!r}, which a page reads as measured")
+                self.assertIn("no roster in this league belongs to", basis[field],
+                              f"{field}'s stamp does not carry the one cause (`#434`)")
 
     def test_the_reason_is_the_same_one_the_banner_carries(self):
         """So the page cannot contradict its own header."""

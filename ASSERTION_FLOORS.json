@@ -12620,7 +12620,7 @@
         "assertFalse": 12,
         "assertGreater": 5,
         "assertGreaterEqual": 11,
-        "assertIn": 171,
+        "assertIn": 172,
         "assertIs": 9,
         "assertIsInstance": 7,
         "assertIsNone": 22,
@@ -12630,7 +12630,7 @@
         "assertNotIn": 63,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 46
+        "assertTrue": 47
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -13045,7 +13045,9 @@
           "assertLess": 1
         },
         "NoPathAnywhereSubstitutesARoster.test_an_unresolved_owner_computes_no_roster_claims_at_all": {
-          "assertEqual": 1
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertTrue": 1
         },
         "NoPathAnywhereSubstitutesARoster.test_every_owner_resolution_routes_through_the_one_home": {
           "assertIn": 1

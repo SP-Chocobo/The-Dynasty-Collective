@@ -31754,3 +31754,38 @@ engine call that does not exist.
 Twelve gates green; `render_trace` unchanged at 868 calls and `page_contract` clean, because the
 committed pages build from fixtures that already carried stamps -- only the live server's pages
 were speaking the wrong vocabulary.
+
+## #469b — I CERTIFIED `#469` ON ONE TEST CLASS AND THE SUITE FOUND THE REST
+
+`#469`'s targeted run was `test_live_source.TheProvenanceBasisSpeaksTheGrammarPagesParse` -- the
+class I had just written. The full suite then failed
+`test_live_source.NoPathAnywhereSubstitutesARoster.test_an_unresolved_owner_computes_no_roster_claims_at_all`,
+**in the same file**, which I had run green before the change and never again after it.
+
+**THAT IS THE THIRD TIME IN THIS SESSION.** `#466` recorded it at module granularity -- nine
+hand-picked modules, six failures elsewhere -- and CLAUDE.md has said "DO NOT HAND-PICK MODULES"
+since `#386` and `#390`. This is the same mistake one level finer: hand-picking a CLASS inside a
+module I had already touched. The cost was a full suite cycle, and the fast tier would have
+caught it in four minutes.
+
+### The failure was the item's own confusion, one layer out
+
+    AssertionError: "ABSENT -- no roster in this league belongs to 'me'" != 'read_failed'
+
+The test read the field's STATE out of `_provenance.basis` -- which is exactly what `#469` is
+about. The state and the stamp were interchangeable only while the producer wrote states into
+the stamp key, and the test had been relying on that for as long as the defect existed.
+
+Corrected by asserting the state from `report.fields`, where it lives, AND the stamp beside it:
+that it parses as an absence, and that it carries `#434`'s one cause. So the test now covers
+both halves of the boundary it used to conflate -- a strengthening, which is why the assertion
+counts moved and `assertion_floors` was regenerated in the same commit.
+
+### No other reader makes the same mistake
+
+Checked rather than assumed. `test_draft_horizon`'s `basis` is `draft_room.APPETITE_*`, an
+unrelated quantity. `ui_explore/round3/test_front_renders_its_basis.py` writes
+`CONSTRUCTED -- ...` stamps, i.e. the grammar. `live_source.from_fixture` reads this key off the
+committed seat fixtures and uses it as the `why_structural` REASON -- which stays correct under
+the new grammar, because `_state_for` consults it only for an ABSENT field and those stamp
+`ABSENT -- {reason}`. A measured field's stamp is never read as a sentence.
