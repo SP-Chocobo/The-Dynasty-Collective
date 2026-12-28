@@ -30858,3 +30858,98 @@ Three survived the first pass, and the first of them is the same lesson as `#459
 
 The committed demo page carries all five tiers now; `#459`'s print line called it "all four"
 within hours of being written, which is the number-in-prose this register keeps recording.
+
+---
+
+## `#461` THE FALLOFF IS SLOWER THAN A SHALLOW LEAGUE'S, AND THE PRESSURE IS POSITIONAL
+
+The owner, 2026-12-27, after mocking the 16-team 10-offense/10-defense league that drafts in
+spring 2027: *"holy crap does value fall off fast"*. Measured rather than agreed with.
+
+`run_falloff_probe.py` is the harness and carries the method; this is the result.
+
+### THE HEADLINE CONTRADICTS THE IMPRESSION
+
+Best surplus still on the board when the owner's turn comes round again, as a share of what
+was there in round 1. Both columns are one process, one universe, one code version; only
+`roster_positions` and `total_rosters` differ.
+
+| round | first pick | **16T / 20 starters** | 12T / 7 starters |
+|---|---|---|---|
+| 1 | 16 / 12 | 178.0 pts (100%) | 116.5 (100%) |
+| 2 | 32 / 24 | 145.4 (**81.7%**) | 73.2 (62.8%) |
+| 3 | 48 / 36 | 127.0 (71.3%) | 52.0 (44.6%) |
+| 4 | 64 / 48 | 103.8 (58.3%) | 33.8 (29.0%) |
+| 6 | 96 / 72 | 80.3 (45.1%) | 7.2 (6.2%) |
+| 8 | 128 / 96 | 56.5 (31.7%) | **exhausted** |
+| 12 | 192 | 31.9 (17.9%) | — |
+| 16 | 256 | 15.0 (8.4%) | — |
+| 20 | 320 | exhausted | — |
+
+**Per round, the deep league falls off SLOWER.** The shallow control runs out of
+above-replacement players by round 7; the owner's league still holds a third of round-1
+surplus at round 8 and runs to about round 19. What the mock most likely surfaced is that the
+ABSOLUTE top is worth more -- 178 points over replacement against 116 -- so the same
+percentage drop costs more points.
+
+### THE LEAGUE IS CALIBRATED ALMOST EXACTLY TO THE BONE
+
+**315 players above replacement for 320 starting slots: 0.98 per slot.** The control sits at
+0.95, so the tightness is not unusual in ratio -- it is unusual in size. Every pick spent on
+depth is a pick another seat spends on a starter.
+
+| pos | above repl | per team | replacement (pts) | top surplus | 25/50/75 of the room |
+|---|---|---|---|---|---|
+| QB | 31 | **1.94** | 207.5 | 165.0 | 130.7 / 103.6 / 82.1 |
+| RB | 48 | 3.00 | **96.7** | **316.6** | 177.4 / 126.9 / 65.5 |
+| WR | 48 | 3.00 | 194.5 | 201.2 | 92.6 / **49.7** / 17.8 |
+| TE | 32 | 2.00 | 90.0 | 220.2 | 126.6 / 89.5 / 51.3 |
+| DL | 52 | 3.25 | 58.0 | 66.2 | 38.7 / 20.8 / 8.8 |
+| LB | 52 | 3.25 | 82.7 | 89.2 | 55.9 / 41.6 / 19.4 |
+| DB | 52 | 3.25 | 78.8 | 60.4 | 28.8 / 20.7 / 10.7 |
+
+Three things this says that the round table does not:
+
+1. **RB IS THE LEVERAGE POSITION BY A DISTANCE.** The top RB carries +316.6, more than the top
+   WR and top QB together. Its replacement level is 96.7 -- the lowest of the seven -- because
+   16 teams times (2 RB plus three FLEX slots) drains that room deeper than any other.
+2. **TEN DEFENSIVE SLOTS CARRY ABOUT A FIFTH OF THE LEVERAGE OF TEN OFFENSIVE ONES.** Best DL
+   +66.2, best DB +60.4, against RB's +316.6. One elite back is worth roughly five elite
+   linemen. Same slot count, nothing like the same weight -- and that is a measured statement
+   about THIS rulebook, which is the caveat below.
+3. **WR PUNISHES WAITING HARDEST IN ITS OWN TERMS.** Halfway down its startable room a WR is
+   worth 49.7, a quarter of the top; RB at the same depth holds 126.9, two fifths. The RB room
+   is deeper in absolute value AND flatter.
+
+### THE INSTRUMENT, AND THE READING IT ALMOST PUBLISHED
+
+`replacement_level_capped` **IS NOT A LEVEL.** It is a BOOLEAN -- whether the level was capped
+-- and the first pass read it as points and printed `0.0` for all seven positions. A plausible
+number about something else, in a column headed "replacement level", which is the entire
+subject of `.claude/skills/engine-measurement`. It was caught by the number being implausible,
+not by anything structural.
+
+The levels are OBSERVED from `replacement_levels` through a spy tagged FROM ITS ARGUMENTS
+(`#222`), never from call order. Two notes for the next session:
+
+- the predraft `ANCHOR` call **never fired** in either league -- `_ANCHOR_CACHE` answered it,
+  exactly as the skill says it may, so a probe expecting three calls would have waited forever;
+- `LIVE(_points, remaining pool)` and `LIVE(trade_value)` alternate many times per board, not
+  the three the skill's example implies. Tagging is what makes that readable.
+
+**A CROSS-CHECK RUNS ON EVERY INVOCATION AND IS CHEAP.** `bpa` is points above replacement, so
+`projected_points - bpa` must BE the level the spy captured. All seven positions agreed to 0.1
+in the owner's league and all four in the control. Two independent readings of one quantity
+that disagree have found something before the probe reports anything.
+
+### WHAT THESE NUMBERS DO NOT COVER
+
+- **THE BOARD IS PRE-DRAFT.** `picks=[]`, nobody taken. The falloff a drafter lives through
+  also depends on WHO comes off, and drafters do not take in surplus order. A trajectory
+  measurement is a different and much more expensive item.
+- **THE SCORING IS AN ASSUMPTION AND THE DEFENSIVE NUMBERS DEPEND ON IT MOST.** This league's
+  rulebook is not known, so the capture's real settings were used with `rec: 1.0`. Finding 2
+  above is the one most exposed to that: `--scoring` exists on the probe for the day the real
+  settings are in hand, and this entry should be re-derived rather than quoted when they are.
+- It is also the pricing path `#450` recorded as having an IDP gap, which is a second reason
+  the defensive figures are the softest three rows in the table.
