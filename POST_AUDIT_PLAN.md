@@ -30953,3 +30953,79 @@ that disagree have found something before the probe reports anything.
   settings are in hand, and this entry should be re-derived rather than quoted when they are.
 - It is also the pricing path `#450` recorded as having an IDP gap, which is a second reason
   the defensive figures are the softest three rows in the table.
+
+---
+
+## #462 — THE GUARD FOR THE STALE TIER FIGURE READ ONE OF ITS FIVE HOMES
+
+`#390` found `CLAUDE.md` advertising the fast tier at "~2s" against a measured 214s, corrected
+it, and built `TheFastTierFigureAgreesWithTheLiveCensus` so it could not happen again. That
+guard reads `CLAUDE.md` and nothing else. The figure had **five** homes.
+
+Found by the owner, not by a test: setting the app up on a fresh Windows machine, they were
+told the launcher would take about two seconds and then watched it sit silent for four and a
+half minutes.
+
+| home | what it said |
+|---|---|
+| `update_and_run.sh` print | `Running the fast test tier (~2s)...` |
+| `update_and_run.ps1` print | the same line |
+| `update_and_run.sh` comment | *"the fast tier is ~1.5 seconds ... costs nothing a human would notice"* |
+| `tests.yml` tier table | `fast 53 modules / 845 tests / ~1.5s` |
+| `tests.yml` gating comment | *"17 minutes is not worth spending to learn something 1.5 seconds already knew"* |
+
+Measured at `#452b`: **4039 tests in 271.7s**. So the live figure is off by ~180x.
+
+**TWO OF THESE ARE THE RETIRED STRING ITSELF.** `suite_taxonomy`'s docstring records retiring
+"53 fast modules, 845 tests, 1.5 seconds" as stale, and `tests.yml` carries that exact string,
+verbatim, twice. It outlived its own retirement by sitting in a file the guard did not read.
+
+**THE FOURTH HOME WAS AN ARGUMENT, NOT A FACT, AND THAT IS THE PART WORTH KEEPING.** The comment
+justified running the tier at every launch because it "costs nothing a human would notice". True
+at 1.5 seconds; false at minutes. So a behaviour stayed in force on an expired premise, and the
+scenario the comment itself cites — a restart mid-draft — is exactly where the cost now lands
+hardest. **This is left as an open owner decision, stated in the file rather than silently kept.
+A `--skip-tests` flag is the obvious shape if they want one.** Nothing here decides it.
+
+### What the repair is, and what it is not
+
+The launchers state no figure. A measurement stays honest by carrying its date (`#390`'s own
+rule) and a launcher cannot carry one, so it states the SHAPE — "several minutes" — and says
+the silence **is not a hang**. That last clause is the repair; the number was never the point.
+`start.bat`'s own comments say a script that appears to do nothing is the commonest way a launch
+"fails", so the one line whose job was to reassure a waiting owner was the line alarming them.
+
+`NoLauncherPromisesADurationItCannotKeep` reads **every** git-tracked `.sh`/`.ps1`/`.bat`/`.yml`
+that mentions the tier — derived, never hand-listed, which is `#445`'s lesson applied to the
+guard instead of to the pages. A sixth home cannot hide in a file the test does not know about.
+
+### Mutation: 7/7, and TWO ARMS FOUND REAL HOLES IN MY OWN GUARD
+
+Both holes were the classic pair, and both were invisible to a reading of the test:
+
+- **The record exemption was a blanket pass.** It exempted a figure if the surrounding comment
+  block named a register item — so a *fresh* stale figure parked one line under `#462` was
+  exempt. A record QUOTES the retired figure; a live claim states it bare. The exemption is now
+  that distinction.
+- **The "not a hang" arm read the whole FILE.** The comment explaining the repair contains the
+  same words as the repair, so deleting the line the owner actually sees left the test green. It
+  now reads only `echo`/`Write-Host` lines — the strings the owner is shown. `#338` in
+  miniature: the prose is not the surface.
+
+A seventh arm is a CONTROL: `timeout-minutes: 45` is a real setting, and it must NOT be scored
+as a prose claim. It survives, as designed.
+
+### What this rules out
+
+- Not a documentation-only defect. The cost landed on the owner at the one moment the build has
+  to be reassuring, and it concealed a behavioural decision nobody re-asked.
+- Not fixable by writing the right number in five places. That is five new homes on the same
+  rot. The derivable half is `tier_census()`; the measured half carries its date in `CLAUDE.md`.
+
+### Still open
+
+`README.md`'s `## Setup` section — the one a new user scrolls to — still says
+`streamlit run app.py`, tells Windows users to run `update_and_run.ps1` directly (which
+`start.bat` exists *because* Windows refuses), and front-loads three API keys the server does
+not need. `CLAUDE.md` already flags the file; the intro was fixed and this section was not.
+Offered to the owner, not taken unasked.

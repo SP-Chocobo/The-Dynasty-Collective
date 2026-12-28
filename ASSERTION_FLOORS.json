@@ -8208,18 +8208,18 @@
       }
     },
     "test_doc_index.py": {
-      "test_methods": 19,
+      "test_methods": 22,
       "asserts": {
-        "assertEqual": 9,
+        "assertEqual": 10,
         "assertGreater": 3,
-        "assertIn": 7,
+        "assertIn": 11,
         "assertIsNotNone": 1,
         "assertLess": 1,
         "assertLessEqual": 1,
         "assertNotEqual": 2,
         "assertNotIn": 3,
         "assertRegex": 2,
-        "assertTrue": 5
+        "assertTrue": 6
       },
       "by_method": {
         "ADocstringThatNamesACallerMustBeRight.test_every_ASSERTED_caller_claim_is_true": {
@@ -8231,6 +8231,16 @@
         },
         "ADocstringThatNamesACallerMustBeRight.test_the_scan_finds_the_claims_that_are_there": {
           "assertTrue": 2
+        },
+        "NoLauncherPromisesADurationItCannotKeep.test_no_launcher_states_an_undated_duration": {
+          "assertEqual": 1
+        },
+        "NoLauncherPromisesADurationItCannotKeep.test_the_file_set_derives_and_is_not_empty": {
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "NoLauncherPromisesADurationItCannotKeep.test_the_launchers_say_the_wait_is_not_a_hang": {
+          "assertIn": 2
         },
         "TheClassifierIsNotVacuous.test_an_untracked_markdown_file_is_not_a_document": {
           "assertNotIn": 1,

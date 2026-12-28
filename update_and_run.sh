@@ -24,9 +24,15 @@ pip install -r requirements.txt --quiet
 
 # #113 / §19.5. This script pulls new code and reinstalls dependencies, then used to launch the
 # app with nothing checked in between -- so a pull that broke the engine, or a dependency that
-# moved under it, reached the user's live draft board first. The fast tier is ~1.5 seconds and
-# loads no data; running it here costs nothing a human would notice and is the difference
+# moved under it, reached the user's live draft board first. Running it here is the difference
 # between finding out at startup and finding out mid-draft.
+#
+# THE JUSTIFICATION THIS CARRIED IS NO LONGER TRUE, AND THAT IS AN OPEN DECISION (`#462`).
+# It said "the fast tier is ~1.5 seconds ... costs nothing a human would notice". The tier
+# is now MINUTES, which is precisely what a human notices -- and the scenario this comment
+# itself cites, a restart mid-draft, is the one where that cost lands hardest. The figure
+# rotted and took the argument for the behaviour with it. Nothing here decides that; the
+# owner does. A --skip-tests flag is the obvious shape if they want one.
 #
 # It WARNS rather than blocks, deliberately. This is somebody's own copy of their own app, and
 # refusing to start it is a worse failure than starting it with a known problem they were told
@@ -36,7 +42,12 @@ pip install -r requirements.txt --quiet
 # legitimately make their input set differ from the commit's, so it would fire on every launch
 # for anyone who actually uses the app -- and a warning that always fires is one nobody reads.
 # It belongs where the input set is guaranteed clean: CI, and the suite.
-echo "Running the fast test tier (~2s)..."
+echo "Running the fast test tier. This takes SEVERAL MINUTES -- it has not frozen."
+# NO FIGURE HERE, DELIBERATELY (`#462`). This line said "(~2s)" against a tier that takes
+# four and a half minutes, so a launcher that was working looked like one that had hung --
+# and the comments in start.bat say a script that "does nothing" is the commonest failure.
+# A launcher cannot carry the date a measurement needs to stay honest, so it states the
+# SHAPE ("several minutes") and leaves the number to CLAUDE.md, which does carry one.
 if ! python -m unittest $(python suite_taxonomy.py --tier fast) > /dev/null 2>&1; then
     echo ""
     echo "  !! The fast test tier FAILED on this version. The app will still start, but"

@@ -5,8 +5,15 @@
 # that mattered and still reports green. This repository's whole audit history is about exactly
 # that failure shape, so the split here is by COST only:
 #
-#   fast  53 modules / 845 tests / ~1.5s   -- every push and PR
-#   full  80 modules / 1548 tests / ~17m   -- every PR, and on demand
+#   fast  -- every push and PR
+#   full  -- every PR, and on demand
+#
+# NO COUNTS OR TIMINGS HERE (`#462`). The two lines above used to carry
+# "53 modules / 845 tests / ~1.5s" -- which is, verbatim, the figure suite_taxonomy's own
+# docstring records as having been RETIRED as stale. It outlived its own retirement here
+# because the guard that caught it (`#390`) reads CLAUDE.md and nothing else. Module counts
+# are derivable: ask suite_taxonomy.tier_census(). Timings are measurements and carry their
+# date in CLAUDE.md.
 #
 # Both tiers check the declared input set FIRST (#113/§19.4) and print the installed versions.
 # CI is the only place the input set is guaranteed clean -- a fresh clone, nobody's uploads --
@@ -73,8 +80,11 @@ jobs:
 
   full:
     name: full suite
-    # Only after the fast tier passes -- 17 minutes is not worth spending to learn something
-    # 1.5 seconds already knew.
+    # Only after the fast tier passes. The full suite costs an order of magnitude more than
+    # the fast one, and that is not worth spending to learn something the cheap tier already
+    # knew. (`#462`: this sentence carried the figures "17 minutes" and "1.5 seconds" --
+    # the second being the retired one again, twice in one file. `timeout-minutes` below is
+    # a real setting and stays; a PROSE duration is the thing that rots.)
     needs: fast
     if: github.event_name != 'push'
     runs-on: ubuntu-latest

@@ -45,7 +45,8 @@ pip install -r requirements.txt --quiet
 # #113 / §19.5 -- see update_and_run.sh for the reasoning, which is identical. Warns rather than
 # blocks: this is somebody's own copy of their own app, and refusing to start it mid-draft is a
 # worse failure than starting it with a problem they were told about.
-Write-Host "Running the fast test tier (~2s)..." -ForegroundColor Cyan
+# No figure here, deliberately -- see update_and_run.sh for the reasoning (`#462`).
+Write-Host "Running the fast test tier. This takes SEVERAL MINUTES -- it has not frozen." -ForegroundColor Cyan
 $fastTier = python suite_taxonomy.py --tier fast
 python -m unittest $fastTier.Split(" ") 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) {
