@@ -236,6 +236,54 @@ def _week_for_league(league: dict, nfl: dict | None):
     return None if league_season > nfl_season else week
 
 
+#: `#469`: WHICH ENGINE CALL PRODUCED EACH FIELD, so the basis a page prints is the one its
+#: own sub-heading promises -- "each with the engine call behind it". Keys are field names;
+#: `test_live_source` asserts every value here resolves to a real callable, because a map that
+#: names a function nobody wrote is `#398` with a different shape.
+#:
+#: Fields NOT listed came straight off the snapshot and say so; inventing a call name for them
+#: would be worse than the generic sentence.
+BASIS_CALL = {
+    "structural_holes": "live_source.holes_from",
+    "bye_profile": "live_source.bye_profile_from",
+    "thin_positions": "depth_chart.positional_depth",
+    "lineup_cautions": "player_universe.lineup_cautions",
+}
+
+#: What a field that was simply read out of the capture is measured against.
+BASIS_OFF_SNAPSHOT = "read off the snapshot"
+
+
+def basis_stamp(field) -> str:
+    """One field -> the `<kind> -- <basis>` stamp every page's `basis_note` parses (`#469`).
+
+    THE SHARED KEY HELD TWO VOCABULARIES AND THE PAGE ONLY SPOKE ONE. `_provenance.basis` was
+    written here as `{f.name: f.state}` -- the field STATE vocabulary -- while `basis_note`
+    parses a provenance STAMP (`MEASURED -- ...`, `CONSTRUCTED -- ...`, `ABSENT -- ...`) and
+    `stamp_kind` dispatches on that leading token with "measured" as its FALLTHROUGH. A bare
+    state name matches no token, falls through, and the page prints the word twice:
+
+        measured &middot; measured          on a healthy rung
+        measured &middot; not_computed      under a rung whose own header reads "not measured"
+
+    Measured on the owner's leagues: every rung of every room, both drafted and undrafted.
+    `front_page.py` writes real stamps into the same key and `ui_explore/seats/*.json` carry
+    `CONSTRUCTED -- ...`, so the grammar was never in doubt -- this producer just did not speak
+    it. `#459` closed the EMPTY-basis case in the same renderer and the state-name case walked
+    through the same hole.
+
+    An absence stamps its REASON, which `#368` had already carried across this boundary in a
+    second map (`why`) that `basis_note` does not read. One key, one vocabulary, and the
+    reason arrives where the page already looks for it.
+    """
+    why = (field.why or "").strip()
+    if field.state == MEASURED:
+        return f"measured -- {BASIS_CALL.get(field.name, BASIS_OFF_SNAPSHOT)}"
+    # `#187`: the state is the fallback ONLY when there is no reason, which the absence
+    # contract forbids anyway -- so it never reads as a sentence pretending to be one.
+    return f"ABSENT -- {why or field.state}"
+
+
 def _from_resolved_roster(name: str, mine: dict, key: str, kind: str, why_empty: str) -> Field:
     """A list field of MY roster, classified by whether the capture carried it (`#424`).
 
@@ -1372,7 +1420,8 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         "lineup_cautions": cautions,
         "_provenance": {
             "source": kind, "synced_at": (snap or {}).get("synced_at"),
-            "basis": {f.name: f.state for f in fields},
+            # `#469`: the STAMP grammar, not the state vocabulary. See `basis_stamp`.
+            "basis": {f.name: basis_stamp(f) for f in fields},
             # `#368`: the STATE crossed this boundary and the REASON did not. `bye_profile_from`
             # composes an exact sentence -- "7 of 25 rostered players are unpriced, and
             # `bye_collision` negates `value` ..." -- and the page rendered a generic em dash

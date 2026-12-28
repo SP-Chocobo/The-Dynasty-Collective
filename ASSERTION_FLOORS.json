@@ -12613,24 +12613,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 282,
+      "test_methods": 287,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 203,
+        "assertEqual": 207,
         "assertFalse": 12,
         "assertGreater": 5,
         "assertGreaterEqual": 11,
-        "assertIn": 167,
+        "assertIn": 171,
         "assertIs": 9,
         "assertIsInstance": 7,
         "assertIsNone": 22,
         "assertIsNotNone": 11,
         "assertLess": 3,
         "assertNotEqual": 7,
-        "assertNotIn": 62,
+        "assertNotIn": 63,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 42
+        "assertTrue": 46
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -13414,6 +13414,27 @@
         "TheProducerKeepsTheAbsenceContract.test_the_page_cannot_claim_all_clean_when_two_checks_never_ran": {
           "assertEqual": 2,
           "assertFalse": 1
+        },
+        "TheProvenanceBasisSpeaksTheGrammarPagesParse.test_a_field_read_straight_off_the_capture_says_so": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheProvenanceBasisSpeaksTheGrammarPagesParse.test_a_measured_field_stamps_the_call_that_produced_it": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheProvenanceBasisSpeaksTheGrammarPagesParse.test_an_absence_stamps_its_REASON_and_parses_as_absent": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheProvenanceBasisSpeaksTheGrammarPagesParse.test_every_named_engine_call_actually_exists": {
+          "assertTrue": 3
+        },
+        "TheProvenanceBasisSpeaksTheGrammarPagesParse.test_no_field_of_a_real_report_stamps_a_bare_state_name": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertNotIn": 1,
+          "assertTrue": 1
         },
         "TheRowShapeTheSolversNeed.test_a_bye_week_is_none_rather_than_zero_when_the_team_is_unknown": {
           "assertIsNone": 1

@@ -31681,3 +31681,76 @@ that really seated players is still MEASURED, and **a lineup seating ONE real pl
 nineteen markers is still a lineup** -- that is a choice with a real problem in it, which `#460`
 built the check for, and the marker rule must not swallow it. An unresolved owner still reports
 READ_FAILED and still paints the banner, because that one IS a wiring fault.
+
+## #469 — ONE KEY, TWO VOCABULARIES, AND EVERY RUNG OF EVERY ROOM PRINTED A WORD TWICE
+
+`#468` recorded this as an open item and said why it was not attempted mid-item. It is attempted
+here, and it turned out to be four lines in the PRODUCER with no render change at all.
+
+`_provenance.basis` was written as `{f.name: f.state for f in fields}` -- the field STATE
+vocabulary. Every page's `basis_note` parses a provenance STAMP, and `stamp_kind` dispatches on
+its leading token with **"measured" as the fallthrough**. A bare state name matches no token:
+
+    measured &middot; measured          on a healthy rung
+    measured &middot; not_computed      under a rung whose own header reads "not measured"
+
+Measured on the owner's real leagues, both drafted and undrafted, every rung of every room.
+
+**THE GRAMMAR WAS NEVER IN DOUBT.** `front_page.py` writes `ABSENT -- {reason}` and
+`measured -- read off the file on disk` into the same key; `ui_explore/seats/*.json` carry
+`CONSTRUCTED -- ...`; and `basis_note`'s own docstring names the intended content -- "a panel
+whose numbers each carry `measured - bye_collision` beneath them". This producer simply did not
+speak it. `#459` closed the EMPTY-basis case in that same renderer, and the state-name case
+walked through the same hole.
+
+**AND THE PAGE WAS PROMISING THE RIGHT THING ALL ALONG.** Its sub-heading reads "Every check
+this page ran, in ladder order, **each with the engine call behind it**" -- so the basis slot was
+always meant to carry the call. `BASIS_CALL` now names it per field and the promise is kept:
+
+| rung | was | is |
+|---|---|---|
+| HOLES | `measured · measured` | `measured · live_source.holes_from` |
+| STARTERS | `measured · measured` | `measured · player_universe.lineup_cautions` |
+| DEPTH | `measured · measured` | `measured · depth_chart.positional_depth` |
+| any absent rung | `measured · not_computed` | its own reason, behind the reveal |
+
+On the undrafted league every rung now reads "your roster in this league holds no players yet,
+and Sleeper reports the league as 'pre_draft'..." where it read `measured · not_computed`.
+
+An absence stamps its REASON, which `#368` had already carried across this boundary -- in a
+SECOND map (`why`) that `basis_note` does not read. One key, one vocabulary, and the reason
+arrives where the page was already looking.
+
+### A SECOND `#126` FOUND ON THE WAY, NOT FIXED
+
+`ui_explore/round5/build_dashboard.py` reads `fp.stamp_kind(raw) if hasattr(fp, "stamp_kind")`
+and falls back to an inline re-implementation of the same three-way dispatch.
+**`front_page.stamp_kind` does not exist**, so that `hasattr` is always False and the fallback
+is the only branch that ever runs. `build_front.py:72` says the rule is "Re-exported from its one
+home (`#334`)" -- it is not re-exported as far as `front_page`, so the parse rule has two
+implementations and the page uses the copy. They agree today. Recorded, not fixed: it is a
+different item from this one and the behaviour is currently identical, which is exactly the
+state in which a second copy drifts unnoticed.
+
+### Verification
+
+Mutation **5/5 caught, 0 survived**, every arm with `-B`: reverting to bare states, stamping an
+absence "measured", dropping the call so the kind prints alone, naming a function nobody wrote,
+and losing the reason. Two of the five also fired a PRE-EXISTING test
+(`test_an_unresolved_owner_computes_no_roster_claims_at_all`), which is the coverage that was
+already there agreeing with the new tests rather than being replaced by them.
+
+The tests run the producer's output through the **real parser** rather than re-expressing its
+rule, because a test that re-implements the branch asserts nothing about production. Loading it
+needed a unique module name for the same reason `#468`'s seat-line test did. The regression
+guard runs over a whole real report, drafted and undrafted, and asserts three things per field:
+that no stamp is a bare state, that every stamp carries a basis after its separator, and that
+the kind each stamp parses to AGREES with the field's own state.
+
+`BASIS_CALL`'s names are checked to resolve to real callables -- `#398` with a different shape,
+since the page prints them as the call behind each check and a stale name is a page asserting an
+engine call that does not exist.
+
+Twelve gates green; `render_trace` unchanged at 868 calls and `page_contract` clean, because the
+committed pages build from fixtures that already carried stamps -- only the live server's pages
+were speaking the wrong vocabulary.

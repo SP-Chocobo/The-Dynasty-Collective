@@ -4817,3 +4817,100 @@ class TheSeatLinePlacesTheProducersWeekReason(unittest.TestCase):
         # old sentence is correct for the original cause and stays for it.
         out = self._seat_line(current_week=None)
         self.assertIn("on file", out)
+
+
+class TheProvenanceBasisSpeaksTheGrammarPagesParse(unittest.TestCase):
+    """`#469`. ONE KEY, TWO VOCABULARIES, AND THE PAGE ONLY SPOKE ONE.
+
+    `_provenance.basis` was written as `{f.name: f.state}` -- the field STATE vocabulary --
+    while every page's `basis_note` parses a provenance STAMP and `stamp_kind` dispatches on
+    its leading token with "measured" as the FALLTHROUGH. A bare state matched no token, so
+    the owner's pages printed:
+
+        measured &middot; measured          on a healthy rung
+        measured &middot; not_computed      under a rung whose own header reads "not measured"
+
+    on EVERY rung of EVERY room, drafted and undrafted alike. `front_page.py` writes real
+    stamps into the same key and `ui_explore/seats/*.json` carry `CONSTRUCTED -- ...`, so the
+    grammar was never in doubt; this producer simply did not speak it.
+
+    These tests run the producer's output through the REAL parser rather than re-expressing its
+    rule, because a test that re-implements the branch asserts nothing about production
+    (`#195`, and `health_penalty`'s docstring says the same)."""
+
+    @staticmethod
+    def _stamp_kind():
+        import importlib.util
+        import sys
+        from pathlib import Path as _P
+        name = "_r3_build_front_for_stamp_kind"
+        if name not in sys.modules:
+            path = _P(__file__).resolve().parent / "ui_explore" / "round3" / "build_front.py"
+            spec = importlib.util.spec_from_file_location(name, path)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
+        return sys.modules[name].stamp_kind
+
+    def test_every_named_engine_call_actually_exists(self):
+        """`#398` WITH A DIFFERENT SHAPE: a map that names a function nobody wrote. The page
+        prints these as the call behind each check, so a stale name is a page asserting an
+        engine call that is not there."""
+        import importlib
+        self.assertTrue(ls.BASIS_CALL, "the map is empty, so the test below is vacuous")
+        for field, dotted in ls.BASIS_CALL.items():
+            with self.subTest(field=field):
+                module_name, _, attr = dotted.rpartition(".")
+                self.assertTrue(module_name, f"{dotted!r} names no module")
+                target = getattr(importlib.import_module(module_name), attr, None)
+                self.assertTrue(callable(target),
+                                f"{field} claims {dotted!r} and it is not a callable")
+
+    def test_a_measured_field_stamps_the_call_that_produced_it(self):
+        stamp = ls.basis_stamp(ls.Field("structural_holes", [], ls.MEASURED))
+        self.assertEqual(self._stamp_kind()(stamp), "measured")
+        self.assertIn(ls.BASIS_CALL["structural_holes"], stamp)
+
+    def test_a_field_read_straight_off_the_capture_says_so(self):
+        stamp = ls.basis_stamp(ls.Field("team", "KC", ls.MEASURED))
+        self.assertEqual(self._stamp_kind()(stamp), "measured")
+        self.assertIn(ls.BASIS_OFF_SNAPSHOT, stamp)
+
+    def test_an_absence_stamps_its_REASON_and_parses_as_absent(self):
+        # The half that matters most: `stamp_kind` must read it as ABSENT, or the page prints
+        # "measured" over a field that was not.
+        stamp = ls.basis_stamp(
+            ls.Field("thin_positions", None, ls.NOT_COMPUTED, "nobody has drafted yet"))
+        self.assertEqual(self._stamp_kind()(stamp), "absent")
+        self.assertIn("nobody has drafted yet", stamp)
+
+    def test_no_field_of_a_real_report_stamps_a_bare_state_name(self):
+        """THE REGRESSION GUARD, over a whole real report rather than one hand-built Field."""
+        states = {ls.MEASURED, ls.STRUCTURAL, ls.READ_FAILED, ls.NOT_COMPUTED}
+        kind = self._stamp_kind()
+        for label, snap in (("drafted", snapshot()),
+                            ("undrafted", snapshot(
+                                rosters=[{"owner_id": "u1", "players": None,
+                                          "starters": ["0"] * 5, "settings": {}}]))):
+            fx, report = ls.from_snapshot(
+                snap, dict(PLAYERS), dict(BYES), owner_id="u1",
+                merger=FakeMerger({"A Quarterback": 50.0, "A Runner": 40.0,
+                                   "A Receiver": 30.0}))
+            basis = (fx.get("_provenance") or {}).get("basis") or {}
+            self.assertTrue(basis, f"{label}: no basis was written at all")
+            for name, raw in basis.items():
+                with self.subTest(league=label, field=name):
+                    self.assertNotIn(
+                        raw, states,
+                        f"{name} stamps the bare state {raw!r}, which `stamp_kind` reads as "
+                        f"'measured' whatever it says")
+                    self.assertIn("--", raw,
+                                  f"{name} stamps {raw!r}, which carries no basis after the "
+                                  f"separator, so the page prints the kind twice")
+            # And the kind each stamp parses to must agree with the field's own state.
+            by_name = {f.name: f for f in report.fields}
+            for name, raw in basis.items():
+                with self.subTest(league=label, field=name, half="agrees"):
+                    expected = "measured" if by_name[name].state == ls.MEASURED else "absent"
+                    self.assertEqual(kind(raw), expected,
+                                     f"{name} is {by_name[name].state} and stamps {raw!r}")
