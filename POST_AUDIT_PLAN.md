@@ -31578,3 +31578,106 @@ a failure at any step says which step. Several Windows instructions I gave in co
 session were wrong for exactly this reason -- the Linux spelling `python3 server.py` offered as
 the way in, and a Cloudflare menu path that does not hold what I said it holds -- so this entry
 claims the document is correct and does not claim it is verified.
+
+## #468 — THE THIRD LEGITIMATE STATE PAINTED WIRED WRONG, AND THE FIRST MEASURED ON THE OWNER'S OWN LEAGUE
+
+`#422` found a preseason field reported as a fault. `#424` found a startup league added before
+its draft. This is the third, on the league the owner says he cares most about -- a 16-team IDP
+startup queued for **2027** -- and it reached **five** separate false claims from one cause.
+
+### THE CAUSE, MEASURED ON THE REAL CAPTURE
+
+    players:  None             nobody has drafted. TRUE.
+    starters: ['0'] * 20       Sleeper PRE-FILLS one empty-slot marker per starting slot
+
+Across all 16 rosters: **320 starter entries, every one of them `'0'`.** `'0'` is Sleeper's
+empty-slot sentinel, and `player_universe.UNFILLED_SLOT_MARKERS` has known that since `#460`.
+**The sentinel was never the problem.** A list of twenty markers is non-empty, and every reader
+that checked "is this list non-empty" believed a lineup had been submitted.
+
+### FIVE FALSE CLAIMS, ONE CAUSE
+
+| what the page said | what was true |
+|---|---|
+| **WIRED WRONG -- 1 problem in the read** | the read was perfect |
+| 20 of your submitted starters will not play | nobody submitted a lineup |
+| No rostered player can fill DB, DL, FLEX, IDP_FLEX, LB, QB, RB, SUPER_FLEX, TE, WR | he has no players, so this is a statement about an empty list |
+| the users->owner_id join missed. Keys present: `[]` | **its own evidence refutes it** -- there is nothing to join to |
+| Die-hards · superflex · 16 team · Full PPR TE+ · **week 16** | its 2027 season has not started; week 16 is the NFL's, of 2026 |
+
+**EVERY ONE OF THOSE PRODUCERS IS CORRECT ABOUT THE INPUT IT WAS HANDED.** The input is an empty
+roster, and an empty list is not a measurement of anything -- which `live_source`'s own comment
+above `holes_from` already says, **about that exact sentence**, having been written for `#371`.
+The guard it built is `owner_unresolved`, and pre-draft is not that state: the owner resolves
+perfectly and simply has no players. Same false claim, second route in, and five guards did not
+see it because **no fixture in this repo had Sleeper's shape for an undrafted roster.**
+
+### THE REPAIR
+
+- **`roster_unfilled`**, a state beside `owner_unresolved`, carrying a reason that names the
+  DRAFT rather than the wiring and says what will change it. NOT_COMPUTED, never READ_FAILED:
+  the read is fine and so is the league.
+- **A fourth outcome in `_from_resolved_roster`** -- a list present, non-empty, and every entry
+  a marker is STRUCTURAL with `NO_ONE_SEATED_MEANS`. `NO_LINEUP_MEANS` drew the line one state
+  short: it distinguishes "list lost" from "list empty" and this league is in neither.
+- **`priced_claims` tells an empty chart from a missed join.** One `if`, and it is the
+  difference between "go fix your wiring" and "your draft has not happened yet".
+- **`_week_for_league`** withholds the NFL's week from a league whose season is ahead of it,
+  with the reason travelling beside the value as `current_week_why` -- the pattern
+  `opponent_why` already established.
+
+**Verdict on the owner's real snapshot: `every expected field arrived`.** Every remaining
+absence carries a reason about the draft.
+
+### AND THEN RENDERING FOUND THREE MORE, ONE OF THEM MINE
+
+The field report was clean and the page still was not (`#362`, again):
+
+1. **"The banner above names what failed to arrive and why" -- with no banner above it.** My own
+   fix removed the banner, and this sentence was written when a zero-check page always had one.
+   It now points at the rungs, which carry the reasons whether a banner painted or not.
+2. The week, fixed above, which only a render showed.
+3. **`measured · not_computed` under every rung whose header says "not measured".** NOT FIXED --
+   see below.
+
+### THE OPEN ONE: `live_source` WRITES STATES WHERE THE PAGE EXPECTS STAMPS
+
+`live_source.py` builds provenance as `{f.name: f.state for f in fields}`, so what a page reads
+as a "basis" is the field STATE vocabulary. `basis_span` expects a provenance STAMP
+(`MEASURED -- ...`, `CONSTRUCTED -- ...`, `ABSENT -- ...`) and `stamp_kind` dispatches on that
+leading token with **"measured" as its fallthrough**. A bare state name matches nothing, falls
+through, and the page prints `measured · not_computed`.
+
+**It is not confined to absences**: a healthy field's state is the bare word `measured`, so a
+measured rung renders `measured · measured`. Every room showing a basis is affected. This is
+`#459`'s defect in a second form -- its own comment says "provenance ASSERTED for a field
+nothing stamped" -- and it closed the EMPTY case while the STATE-NAME case went through the
+same hole.
+
+**NOT ATTEMPTED, deliberately.** It is a producer/consumer mismatch across every room, the fix
+is either a real stamp from `live_source` or a vocabulary-aware `basis_span`, and reaching for
+it mid-item with no suite run is how a session breaks what it came to fix. The rung header
+already says "not measured", so the page is confusing rather than lying.
+
+### Verification
+
+Mutation **7/7 caught, 0 survived**, every arm with `-B`. Two arms needed repair and **both
+repairs were real holes, not bookkeeping**:
+
+- Deleting `priced_claims`' new empty-chart branch **survived**, because `from_snapshot` prefers
+  `roster_unfilled` as the reason for the whole family (`#434`) and the new sentence never
+  reaches a report. The branch is now tested at its own level -- where `#463`, a misplaced
+  parenthesis in this very function's return tuple, served HTTP 500 for every room of an
+  undrafted league. That test also re-pins the four-value return in both branches.
+- Reverting the seat line to its own hardcoded sentence **survived every arm**: `render_trace`
+  replays `app.py`'s render path, not the server's page builders, and **no test imported that
+  module at all.** It now has one. Loading it needed a unique module name, because round3,
+  round5 and round7 all contain a `build_dashboard` that imports its neighbours' helpers by
+  bare name, so a plain import resolved to round5's and died inside round7's on a circular
+  import.
+
+The non-vacuity arms matter as much as the fixes here, and two are pinned explicitly: a roster
+that really seated players is still MEASURED, and **a lineup seating ONE real player among
+nineteen markers is still a lineup** -- that is a choice with a real problem in it, which `#460`
+built the check for, and the marker rule must not swallow it. An unresolved owner still reports
+READ_FAILED and still paints the banner, because that one IS a wiring fault.

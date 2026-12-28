@@ -4557,3 +4557,263 @@ class THEDECISIONLOGSShapeIsNotDecidedInsideStreamlit(unittest.TestCase):
         self.assertEqual(0, unit.count("for d in reversed(decisions)"),
                          "the render path is ordering the record again; `decision_rows` "
                          "already returns it newest-first")
+
+
+class APreDraftLeagueIsNotAWiringFault(unittest.TestCase):
+    """`#468`. THE THIRD TIME A LEGITIMATE STATE PAINTED WIRED WRONG, and the first one measured
+    against the owner's own league rather than a fixture.
+
+    `#422` was a preseason field, `#424` a startup league added before its draft. This is a
+    startup league queued a SEASON ahead, and it reached five separate false claims from one
+    cause -- Sleeper's own shape for an undrafted roster, which no fixture in this repo had:
+
+        players:  None              nobody has drafted. TRUE.
+        starters: ['0'] * 20        Sleeper PRE-FILLS one empty-slot marker per starting slot
+
+    Measured on the real capture: 16 rosters, 320 starter entries, every one of them `'0'`.
+    A non-empty list read as a submitted lineup, so twenty unfilled slots became twenty
+    submitted starters; `holes_from([])` reported that no rostered player could fill ANY slot;
+    the depth chart had no rows and said the `users->owner_id` join had missed, printed directly
+    over its own `Keys present: []`; and the seat line carried the NFL's week 16 of 2026 for a
+    league whose 2027 season has not begun.
+
+    THE SHAPE IS WHY FIVE GUARDS MISSED IT. Each of those producers is correct about the input
+    it was handed. The input is an empty roster, and an empty list is not a measurement of
+    anything -- which `live_source`'s own comment above `holes_from` already said, about this
+    exact sentence, with `owner_unresolved` as the only guard. Pre-draft is not that state: the
+    owner resolves perfectly and simply has no players, so the same false claim had a second
+    route in."""
+
+    #: The owner's real league shape, reduced to what these producers read (`#204`). Sixteen
+    #: rosters because the false "no rostered player can fill ANY slot" needs a league with
+    #: other teams in it to be a claim about MINE rather than about an empty league.
+    PRE_DRAFT_POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "FLEX",
+                           "SUPER_FLEX", "DL", "DL", "DL", "LB", "LB", "LB", "DB", "DB", "DB",
+                           "IDP_FLEX"] + ["BN"] * 4
+
+    def _pre_draft(self, **over):
+        rosters = [{"owner_id": f"u{i}", "players": None,
+                    "starters": ["0"] * 20, "settings": {}} for i in range(1, 17)]
+        snap = snapshot(
+            league={"league_id": "2027", "name": "Die-hards", "season": "2027",
+                    "status": "pre_draft", "roster_positions": list(self.PRE_DRAFT_POSITIONS)},
+            rosters=rosters,
+            users=[{"user_id": f"u{i}", "display_name": f"owner{i}"} for i in range(1, 17)],
+            nfl_state={"season": "2026", "week": 16, "season_type": "regular"})
+        snap.update(over)
+        return snap
+
+    def _report(self, snap, owner_id="u1"):
+        # Prices every fixture player, so a missing price can never be mistaken for the
+        # absence this class is about.
+        _fx, report = ls.from_snapshot(
+            snap, dict(PLAYERS), dict(BYES), owner_id=owner_id,
+            merger=FakeMerger({"A Quarterback": 50.0, "A Runner": 40.0,
+                               "A Receiver": 30.0, "No Fullname": 20.0}))
+        return report
+
+    def _field(self, report, name):
+        return next(f for f in report.fields if f.name == name)
+
+    def test_the_banner_does_not_paint_on_an_undrafted_league(self):
+        report = self._report(self._pre_draft())
+        self.assertNotIn("WIRED WRONG", report.verdict,
+                         f"an undrafted league is still reported as a broken read: "
+                         f"{report.verdict}")
+
+    def test_no_roster_derived_claim_is_called_a_read_failure(self):
+        # The states are the point: READ_FAILED paints the banner and sends the reader to the
+        # wiring. NOT_COMPUTED and STRUCTURAL are legitimate absences (`#422`, `#424`).
+        report = self._report(self._pre_draft())
+        for name in ("structural_holes", "bye_profile", "thin_positions", "lineup_cautions",
+                     "starters", "roster"):
+            with self.subTest(field=name):
+                field = self._field(report, name)
+                self.assertNotEqual(
+                    field.state, ls.READ_FAILED,
+                    f"{name} is reported as a defect in the read on a league nobody has "
+                    f"drafted in: {field.why!r}")
+                self.assertTrue(str(field.why or "").strip(),
+                                f"{name} is absent and carries no reason (`#187`)")
+
+    def test_twenty_empty_slots_are_not_twenty_submitted_starters(self):
+        report = self._report(self._pre_draft())
+        starters = self._field(report, "starters")
+        self.assertIsNone(starters.value,
+                          f"a starters array of empty-slot markers was reported as a lineup: "
+                          f"{starters.value!r}")
+        self.assertEqual(starters.state, ls.STRUCTURAL)
+        self.assertIn("marker", starters.why)
+
+    def test_a_real_lineup_is_still_measured(self):
+        # NON-VACUITY, and the half that must not be traded away: the marker test must not
+        # swallow a roster that really did seat people.
+        seated = self._pre_draft(
+            rosters=[{"owner_id": "u1", "players": ["1", "2", "3"],
+                      "starters": ["1", "2", "3"], "settings": {}}])
+        starters = self._field(self._report(seated), "starters")
+        self.assertEqual(starters.state, ls.MEASURED)
+        self.assertEqual(starters.value, ["1", "2", "3"])
+
+    def test_one_filled_slot_among_markers_is_still_a_lineup(self):
+        # The boundary: ALL markers is a shape, one real player among them is a choice. A team
+        # that seated one player and left nineteen slots empty has a real lineup problem and
+        # must keep getting told so (`#460` built that check).
+        partial = self._pre_draft(
+            rosters=[{"owner_id": "u1", "players": ["1"],
+                      "starters": ["1"] + ["0"] * 19, "settings": {}}])
+        starters = self._field(self._report(partial), "starters")
+        self.assertEqual(starters.state, ls.MEASURED,
+                         "a lineup seating one real player was discarded as an empty shape")
+
+    def test_an_undrafted_league_has_no_week_of_its_own(self):
+        week = self._field(self._report(self._pre_draft()), "current_week")
+        self.assertIsNone(week.value,
+                          f"a 2027 league reported week {week.value} of the 2026 NFL season")
+        self.assertEqual(week.state, ls.STRUCTURAL,
+                         "a season that has not started is not a failed read")
+        self.assertIn("season has not started", week.why)
+
+    def test_a_current_season_league_keeps_its_week(self):
+        # NON-VACUITY for the test above: the week is withheld because the SEASON is ahead, not
+        # because the week stopped being read.
+        current = self._pre_draft(
+            league={"league_id": "2026", "name": "Now", "season": "2026", "status": "in_season",
+                    "roster_positions": list(self.PRE_DRAFT_POSITIONS)})
+        week = self._field(self._report(current), "current_week")
+        self.assertEqual(week.value, 16)
+        self.assertEqual(week.state, ls.MEASURED)
+
+    def test_an_unreadable_season_does_not_invent_an_answer(self):
+        # `#201`: no silent fallback. A season this cannot compare yields the week unchanged
+        # rather than a guess in either direction.
+        self.assertEqual(ls._week_for_league({"season": "not-a-year"}, {"season": "2026",
+                                                                       "week": 16}), 16)
+        self.assertEqual(ls._week_for_league({"season": "2026"}, {"season": None, "week": 16}), 16)
+
+    def test_an_empty_depth_chart_is_not_a_missed_join(self):
+        report = self._report(self._pre_draft())
+        thin = self._field(report, "thin_positions")
+        self.assertNotIn("join missed", str(thin.why),
+                         "a league with no players at all is blamed on the users->owner_id "
+                         "join, over its own evidence that there is nothing to join to")
+
+    def test_an_unresolved_owner_is_still_a_read_failure(self):
+        # The guard this one sits beside must keep its own verdict: a roster that belongs to
+        # nobody IS a wiring problem, and `#424` measured and accepted its six failures.
+        report = self._report(self._pre_draft(), owner_id="nobody")
+        self.assertEqual(self._field(report, "whose_roster").state, ls.READ_FAILED)
+        self.assertIn("WIRED WRONG", report.verdict)
+
+
+class PricedClaimsNamesTheRightCauseAtItsOwnLevel(unittest.TestCase):
+    """`#468`, and MUTATION IS WHY THIS CLASS EXISTS. `priced_claims` learned to tell an empty
+    depth chart from a missed join, and the arm that deleted that branch SURVIVED -- because
+    `from_snapshot` prefers `roster_unfilled` as the reason for the whole family (`#434`), so
+    the new sentence never reaches a report. A branch no test reaches is a branch no test
+    defends (`#352`), and `#463` was a defect in this very function's return tuple, so it is
+    worth reaching at its own level rather than only through its one caller."""
+
+    POSITIONS = ["QB", "RB", "WR", "TE", "FLEX"] + ["BN"] * 3
+
+    def _snap(self, rosters):
+        return snapshot(
+            league={"league_id": "9", "name": "P", "season": "2026",
+                    "roster_positions": list(self.POSITIONS)},
+            rosters=rosters,
+            users=[{"user_id": "u1", "display_name": "me"}])
+
+    def _why(self, rosters, owner_id="u1"):
+        thin, _key, why, _claims = ls.priced_claims(
+            self._snap(rosters), dict(PLAYERS),
+            FakeMerger({"A Quarterback": 50.0, "A Runner": 40.0, "A Receiver": 30.0}),
+            owner_id)
+        return thin, why
+
+    def test_a_league_where_nobody_has_drafted_is_not_a_failed_join(self):
+        thin, why = self._why([{"owner_id": "u1", "players": None, "starters": ["0"] * 5,
+                                "settings": {}}])
+        self.assertEqual(thin, [])
+        self.assertIn("no roster in this league has any players", why)
+        self.assertNotIn("join missed", why,
+                         "an empty depth chart is still blamed on the users->owner_id join")
+
+    def test_a_chart_with_rows_that_lacks_mine_IS_a_failed_join(self):
+        # NON-VACUITY, and the half that must not be traded away: the join message exists for a
+        # real wiring fault and must still arrive for one. Another owner holds every player, so
+        # the chart has rows and none of them is mine.
+        thin, why = self._why(
+            [{"owner_id": "u2", "players": ["1", "2", "3"], "starters": ["1", "2", "3"],
+              "settings": {}},
+             {"owner_id": "u1", "players": None, "starters": [], "settings": {}}],
+            owner_id="u1")
+        self.assertEqual(thin, [])
+        self.assertIn("join missed", why,
+                      f"a depth chart with rows that does not hold mine no longer reports a "
+                      f"wiring fault: {why!r}")
+
+    def test_it_still_returns_four_values_in_both_branches(self):
+        # `#463` was ONE MISPLACED PARENTHESIS in this function's return, which served HTTP 500
+        # for every room of an undrafted league. Both new branches are the same shape of risk.
+        for rosters in ([{"owner_id": "u1", "players": None, "starters": ["0"] * 5,
+                          "settings": {}}],
+                        [{"owner_id": "u2", "players": ["1"], "starters": ["1"],
+                          "settings": {}}]):
+            with self.subTest(rosters=len(rosters)):
+                out = ls.priced_claims(
+                    self._snap(rosters), dict(PLAYERS),
+                    FakeMerger({"A Quarterback": 50.0}), "u1")
+                self.assertEqual(len(out), 4, f"returned {len(out)} values, not four")
+
+
+class TheSeatLinePlacesTheProducersWeekReason(unittest.TestCase):
+    """`#468`, AND MUTATION FOUND THAT NOTHING COVERED THIS LINE AT ALL. Reverting the seat
+    line to its own hardcoded sentence survived every arm: `render_trace` replays `app.py`'s
+    render path, not the server's page builders, and no test imported this module.
+
+    The sentence it used to own -- "no current week is on file, so nothing here carries a
+    deadline" -- was the only cause there was until a league queued a season ahead arrived, for
+    which the week IS on file and simply is not this league's. Two homes for one absence drift
+    the moment a second cause appears, which is exactly what happened (`#126`, `#338`)."""
+
+    @staticmethod
+    def _seat_line(**fx):
+        """Loaded by PATH under its own module name, and this is not fussiness.
+
+        The round3/5/7 builders are all called `build_dashboard`, they import each other's
+        helpers by bare name, and a suite that has already imported one of them leaves it in
+        `sys.modules` -- so a plain `import build_dashboard` here resolved to round5's and then
+        died inside round7's on a partially-initialised circular import. Naming this one
+        uniquely sidesteps the collision without touching anything the other tests rely on.
+        """
+        import importlib.util
+        import sys
+        from pathlib import Path as _P
+        room = _P(__file__).resolve().parent / "ui_explore" / "round7"
+        if str(room) not in sys.path:
+            sys.path.insert(0, str(room))
+        name = "_r7_build_dashboard_for_seat_line"
+        if name not in sys.modules:
+            spec = importlib.util.spec_from_file_location(name, room / "build_dashboard.py")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
+        return sys.modules[name].seat_line(dict(fx))
+
+    def test_a_week_that_applies_is_printed(self):
+        self.assertIn("week", self._seat_line(current_week=16))
+        self.assertIn("16", self._seat_line(current_week=16))
+
+    def test_the_producers_reason_is_placed_when_there_is_no_week(self):
+        out = self._seat_line(current_week=None,
+                              current_week_why="this league's season has not started yet")
+        self.assertIn("season has not started", out,
+                      "the seat line printed its own sentence instead of the producer's")
+        self.assertNotIn("on file", out,
+                         "the hardcoded sentence is still being printed over a real reason")
+
+    def test_the_hardcoded_sentence_survives_only_as_a_FALLBACK(self):
+        # A producer that sends no reason must still leave a reason on the page (`#187`); the
+        # old sentence is correct for the original cause and stays for it.
+        out = self._seat_line(current_week=None)
+        self.assertIn("on file", out)

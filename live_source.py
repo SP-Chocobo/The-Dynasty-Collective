@@ -195,6 +195,46 @@ NO_PLAYERS_MEANS = ("Sleeper returned this roster and its player list is empty -
 NO_LINEUP_MEANS = ("Sleeper returned this roster and its starters list is empty, so no lineup "
                    "is seated. That is not the same as a capture that lost the list")
 
+#: `#468`: THE THIRD STATE, AND THE ONE THAT READ AS A FULL LINEUP. `NO_LINEUP_MEANS` above
+#: distinguishes two states and the owner's own 2027 startup is in neither: Sleeper PRE-FILLS
+#: the starters array with one empty-slot marker per starting slot, so the list is present,
+#: non-empty, and holds nobody. Measured on his league: 16 rosters, `players: None`, and
+#: `starters: ['0'] * 20` -- 320 entries across the league, every one of them the marker.
+#:
+#: A non-empty list read as MEASURED, so twenty unfilled slots were reported as twenty
+#: submitted starters, and every downstream check then said so in its own words.
+NO_ONE_SEATED_MEANS = ("Sleeper returned a starters list for this roster and EVERY entry in it "
+                       "is its own empty-slot marker, so the slots exist and nobody is in any "
+                       "of them. That is the shape of a roster before its draft, not a lineup "
+                       "that was submitted and seats nobody")
+
+
+#: `#468`: what a league whose season has not started carries instead of a week number.
+_NO_WEEK_YET = ("this league's season has not started yet, so no week of it is in progress. "
+                "Sleeper's week number is about the NFL's current season, not about this "
+                "league")
+
+
+def _week_for_league(league: dict, nfl: dict | None):
+    """The week OF THIS LEAGUE, or None when its season has not begun (`#468`).
+
+    `nfl_state` answers "what week is it in the NFL", and for every in-season league that is
+    also the league's week. For a league queued a season ahead -- a startup drafting next
+    spring -- it is not: the owner's 2027 league rendered "week 16" off the 2026 NFL state,
+    which is a true fact about football placed where a fact about his league belongs.
+
+    Compared as integers and only when BOTH seasons are readable as integers. A season this
+    cannot parse yields the week unchanged rather than a guess (`#201`: no silent fallback,
+    and withholding a real number on an unreadable comparison would be its own invention).
+    """
+    week = (nfl or {}).get("week")
+    try:
+        league_season = int(str((league or {}).get("season")).strip())
+        nfl_season = int(str((nfl or {}).get("season")).strip())
+    except (TypeError, ValueError):
+        return week
+    return None if league_season > nfl_season else week
+
 
 def _from_resolved_roster(name: str, mine: dict, key: str, kind: str, why_empty: str) -> Field:
     """A list field of MY roster, classified by whether the capture carried it (`#424`).
@@ -213,6 +253,13 @@ def _from_resolved_roster(name: str, mine: dict, key: str, kind: str, why_empty:
     if mine and key in mine:
         value = mine.get(key)
         if value:
+            # `#468`: A LIST OF EMPTY-SLOT MARKERS IS NOT A LIST OF PLAYERS. Sleeper pre-fills
+            # `starters` with one marker per starting slot, so a pre-draft roster arrives with
+            # a non-empty list holding nobody -- which this branch reported as MEASURED and
+            # every reader downstream believed. `player_universe` already owns which entries
+            # are markers (`#460`); this asks it rather than re-deciding (`#126`).
+            if isinstance(value, (list, tuple)) and all(pu.is_unfilled_slot(v) for v in value):
+                return Field(name, None, STRUCTURAL, NO_ONE_SEATED_MEANS)
             return Field(name, value, MEASURED)
         return Field(name, None, STRUCTURAL, why_empty)
     return _state_for(name, None, kind)
@@ -1021,6 +1068,30 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         "on the home page and press FIND LEAGUES: that records who you are. It adds nothing "
         "and changes none of your leagues")
     mine = mine or {}
+    # `#468`: AN EMPTY ROSTER IS NOT A MEASUREMENT EITHER, AND NOTHING SAID SO. `#422`/`#424`
+    # are both "a legitimate state painted as a fault", and this is the third: the owner's 2027
+    # startup resolves its owner perfectly and holds NO PLAYERS, because nobody has drafted.
+    # Every claim built from the roster then described an empty list rather than his team --
+    # `holes_from([])` reporting that no rostered player can fill ANY slot ("No rostered player
+    # can fill DB, DL, FLEX, IDP_FLEX, LB, QB, RB, SUPER_FLEX, TE, WR"), twenty unfilled slots
+    # read as twenty submitted starters, and a depth chart with no rows read as a broken join.
+    #
+    # The comment above `holes_from` already names this exact sentence as a false statement
+    # about a team, and the guard built for it is `owner_unresolved` -- which pre-draft is NOT.
+    # Same false claim, second route in.
+    #
+    # NOT_COMPUTED, never READ_FAILED: the read is fine and the league is fine; there is simply
+    # nothing yet to measure. The reason names the DRAFT rather than the wiring, and says what
+    # will change it, because "go check your wiring" is the wrong instruction here.
+    #: `#468`. Computed once; both the field and the fixture read it (`#126`).
+    _league_week = _week_for_league(league, nfl)
+    _draft_status = str((league.get("status") or "")).strip()
+    roster_unfilled = "" if (owner_unresolved or (mine.get("players") or [])) else (
+        "your roster in this league holds no players yet"
+        + (f", and Sleeper reports the league as {_draft_status!r}" if _draft_status else "")
+        + ". Nothing below is a fault in the read or a gap in your data -- there is nothing to "
+          "measure until the draft happens. These checks will start answering the moment your "
+          "first pick lands")
     user = next((u for u in users if u.get("user_id") == mine.get("owner_id")), {})
     settings = mine.get("settings") or {}
     wins, losses = settings.get("wins"), settings.get("losses")
@@ -1090,7 +1161,19 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
             # A MISSED JOIN IS A WIRING ERROR, NOT AN ABSENCE, and this is the one place the
             # distinction is load-bearing: an empty depth row renders as "no thin positions",
             # which is a page that looks healthy and is lying.
-            thin, claims, thin_state, thin_why = [], None, READ_FAILED, join_fail
+            #
+            # `#468`: BUT `join_fail` NOW CARRIES TWO CAUSES AND ONLY ONE OF THEM IS WIRING.
+            # A roster with no players has no depth row, and that is arithmetic rather than a
+            # fault -- `priced_claims` says so in its own words now, and this is the one field
+            # that was still painting the owner's undrafted 2027 league as WIRED WRONG after
+            # the other four were fixed. One field, one verdict: the banner counts problems in
+            # the read, so a single mis-stated state is a whole false headline.
+            #
+            # `roster_unfilled` is preferred as the REASON over the depth chart's own, so the
+            # fields that follow from one cause carry one sentence (`#434`).
+            thin, claims = [], None
+            thin_state = NOT_COMPUTED if roster_unfilled else READ_FAILED
+            thin_why = roster_unfilled or join_fail
         else:
             thin_state, thin_why = MEASURED, ""
 
@@ -1108,7 +1191,7 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # league payload, and `league_format` is the one home for manual per-league facts.
     _holes_lid = str(league.get("league_id") or "")
     placeholders = league_format.placeholder_slots(_holes_lid or None)
-    if owner_unresolved:
+    if owner_unresolved or roster_unfilled:
         holes, profile, refusal = None, None, ""
     else:
         holes = holes_from(rows, positions, placeholders)
@@ -1124,7 +1207,7 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # because that module imports nothing of this app's and should keep it that way.
     import lineup_optimizer as _lo
     _slot_labels = [s["label"] for s in _lo.slots_from_roster_positions(positions or [])]
-    cautions = None if owner_unresolved else pu.lineup_cautions(
+    cautions = None if (owner_unresolved or roster_unfilled) else pu.lineup_cautions(
         mine.get("starters") or None, players_db,
         (snap or {}).get("projections"),
         (league.get("scoring_settings") or {}),
@@ -1133,7 +1216,26 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
 
     fields = [
         _state_for("league_name", league.get("name"), kind),
-        _state_for("current_week", nfl.get("week"), kind),
+        # `#468`: A FUTURE SEASON HAS NO CURRENT WEEK, AND THIS ONE PRINTED THE NFL'S.
+        # `nfl_state` is about the NFL, not about this league: on the owner's 2027 startup it
+        # correctly reads week 16 of the 2026 regular season, and the dashboard rendered
+        # "Die-hards · superflex · 16 team · Full PPR TE+ · week 16" for a league whose season
+        # has not begun. The week was right about football and meaningless about the league,
+        # which is the `#187` distinction -- a number that cannot apply is not a measurement.
+        # `_state_for` CANNOT EXPRESS THIS ONE, and that is why the Field is built by hand.
+        # `current_week` is in EXPECTS, and EXPECTS is checked BEFORE the structural fallback,
+        # so any None becomes READ_FAILED with "this is a defect in the read" -- which is right
+        # for a capture that lost the week and false for a league that does not have one yet.
+        # The comment above `NO_PLAYERS_MEANS` describes exactly this shape at `record`; this
+        # is the same split one field further in.
+        #
+        #   league has a week                   -> MEASURED
+        #   league does not, but the NFL does   -> STRUCTURAL: its season has not started
+        #   neither has one                     -> the capture lost it, so READ_FAILED
+        (Field("current_week", _league_week, MEASURED) if _league_week is not None
+         else Field("current_week", None, STRUCTURAL, _NO_WEEK_YET)
+         if (nfl or {}).get("week") is not None
+         else _state_for("current_week", None, kind)),
         _state_for("team", user.get("display_name"), kind),
         _from_resolved_roster("roster", mine, "players", kind, NO_PLAYERS_MEANS),
         _state_for("roster_positions", positions or None, kind),
@@ -1145,12 +1247,17 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         (Field("whose_roster", user.get("display_name") or mine.get("roster_id"), MEASURED)
          if not owner_unresolved
          else Field("whose_roster", None, READ_FAILED, owner_unresolved)),
-        (Field("structural_holes", holes, MEASURED) if not owner_unresolved
-         else Field("structural_holes", None, READ_FAILED, owner_unresolved)),
+        # `#468`: THE EMPTY-ROSTER CASE IS NOT_COMPUTED, NOT READ_FAILED. An unresolved owner
+        # is a real read failure and keeps READ_FAILED; a roster nobody has drafted into is a
+        # legitimate state, and painting it as a fault is what `#422` and `#424` are about.
+        (Field("structural_holes", holes, MEASURED) if not (owner_unresolved or roster_unfilled)
+         else Field("structural_holes", None,
+                    READ_FAILED if owner_unresolved else NOT_COMPUTED,
+                    owner_unresolved or roster_unfilled)),
         (Field("bye_profile", profile, MEASURED) if profile is not None
          else Field("bye_profile", None,
                     READ_FAILED if owner_unresolved else NOT_COMPUTED,
-                    owner_unresolved or refusal)),
+                    owner_unresolved or roster_unfilled or refusal)),
         (Field("thin_positions", thin, MEASURED) if thin_state == MEASURED
          else Field("thin_positions", None, thin_state, thin_why)),
         # `#459`. NOT_COMPUTED rather than READ_FAILED when no lineup was submitted: a roster
@@ -1159,7 +1266,7 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         (Field("lineup_cautions", cautions, MEASURED) if cautions is not None
          else Field("lineup_cautions", None,
                     READ_FAILED if owner_unresolved else NOT_COMPUTED,
-                    owner_unresolved or NO_LINEUP_MEANS)),
+                    owner_unresolved or roster_unfilled or NO_LINEUP_MEANS)),
         # `#395`. REPORTED, NOT YET IN THE PAYLOAD, and that is `#381`'s shape deliberately
         # repeated: `starters` was measured and reported as a field long before it entered
         # `fx`, because nothing read it, and `page_contract` would call an unread payload key
@@ -1189,7 +1296,15 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         "arm": format_label(league),
         "team": user.get("display_name"),
         "record": report.by_name("record").value,
-        "current_week": nfl.get("week"),
+        "current_week": _league_week,
+        # `#468`. The REASON travels beside the value, the way `opponent_why` does, because
+        # the page had its own sentence for this absence -- "no current week is on file" --
+        # and that sentence is now false: the week IS on file, it just is not this league's.
+        # A render layer that owns a reason owns a fact (`#338`), and two homes for one
+        # absence drift the moment a second cause appears, which is what just happened.
+        "current_week_why": (
+            _NO_WEEK_YET if _league_week is None and (nfl or {}).get("week") is not None
+            else ""),
         # `#381`: THE PAYLOAD CARRIES IT BECAUSE SOMETHING FINALLY READS IT. `starters` has
         # been measured and reported as a field since this function existed (see `fields`
         # above, and `EXPECTS["snapshot"]`), but it never went into the payload, because no
@@ -1939,6 +2054,18 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
         scoring_settings=league.get("scoring_settings"))
     depth = depth_chart.positional_depth(universe, merger)
     if my_key not in depth:
+        # `#468`: TWO CAUSES, ONE SENTENCE, AND THE WRONG ONE WAS PRINTED ON THE OWNER'S OWN
+        # LEAGUE. This read "the users->owner_id join missed" unconditionally, over its own
+        # `Keys present: []` -- which is the evidence AGAINST that explanation. A chart with
+        # no rows at all is a league nobody has drafted in: there is nothing to join to, and
+        # the join is fine. A chart WITH rows that does not hold mine is the real wiring fault
+        # the sentence was written for. The difference is one `if` and it is the difference
+        # between "go fix your wiring" and "your draft has not happened yet".
+        if not depth:
+            return [], my_key, (
+                "no roster in this league has any players, so there is no depth chart to read "
+                "a row out of. That is a league before its draft, not a failed join -- the "
+                "rows appear as picks land"), DepthClaims([], [], [])
         return [], my_key, (
             f"the depth chart has no row for {my_key!r} -- the users->owner_id join missed, and "
             f"an empty row reads downstream as 'no thin positions and every slot unfillable'. "

@@ -12613,24 +12613,24 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 266,
+      "test_methods": 282,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 190,
+        "assertEqual": 203,
         "assertFalse": 12,
         "assertGreater": 5,
         "assertGreaterEqual": 11,
-        "assertIn": 158,
+        "assertIn": 167,
         "assertIs": 9,
         "assertIsInstance": 7,
-        "assertIsNone": 20,
+        "assertIsNone": 22,
         "assertIsNotNone": 11,
         "assertLess": 3,
-        "assertNotEqual": 6,
-        "assertNotIn": 58,
+        "assertNotEqual": 7,
+        "assertNotIn": 62,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 41
+        "assertTrue": 42
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -12786,6 +12786,42 @@
         },
         "APageOffersNoDoorItHasNotGot.test_the_server_routes_a_row_to_that_leagues_dashboard": {
           "assertEqual": 1
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_a_current_season_league_keeps_its_week": {
+          "assertEqual": 2
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_a_real_lineup_is_still_measured": {
+          "assertEqual": 2
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_an_empty_depth_chart_is_not_a_missed_join": {
+          "assertNotIn": 1
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_an_undrafted_league_has_no_week_of_its_own": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_an_unreadable_season_does_not_invent_an_answer": {
+          "assertEqual": 2
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_an_unresolved_owner_is_still_a_read_failure": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_no_roster_derived_claim_is_called_a_read_failure": {
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_one_filled_slot_among_markers_is_still_a_lineup": {
+          "assertEqual": 1
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_the_banner_does_not_paint_on_an_undrafted_league": {
+          "assertNotIn": 1
+        },
+        "APreDraftLeagueIsNotAWiringFault.test_twenty_empty_slots_are_not_twenty_submitted_starters": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
         },
         "ARoomNothingCanRateIsNotARoomThatIsFine.test_depth_label_still_answers_exactly_as_it_did": {
           "assertEqual": 1
@@ -13081,6 +13117,18 @@
         "OneHomeForWhichManagerOwnsWhichRoster.test_the_streamlit_surface_still_fills_every_roster": {
           "assertEqual": 1,
           "assertIsNotNone": 1
+        },
+        "PricedClaimsNamesTheRightCauseAtItsOwnLevel.test_a_chart_with_rows_that_lacks_mine_IS_a_failed_join": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "PricedClaimsNamesTheRightCauseAtItsOwnLevel.test_a_league_where_nobody_has_drafted_is_not_a_failed_join": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "PricedClaimsNamesTheRightCauseAtItsOwnLevel.test_it_still_returns_four_values_in_both_branches": {
+          "assertEqual": 1
         },
         "PricingKeepsTheCompanionFieldRule.test_a_player_measured_at_zero_IS_priced": {
           "assertEqual": 1,
@@ -13381,6 +13429,16 @@
         "TheRowShapeTheSolversNeed.test_value_is_a_number_and_priced_travels_beside_it": {
           "assertIs": 1,
           "assertIsInstance": 1
+        },
+        "TheSeatLinePlacesTheProducersWeekReason.test_a_week_that_applies_is_printed": {
+          "assertIn": 2
+        },
+        "TheSeatLinePlacesTheProducersWeekReason.test_the_hardcoded_sentence_survives_only_as_a_FALLBACK": {
+          "assertIn": 1
+        },
+        "TheSeatLinePlacesTheProducersWeekReason.test_the_producers_reason_is_placed_when_there_is_no_week": {
+          "assertIn": 1,
+          "assertNotIn": 1
         },
         "TheServerDocstringDescribesTheServerThatExists.test_every_POST_route_is_named_in_the_docstring": {
           "assertGreaterEqual": 1,

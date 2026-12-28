@@ -199,8 +199,14 @@ def seat_line(fx: dict, omit_league: bool = False) -> str:
     if arm:
         bits.append(f'<code>{esc(arm)}</code>')
     wk = fx.get("current_week")
+    # `#468`: THE REASON IS THE PRODUCER'S, NOT THIS LINE'S. This read "no current week is on
+    # file, so nothing here carries a deadline", which was the only cause there was until a
+    # league queued a season ahead arrived -- for which the week IS on file and is simply not
+    # this league's. `current_week_why` carries whichever cause applies; the hardcoded
+    # sentence stays only as the fallback for a producer that sent none.
     bits.append(f'week <b>{esc(wk)}</b>' if wk is not None
-                else absent("no current week is on file, so nothing here carries a deadline"))
+                else absent(fx.get("current_week_why")
+                            or "no current week is on file, so nothing here carries a deadline"))
     return " &middot; ".join(bits)
 
 
@@ -495,9 +501,20 @@ def build(fx: dict, *, home: str | None = None, unbuilt=(), room_href=None,
         prose = ("What ran raised nothing. What could not be measured is named below, so "
                  "this is not an all-clear \u2014 it is a partial result, and the gap is the "
                  "part that could change it." if verdict == "partial" else
+                 # `#468`: "THE BANNER ABOVE" IS NOT ALWAYS THERE, AND AFTER THIS ITEM IT
+                 # USUALLY IS NOT. The banner paints on a READ FAILURE; once a legitimate
+                 # pre-draft league stopped being reported as one, this page ran zero checks
+                 # with no banner above it and told the reader to go read a banner that does
+                 # not exist. Found by rendering the owner's own 2027 startup, not by any of
+                 # the twelve gates (`#362`).
+                 #
+                 # The reasons are on THIS page either way -- every absent rung carries its
+                 # own, and the line just below names which rungs they are -- so pointing
+                 # there is true whether a banner painted or not, and it points at something
+                 # the reader can actually see.
                  "This page could not run its checks, so it is not reporting that anything is "
-                 "fine \u2014 it is reporting that it does not know. The banner above names "
-                 "what failed to arrive and why.")
+                 "fine \u2014 it is reporting that it does not know. Each check below says "
+                 "why it could not run.")
         sub = (f'<p class="sub">not measured: {esc(", ".join(missing))}</p>' if missing
                else "")
 
