@@ -15,6 +15,7 @@ has argued for). See draft_battery's docstring for why that split is the whole d
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import time
 from pathlib import Path
@@ -273,6 +274,61 @@ def build_players_db_from_capture(positions=BATTERY_POSITIONS,
         "players_in_capture": len(players),
         "players_in_pool": len(out),
         # Stated, not assumed: the whole reason this function exists.
+        "injury_statuses_present": sorted(
+            {info.get("injury_status") for info in out.values() if info.get("injury_status")}),
+    }
+    return out, provenance
+
+
+def capture_field_set(path: Path = CAPTURE_PATH) -> tuple[str, ...]:
+    """The fields the capture keeps, DERIVED from the capture itself (`#126`).
+
+    `build_players_db_from_live` trims a live payload to exactly this set. Hand-writing the
+    list in both places is two homes for one fact, and it drifts the first time Sleeper adds a
+    column -- the live record would keep a field the capture never had, and the two universes
+    would stop being comparable without anything failing.
+    """
+    with open(path, encoding="utf-8") as handle:
+        players = (json.load(handle).get("players") or {})
+    seen: set[str] = set()
+    for info in list(players.values())[:500]:
+        if isinstance(info, dict):
+            seen.update(info)
+    return tuple(sorted(seen))
+
+
+def build_players_db_from_live(payload: dict, positions=BATTERY_POSITIONS,
+                               capture_path: Path = CAPTURE_PATH) -> tuple[dict[str, dict], dict]:
+    """The SAME contract as `build_players_db_from_capture`, from a live `/players/nfl` payload.
+
+    `#408`/`#464`. The capture is a dated file and the gap is not small: measured 2026-12-28,
+    live carries **12,229 players, 9,887 after this same position filter, against the capture's
+    6,594** -- so the engine had been reasoning about a little over half the league. Nick Bosa,
+    Myles Garrett and Kwity Paye were simply absent, and defenders took it worst.
+
+    TAXONOMY IS NOT A PROBLEM HERE, AND IT LOOKS LIKE ONE. The capture stores `position` already
+    bucketed ("DL"); live sends Sleeper's granular value ("DE", "DT", "CB"). Nothing needs
+    translating: `player_position` and `player_eligible_positions` both read `fantasy_positions`
+    first and fall back to the raw field only when it is missing, which is exactly what their
+    docstrings were written for. Live is the MORE faithful payload of the two.
+
+    Trimmed to `capture_field_set()` rather than kept whole -- the engine reads ten fields and
+    a full Sleeper record is many times that, across ~10k players.
+    """
+    wanted = set(positions)
+    fields = capture_field_set(capture_path)
+    out = {}
+    for pid, info in (payload or {}).items():
+        if not isinstance(info, dict):
+            continue
+        if player_universe.player_eligible_positions(info) & wanted:
+            out[pid] = {f: info.get(f) for f in fields}
+    provenance = {
+        "source": "api.sleeper.app/v1/players/nfl",
+        "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "season": None,
+        "players_in_capture": len(payload or {}),
+        "players_in_pool": len(out),
         "injury_statuses_present": sorted(
             {info.get("injury_status") for info in out.values() if info.get("injury_status")}),
     }

@@ -31091,3 +31091,82 @@ own item:
 The bye-week panel refused to print `0.0` and said why: an unpriced player is worth 0.0 to the
 solve, so every week would read as "no bye damage" when it means "not priced". `#187` earning
 its keep on data no fixture produced.
+
+---
+
+## #464 — THE ENGINE WAS REASONING ABOUT A LITTLE OVER HALF THE LEAGUE
+
+`#201` chose the capture over a vendor reconstruction and was right to. The capture then went
+stale, and nothing was watching, because a stale universe produces a complete, plausible board
+— which is the exact failure `#201` exists to describe, one layer up.
+
+Measured 2026-12-28, the first time this app was ever pointed at a real Sleeper account:
+
+| | players |
+|---|---|
+| live `/players/nfl` | **12,229** |
+| through the same position filter | **9,887** |
+| `data/fixtures/sleeper_capture.json` (2026-09-07) | **6,594** |
+
+**Absent outright, not stale**: Nick Bosa (5816, SF), Myles Garrett (3973, now LAR — the capture
+also had the wrong team), Trey Hendrickson (4135, BAL), Kwity Paye (7633, LV), Maxx Crosby
+(5991, LV).
+
+### All eight unknown ids on the owner's own roster were defenders
+
+```
+11656 Nate Wiggins CB · 1947 Jadeveon Clowney DE · 5991 Maxx Crosby DE · 6896 Amik Robertson CB
+13560 Uar Bernard DT · 4135 Trey Hendrickson DE · 6868 DJ Wonnum DE · 11328 Jalen Redmond DE
+```
+
+Eight for eight. **The dashboard rendered `5991 projects zero under this league's scoring`** —
+that was Maxx Crosby, and the engine had no health record for him because it had no record of
+him at all. **An absent player was being reported as a projection of zero**, which is `#187`'s
+central contract broken by data rather than by code.
+
+The mechanism is structural, not accidental: elite edge rushers carry `position: "DE"` and reach
+DL only through `fantasy_positions`. The capture holds **306 DL against 1,162 LB** — not a real
+distribution.
+
+### So most of `#450`'s "IDP pricing gap" is a COVERAGE gap
+
+The Draft Sharks IDP export joins at **78.8% against the capture and 99.8% against live** —
+twenty-one points from changing nothing but which list the engine reads. That reframes `#450`:
+it was filed as pricing, and pricing is the smaller half.
+
+### What changed, and what was deliberately NOT changed
+
+`build_players_db_from_live` takes a live payload and returns the capture builder's exact
+contract, trimmed to `capture_field_set()` — **derived from the capture, never hand-written**
+(`#126`: two homes drift the first time Sleeper adds a column, and nothing fails).
+
+`server.Engine.ensure_warm` now reads live first. **`#201`'s rule is KEPT, not weakened: the
+fallback is LOUD.** When Sleeper cannot answer, the capture still serves and the provenance
+carries WHY — a page stating "Players captured 2026-09-07" with no reason looks identical to one
+that chose September deliberately.
+
+TAXONOMY LOOKED LIKE A PROBLEM AND IS NOT. The capture stores `position` pre-bucketed ("DL");
+live sends Sleeper's granular value ("DE", "DT", "CB"). Nothing needs translating: both
+`player_position` and `player_eligible_positions` read `fantasy_positions` first and fall back to
+the raw field only when it is missing — which is precisely what their docstrings were written
+for. **Live is the more faithful payload of the two**; the capture was the transformed one.
+
+### Verified by rendering, which is how everything here is found
+
+Playbook (Dynasty IDP), the same page, before and after:
+
+| | before | after |
+|---|---|---|
+| claim | `5991 · 1 starter` | **`Maxx Crosby · 1 starter`** |
+| worst | "5991 projects zero under this league's scoring" | **"Maxx Crosby will miss games. At least 1 game."** |
+| holes | raised something | nothing found |
+| open claims | 6 | 3 |
+| players captured | 2026-09-07 | **2026-12-28** |
+
+**PRICING BARELY MOVED, AND THAT IS HONEST: 23 unpriced of 48 -> 21.** The live list fixes WHO
+EXISTS; it prices nobody. The remaining 21 wait on the Draft Sharks baseline, which is a separate
+item and is deliberately not bundled here — a universe going from 6,594 to 9,887 moves numbers
+that tests assert on, and bundling would make the fallout ambiguous.
+
+Mutation 4/4 with `-B` (`#443`): the fallback losing its reason, the trim keeping every live
+field, the field set being hand-written, and the provenance dropping a key — all CAUGHT.

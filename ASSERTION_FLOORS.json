@@ -4605,15 +4605,15 @@
       }
     },
     "test_battery_universe_boundary.py": {
-      "test_methods": 13,
+      "test_methods": 17,
       "asserts": {
-        "assertEqual": 1,
+        "assertEqual": 3,
         "assertGreater": 3,
-        "assertIn": 7,
-        "assertIsNotNone": 1,
+        "assertIn": 10,
+        "assertIsNotNone": 2,
         "assertNotIn": 1,
         "assertRaises": 2,
-        "assertTrue": 3
+        "assertTrue": 4
       },
       "by_method": {
         "AMissingCaptureIsLoudTests.test_it_raises_rather_than_falling_back": {
@@ -4630,6 +4630,21 @@
         },
         "TheBatteryDraftsFromTheRealUniverseTests.test_the_pool_carries_a_health_signal_at_all": {
           "assertTrue": 1
+        },
+        "TheLiveUniverseIsPreferredAndTheFallbackSaysSo.test_a_live_read_that_fails_leaves_its_reason_in_the_provenance": {
+          "assertIn": 1,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
+        },
+        "TheLiveUniverseIsPreferredAndTheFallbackSaysSo.test_it_trims_to_the_capture_s_own_field_set": {
+          "assertEqual": 1
+        },
+        "TheLiveUniverseIsPreferredAndTheFallbackSaysSo.test_live_matches_the_capture_builder_s_contract": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheLiveUniverseIsPreferredAndTheFallbackSaysSo.test_the_field_set_derives_from_the_capture_file": {
+          "assertIn": 1
         },
         "TheOldBuilderIsTheContrastNotTheDefaultTests.test_the_battery_entry_point_uses_the_CAPTURE_builder": {
           "assertIn": 1,

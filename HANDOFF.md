@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#463`, 2026-12-28 (everything through `#460` pushed)
+## WHERE THINGS STAND — as of `#464`, 2026-12-28 (everything through `#460` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -120,6 +120,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#452b` a guard green only because `data/sleeper_snapshots/` was empty | **FIXED** — `#452`'s suite returned TWO failures, and the second was not `#452`'s doing (timestamps: `#451d` committed 10:53, the synthetic snapshots written 19:05). `writes_html` names `app.py` as a FACT on every page, so the guard's trigger fired always and was satisfied only by the empty-state branch. **The state the owner is permanently in had never been rendered by it once.** Trigger now subtracts the factual mention from its one home; the fixture renders BOTH snapshot states by patching `available_snapshots` instead of reading disk |
 | `#462` the launcher promised ~2s for a 4.5-minute gate | **DONE** — 5 homes, 1 guard read 1; the owner found it setting the app up |
 | `#463` a misplaced paren served 500 for every room of an undrafted league | **DONE** — found by pointing it at the owner's real Sleeper account for the first time |
+| `#464` the engine was reasoning about half the league (6,594 of 12,229) | **DONE** — live `/players/nfl` first, capture as a STATED fallback; all 8 unknown ids on the owner's roster were defenders |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 

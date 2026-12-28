@@ -364,11 +364,31 @@ class Engine:
             try:
                 import data_merger as dm
                 import run_draft_battery as rdb
-                # build_players_db_from_capture, NOT build_players_db: the latter is a 764-row
-                # VENDOR RECONSTRUCTION in a different id space with no eligibility, and only
-                # 373 ids collide with the real universe -- coincidentally (`#201`). A live
-                # roster's Sleeper ids resolve against the capture-backed db and nothing else.
-                self.players_db, self.players_prov = rdb.build_players_db_from_capture()
+                # NEVER build_players_db: that is a 764-row VENDOR RECONSTRUCTION in a
+                # different id space with no eligibility, and only 373 ids collide with the
+                # real universe -- coincidentally (`#201`). A live roster's Sleeper ids
+                # resolve against the real universe and nothing else.
+                #
+                # `#464`: LIVE FIRST, CAPTURE AS A STATED FALLBACK. The capture is a dated
+                # file and the gap is not small -- measured 2026-12-28, live carries 9,887
+                # players through this same filter against the capture's 6,594. Nick Bosa,
+                # Myles Garrett and Kwity Paye were absent outright, and defenders took it
+                # worst, which is most of what read as `#450`'s "IDP pricing gap".
+                #
+                # THE FALLBACK IS LOUD, by `#201`'s own rule and `#187`'s. `get_players`
+                # caches for a day, so this is not a per-start fetch; when it cannot answer,
+                # the provenance carries WHY and every surface that states the player age
+                # states that too, rather than quietly serving September.
+                try:
+                    import sleeper_client
+                    self.players_db, self.players_prov = rdb.build_players_db_from_live(
+                        sleeper_client.SleeperClient().get_players())
+                except Exception as live_exc:
+                    self.players_db, self.players_prov = rdb.build_players_db_from_capture()
+                    self.players_prov["fallback_reason"] = (
+                        f"Sleeper's player list could not be read "
+                        f"({type(live_exc).__name__}: {live_exc}), so this is the committed "
+                        f"capture instead -- players signed since then are missing entirely")
                 self.merger = dm.DataMerger()
                 self.byes = self.merger.bye_week_by_team()
                 self.warm_seconds = time.perf_counter() - t0

@@ -207,3 +207,77 @@ class TheRunRecordsWhichUniverseItUsedTests(unittest.TestCase):
 #        -> ...test_the_recorded_consumer_declares_itself FAILED
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheLiveUniverseIsPreferredAndTheFallbackSaysSo(unittest.TestCase):
+    """`#464` -- `#201` chose the capture over a reconstruction. The capture then went stale.
+
+    MEASURED 2026-12-28, the first time this app was pointed at a real Sleeper account: live
+    `/players/nfl` carries **12,229 players, 9,887 through the same position filter, against the
+    capture's 6,594**. Nick Bosa, Myles Garrett, Trey Hendrickson and Kwity Paye were absent
+    outright -- not stale, ABSENT -- and all eight unknown ids on the owner's own 48-man roster
+    were defenders. One of them, rendered on the dashboard as "5991 projects zero under this
+    league's scoring", was Maxx Crosby; the engine had no health record for him because it had
+    no record of him at all, so an ABSENT PLAYER was being reported as a projection of zero.
+
+    THAT IS WHY MOST OF `#450`'s "IDP PRICING GAP" IS A COVERAGE GAP. The Draft Sharks IDP
+    export joins at 78.8% against the capture and **99.8% against live** -- twenty-one points
+    from changing nothing but which list the engine reads.
+
+    `#201`'s rule is kept, not weakened: NO SILENT FALLBACK. The capture is still there and is
+    still used when Sleeper cannot answer -- but the provenance then carries WHY, because a
+    page that states "Players captured 2026-09-07" with no reason looks identical to one that
+    chose September on purpose (`#187`).
+    """
+
+    def test_live_matches_the_capture_builder_s_contract(self):
+        """Derived, not hand-listed: whatever keys the capture's provenance has, live has."""
+        payload = {"1": {"player_id": "1", "first_name": "A", "last_name": "B",
+                         "position": "DE", "fantasy_positions": ["DL"], "team": "SF",
+                         "status": "Active", "age": 27, "years_exp": 5,
+                         "injury_status": None}}
+        db, prov = rdb.build_players_db_from_live(payload)
+        _cap_db, cap_prov = rdb.build_players_db_from_capture()
+        self.assertEqual(sorted(cap_prov), sorted(prov),
+                         "the two builders must be interchangeable to their callers")
+        self.assertIn("1", db)
+
+    def test_it_trims_to_the_capture_s_own_field_set(self):
+        """A live record carries dozens of fields the engine never reads. Keeping them whole
+        would make the two universes differently shaped, which is how a swap stops being a
+        swap."""
+        fields = rdb.capture_field_set()
+        payload = {"9": dict({f: "x" for f in fields},
+                             player_id="9", fantasy_positions=["DL"],
+                             hashtag="#nope", search_rank=11, metadata={"junk": 1})}
+        db, _ = rdb.build_players_db_from_live(payload)
+        self.assertEqual(set(fields), set(db["9"]),
+                         "live records must be trimmed to exactly the capture's fields")
+
+    def test_the_field_set_derives_from_the_capture_file(self):
+        """Hand-writing it in both places is `#126`'s defect: it drifts the first time Sleeper
+        adds a column, and nothing fails."""
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "cap.json"
+            p.write_text(json.dumps({"players": {"1": {"zzz_only_here": 1, "player_id": "1"}}}))
+            self.assertIn("zzz_only_here", rdb.capture_field_set(p),
+                          "the field set is hand-written, not derived from the capture")
+
+    def test_a_live_read_that_fails_leaves_its_reason_in_the_provenance(self):
+        """THE HALF THAT MATTERS. A silent fall back to September is exactly `#201`'s defect
+        wearing a newer coat: plausible output about a universe nobody chose."""
+        import server
+        eng = server.Engine()
+        import sleeper_client
+        real = sleeper_client.SleeperClient.get_players
+        sleeper_client.SleeperClient.get_players = lambda self, *a, **k: (_ for _ in ()).throw(
+            RuntimeError("no network here"))
+        try:
+            eng.ensure_warm()
+        finally:
+            sleeper_client.SleeperClient.get_players = real
+        self.assertIsNotNone(eng.players_db, "the fallback must still serve a universe")
+        reason = (eng.players_prov or {}).get("fallback_reason")
+        self.assertTrue(reason, "it fell back to the capture and said nothing about why")
+        self.assertIn("no network here", reason,
+                      "the reason does not name what actually went wrong")
