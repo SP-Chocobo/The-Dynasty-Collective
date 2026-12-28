@@ -31029,3 +31029,65 @@ as a prose claim. It survives, as designed.
 `start.bat` exists *because* Windows refuses), and front-loads three API keys the server does
 not need. `CLAUDE.md` already flags the file; the intro was fixed and this section was not.
 Offered to the owner, not taken unasked.
+
+---
+
+## #463 — A MISPLACED PARENTHESIS SERVED HTTP 500 FOR EVERY ROOM OF A LEAGUE THAT HAS NOT DRAFTED
+
+The first time this app was ever pointed at the owner's real Sleeper account, every room of
+their 2027 startup answered **500**. 5,848 tests pass. The cause is one character in the wrong
+place:
+
+```python
+        return [], my_key, (
+            f"the depth chart has no row for {my_key!r} -- ..."
+            f"Keys present: {sorted(depth)[:4]}", DepthClaims([], [], []))   # <- paren AFTER
+```
+
+The closing paren falls after `DepthClaims`, so the message and the claims are ONE tuple and the
+return is **three** values. `from_snapshot` unpacks four. The correct sibling thirty lines above
+closes before `DepthClaims`; **the two were written together and only one was ever executed.**
+
+### Why no test caught it, and why that is structural
+
+The arm is `if my_key not in depth:` -- an ERROR path. No fixture in this repo has a roster the
+depth chart cannot place, because **every fixture roster has players in it.** A league that has
+not drafted has sixteen empty rosters, `positional_depth` returns no row for any of them, and
+the branch fires on its first real use.
+
+That state is not an error and it is not rare. **It is the state every startup league is in for
+exactly the weeks this app is most wanted** -- the months before a draft, when you are deciding
+what to take. The one branch nobody could reach from a fixture is the one the owner hit first.
+
+`test_a_roster_the_depth_chart_cannot_place_still_returns_four_values` builds it: a roster with
+`players: []`. Mutation 2/2 with `-B` (`#443`) -- the paren moved back is CAUGHT, and dropping
+the reason entirely is CAUGHT, so the arm defends `#187` as well as the arity.
+
+### What else the real league showed, NOT fixed here
+
+Recorded because looking at the rendered page is how all of it surfaced, and because each is its
+own item:
+
+- **The banner blames the read for an empty league.** `WIRED WRONG -- the users->owner_id join
+  missed` over `Keys present: []`. The join did not miss; nobody has drafted. Same family as
+  `#422`/`#424`, and `#424` was specifically *"a startup league added before its draft paints
+  WIRED WRONG"* -- fixed for the synthetic case, still live on the real one.
+- **The page addresses a lineup that does not exist**: "20 of your submitted starters will not
+  play", "Checked against the lineup you submitted". Nothing was submitted.
+- **Twenty slot names in one line** (`QB slot, RB slot, RB slot, ...`), against the owner's own
+  standing rule about clean dissemination.
+- **`week 16` on a 2027 league that has not drafted** -- NFL state bleeding into a league that
+  is not playing.
+- **A raw player id is printed where a name belongs**: "5991 projects zero under this league's
+  scoring". Measured: **8 of 48 rostered players are absent from the players database**, which
+  is dated **2026-09-07, 112 days old**. That is `#408` exactly -- sync is handed a fresh
+  players payload on every sync and discards it (`players_summary: None`, every time). Anyone
+  signed since September renders as a number.
+- **23 of 48 rostered players carry no price** -- `#450`'s IDP gap, measured on a real roster,
+  just under half of it.
+
+### What worked
+
+The bye-week panel refused to print `0.0` and said why: an unpriced player is worth 0.0 to the
+solve, so every week would read as "no bye damage" when it means "not priced". `#187` earning
+its keep on data no fixture produced.

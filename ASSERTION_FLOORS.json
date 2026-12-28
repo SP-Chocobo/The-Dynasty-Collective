@@ -12536,16 +12536,16 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 265,
+      "test_methods": 266,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 188,
+        "assertEqual": 190,
         "assertFalse": 12,
         "assertGreater": 5,
         "assertGreaterEqual": 11,
         "assertIn": 158,
         "assertIs": 9,
-        "assertIsInstance": 5,
+        "assertIsInstance": 7,
         "assertIsNone": 20,
         "assertIsNotNone": 11,
         "assertLess": 3,
@@ -12553,7 +12553,7 @@
         "assertNotIn": 58,
         "assertRaises": 4,
         "assertRegex": 1,
-        "assertTrue": 40
+        "assertTrue": 41
       },
       "by_method": {
         "AContestedIdentityIsRefusedOnTheRosterPath.test_an_uncontested_player_keeps_his_price": {
@@ -12614,6 +12614,11 @@
         },
         "ALeagueIsNamedByItsLeague.test_the_row_carries_the_leagues_own_name": {
           "assertEqual": 1
+        },
+        "AMissedJoinIsAWiringErrorNotAnAbsence.test_a_roster_the_depth_chart_cannot_place_still_returns_four_values": {
+          "assertEqual": 2,
+          "assertIsInstance": 2,
+          "assertTrue": 1
         },
         "AMissedJoinIsAWiringErrorNotAnAbsence.test_a_snapshot_with_no_rosters_states_that_rather_than_returning_empty": {
           "assertEqual": 1,

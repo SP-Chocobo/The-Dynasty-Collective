@@ -565,6 +565,40 @@ class AMissedJoinIsAWiringErrorNotAnAbsence(unittest.TestCase):
         self.assertTrue(failure, "an empty result was returned with no reason attached")
         self.assertIn("no rosters", failure)
 
+    def test_a_roster_the_depth_chart_cannot_place_still_returns_four_values(self):
+        """`#463` -- a misplaced parenthesis made this branch return THREE.
+
+        FOUND BY A REAL LEAGUE, NOT BY THIS SUITE. The owner's 2027 startup has sixteen rosters
+        and nobody has drafted, so `positional_depth` returns no row for any of them and
+        `priced_claims` takes its `my_key not in depth` arm. That arm read
+
+            return [], my_key, (f"...{sorted(depth)[:4]}", DepthClaims([], [], []))
+
+        -- the closing paren AFTER `DepthClaims`, which makes the message and the claims ONE
+        tuple and the return THREE values. `from_snapshot` unpacks four, so every room of that
+        league answered HTTP 500. The correct sibling thirty lines above closes before
+        `DepthClaims`; the two were written together and only one was ever executed.
+
+        The arm is an ERROR path, which is why 5,848 passing tests never ran it: no fixture had
+        a roster the depth chart could not place, because every fixture roster has players in it.
+        A league that has not drafted is not an error, and it is the state EVERY startup is in
+        for the weeks that matter most to this app.
+        """
+        snap = snapshot()
+        snap["rosters"] = [{"owner_id": "u1", "players": [], "starters": [],
+                            "settings": {"wins": 0, "losses": 0}}]
+        out = ls.priced_claims(snap, PLAYERS, FakeMerger({}), owner_id="u1")
+        self.assertEqual(4, len(out),
+                         f"priced_claims returned {len(out)} values, and from_snapshot unpacks "
+                         f"four -- this is the 500 the owner's own league served")
+        thin, key, failure, unrated = out
+        self.assertEqual([], thin)
+        self.assertTrue(failure, "the refusal carries no reason (`#187`)")
+        self.assertIsInstance(failure, str,
+                              "the reason is a STRING; a tuple here is the paren defect itself")
+        self.assertIsInstance(unrated, ls.DepthClaims,
+                              "the fourth value must be DepthClaims, not part of the message")
+
 
 class AContestedIdentityIsRefusedOnTheRosterPath(unittest.TestCase):
     """`#360` — the defect the invariant registry caught, pinned so it cannot return.

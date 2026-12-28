@@ -1942,7 +1942,7 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
         return [], my_key, (
             f"the depth chart has no row for {my_key!r} -- the users->owner_id join missed, and "
             f"an empty row reads downstream as 'no thin positions and every slot unfillable'. "
-            f"Keys present: {sorted(depth)[:4]}", DepthClaims([], [], []))
+            f"Keys present: {sorted(depth)[:4]}"), DepthClaims([], [], [])
     claims = depth_claims(depth, my_key)
     return claims.thin, my_key, "", claims
 
