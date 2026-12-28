@@ -29,10 +29,16 @@ are already gone.
     streamlit run app.py     # the RETIRED interface -- key entry, The Prytaneum, draft
                              # history, the Decision Log, parts of League Controls
 
-**EVERYTHING BELOW THIS BLOCK PREDATES `server.py`.** The Setup and Project-layout sections name
-`streamlit run app.py` as the way in, and following them is how a month went by on the wrong
-program (`#372`). `CLAUDE.md` is the current orientation; this block is the current start
-command.
+**MOST OF WHAT IS BELOW THIS BLOCK PREDATES `server.py`.** The Setup and Project-layout sections
+both named `streamlit run app.py` as the way in, and following them is how a month went by on
+the wrong program (`#372`).
+
+**`#467` REWROTE SETUP AND LEFT PROJECT LAYOUT ALONE, SO THIS SENTENCE NOW NAMES ONE SECTION,
+NOT TWO.** Setup is current: it is `start.bat`, no virtualenv, no API keys, and it says why.
+**Project layout is still the old map** -- it has not been re-derived against the tree and
+nothing checks it, which is exactly the shape `DOC_INDEX.md`'s own caveat describes. Trust
+`CLAUDE.md` over it. A reader following Setup today lands on the right program; a reader
+following Project layout is reading a document about a different build.
 
 ### One caution, and it is real
 
@@ -278,63 +284,73 @@ today.
 
 ## Setup
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+**Double-click `start.bat`.** That is the whole thing on Windows, and it is the path that is
+actually tested. It pulls whatever is newest, installs anything new in `requirements.txt`,
+starts the server and opens <http://127.0.0.1:8765>.
 
-cp .env.example .env
-# fill in ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY as you have them —
-# the app degrades gracefully and tells you in the sidebar which personas are live
+Two one-time steps before the first double-click:
 
-streamlit run app.py
+1. **Python.** <https://python.org/downloads> -> the yellow button. On the first screen tick
+   **Add python.exe to PATH**; if the installer offers to lift the 260-character path limit at
+   the end, say yes. Check it worked: open Command Prompt and run `python --version`.
+2. **The code, on your machine.** Install **GitHub Desktop** (<https://desktop.github.com>),
+   sign in, then **File -> Clone repository** and pick this repo. It lands in
+   `Documents\GitHub\The-Dynasty-Collective`, and `start.bat` is in that folder.
+
+   The repo being on GitHub is not enough on its own: the engine reads and writes files on
+   disk, so it needs a real folder. GitHub Desktop is also how you get later changes -- click
+   **Fetch origin**, then **Pull**. `start.bat` does the pull for you, so you rarely need to.
+
+**The first run takes several minutes.** It installs dependencies and runs the fast test tier
+before starting. That is not a hang. Later runs are quick.
+
+`start.bat` passes its arguments through, so:
+
 ```
+start.bat              the web app, on this machine only
+start.bat -Lan         also reachable from your phone on the same wifi (NO LOGIN -- see below)
+start.bat -NoBrowser   do not open a browser
+start.bat -Streamlit   the interface being retired
+```
+
+`-Lan` puts the app on your local network with **no authentication of any kind**. That is fine
+on a home wifi you control and is not fine anywhere else; there is no password to get wrong
+because there is no password.
+
+On Mac or Linux: `./update_and_run.sh` (once: `chmod +x update_and_run.sh`).
+
+### What you do NOT need
+
+- **No API keys.** The server does not use them. Sleeper sync, every room, valuations and the
+  Draft Room all work with none configured. Keys are only for The Prytaneum, the multi-model
+  deliberation surface, which `server.py` does not serve.
+- **No virtualenv, no `pip install` by hand, no `streamlit run`.** The launcher installs.
+  Streamlit is the interface being retired (owner's call, 2026-12-13); `server.py` is the app.
+- **No command line at all**, once Python and GitHub Desktop are in place.
+
+### Running it by hand
+
+```bash
+python3 server.py        # then open http://127.0.0.1:8765
+```
+
+`data/` and `.env` are yours, gitignored, and untouched by pulling new code.
 
 ### Staying up to date
 
-There's no live sync between this repo and your local copy — git doesn't
-work that way, and Streamlit needs the actual files on disk to run. The
-closest thing to it: `update_and_run.ps1` (Windows) / `update_and_run.sh`
-(Mac/Linux) pulls the latest pushed code, installs anything new in
-`requirements.txt`, and launches the app, all in one command:
+There is no live sync between this repo and your local copy -- git does not work that way, and
+the engine needs the actual files on disk. `start.bat` (or `./update_and_run.sh`) pulls, installs
+and launches in one step, which is why it is the recommended path rather than a convenience.
 
-```powershell
-.\update_and_run.ps1        # Windows
-```
-```bash
-./update_and_run.sh         # Mac/Linux — chmod +x it once first
-```
+### WHY THIS SECTION WAS REWRITTEN (`#467`)
 
-Run that instead of `streamlit run app.py` directly whenever you want
-whatever's newest. It never touches `data/` or `.env` — those are yours,
-gitignored, and untouched by pulling new code.
-
-You only need the keys for the models you want to use. Sleeper sync and the
-roster dashboard work with zero keys configured. Rather than hand-editing
-`.env`, you can also paste them straight into the app: sidebar → **🔑 Connect
-Your Accounts** takes a pasted `.env`-style blob (or an uploaded
-`.txt`/`.env`/`.pdf`) with any of `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` /
-`OPENAI_API_KEY` / `SLEEPER_USERNAME` on it, applies them immediately, and
-writes them into your local `.env` so it's a one-time step. It also
-recognizes a few common aliases (`CLAUDE`, `GOOGLE`, `CHATGPT`, `GPT`) and
-falls back to sniffing bare key values by their provider prefix (`sk-ant-`,
-`AIza…`, `sk-…`) if you paste something with no labels at all.
-
-**Run this locally — don't deploy it to a public host.** Every persistence
-mechanism in this app (chat history, the decision log, league archive/
-reorder prefs, Draft Sharks uploads, player aliases, format overrides, the
-remembered Sleeper username) is a flat JSON file on local disk, by design —
-see "Design Principles" above. That's correct and private for
-`streamlit run app.py` on your own machine, but breaks on something like Streamlit
-Community Cloud: the filesystem there isn't durable (a redeploy or a
-free-tier sleep/wake cycle can wipe `data/` without warning) and, worse,
-isn't private to you — it's one shared container across every visitor to
-that URL, so their local files (and yours) can collide or leak into each
-other. The Sleeper-session auto-restore (below) is the clearest example —
-whoever loaded the page last is whose session the next visitor would see —
-but the same mismatch applies to every file under `data/`. None of this
-code changes based on where you run it; running it locally is what makes it
-correct.
+It told you to run `streamlit run app.py` -- the interface being retired -- after building a
+virtualenv and filling in three API keys the server never reads. It also told Windows users to
+run `update_and_run.ps1` directly, which is the exact failure `start.bat` exists to work around
+(an unsigned `.ps1` cannot be double-clicked under the default execution policy; it opens in
+Notepad or dies with a policy error, and neither looks like "the app did not start").
+`CLAUDE.md` has warned since `#372` that "README.md predates it and still tells you to run
+Streamlit -- that cost a month once". This is that month being paid back.
 
 ## Using it
 

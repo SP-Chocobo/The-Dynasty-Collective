@@ -31523,3 +31523,58 @@ first-initial fallback changed nothing anywhere, because the exact path always w
 nothing runs is a path nothing defends. It is now tested directly against a hand-built
 first-initial pool, which is the only honest fixture for it: the real baseline cannot produce
 that case any more.
+
+## #467 — THE OWNER HAS NO LOCAL CLONE, AND README TOLD HIM TO RUN THE RETIRED INTERFACE
+
+The owner asked, in substance, to be able to turn the key and use the thing. He has Python
+3.14.7 installed and **no clone of this repository on his machine** -- "i dont think i have a
+folder on my pc. everythign is sitting on github". The document that is supposed to get him from
+there to a running app told him to:
+
+1. build a virtualenv and `pip install -r requirements.txt` by hand,
+2. copy `.env.example` and fill in `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and `OPENAI_API_KEY`,
+3. run **`streamlit run app.py`** -- the interface being retired,
+4. and, for updates, run **`update_and_run.ps1` directly on Windows**.
+
+Every one of those is wrong for him, and the fourth is wrong for anybody: an unsigned `.ps1`
+cannot be double-clicked under Windows' default execution policy. It opens in Notepad or dies
+with a policy error, and **neither looks like "the app did not start"**. `start.bat` exists
+precisely to work around that, and its own header says so -- so README was routing users into
+the failure the repo had already fixed.
+
+The server needs **no API keys at all**. Sleeper sync, all seven rooms, valuations and the
+Draft Room run with none configured; keys reach only The Prytaneum, which `server.py` does not
+serve. Front-loading three of them as step two of Setup is three decisions and a signup asked of
+someone before he can see anything work.
+
+### What it says now
+
+Double-click `start.bat`. Two one-time steps before it -- Python with **Add python.exe to PATH**
+ticked, and GitHub Desktop to clone the repo into a real folder, because the engine reads and
+writes files on disk and a repository on GitHub is not a folder. The first run takes several
+minutes and that is not a hang (`#462`). The pass-through arguments are documented, `-Lan`
+among them, with the part that matters stated plainly: **`-Lan` serves the app on the local
+network with no authentication of any kind** -- fine on a home wifi, not fine anywhere else,
+and there is no password to get wrong because there is no password.
+
+### AND THE WARNING ABOVE IT NAMED TWO SECTIONS WHERE ONE IS NOW FIXED
+
+`## Start here` has carried, since `#372`, a block saying "EVERYTHING BELOW THIS BLOCK PREDATES
+`server.py`. The Setup and Project-layout sections name `streamlit run app.py` as the way in".
+Half of that is no longer true, and a warning that overstates is the same defect as one that
+understates: it tells a reader to distrust a section that is now correct, which is how a
+corrected document gets ignored.
+
+It now names ONE section. **Project layout is still the old map**, has not been re-derived
+against the tree, and nothing checks it -- so the warning points there and says why. That is a
+real remaining gap, recorded rather than quietly carried.
+
+### NOT DONE, AND IT IS THE PART I CANNOT DO
+
+**Nothing here has been run on Windows**, because there is no Windows here. `start.bat` is read,
+its behaviour is described from its own source, and `update_and_run.ps1` is unchanged. The first
+end-to-end proof will be the owner double-clicking it, and the instructions are written so that
+a failure at any step says which step. Several Windows instructions I gave in conversation this
+session were wrong for exactly this reason -- the Linux spelling `python3 server.py` offered as
+the way in, and a Cloudflare menu path that does not hold what I said it holds -- so this entry
+claims the document is correct and does not claim it is verified.

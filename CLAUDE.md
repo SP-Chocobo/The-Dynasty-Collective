@@ -94,6 +94,12 @@ production route: **4.1s warm** for a 16-team IDP league, ~10s cold. `from_snaps
 `draft_board: None` with a reason and does NOT build one -- every room shares that call and the
 other six make no draft claim, which is why they serve in 0.02-0.03s.
 
+**AND THAT 4.1s PREDATES `#465`'s BASELINE.** The refreshed exports carry 783 projection rows
+and every board build reads all of them; the slow test tier got 16.4% more expensive per test
+over the same interval with a board-building cause as the leading candidate (see Tests, above).
+Nobody has re-timed the production route since. **So treat 4.1s as a floor that has probably
+risen, and re-measure before quoting it to anyone** -- it is the figure the owner will feel.
+
 **THIS LINE SAID "~2s warm, ~10s on the first request" AND WAS WRONG BY 4x.** `#452` measured
 the real route at 9.3-10.6s warm before its repair: the stated "first request" figure was in
 fact the WARM one for the owner's league. Two changes took it to 4.14s -- `score_row` on plain
@@ -136,7 +142,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 209 modules, ~4 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 209 modules, ~5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -151,8 +157,36 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-26 at `#452b`, `__pycache__` cleared first: the fast tier is **4039 tests
-in 271.7s** and the full suite is **5670 in 1151.3s**.
+Re-measured 2026-12-28 at `#467`, `__pycache__` cleared first: the fast tier is **4220 tests
+in 309.7s** and the full suite is **5866 in 1342.5s**.
+
+**BOTH TIERS MOVED TOGETHER AGAIN, WHICH IS THE MACHINE'S SIGNATURE -- EXCEPT THE SLOW TIER
+MOVED MOST, AND THERE IS A CODE-SHAPED CANDIDATE FOR WHY.** Against `#452b`: fast tier per-test
+67.3ms -> **73.4ms** (+9.1%), full suite 203.1ms -> **228.9ms** (+12.7%), on 4.5% and 3.5% more
+tests. Subtracting one from the other:
+
+| | tests | seconds | per test |
+|---|---|---|---|
+| slow tier at `#452b` | 1631 | 879.6 | 539.3ms |
+| slow tier at `#467` | 1646 | **1032.9** | **627.5ms** |
+
++16.4% per test on 0.9% more tests. The candidate is `#465`: the refreshed baseline carries
+**783 projection rows**, and every board build reads all of them, so a bigger baseline makes
+the slow tier -- which is where the board-building tests live -- more expensive without adding
+a single test. That is the mirror of `#452`, which made a board 2.9x cheaper and cut the slow
+tier by 22.9%.
+
+**IT IS A CANDIDATE AND NOT A MEASUREMENT, BECAUSE NO CONTROL WAS RUN.** `#452` had one and
+`#445` had one; this does not. Both tiers rising together is equally consistent with a slower
+container, and the fast tier builds boards too, which is why it rose as well. **Re-measure
+before treating either figure as a trend.** The honest version is useful and a guess is not.
+
+The fast tier is **71.9% of the tests for 23.1% of the time**, in line with `#452b`'s 23.6% and
+no longer the 18% that every pair before `#452` held -- that ratio moved when `#452` made boards
+cheaper, not now.
+
+Previously, 2026-12-26 at `#452b`: the fast tier was **4039 tests in 271.7s** and the full suite
+**5670 in 1151.3s**.
 
 **THE TWO TIERS MOVED IN OPPOSITE DIRECTIONS, FOR THE FIRST TIME IN THIS LIST, AND THAT IS WHAT
 MAKES A CAUSE ATTRIBUTABLE.** Every earlier swing recorded below moved both tiers together,

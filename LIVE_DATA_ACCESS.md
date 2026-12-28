@@ -72,3 +72,72 @@ not a staleness problem, and refreshing will not touch it.
   All four visible return paths return four values. 5,848 tests pass and the real league does
   not -- the defect family this repo keeps finding.
 - `#377` remains red and refreshing KeepTradeCut is the fix; it has not been attempted yet.
+
+
+## The pick chart generalizes, and the "16-team gap" was never a data gap
+
+**Settled 2026-12-28 by the owner, verified against the live chart.** The valuation chart is 12
+slots wide and their startup is 16 teams, which had been recorded as "1.13-1.16 unpriced". It is
+not a gap. **Overall pick number is the key; `round.slot` is only a 12-team way of writing it.**
+
+    overall     = (round - 1) * teams + slot
+    chart_round = (overall - 1) // 12 + 1
+    chart_slot  = (overall - 1) %  12 + 1
+
+16-team `1.13` is the 13th pick overall, which is `2.01` on the chart; `2.01` is the 17th, which
+is `2.05`. The league drafts **3 rookie rounds**, so 16 x 3 = 48 picks -- the same 48 a 12-team
+league takes in 4 rounds. Verified against `values-picks.csv`: **48 of 48 map, 12 to spare.**
+
+Generalizes to any `teams x rounds <= 60`. An 18-team 3-round league (54) also fits.
+
+**DO NOT "FIX" THIS BY FETCHING FRESHER DATA.** The live chart has the same twelve-slot shape as
+the 132-day-old one. Refreshing changes the values, never the width. It looks like a staleness
+problem and is not one, which is the whole reason this is written down.
+
+The same file carries TIER-labeled future picks -- `2027 Early/Mid/Late 1st` (20) and
+`2028 1st`-`5th`. Exact slots exist only for the imminent class. For a startup whose kickers
+stand in for a FUTURE rookie class, the tiers are probably the right chart. Open question, not a
+defect.
+
+## The owner's refresh ruling (2026-12-28)
+
+**TWO BUTTONS, NOT ONE, and the separation is load-bearing.**
+
+| | pulls | measured |
+|---|---|---|
+| **live-draft refresh** | draft picks + rosters | **0.40s** (0.35 + 0.05) |
+| **verification refresh** | full sync + external valuation sources | ~5-10s |
+
+The reason is not speed. **During a draft the only thing that may move is who is gone, never
+what anyone is worth.** If both shift at once you cannot tell whether the board reordered
+because someone was picked or because a value changed under you. The live button must be
+INCAPABLE of touching valuation. A warning would not do; the separation does.
+
+Also ruled:
+
+- Refresh is a BUTTON, never a side effect of a browser reload. Every page load hitting an
+  external API would let values shift between two clicks on the same screen.
+- Startup checks the AGE of the sources and fetches only if stale, never unconditionally.
+  `#377` already computes what stale means (a source clears its weight bar under 89.1 days), so
+  the engine knows the threshold without one being invented.
+- A failed refresh carries on with what is on disk and says so, never blocks startup --
+  `update_and_run.sh`'s existing posture: "being offline, or on a plane, is not a reason to
+  refuse to start an app".
+- Players belong on the VERIFICATION refresh, not the live one: a new player appearing
+  mid-draft would change the board.
+
+NOT BUILT YET. This is the design, ruled and reasoned, waiting on implementation.
+
+## Findings from this session that live in the register, not here
+
+Deliberately NOT restated -- one home (`#126`). Read the register entries:
+
+- **`#462`** the stale fast-tier figure had five homes and the guard read one.
+- **`#463`** a misplaced parenthesis served HTTP 500 for every room of an undrafted league.
+- **`#464`** the engine was reasoning about 6,594 of 12,229 players; all eight unknown ids on
+  the owner's roster were defenders; most of `#450`'s "IDP pricing gap" is a COVERAGE gap.
+- **`#465`** the baseline was 132 days old, and Draft Sharks' own `Rank` column is a positional
+  block ordering that would make every LB outrank every DL.
+
+`data/baseline/rankings/_draftsharks_exports/README.md` holds what the eight-column schema drops
+(ADP, Bye, Age, 5yr, 10yr, the written analysis) and why.
