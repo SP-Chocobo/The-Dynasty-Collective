@@ -155,12 +155,57 @@ class RiskAdjAbsenceOnTheRealBoardTests(unittest.TestCase):
         missing = [r["name"] for r in self.priced if r.get("risk_adj") is None]
         self.assertEqual(missing[:5], [])
 
-    def test_the_penalty_still_reaches_the_rows_it_is_for(self):
-        real = [r for r in self.priced if r["risk_adj"] != 0.0]
-        self.assertTrue(real, "risk_adj now fires on nothing -- the repair went too far")
-        for row in real:
-            self.assertIsNotNone(row["injury_status"], row["name"])
-            self.assertLess(row["risk_adj"], 0.0, row["name"])
+    def test_every_designated_priced_row_explains_its_own_risk_number(self):
+        """`#466`: THIS ASSERTED `any(risk_adj != 0.0)` AND THAT POPULATION IS EMPTY ON THE
+        REFRESHED BASELINE -- not because a repair went too far, but because no priced row
+        currently carries BOTH a chargeable designation AND a non-zero projection. Measured on
+        the real board, 143 priced rows carry a designation:
+
+            99  immaterial_designation   Questionable, for which HEALTH_DISCOUNT_RATE holds
+                                         no rate at all (see the note below -- owner question)
+            34  already_in_projection    the rule floor already cut the games (`#191`)
+             3  charged                  IR, and their projection is a MEASURED 0.0, so
+                                         -0.235 x 0.0 = -0.0. Correct arithmetic.
+             6  (no availability basis) + 4 unrecognised_designation
+
+        So "some row has a non-zero penalty" is a claim about the DATA, and it stopped being
+        true without anything breaking. What this test is for -- that a zero is never silent --
+        is asserted directly instead, over all 143 rows rather than over whichever subset
+        happens to be non-zero this month. That is a STRONGER claim: `#166` is the whole reason
+        `risk_basis` exists beside the number, and a basis that disagreed with its number would
+        now fail here where the old form could not see it.
+
+        A CORRECTION TRAVELS WITH THIS. While diagnosing it I read `_points` off the OUTPUT row
+        and got None, and concluded that `health_penalty`'s documented "no projection silently
+        receives 0.0" hole was open. `_points` is not a key on the output row -- `projected_points`
+        is, and it is a measured 0.0. The engine was right and the instrument was wrong, which is
+        `engine-measurement`'s own warning: not a crash, a plausible number about something else.
+        """
+        designated = [r for r in self.priced if r.get("injury_status")]
+        self.assertGreater(len(designated), 20,
+                           "no priced row carries a designation at all -- this test and the "
+                           "ones below it have no subject")
+        bases = {dr.HEALTH_BASIS_CHARGED, dr.HEALTH_BASIS_IN_PROJECTION,
+                 dr.HEALTH_BASIS_NO_PROJECTION, dr.HEALTH_BASIS_UNPRICED}
+        for row in designated:
+            with self.subTest(player=row["name"]):
+                self.assertIn(row.get("risk_basis"), bases,
+                              f"{row['name']} carries {row.get('injury_status')!r} and a "
+                              f"risk_adj of {row.get('risk_adj')} with no basis naming why")
+                # A NON-ZERO penalty may only ever be a charge, and only downwards.
+                if row["risk_adj"] != 0.0:
+                    self.assertEqual(row.get("risk_basis"), dr.HEALTH_BASIS_CHARGED,
+                                     f"{row['name']} was charged {row['risk_adj']} under the "
+                                     f"basis {row.get('risk_basis')!r}, which says it was not")
+                    self.assertLess(row["risk_adj"], 0.0, row["name"])
+                # ...and a ZERO must never claim it charged something it did not.
+                elif row.get("risk_basis") == dr.HEALTH_BASIS_CHARGED:
+                    self.assertEqual(
+                        row.get("projected_points"), 0.0,
+                        f"{row['name']}'s basis says charged and risk_adj is "
+                        f"{row['risk_adj']}, but his projection is "
+                        f"{row.get('projected_points')!r} -- a proportional charge on a "
+                        f"non-zero projection cannot come out at zero")
 
     def test_universal_value_and_risk_adj_are_absent_together_or_present_together(self):
         # The pair contract, stated as one invariant over the whole board rather than two

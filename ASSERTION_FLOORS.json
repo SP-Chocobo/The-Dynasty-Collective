@@ -1458,15 +1458,15 @@
     "test_a_partial_season_is_not_a_season.py": {
       "test_methods": 32,
       "asserts": {
-        "assertEqual": 12,
+        "assertEqual": 11,
         "assertFalse": 8,
-        "assertGreater": 1,
+        "assertGreater": 2,
         "assertGreaterEqual": 1,
         "assertIn": 23,
         "assertIs": 1,
         "assertIsNone": 15,
         "assertIsNotNone": 3,
-        "assertLess": 1,
+        "assertLess": 3,
         "assertNotEqual": 1,
         "assertNotIn": 3,
         "assertTrue": 5
@@ -1588,8 +1588,8 @@
           "assertIsNotNone": 1
         },
         "ThisActuallyChangesTheBoardTests.test_the_truncation_empties_the_top_of_a_superflex_board_of_quarterbacks": {
-          "assertEqual": 1,
-          "assertGreater": 1
+          "assertGreater": 2,
+          "assertLess": 2
         }
       },
       "disabled": {
@@ -5754,10 +5754,11 @@
       }
     },
     "test_cdme_ingestion_boundary.py": {
-      "test_methods": 7,
+      "test_methods": 8,
       "asserts": {
-        "assertEqual": 6,
+        "assertEqual": 8,
         "assertNotIn": 2,
+        "assertRaises": 1,
         "assertTrue": 3
       },
       "by_method": {
@@ -5766,6 +5767,10 @@
         },
         "CascadeInjectionTests.test_rookie_flagging_unaffected_by_adversarial_injection": {
           "assertEqual": 1
+        },
+        "CascadeInjectionTests.test_the_lookup_still_finds_him_in_a_first_initial_export": {
+          "assertEqual": 2,
+          "assertRaises": 1
         },
         "CascadeInjectionTests.test_universal_value_and_tav_unaffected_by_adversarial_injection": {
           "assertEqual": 2,
@@ -18579,11 +18584,11 @@
       "test_methods": 15,
       "asserts": {
         "assertAlmostEqual": 3,
-        "assertEqual": 8,
-        "assertGreater": 2,
-        "assertIsNotNone": 1,
+        "assertEqual": 10,
+        "assertGreater": 3,
+        "assertIn": 1,
         "assertLess": 4,
-        "assertTrue": 4
+        "assertTrue": 3
       },
       "by_method": {
         "HealthPenaltyIsUnchangedTests.test_a_player_projected_to_score_nothing_is_charged_nothing": {
@@ -18609,16 +18614,17 @@
         "RiskAdjAbsenceOnTheRealBoardTests.test_absence_is_None_and_never_a_float_nan": {
           "assertEqual": 1
         },
+        "RiskAdjAbsenceOnTheRealBoardTests.test_every_designated_priced_row_explains_its_own_risk_number": {
+          "assertEqual": 2,
+          "assertGreater": 1,
+          "assertIn": 1,
+          "assertLess": 1
+        },
         "RiskAdjAbsenceOnTheRealBoardTests.test_every_priced_row_still_states_a_risk_adjustment": {
           "assertEqual": 1
         },
         "RiskAdjAbsenceOnTheRealBoardTests.test_no_unpriced_row_carries_a_risk_adjustment": {
           "assertEqual": 1
-        },
-        "RiskAdjAbsenceOnTheRealBoardTests.test_the_penalty_still_reaches_the_rows_it_is_for": {
-          "assertIsNotNone": 1,
-          "assertLess": 1,
-          "assertTrue": 1
         },
         "RiskAdjAbsenceOnTheRealBoardTests.test_the_population_is_not_vacuous": {
           "assertGreater": 2

@@ -31400,3 +31400,126 @@ Full PPR and *every* flavour reads "partial" on this baseline. A warning that fi
 93% served is the owner's standing rule failing toward noise, so the page keys on whether the
 majority of rows come from the league's own flavour. A majority is the natural break, not a
 tuned percentage (`#56`): it warns on half-PPR 1QB at 14/279 and stays quiet on the other five.
+
+## #466 — SIX MORE FAILURES THE TARGETED RUN COULD NOT HAVE SEEN
+
+`#465d` closed 22 failures and I certified it on **nine hand-picked modules**. The full suite
+then returned **seven**: `#377`, and six in modules that run had never loaded.
+
+**THAT IS `#386` AND `#390` FOR THE THIRD TIME, AND CLAUDE.md ALREADY SAID SO.** "RUN THE FAST
+TIER WHILE ITERATING. DO NOT HAND-PICK MODULES." Twice before, a scanner found what 40 and then
+20 hand-picked modules missed; here it was six failures across six modules that no "which
+modules does this touch" heuristic would have selected, because the thing that changed was the
+DATA and every module that reads the baseline touches it. The fast tier is 4,000-odd tests and
+four minutes. I spent longer than that diagnosing what it would have handed me.
+
+### The six, and not one was a defect
+
+| failure | cause |
+|---|---|
+| `no_rival_priced` basis state unreached | **`unpriced` is now empty** -- 362 priced, 0 unpriced |
+| superflex top-10 holds 1 QB, expected 0 | the old data's exact figure, not the claim |
+| `('J', 'Chase')` not in the reconstructed pool | the pool stopped using first initials |
+| `risk_adj` fires on nothing (x2, one inherited method) | no priced row has a chargeable designation AND a non-zero projection |
+| `cliff_protection` fires for 70.8%, bar `< 0.5` | the forfeit MAGNITUDES moved; the constant did not |
+
+### THE ONE THAT NEEDED A FIXTURE BUILT RATHER THAN A PIN MOVED
+
+`test_a_borrowed_label_must_keep_being_true` assembles its pool FROM `merger.projections`, so
+every player in it carries a vendor row by construction. It then took `unpriced[:4]` and relied
+on some of its own priceable players failing to price anyway. Once `#465c` truncated negative
+trade values to zero, **every one of the 362 priced** -- and `no_rival_priced`, the state those
+four rows existed to reach, became unreachable. The module's central invariant
+(`rival_premium is not None` ⟺ `basis == measured`) went half-tested with nothing saying so.
+
+A candidate the baseline cannot price under any spelling is now built deliberately, asserted
+rather than assumed, so the state is reached whether or not the data obliges.
+
+### THE CLIFF RATE WENT BACK WHERE IT STARTED, AND THE CAUSE IS NOT THE RECORDED ONE
+
+`cliff_protection` has three readings now and **the constant has never moved in any of them**:
+
+| | rate | recorded cause |
+|---|---|---|
+| before `#216` | 73.6% | — |
+| after `#216` | 35.4% | the top six stopped being a hoarded position's steep tail |
+| after `#465` | **70.8%** (34 of 48) | **not composition** |
+
+The top six are still receiver-dominated on the same board states -- WR 26, K 8, QB 6, RB 3,
+DEF 3, TE 2 across the 48 measured rows -- so `#216`'s sentence is still true of the
+population. What moved is the **magnitude**: forfeit median **17.71** against a 15.0 reference
+gap, where after `#216` the median sat below it. A steeper refreshed chart, plus `#465c`'s
+truncation, widens adjacent-row gaps at the top of a position without changing which positions
+are up there. The pin returns to its original form because the quantity returned to its
+original regime, and `#56`'s category error is as unresolved as it was.
+
+### A MEASUREMENT ERROR OF MINE, TWICE, WITH THE SAME SHAPE
+
+Diagnosing `risk_adj`, I read `_points` off the **output** row and got `None`, and concluded
+that `health_penalty`'s documented hole -- "a caller that has no projection silently receives
+0.0" -- was open. **`_points` is not a key on the output row.** `projected_points` is, and it is
+a measured 0.0, so `health_basis` correctly says `charged` and `-0.235 x 0.0 = -0.0` is right
+arithmetic. **The engine was correct and my instrument was wrong.** I then did the same thing
+again on `final_score`, which is not a key on a `pick_analysis` row either, and briefly believed
+all 96 analysed rows were unpriced.
+
+`engine-measurement`'s own first line: *"The failure mode to fear is not a crash. It is a
+plausible number about something else."* Both readings were plausible, both were about nothing.
+The habit that caught them is cheap and I should have used it first: **ask whether the key is on
+the object before believing what `.get()` returned.**
+
+### WHAT THE REAL STATE OF `risk_adj` IS
+
+143 priced rows carry an injury designation and **not one of them is charged a non-zero
+penalty.** That is not a repair gone too far; it is what the four bases say:
+
+```
+ 99  immaterial_designation   Questionable -- HEALTH_DISCOUNT_RATE holds NO rate for it
+ 34  already_in_projection    the rule floor already cut the games (`#191`)
+  3  charged                  IR, projection a measured 0.0, so -0.235 x 0.0 = -0.0
+  6  (no availability basis) + 4 unrecognised_designation
+```
+
+So the old assertion -- "some priced row has a non-zero penalty" -- is a claim about the DATA,
+and it stopped being true without anything breaking. It is replaced by the stronger claim the
+module is actually for: **every designated priced row explains its own number**, over all 143
+rather than over whichever subset is non-zero this month. `#166` is the whole reason
+`risk_basis` sits beside the number, and a basis disagreeing with its number now fails here
+where the old form could not see it. Mutation confirms: making `health_basis` call an unpriced
+designation `charged` fires 212 subtests.
+
+**AND AN OWNER QUESTION FALLS OUT OF IT, UNBUILT.** `HEALTH_DISCOUNT_RATE` holds `IR -0.235`,
+`PUP -0.235`, `Out -0.059` and `Doubtful -0.029` -- and **no `Questionable` key at all**, so 99
+of the 149 Questionable players on this board price as if healthy. The owner ruled on
+2026-12-27 that *"doubtful and questionable tags should hold appropriate levels of caution as
+well in flagging"*; `#459` served the FLAGGING half, and flagging is what was asked for. Whether
+Questionable should also carry a PRICING rate is a magnitude nobody has argued for (`#56`), so
+it is recorded here and not invented. It is the one item in this entry that is a gap rather
+than a pin.
+
+### Verification
+
+Mutation **6/6 caught, 0 survived**, every arm with `-B`.
+
+**FOUR OF MY FIRST FIVE ARMS WERE BAD, AND A BAD ARM LOOKS EXACTLY LIKE A SURVIVOR.** The first
+run scored 1/5 and every one of the four "survivors" was my own fault:
+
+- `health_basis` flipped on the `no_projection_to_scale` branch -- which **0 rows reach**, so
+  the edit was unobservable.
+- the constructed candidate dropped from the candidate LIST while staying in `players_db`,
+  where `unpriced[:4]` picked him up again.
+- `NECESSITY_STANDOUT_REFERENCE_GAP` replaced at its **first occurrence, which is a comment**
+  160 lines above the definition. `replace(old, new, 1)` hit prose.
+- the injection lookup hardcoded back to a short form -- which the `name_key` fallback resolved,
+  i.e. the fallback working.
+
+`#352` says to make every arm fail loudly if its edit misses. These all APPLIED; they applied
+somewhere that changed nothing, which the guard as written cannot distinguish. The corrected
+arms each name the population they expect to move.
+
+**AND THE FOURTH SURVIVOR WAS A REAL HOLE WEARING A BAD ARM'S CLOTHES.** Removing the
+first-initial fallback changed nothing anywhere, because the exact path always wins now --
+`normalize_name` folds the apostrophe, so `Ja'Marr Chase` and `JAMARR Chase` agree. A path
+nothing runs is a path nothing defends. It is now tested directly against a hand-built
+first-initial pool, which is the only honest fixture for it: the real baseline cannot produce
+that case any more.

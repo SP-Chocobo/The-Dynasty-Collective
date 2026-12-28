@@ -225,11 +225,48 @@ class ThisActuallyChangesTheBoardTests(unittest.TestCase):
 
     def test_the_truncation_empties_the_top_of_a_superflex_board_of_quarterbacks(self):
         """The shape that makes it dangerous rather than merely wrong: the rows lost are the ones
-        whose projections are largest, and nothing on any row says so."""
+        whose projections are largest, and nothing on any row says so.
+
+        `#466`: THIS ASSERTED `assertEqual(0, ...)` ON THE TOP TEN AND THE REFRESHED BASELINE
+        LEAVES ONE. That is the old data's exact figure, not the claim in the sentence above --
+        and the claim is intact to an extent the single equality could not express. Measured
+        2026-12-28, quarterbacks in the top N of each board:
+
+            top  5:  full  2   partial  0
+            top 10:  full  7   partial  1
+            top 15:  full 12   partial  2
+            top 20:  full 14   partial  2
+            top 30:  full 22   partial  4
+
+        Direction at every depth, plus the majority flipping, says "empties the top" without
+        pinning a count that a reprice moves (`#56`). A majority is the natural break, not a
+        tuned fraction.
+        """
         full = self._board(self.season)
         partial = self._board(self._truncated(range(1, 10)))
-        self.assertGreater(len([r for r in full[:10] if r["position"] == "QB"]), 0)
-        self.assertEqual(0, len([r for r in partial[:10] if r["position"] == "QB"]))
+
+        def qbs(board, n):
+            return len([r for r in board[:n] if r["position"] == "QB"])
+
+        # Non-vacuity first: the full board must actually have quarterbacks at the top, or
+        # there is nothing for the truncation to empty.
+        self.assertGreater(qbs(full, 10), 0,
+                           "the full board's top ten holds no quarterback, so this test has "
+                           "no subject -- the fixture moved, not the finding")
+        for n in (5, 10, 15, 20, 30):
+            with self.subTest(top=n):
+                self.assertLess(
+                    qbs(partial, n), qbs(full, n),
+                    f"a truncated nine-week sum did not cost quarterbacks their place in the "
+                    f"top {n}: full={qbs(full, n)}, partial={qbs(partial, n)}. The whole point "
+                    f"is that the rows lost are the ones with the largest projections")
+        # And the character of the top ten changes, not merely its composition by one or two.
+        self.assertGreater(qbs(full, 10) * 2, 10,
+                           f"the full board's top ten is not majority quarterbacks "
+                           f"({qbs(full, 10)}/10), so the superflex premise does not hold here")
+        self.assertLess(qbs(partial, 10) * 2, 10,
+                        f"the truncated board's top ten is still majority quarterbacks "
+                        f"({qbs(partial, 10)}/10) -- the truncation changed nothing that matters")
 
     def test_refusing_gives_back_exactly_the_vendor_board(self):
         """What the refusal actually costs and does not cost: the board is the pre-#180 one, not a

@@ -191,7 +191,6 @@ class CascadeInjectionTests(unittest.TestCase):
     # the point of this test is that CDME's fields don't move regardless of matching, not that
     # name resolution happens to line up syntactically.
     TARGET_PLAYER_NAME = "Ja'Marr Chase"
-    TARGET_PLAYER_SHORT = ("J", "Chase")
 
     def setUp(self):
         self._tmpdir = tempfile.mkdtemp()
@@ -201,11 +200,67 @@ class CascadeInjectionTests(unittest.TestCase):
         self.addCleanup(setattr, bot_research, "FINDINGS_PATH", self._orig_findings_path)
 
     def _target_player_id(self, players_db: dict[str, dict]) -> str:
-        first, last = self.TARGET_PLAYER_SHORT
+        """`#466`: THIS MATCHED ON `("J", "Chase")` AND THE PREMISE ABOVE EXPIRED.
+
+        The comment said the pool "only ever carries Draft Sharks' own first-INITIAL +
+        last-name storage convention", and that was true of every export this repo had seen.
+        `#465`'s refreshed exports spell first names out, so the reconstruction now holds
+        `("JAMARR", "Chase")` and a test about adversarial injection failed over a name
+        format. The comment also says why that is beside the point: "the point of this test is
+        that CDME's fields don't move regardless of matching".
+
+        So the lookup goes through the engine's own normalisation rather than either
+        convention, and falls back to the first-initial key -- the bridge `name_key` exists to
+        be -- so it keeps working whichever way the next export ships.
+        """
+        want_norm = dm.normalize_name(self.TARGET_PLAYER_NAME)
+        want_key = dm.name_key(want_norm)
+        fallback = None
         for pid, info in players_db.items():
-            if info["first_name"] == first and info["last_name"] == last:
+            norm = dm.normalize_name(f"{info.get('first_name', '')} {info.get('last_name', '')}")
+            if norm == want_norm:
                 return pid
-        raise AssertionError(f"{self.TARGET_PLAYER_SHORT!r} not found in the reconstructed baseline pool")
+            if dm.name_key(norm) == want_key:
+                fallback = fallback or pid
+        if fallback:
+            return fallback
+        raise AssertionError(
+            f"{self.TARGET_PLAYER_NAME!r} is in neither spelling in the reconstructed baseline "
+            f"pool ({len(players_db)} rows); he is this test's subject only because he is "
+            f"reliably priced, so pick another priced player rather than loosening the match")
+
+    def test_the_lookup_still_finds_him_in_a_first_initial_export(self):
+        """THE FALLBACK HALF, TESTED DIRECTLY BECAUSE THE REAL POOL NO LONGER EXERCISES IT.
+
+        `#466` made `_target_player_id` try the exact normalised name first and the
+        first-initial key second. On the refreshed baseline the exact path always wins --
+        `normalize_name` folds the apostrophe, so "Ja'Marr Chase" and "JAMARR Chase" agree --
+        which left the fallback unexecuted by every arm of this module. Mutation proved it:
+        deleting the fallback changed nothing anywhere, and a path nothing runs is a path
+        nothing defends (`#352`).
+
+        The fallback exists for the convention this vendor shipped for years and could ship
+        again. A hand-built pool is the right fixture here, and the only honest one: the real
+        baseline cannot produce the case any more."""
+        first_initial_pool = {
+            "1": {"first_name": "J", "last_name": "Chase", "position": "WR", "team": "CIN"},
+            "2": {"first_name": "J", "last_name": "Jefferson", "position": "WR", "team": "MIN"},
+        }
+        self.assertEqual(self._target_player_id(first_initial_pool), "1")
+
+        # And the spelled-out pool still resolves by the exact path, so neither convention
+        # depends on the other.
+        spelled_out_pool = {
+            "7": {"first_name": "JAMARR", "last_name": "Chase", "position": "WR", "team": "CIN"},
+        }
+        self.assertEqual(self._target_player_id(spelled_out_pool), "7")
+
+        # A pool holding neither must RAISE rather than quietly return somebody else -- the
+        # failure mode a looser match would introduce.
+        with self.assertRaises(AssertionError):
+            self._target_player_id(
+                {"9": {"first_name": "Bijan", "last_name": "Robinson",
+                       "position": "RB", "team": "ATL"}})
 
     def test_universal_value_and_tav_unaffected_by_adversarial_injection(self):
         merger_before = dm.DataMerger()

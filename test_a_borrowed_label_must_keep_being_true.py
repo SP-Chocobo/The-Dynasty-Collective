@@ -89,8 +89,30 @@ class _RealRows(unittest.TestCase):
                     "position": position, "fantasy_positions": [position],
                     "team": row.get("team"),
                 }
+        # `#466`: A CANDIDATE NO BOARD CAN PRICE, BUILT ON PURPOSE RATHER THAN HOPED FOR.
+        # This pool is assembled FROM `merger.projections`, so every player in it carries a
+        # vendor row by construction -- and once `#465c` truncated negative trade values to
+        # zero, every one of them PRICED. Measured: 362 priced, 0 unpriced. The fixture had
+        # been taking `unpriced[:4]` and relying on some of its own priceable players failing
+        # to price anyway, which is luck, and the day the data got better the `no_rival_priced`
+        # basis state became unreachable and this module's central invariant went half-tested.
+        #
+        # One player the baseline does not carry under any spelling cannot be priced by MY
+        # board or by any rival's, which is exactly the population that state is for. Built in
+        # this fixture's own entry shape (`#204`), and asserted below rather than assumed --
+        # a construction that silently stops working is the thing it replaces.
+        cls.unpriceable_id = str(pid + 1)
+        cls.players_db[cls.unpriceable_id] = {
+            "first_name": "Zzzxqv", "last_name": "Nosuchplayer",
+            "position": "WR", "fantasy_positions": ["WR"], "team": "FA",
+        }
         opening = dr.compute_draft_board(cls.merger, cls.players_db, [], my_roster_id="1",
                                         league=DYNASTY, mode="balanced")
+        _mine = [r for r in opening if r["player_id"] == cls.unpriceable_id]
+        assert _mine, "the constructed unpriceable candidate did not reach the board at all"
+        assert _mine[0].get("final_score") is None, (
+            "the constructed candidate PRICED, so `no_rival_priced` is unreachable again -- "
+            "pick a name the baseline genuinely does not carry")
         pick_order = ds.generate_pick_order(ROSTER_IDS, 24, "snake")
 
         cls.rows = []
@@ -106,7 +128,11 @@ class _RealRows(unittest.TestCase):
             #: Unpriced candidates are included ON PURPOSE. They are the population that reaches
             #: no_rival_priced, and a sample of priced rows alone would leave that state unvisited
             #: and this module's central assertion half-tested.
-            candidates = [r["player_id"] for r in priced[:8]] + [r["player_id"] for r in unpriced[:4]]
+            candidates = ([r["player_id"] for r in priced[:8]]
+                          + [r["player_id"] for r in unpriced[:4]]
+                          # ...and the constructed one, so the state is reached whether or not
+                          # this baseline happens to leave any of its own players unpriced.
+                          + [cls.unpriceable_id])
             if not candidates:
                 continue
             for index in [i for i in range(rounds * NUM_TEAMS,

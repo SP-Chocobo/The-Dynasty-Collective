@@ -320,10 +320,28 @@ class KnownUnreachableThresholdsTests(_RealBoards):
         # product decision about what SHOULD light it remains open. Both bounds below are the
         # measured value's neighbourhood, recorded so the next drift is noticed here as this
         # one was; neither is a claim about what the rate should be.
-        self.assertGreater(share, 0.0, "cliff_protection never fires -- revisit the decision")
-        self.assertLess(share, 0.5,
-                        "cliff_protection is back to firing for most candidates -- the "
-                        "measurement in CDME_CONTRACTS.md is stale, revisit the decision")
+        # RE-MEASURED AGAIN AFTER `#465`'s REFRESH (`#466`), AND THE PIN RETURNS TO ITS
+        # ORIGINAL FORM BECAUSE THE QUANTITY RETURNED TO ITS ORIGINAL REGIME: **70.8% (34 of
+        # 48)**, against 73.6% before `#216` and 35.4% after it. The cause is NOT the one
+        # `#216` recorded: the top six are still receiver-dominated on these same states
+        # (WR 26, K 8, QB 6, RB 3, DEF 3, TE 2), so composition did not move. The forfeit
+        # MAGNITUDES did -- median 17.71 against a 15.0 reference gap, where after `#216` the
+        # median sat below it. A steeper refreshed chart, plus `#465c` truncating negative
+        # trade values to zero, widens adjacent-row gaps at the top of a position without
+        # changing which positions are up there.
+        #
+        # Three readings, and THE CONSTANT HAS NEVER MOVED IN ANY OF THEM. Both bounds are
+        # still the measured value's neighbourhood and neither is a claim about what the rate
+        # SHOULD be; they are drift detectors, and this is the second drift they caught. The
+        # two breaks used are majority and universality -- the only two this file can name
+        # without inventing a width (`#56`).
+        self.assertGreater(share, 0.5,
+                           f"cliff_protection no longer fires for most candidates ({share:.1%}) "
+                           f"-- the measurement in CDME_CONTRACTS.md is stale, revisit the "
+                           f"decision")
+        self.assertLess(share, 1.0,
+                        f"cliff_protection fires for EVERY candidate ({share:.1%}), so the flag "
+                        f"carries no information at all -- revisit the decision")
 
 
 

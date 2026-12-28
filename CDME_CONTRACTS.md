@@ -5864,6 +5864,23 @@ assert the measured state, so the numbers here cannot silently rot:
    replaced them forfeit less. The threshold is exactly as borrowed as before; the pin in
    `test_threshold_reachability` now records the new neighbourhood rather than "fires for most".
 
+   **RE-MEASURED AGAIN AFTER `#465`'s BASELINE REFRESH: 70.8% (34 of 48), back where it was
+   before `#216`** -- and this time the cause is NOT composition. The top six of these boards
+   are still receiver-dominated, exactly as `#216` left them (WR 26, K 8, QB 6, RB 3, DEF 3,
+   TE 2 across the 48 measured rows), so the sentence above is still true of the population.
+   What moved is the MAGNITUDE of the forfeits themselves: median **17.71** against a 15.0
+   reference gap, where after `#216` the median sat below it. A refreshed chart with steeper
+   tails, plus `#465c` truncating negative trade values to zero, widens the gap between
+   adjacent rows at the top of a position without changing which positions are there.
+
+   So the pin returns to its ORIGINAL form -- fires for most, but not for all -- because the
+   quantity returned to its original regime. Three readings now exist (73.6% / 35.4% / 70.8%)
+   and **the constant has never moved in any of them**, which is the whole point of recording
+   the rate here rather than treating it as a contract: it is a property of the population, and
+   `#56`'s category error -- reading a cap on one of three terms as a firing threshold on their
+   sum -- is as unresolved as it was. **The product decision about what should light this badge
+   remains open.**
+
 ## Two corrections to the constants' own documented basis
 
 Recorded rather than quietly fixed, per the standing rule that severity and frequency are
