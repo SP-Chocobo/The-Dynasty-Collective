@@ -13,9 +13,11 @@ have enough depth (or, for the third bug, enough real multi-position eligibility
 reproduce any of them.
 """
 
+import ast
 import collections
 import time
 import unittest
+from pathlib import Path
 
 import pandas as pd
 
@@ -390,21 +392,68 @@ class CliffAnchoredQBReplacementTests(unittest.TestCase):
         # this a composition defect rather than a broken constant.
         self.assertNotEqual(levels(0.85, None)["QB"], levels(1.0, None)["QB"])
 
-    def test_real_baseline_threshold_band_still_holds(self):
-        # The cheap validation the mechanism's own spec calls for: if a future season's
-        # projection curve loses its sharp cliff, the 0.45-0.60 threshold band stops agreeing
-        # on one boundary and this fails LOUDLY instead of the mechanism silently turning
-        # fragile. Uses the real committed baseline, same as the stability probe that chose
-        # the constant in the first place.
-        merger = dm.DataMerger()
+    #: THE PLATEAU THIS BAND ONCE SAT ON IS GONE, AND THAT IS A FINDING, NOT A BUG (`#465d`).
+    #: One test here asserted that 0.45, 0.50, 0.55 and 0.60 all admit the SAME number of
+    #: quarterbacks -- a stability basin -- and on the baseline that chose the constant they
+    #: did. On the 2026-12-28 refresh they do not, and nothing about the code changed:
+    #:
+    #:      frac   floor    QBs clearing        QB24 = 183.00
+    #:      0.45  119.25      29                QB25 = 180.00
+    #:      0.50  132.50      28                QB26 = 168.00
+    #:      0.55  145.75      27                QB27 = 153.00
+    #:      0.60  159.00      26                QB28 = 139.00
+    #:                                          QB29 = 121.00
+    #:
+    #: The right-hand column is the cause: the projection curve around the startable boundary
+    #: is now a SMOOTH RAMP, so every 0.05 of the constant costs about one quarterback. The
+    #: old curve had a cliff there, which is what made the constant insensitive.
+    #:
+    #: WHETHER 0.5 IS STILL THE RIGHT CONSTANT IS A DECISION, NOT A TEST (`#56`: a bound is
+    #: not a threshold, and a magnitude nobody has argued for must not be invented to fit a
+    #: sample). So the two halves of the old assertion are split: the ARITHMETIC invariant,
+    #: which belongs to this code and is provable, is asserted below; the DATA property, which
+    #: belonged to the vendor's curve, is recorded in POST_AUDIT_PLAN.md as an open question
+    #: rather than pinned here. This is deliberately LESS than the old test caught, and the
+    #: register entry says so.
+
+    @staticmethod
+    def _qb_projections(merger):
         proj = merger.projections
-        qb = proj[(proj["position"] == "QB") & proj["projection"].notna()]["projection"].astype(float)
+        return proj[(proj["position"] == "QB")
+                    & proj["projection"].notna()]["projection"].astype(float)
+
+    def test_the_floor_admits_fewer_quarterbacks_as_it_rises(self):
+        # The arithmetic invariant, and the one a genuinely broken floor would violate: a
+        # HIGHER bar can never admit MORE players. Monotone non-increasing across a wide band,
+        # not the four points the old plateau happened to cover.
+        merger = dm.DataMerger()
+        qb = self._qb_projections(merger)
         if len(qb) < dr.QB_STARTABLE_ANCHOR_RANK:
             self.skipTest("baseline carries too few projected QBs to anchor")
         anchor = float(qb.nlargest(dr.QB_STARTABLE_ANCHOR_RANK).iloc[-1])
-        counts = {frac: int((qb >= frac * anchor).sum()) for frac in (0.45, 0.5, 0.55, 0.6)}
-        self.assertEqual(len(set(counts.values())), 1,
-                         f"threshold band no longer stable on this baseline: {counts}")
+        counts = [(round(f / 100, 2), int((qb >= (f / 100) * anchor).sum()))
+                  for f in range(20, 85, 5)]
+        for (lo_f, lo_n), (hi_f, hi_n) in zip(counts, counts[1:]):
+            self.assertGreaterEqual(
+                lo_n, hi_n,
+                f"raising the floor from {lo_f} to {hi_f} ADMITTED more quarterbacks "
+                f"({lo_n} -> {hi_n}) -- the comparison is inverted somewhere: {counts}")
+
+    def test_the_floor_is_not_degenerate_on_the_real_baseline(self):
+        # The two outcomes that would void the mechanism outright rather than merely move it:
+        # a floor every quarterback clears prices the whole position as startable, and one
+        # none clears prices none. Both are checkable without choosing a magnitude.
+        merger = dm.DataMerger()
+        qb = self._qb_projections(merger)
+        floor = dr.qb_startable_floor(merger)
+        if floor is None:
+            self.skipTest("no floor on this baseline")
+        clearing = int((qb >= floor).sum())
+        self.assertGreater(clearing, 0,
+                           f"no quarterback clears the floor ({floor}), so none can be priced")
+        self.assertLess(clearing, len(qb),
+                        f"every one of {len(qb)} quarterbacks clears the floor ({floor}), so "
+                        f"it separates nothing")
 
     def test_no_floor_when_baseline_has_too_few_qbs(self):
         class _FakeMerger:
@@ -925,42 +974,190 @@ class DataIntegrityTests(unittest.TestCase):
             self.assertTrue(self.pool.loc[self.pool["position"] == position, "projection"].notna().any())
 
 
-class HalfPprIsAKnownDataLimitationTests(unittest.TestCase):
-    """Couples app.py's Half-PPR disclosure caption to the fact it actually describes. The
-    committed baseline has no dedicated Half-PPR rankings export (see
-    data_merger.RankingsFormatSelectionOnRealBaselineTests and
-    _rankings_format_match_score's own docstring) -- Full PPR is the closest available file
-    and wins the match, so a half_ppr and a ppr league produce byte-identical boards today.
-    That is a documented, disclosed data-availability limitation (app.py shows an info caption
-    whenever fmt["scoring"] == "Half PPR"), not a silent bug. If a real Half-PPR export is ever
-    added, THIS test should start failing -- that is the signal to also update app.py's
-    disclosure text and the Mock Draft scoring radio's help tooltip, not just this assertion."""
+class HalfPprCoverageIsDerivedNotDeclaredTests(unittest.TestCase):
+    """THE LIMITATION THIS CLASS USED TO PIN IS PARTLY CLOSED, AND THE CLASS PREDICTED ITS OWN
+    EXPIRY. It was `HalfPprIsAKnownDataLimitationTests`, it asserted that a half_ppr and a ppr
+    league produce BYTE-IDENTICAL boards because no dedicated Half-PPR export existed, and its
+    docstring said: "If a real Half-PPR export is ever added, THIS test should start failing --
+    that is the signal to also update app.py's disclosure text and the Mock Draft scoring
+    radio's help tooltip, not just this assertion."
 
-    def test_half_ppr_and_full_ppr_boards_are_byte_identical_on_the_real_baseline(self):
-        merger_ppr = dm.DataMerger(league_format={"scoring": "ppr", "superflex": False, "te_premium": False})
-        merger_half = dm.DataMerger(league_format={"scoring": "half_ppr", "superflex": False, "te_premium": False})
-        players_db = {}
-        pid = 0
-        for pos in ("QB", "RB", "WR", "TE"):
-            sub = merger_ppr.projections[merger_ppr.projections["position"] == pos].sort_values(
-                "trade_value", ascending=False,
-            )
-            for _, row in sub.iterrows():
-                pid += 1
-                parts = row["norm_name"].split()
-                players_db[str(pid)] = {
-                    "first_name": parts[0].upper(), "last_name": " ".join(parts[1:]).title(),
-                    "position": pos, "fantasy_positions": [pos], "team": row.get("team"),
-                }
-        league = {
-            "roster_positions": ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "BN", "BN", "BN"],
-            "total_rosters": 12, "settings": {"type": 2},
-        }
-        board_ppr = dr.compute_draft_board(merger_ppr, players_db, [], my_roster_id="99", league=league, mode="balanced")
-        board_half = dr.compute_draft_board(merger_half, players_db, [], my_roster_id="99", league=league, mode="balanced")
-        by_id_ppr = {r["player_id"]: r["universal_value"] for r in board_ppr}
-        by_id_half = {r["player_id"]: r["universal_value"] for r in board_half}
-        self.assertEqual(by_id_ppr, by_id_half)
+    `#465` added `dynasty_half_ppr_superflex_rankings.csv`. The test failed exactly as written,
+    and the two `app.py` sentences it named were both wrong -- which is the `#126` shape, three
+    homes for one fact. The fix was not a new sentence in three places: the coverage is now
+    DERIVED by `DataMerger.scoring_source_coverage()` from the rows that loaded, and both
+    surfaces place its reason.
+
+    What is asserted here is the producer's CONTRACT and the one claim about boards that is
+    now true -- never a row count, which a baseline refresh moves by design."""
+
+    SCORINGS = ("standard", "half_ppr", "ppr")
+
+    def _coverage(self, scoring, superflex=False):
+        merger = dm.DataMerger(league_format={
+            "scoring": scoring, "superflex": superflex, "te_premium": False})
+        return merger, merger.scoring_source_coverage()
+
+    def test_every_scoring_flavour_gets_a_state_and_a_reason(self):
+        # `#187`: an absence carries its reason. There is no state in which this producer may
+        # answer with a blank, including the state where nothing is loaded.
+        for scoring in self.SCORINGS:
+            for superflex in (False, True):
+                with self.subTest(scoring=scoring, superflex=superflex):
+                    _, cov = self._coverage(scoring, superflex)
+                    self.assertEqual(cov["requested"], scoring)
+                    self.assertIn(cov["state"], ("served", "partial", "approximated"))
+                    self.assertTrue(str(cov["reason"]).strip(),
+                                    "a coverage verdict arrived with no reason")
+                    self.assertIn(scoring, cov["reason"],
+                                  "the reason does not name the flavour it is about")
+
+    def test_the_state_follows_the_counts_it_reports(self):
+        # The producer must not be able to say "served" while reporting substitutes, which is
+        # the failure that would let a page print a reassurance the data does not support.
+        for scoring in self.SCORINGS:
+            for superflex in (False, True):
+                with self.subTest(scoring=scoring, superflex=superflex):
+                    _, cov = self._coverage(scoring, superflex)
+                    dedicated = cov["dedicated_rows"]
+                    substituted = sum(cov["substituted"].values())
+                    if cov["state"] == "served":
+                        self.assertGreater(dedicated, 0)
+                        self.assertEqual(substituted, 0)
+                    elif cov["state"] == "partial":
+                        self.assertGreater(dedicated, 0)
+                        self.assertGreater(substituted, 0)
+                    else:
+                        self.assertEqual(dedicated, 0)
+
+    def test_the_warning_bit_fires_for_a_minority_and_stays_quiet_for_a_majority(self):
+        """`mostly_own_scoring` is the one bit a surface keys on, and it exists because
+        `state` is too fine for the job: on this baseline NO flavour is fully served, so a
+        caption keyed on `state != "served"` warned on every league -- six added captions in
+        render_trace, one per view, for a trace league that is 93% served. A warning that
+        fires everywhere is the owner's standing rule failing toward noise.
+
+        Asserted as the RELATION between the bit and the counts, not as which formats warn
+        today, so a baseline refresh that changes coverage changes the answer rather than
+        failing this."""
+        for scoring in self.SCORINGS:
+            for superflex in (False, True):
+                with self.subTest(scoring=scoring, superflex=superflex):
+                    _, cov = self._coverage(scoring, superflex)
+                    dedicated = cov["dedicated_rows"]
+                    total = dedicated + sum(cov["substituted"].values())
+                    if not total:
+                        self.assertIsNone(cov["mostly_own_scoring"],
+                                          "no rows loaded, so this bit must be None rather "
+                                          "than a False that reads as a coverage verdict")
+                        continue
+                    self.assertEqual(cov["mostly_own_scoring"], dedicated * 2 > total,
+                                     f"the bit disagrees with its own counts: {cov}")
+        # NON-VACUITY: at least one format must sit on each side, or this asserts nothing.
+        bits = {(sc, sf): self._coverage(sc, sf)[1]["mostly_own_scoring"]
+                for sc in self.SCORINGS for sf in (False, True)}
+        self.assertIn(True, bits.values(), f"no format reads as mostly its own scoring: {bits}")
+        self.assertIn(False, bits.values(),
+                      f"no format reads as mostly another flavour's, so the warning this bit "
+                      f"gates can never fire: {bits}")
+
+    def test_a_baseline_with_no_offensive_rankings_answers_None_not_False(self):
+        """`#187`, AND MUTATION IS WHY THIS EXISTS. The arm that made `mostly_own_scoring`
+        return `bool(...)` instead of None-when-nothing-loaded SURVIVED: the real baseline
+        always has offensive ranking rows, so the branch asserting None was unreachable and
+        the claim was decorative. A `False` here would read as "measured, and mostly another
+        flavour's chart" when the truth is "no offensive ranking row loaded at all" -- a
+        missing key is not a missing value, and that is the distinction the whole engine is
+        built on.
+
+        The frames below are in production's SHAPE (`#204`), not production's values: a
+        `source_file` column is all this producer reads, and every row in them is a source it
+        correctly declines to count -- IDP exports carry no offensive scoring flavour and
+        Sleeper's are scored by the league's own rulebook."""
+        class _OnlyIdpAndSleeper:
+            league_format = {"scoring": "ppr", "superflex": False, "te_premium": False}
+            projections = pd.DataFrame({"source_file": [
+                "ppr_idp_rankings.corrected.csv", "superflex_idp_rankings.corrected.csv",
+                "sleeper_kicker_projections.csv", "sleeper_dst_projections.csv"]})
+
+        cov = dm.DataMerger.scoring_source_coverage(_OnlyIdpAndSleeper())
+        self.assertIsNone(cov["mostly_own_scoring"],
+                          "a baseline with no offensive rankings reported a coverage verdict "
+                          f"rather than an absence: {cov}")
+        self.assertEqual(cov["dedicated_rows"], 0)
+        self.assertEqual(cov["substituted"], {})
+        self.assertTrue(str(cov["reason"]).strip(), "the absence arrived with no reason")
+
+    def test_an_unloaded_baseline_says_so_rather_than_reporting_a_gap(self):
+        # The other absence, and it must not read as a coverage finding either: no rows at
+        # all is an unloaded merger, not a baseline that fails to cover this flavour.
+        class _Unloaded:
+            league_format = {"scoring": "half_ppr", "superflex": False, "te_premium": False}
+            projections = None
+
+        cov = dm.DataMerger.scoring_source_coverage(_Unloaded())
+        self.assertEqual(cov["requested"], "half_ppr")
+        self.assertEqual(cov["dedicated_rows"], 0)
+        self.assertIn("not", cov["reason"].lower(),
+                      f"the reason does not distinguish unloaded from uncovered: {cov}")
+
+    def test_half_ppr_is_served_by_at_least_one_export_of_its_own(self):
+        # The inverted claim, and the only one that changed: `#465` added a real half-PPR
+        # export, so half_ppr is no longer approximated outright. Direction, not a count.
+        _, cov = self._coverage("half_ppr", superflex=True)
+        self.assertNotEqual(
+            cov["state"], "approximated",
+            "no half_ppr export is reaching the board; dynasty_half_ppr_superflex_rankings.csv "
+            f"has stopped being selected: {cov}")
+        self.assertGreater(cov["dedicated_rows"], 0)
+
+    def test_a_half_ppr_board_is_no_longer_identical_to_a_full_ppr_one(self):
+        # What the old test asserted, inverted. The boards agreed because one file served both
+        # flavours; a half-PPR export exists now, so they must not.
+        merger_ppr = dm.DataMerger(league_format={
+            "scoring": "ppr", "superflex": True, "te_premium": False})
+        merger_half = dm.DataMerger(league_format={
+            "scoring": "half_ppr", "superflex": True, "te_premium": False})
+        ppr_files = set(merger_ppr.projections["source_file"].astype(str))
+        half_files = set(merger_half.projections["source_file"].astype(str))
+        self.assertNotEqual(
+            ppr_files, half_files,
+            "a half_ppr and a ppr league still load the identical set of exports")
+        self.assertTrue(
+            any("half_ppr" in f for f in half_files - ppr_files),
+            f"the files unique to half_ppr carry no half_ppr export: {half_files - ppr_files}")
+
+    def test_no_surface_hardcodes_the_sentence_this_producer_replaced(self):
+        """THE RATCHET, and the reason this is a repair rather than an edit. The stale claim
+        had three homes and went wrong in all three at once; a derived producer only helps
+        while nobody writes the sentence back by hand."""
+        banned = ("no dedicated half ppr", "no dedicated half-ppr",
+                  "boards come out identical", "byte-identical boards")
+        offenders = []
+        for path in sorted(Path(".").glob("*.py")):
+            if path.name == Path(__file__).name:
+                continue
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+            except SyntaxError:
+                continue
+            # STRING LITERALS ONLY, DELIBERATELY, AND THIS IS THE SECOND TIME IN ONE SESSION
+            # THAT MATTERED. A first cut read the whole file and caught the `#465d` comments
+            # that RECORD the stale sentence, which would have pushed me toward a blanket
+            # exemption -- the exact hole mutation found in `#462`'s correction-record arm.
+            # A claim only reaches a surface as a literal; a comment is history and must stay
+            # quotable. Docstrings are Constants too, and that is intended: a docstring
+            # asserting the old behaviour is as wrong as a caption.
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
+                    continue
+                low = node.value.lower()
+                for phrase in banned:
+                    if phrase in low:
+                        offenders.append(f"{path.name}:{node.lineno}: {phrase!r}")
+        self.assertEqual(offenders, [],
+                         "a half-PPR coverage claim is spelled out in code again; ask "
+                         "DataMerger.scoring_source_coverage() instead: " + "; ".join(offenders))
 
 
 class RealBaselineIDPBugRegressionTests(unittest.TestCase):

@@ -2347,6 +2347,84 @@ class DataMerger:
     def reload(self) -> None:
         self._load()
 
+    def scoring_source_coverage(self) -> dict:
+        """Whether the baseline actually SERVES this league's scoring flavour, or stood
+        something else in for it -- derived from the rows that loaded, never written down.
+
+        `#465d` BUILT THIS BECAUSE THE CLAIM HAD THREE HOMES AND ALL THREE WENT STALE AT ONCE.
+        Two surfaces and one test docstring each spelled out, in their own words, that the
+        baseline held no half-PPR export and that full PPR was standing in for it. `#465`
+        added one. All three sentences became wrong on the same day and only the test said
+        so -- it had named the day in its own text. The verbatim sentences are quoted in
+        POST_AUDIT_PLAN.md, not here, because `test_draft_room` now forbids this claim as a
+        string literal anywhere in the tree and a docstring is a literal. A fact about which
+        files loaded belongs to whatever loaded them (`#126`), and a page places it rather
+        than deriving it (`#338`).
+
+        Returns, for the scoring flavour this merger was asked for:
+            requested        -- the flavour asked for
+            state            -- "served" / "partial" / "approximated"
+            dedicated_rows   -- rows whose own export carries this flavour's tag
+            substituted      -- {source_file: rows} standing in, by descending row count
+            reason           -- why, in one sentence, always present (`#187`)
+        """
+        requested = str((self.league_format or {}).get("scoring") or "").strip().lower()
+        if not requested:
+            return {"requested": None, "state": "approximated", "dedicated_rows": 0,
+                    "substituted": {}, "reason": (
+                        "this merger was given no scoring flavour, so no export was chosen "
+                        "for one -- whatever won the generic tiebreak is what loaded")}
+        frame = self.projections
+        if frame is None or "source_file" not in getattr(frame, "columns", []):
+            return {"requested": requested, "state": "approximated", "dedicated_rows": 0,
+                    "substituted": {}, "reason": (
+                        "no rankings rows are loaded, so which export served this flavour "
+                        "cannot be read -- this is an unloaded baseline, not a coverage gap")}
+        dedicated, substituted = 0, {}
+        for source_file, rows in frame.groupby("source_file").size().items():
+            name = str(source_file)
+            # Only the Dynasty Rankings exports carry a scoring flavour at all. Sleeper's
+            # kicker/DST projections and the IDP exports are scored by the league's own
+            # rulebook or carry no offensive scoring, so they are neither a dedicated
+            # source for this flavour nor a substitute for one.
+            if "idp" in name.lower() or name.lower().startswith("sleeper_"):
+                continue
+            if _detect_rankings_format(name).get("scoring") == requested:
+                dedicated += int(rows)
+            else:
+                substituted[name] = int(rows)
+        substituted = dict(sorted(substituted.items(), key=lambda kv: (-kv[1], kv[0])))
+        if dedicated and not substituted:
+            state = "served"
+            reason = (f"every offensive ranking row loaded comes from an export built for "
+                      f"{requested} scoring")
+        elif dedicated:
+            state = "partial"
+            reason = (f"{dedicated} offensive ranking rows come from a {requested} export and "
+                      f"{sum(substituted.values())} from exports built for another scoring "
+                      f"flavour, because no single {requested} export covers this league's "
+                      f"whole format -- the closest available file wins per row")
+        else:
+            state = "approximated"
+            reason = (f"no baseline export is built for {requested} scoring, so the closest "
+                      f"available file is standing in for all "
+                      f"{sum(substituted.values())} offensive ranking rows")
+        # IS THIS LEAGUE MOSTLY READING ITS OWN SCORING, OR MOSTLY SOMETHING ELSE? A surface
+        # needs that one bit, and `state` is too fine for it: on the refreshed baseline NO
+        # flavour is fully served, so a page keyed on `state != "served"` warns on every
+        # league and the warning stops meaning anything -- which is the owner's standing rule
+        # ("I dont need all the variables") failing in the direction of noise.
+        #
+        # A MAJORITY IS NOT AN INVENTED THRESHOLD (`#56`). It is the natural break and it
+        # answers the question as asked. Measured 2026-12-28: ppr 272/21, standard 249/44,
+        # half_ppr superflex 247/46 all read mostly-own-scoring; half_ppr 1QB reads 14/279,
+        # and that is the one league format on this baseline genuinely being valued by
+        # another flavour's chart. A tuned percentage would have had to pick between them.
+        total = dedicated + sum(substituted.values())
+        return {"requested": requested, "state": state, "dedicated_rows": dedicated,
+                "substituted": substituted, "reason": reason,
+                "mostly_own_scoring": (dedicated * 2 > total) if total else None}
+
     def set_league_format(self, league_format: Optional[dict]) -> None:
         """Update which format (scoring/superflex/te_premium) to prefer when a player appears
         in more than one baseline/global Dynasty Rankings export, and reload if it actually
@@ -2603,9 +2681,21 @@ class DataMerger:
             # It does not carry over to identity namespace. The Bills' Josh Allen and the
             # defensive lineman Josh Allen are this module's founding example of two people,
             # and no amount of roster staleness turns one into the other.
-            if position and self._different_identity_namespace(exact_candidate, position):
-                return None, None, len(exact_matches), False
-            return exact_candidate, "exact", len(exact_matches), len(exact_matches) == 1
+            #
+            # `#465d`: THE REJECTION IS RIGHT; RETURNING ON IT WAS NOT. This read
+            # `return None, None, ...`, so an exact name held by someone in another namespace
+            # made the player UNREACHABLE -- the key path below, which may hold his own row,
+            # was never consulted. Rejecting a row is not the same as having no row. Measured
+            # on the refreshed baseline: "Justin Jefferson" at LB hit the WR's exact row, was
+            # correctly refused, and never reached `J Jefferson` LB CLE sitting on his own
+            # key. One player today, and it grows with every full-name export a vendor ships,
+            # because the collision needs a SPELLED-OUT first name to happen at all.
+            #
+            # Falling through cannot smuggle a wrong-namespace row in by the back door: the
+            # key path applies this same namespace rejection, plus `_different_offense_position`
+            # and the club contradiction.
+            if not (position and self._different_identity_namespace(exact_candidate, position)):
+                return exact_candidate, "exact", len(exact_matches), len(exact_matches) == 1
 
         # MANDATE 2.3: A TEAM DEFENSE IS KEYED BY THE VENDOR'S ABBREVIATION RULE, not the person
         # one. See team_defense_key -- 11 of 32 defenses could not resolve, all of them

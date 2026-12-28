@@ -4534,15 +4534,16 @@
       }
     },
     "test_battery_pricing_path.py": {
-      "test_methods": 17,
+      "test_methods": 18,
       "asserts": {
         "assertEqual": 5,
         "assertGreater": 1,
-        "assertIn": 19,
+        "assertIn": 20,
         "assertIsInstance": 1,
         "assertIsNone": 1,
         "assertLessEqual": 1,
         "assertNotEqual": 1,
+        "assertNotIn": 1,
         "assertRaises": 1,
         "assertTrue": 1
       },
@@ -4571,6 +4572,10 @@
         "BatteryPricingReachesTheBoardTests.test_an_injured_player_is_priced_lower_on_the_production_path": {
           "assertGreater": 1,
           "assertLessEqual": 1
+        },
+        "BatteryPricingReachesTheBoardTests.test_the_control_arm_really_does_disable_the_haircut": {
+          "assertIn": 1,
+          "assertNotIn": 1
         },
         "BatteryPricingReachesTheBoardTests.test_the_two_pricing_paths_produce_different_boards": {
           "assertNotEqual": 1
@@ -4605,7 +4610,7 @@
         }
       },
       "disabled": {
-        "skip_decorators": 4,
+        "skip_decorators": 5,
         "expected_failures": 0,
         "skipTest_calls": 0,
         "early_returns": 0
@@ -6642,22 +6647,22 @@
       }
     },
     "test_data_merger.py": {
-      "test_methods": 91,
+      "test_methods": 92,
       "asserts": {
         "assertAlmostEqual": 8,
-        "assertEqual": 99,
+        "assertEqual": 98,
         "assertFalse": 1,
-        "assertGreater": 5,
+        "assertGreater": 9,
         "assertGreaterEqual": 1,
-        "assertIn": 13,
+        "assertIn": 15,
         "assertIsInstance": 1,
         "assertIsNone": 5,
         "assertIsNotNone": 15,
-        "assertLess": 1,
+        "assertLess": 2,
         "assertLessEqual": 1,
         "assertNotEqual": 6,
         "assertNotIn": 6,
-        "assertTrue": 13
+        "assertTrue": 14
       },
       "by_method": {
         "AMergerBuiltAfterAREDIRECTReadsTheRedirectedTree.test_an_explicit_directory_still_wins_over_the_module": {
@@ -6840,6 +6845,10 @@
         "FindMatchKeySingleRowWrongTeamTests.test_omitting_team_still_returns_the_only_candidate_on_file": {
           "assertTrue": 1
         },
+        "FindMatchKeySingleRowWrongTeamTests.test_that_same_key_query_matches_when_the_club_agrees": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
         "FindMatchKeySingleRowWrongTeamTests.test_the_real_bijan_robinson_still_matches_his_own_row": {
           "assertEqual": 1,
           "assertTrue": 1
@@ -6910,14 +6919,11 @@
         "RankingsFormatMatchScoreTests.test_superflex_weighted_above_te_premium_above_scoring": {
           "assertGreater": 2
         },
-        "RankingsFormatSelectionOnRealBaselineTests.test_1qb_ppr_no_te_premium": {
-          "assertEqual": 1
+        "RankingsFormatSelectionOnRealBaselineTests.test_a_superflex_league_is_served_a_superflex_export": {
+          "assertIn": 1
         },
-        "RankingsFormatSelectionOnRealBaselineTests.test_1qb_ppr_te_premium": {
-          "assertEqual": 1
-        },
-        "RankingsFormatSelectionOnRealBaselineTests.test_1qb_standard": {
-          "assertEqual": 1
+        "RankingsFormatSelectionOnRealBaselineTests.test_a_te_premium_league_is_served_a_te_premium_export": {
+          "assertIn": 1
         },
         "RankingsFormatSelectionOnRealBaselineTests.test_idp_rows_also_respond_to_the_superflex_axis": {
           "assertNotEqual": 1
@@ -6927,16 +6933,24 @@
         },
         "RankingsFormatSelectionOnRealBaselineTests.test_set_league_format_reloads_and_is_a_no_op_when_unchanged": {
           "assertEqual": 2,
+          "assertGreater": 1,
           "assertNotEqual": 1
         },
-        "RankingsFormatSelectionOnRealBaselineTests.test_superflex_ppr": {
-          "assertEqual": 1
+        "RankingsFormatSelectionOnRealBaselineTests.test_superflex_values_a_quarterback_above_the_same_league_without_it": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
-        "RankingsFormatSelectionOnRealBaselineTests.test_superflex_ppr_te_premium": {
-          "assertEqual": 1
+        "RankingsFormatSelectionOnRealBaselineTests.test_superflex_values_a_tight_end_below_the_same_league_without_it": {
+          "assertEqual": 1,
+          "assertLess": 1
         },
-        "RankingsFormatSelectionOnRealBaselineTests.test_superflex_standard": {
-          "assertEqual": 1
+        "RankingsFormatSelectionOnRealBaselineTests.test_te_premium_values_a_tight_end_above_the_same_league_without_it": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "RankingsFormatSelectionOnRealBaselineTests.test_the_selected_file_is_decided_by_the_format_and_not_by_mtime": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
         "RecencyGradeTests.test_grade_boundaries": {
           "assertEqual": 7
@@ -9103,22 +9117,22 @@
       }
     },
     "test_draft_room.py": {
-      "test_methods": 98,
+      "test_methods": 106,
       "asserts": {
         "assertAlmostEqual": 23,
-        "assertEqual": 63,
+        "assertEqual": 70,
         "assertFalse": 3,
-        "assertGreater": 46,
-        "assertGreaterEqual": 7,
-        "assertIn": 4,
+        "assertGreater": 51,
+        "assertGreaterEqual": 8,
+        "assertIn": 9,
         "assertIs": 2,
-        "assertIsNone": 9,
+        "assertIsNone": 11,
         "assertIsNotNone": 8,
-        "assertLess": 10,
+        "assertLess": 11,
         "assertLessEqual": 5,
-        "assertNotEqual": 4,
+        "assertNotEqual": 6,
         "assertNotIn": 5,
-        "assertTrue": 20
+        "assertTrue": 23
       },
       "by_method": {
         "BuildMockLeagueTests.test_dynasty_flag_maps_to_settings_type_2": {
@@ -9175,12 +9189,16 @@
           "assertEqual": 1,
           "assertNotEqual": 1
         },
-        "CliffAnchoredQBReplacementTests.test_real_baseline_threshold_band_still_holds": {
-          "assertEqual": 1
-        },
         "CliffAnchoredQBReplacementTests.test_replacement_rises_as_startables_drain_and_collapses_at_exhaustion": {
           "assertEqual": 1,
           "assertNotIn": 1
+        },
+        "CliffAnchoredQBReplacementTests.test_the_floor_admits_fewer_quarterbacks_as_it_rises": {
+          "assertGreaterEqual": 1
+        },
+        "CliffAnchoredQBReplacementTests.test_the_floor_is_not_degenerate_on_the_real_baseline": {
+          "assertGreater": 1,
+          "assertLess": 1
         },
         "CliffAnchoredQBReplacementTests.test_the_floor_makes_SUPER_FLEX_QB_SHARE_inert_at_QB_and_live_only_elsewhere": {
           "assertEqual": 1,
@@ -9242,8 +9260,39 @@
           "assertEqual": 1,
           "assertGreater": 1
         },
-        "HalfPprIsAKnownDataLimitationTests.test_half_ppr_and_full_ppr_boards_are_byte_identical_on_the_real_baseline": {
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_a_baseline_with_no_offensive_rankings_answers_None_not_False": {
+          "assertEqual": 2,
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_a_half_ppr_board_is_no_longer_identical_to_a_full_ppr_one": {
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_an_unloaded_baseline_says_so_rather_than_reporting_a_gap": {
+          "assertEqual": 2,
+          "assertIn": 1
+        },
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_every_scoring_flavour_gets_a_state_and_a_reason": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_half_ppr_is_served_by_at_least_one_export_of_its_own": {
+          "assertGreater": 1,
+          "assertNotEqual": 1
+        },
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_no_surface_hardcodes_the_sentence_this_producer_replaced": {
           "assertEqual": 1
+        },
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_the_state_follows_the_counts_it_reports": {
+          "assertEqual": 2,
+          "assertGreater": 3
+        },
+        "HalfPprCoverageIsDerivedNotDeclaredTests.test_the_warning_bit_fires_for_a_minority_and_stays_quiet_for_a_majority": {
+          "assertEqual": 1,
+          "assertIn": 2,
+          "assertIsNone": 1
         },
         "InvariantTests.test_and_it_is_NOT_zero_while_a_flex_slot_a_WR_could_fill_is_still_open": {
           "assertTrue": 3
@@ -9477,7 +9526,7 @@
       "disabled": {
         "skip_decorators": 0,
         "expected_failures": 0,
-        "skipTest_calls": 7,
+        "skipTest_calls": 8,
         "early_returns": 0
       }
     },
@@ -10949,12 +10998,13 @@
     "test_identity_partition_boundary.py": {
       "test_methods": 34,
       "asserts": {
-        "assertAlmostEqual": 3,
-        "assertEqual": 23,
+        "assertAlmostEqual": 2,
+        "assertEqual": 21,
         "assertFalse": 17,
-        "assertIn": 1,
+        "assertIn": 3,
         "assertIsInstance": 1,
         "assertIsNone": 2,
+        "assertIsNotNone": 1,
         "assertNotEqual": 2,
         "assertTrue": 20
       },
@@ -11001,8 +11051,9 @@
           "assertFalse": 1
         },
         "TheGuardDeclinesThePriceNotThePlayerTests.test_a_player_drafted_out_of_a_contested_pair_is_not_priced_on_his_own_roster": {
-          "assertEqual": 3,
-          "assertIn": 1
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertIsNotNone": 1
         },
         "TheGuardDeclinesThePriceNotThePlayerTests.test_an_UNcontested_drafted_player_keeps_his_price": {
           "assertEqual": 1,
@@ -11018,8 +11069,7 @@
           "assertAlmostEqual": 2
         },
         "TheGuardDeclinesThePriceNotThePlayerTests.test_one_vendor_record_behind_two_players_still_yields_ONE_key": {
-          "assertAlmostEqual": 1,
-          "assertEqual": 1,
+          "assertEqual": 2,
           "assertTrue": 1
         },
         "TheGuardDeclinesThePriceNotThePlayerTests.test_the_contest_survives_one_of_the_pair_being_DRAFTED": {
@@ -11040,7 +11090,7 @@
           "assertEqual": 2
         },
         "TheGuardDeclinesThePriceNotThePlayerTests.test_two_namesakes_at_different_positions_are_two_records_not_one": {
-          "assertEqual": 1,
+          "assertIn": 1,
           "assertNotEqual": 1,
           "assertTrue": 1
         },
@@ -11074,14 +11124,14 @@
           "assertTrue": 1
         },
         "TheRulesAreActuallyWIRED_INTO_resolveTests.test_the_same_query_without_the_sentinel_still_resolves": {
-          "assertEqual": 1,
+          "assertIn": 1,
           "assertTrue": 1
         }
       },
       "disabled": {
         "skip_decorators": 0,
         "expected_failures": 0,
-        "skipTest_calls": 4,
+        "skipTest_calls": 1,
         "early_returns": 0
       }
     },

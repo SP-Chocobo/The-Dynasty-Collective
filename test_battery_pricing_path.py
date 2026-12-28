@@ -196,6 +196,24 @@ class BatteryPricingReachesTheBoardTests(unittest.TestCase):
             cls.merger, cls.players_db, [], my_roster_id=None, league=cls.league,
             mode="balanced", sleeper_projections=cls.season,
             sleeper_basis=dr.SLEEPER_BASIS_SEASON_SUM)
+        # THE HAIRCUT'S OWN CONTROL ARM (`#465d`). Identical to `with_sleeper` in every
+        # respect but one: `injury_status` is removed, so the availability haircut has nothing
+        # to fire on. This is an ABLATION, not a claim that anybody is healthy -- None is
+        # "not measured", which is exactly the state in which the rule must not apply.
+        #
+        # The direction test below used to compare against `cls.without`, and that is a
+        # comparison across two PRICING SOURCES (the vendor's static number against Sleeper's
+        # season sum), not a measurement of the haircut. It held only because a vendor row
+        # with no projection came back None and the test skipped it; once a measured vendor
+        # ZERO stopped being written as a blank, Luke Musgrave arrived with before=0.0 and
+        # after=17.27 and the comparison said the haircut had raised him. It had not: 17.27
+        # is Sleeper's estimate of a player Draft Sharks projects at zero. One variable.
+        cls.healthy_db = {pid: {**info, "injury_status": None}
+                          for pid, info in cls.players_db.items()}
+        cls.no_haircut = dr.compute_draft_board(
+            cls.merger, cls.healthy_db, [], my_roster_id=None, league=cls.league,
+            mode="balanced", sleeper_projections=cls.season,
+            sleeper_basis=dr.SLEEPER_BASIS_SEASON_SUM)
 
     def test_without_the_projections_no_row_carries_an_availability_basis(self):
         # The measured state of every battery arm before #204: 100% None.
@@ -216,20 +234,34 @@ class BatteryPricingReachesTheBoardTests(unittest.TestCase):
         self.assertNotEqual(a, b)
 
     def test_an_injured_player_is_priced_lower_on_the_production_path(self):
-        # Direction, not just difference. Pick the IR players the haircut actually fired on and
-        # require the projection to have come DOWN, never up.
-        by_id = {row["player_id"]: row for row in self.without}
+        # Direction, not just difference. Pick the rows the haircut actually fired on and
+        # require the projection to have come DOWN against the SAME board with the injury
+        # statuses ablated -- one variable, per the control arm built in setUpClass.
+        by_id = {row["player_id"]: row for row in self.no_haircut}
         checked = 0
         for row in self.with_sleeper:
             if row.get("availability_basis") != "rule_floor":
                 continue
             before = by_id.get(row["player_id"], {}).get("projected_points")
             after = row.get("projected_points")
+            # `#187`: None here is "this row was not priced on the control board", which is
+            # not comparable. A measured 0.0 IS comparable and must NOT be skipped -- writing
+            # a measured zero as a blank is what hid this test's own defect.
             if before is None or after is None:
                 continue
             checked += 1
-            self.assertLessEqual(after, before, f"{row['name']} got MORE points on IR")
+            self.assertLessEqual(
+                after, before,
+                f"{row['name']} got MORE points with an injury status than without one")
         self.assertGreater(checked, 0, "no comparable haircut row -- the test is vacuous")
+
+    def test_the_control_arm_really_does_disable_the_haircut(self):
+        # NON-VACUITY for the ablation itself: if the control board still applied the haircut,
+        # the comparison above would be a board against itself and could never fail.
+        fired = {row.get("availability_basis") for row in self.no_haircut}
+        self.assertNotIn("rule_floor", fired,
+                         "the ablated board still applied the availability haircut")
+        self.assertIn("rule_floor", {row.get("availability_basis") for row in self.with_sleeper})
 
 
 if __name__ == "__main__":

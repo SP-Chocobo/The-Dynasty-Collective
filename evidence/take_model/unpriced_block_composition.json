@@ -1,148 +1,149 @@
 {
  "league": "Greatest Show on Paper 2",
- "LIMITS": "ONE league's capture. Composition and the cliff round are properties of this board and baseline. Sets nothing.",
- "qb_startable_floor": 162.0,
+ "LIMITS": "ONE league's capture. Composition and the cliff round are properties of this board and baseline. Sets nothing. WHAT MOVED between two runs of this instrument is narrative and lives in POST_AUDIT_PLAN.md keyed by measured_at -- not here, because this file is rebuilt from scratch on every run and a note written into it is deleted by the next one.",
+ "measured_at": "2026-12-28",
+ "baseline_freshest_source_date": "2026-12-28",
+ "qb_startable_floor": 132.5,
  "qb_anchor_rank": 12,
  "qb_floor_fraction": 0.5,
- "qbs_with_a_projection": 40,
- "qbs_clearing_the_floor": 29,
+ "qbs_with_a_projection": 39,
+ "qbs_clearing_the_floor": 28,
  "composition": {
   "0": {
-   "priced": 481,
-   "unpriced": 638,
+   "priced": 483,
+   "unpriced": 489,
    "unpriced_by_position": {
-    "QB": 113,
-    "RB": 130,
-    "TE": 141,
-    "WR": 254
+    "QB": 93,
+    "RB": 92,
+    "TE": 113,
+    "WR": 191
    },
-   "non_qb_unpriced": 525
+   "non_qb_unpriced": 396
   },
   "14": {
-   "priced": 303,
-   "unpriced": 648,
+   "priced": 310,
+   "unpriced": 494,
    "unpriced_by_position": {
-    "QB": 123,
-    "RB": 130,
-    "TE": 141,
-    "WR": 254
+    "QB": 98,
+    "RB": 92,
+    "TE": 113,
+    "WR": 191
    },
-   "non_qb_unpriced": 525
+   "non_qb_unpriced": 396
   },
   "26": {
-   "priced": 161,
-   "unpriced": 646,
+   "priced": 171,
+   "unpriced": 489,
    "unpriced_by_position": {
-    "QB": 121,
-    "RB": 130,
-    "TE": 141,
-    "WR": 254
+    "QB": 93,
+    "RB": 92,
+    "TE": 113,
+    "WR": 191
    },
-   "non_qb_unpriced": 525
+   "non_qb_unpriced": 396
   }
  },
  "qb_cliff": [
   {
    "round": 0,
    "picks": 0,
-   "qb_priced": 42,
-   "qb_unpriced": 113,
+   "qb_priced": 41,
+   "qb_unpriced": 93,
    "qb_drafted": 0
   },
   {
    "round": 2,
    "picks": 24,
-   "qb_priced": 32,
-   "qb_unpriced": 113,
-   "qb_drafted": 10
+   "qb_priced": 23,
+   "qb_unpriced": 93,
+   "qb_drafted": 18
   },
   {
    "round": 4,
    "picks": 48,
-   "qb_priced": 24,
-   "qb_unpriced": 113,
-   "qb_drafted": 18
+   "qb_priced": 11,
+   "qb_unpriced": 93,
+   "qb_drafted": 30
   },
   {
    "round": 6,
    "picks": 72,
-   "qb_priced": 17,
-   "qb_unpriced": 113,
-   "qb_drafted": 25
+   "qb_priced": 9,
+   "qb_unpriced": 93,
+   "qb_drafted": 32
   },
   {
    "round": 8,
    "picks": 96,
-   "qb_priced": 13,
-   "qb_unpriced": 113,
-   "qb_drafted": 29
+   "qb_priced": 9,
+   "qb_unpriced": 93,
+   "qb_drafted": 32
   },
   {
    "round": 10,
    "picks": 120,
-   "qb_priced": 12,
-   "qb_unpriced": 113,
-   "qb_drafted": 30
+   "qb_priced": 8,
+   "qb_unpriced": 93,
+   "qb_drafted": 33
   },
   {
    "round": 12,
    "picks": 144,
    "qb_priced": 0,
-   "qb_unpriced": 123,
-   "qb_drafted": 32
+   "qb_unpriced": 100,
+   "qb_drafted": 34
   },
   {
    "round": 14,
    "picks": 168,
    "qb_priced": 0,
-   "qb_unpriced": 123,
-   "qb_drafted": 32
+   "qb_unpriced": 98,
+   "qb_drafted": 36
   },
   {
    "round": 16,
    "picks": 192,
    "qb_priced": 0,
-   "qb_unpriced": 123,
-   "qb_drafted": 32
+   "qb_unpriced": 96,
+   "qb_drafted": 38
   },
   {
    "round": 18,
    "picks": 216,
    "qb_priced": 0,
-   "qb_unpriced": 123,
-   "qb_drafted": 32
+   "qb_unpriced": 95,
+   "qb_drafted": 39
   },
   {
    "round": 20,
    "picks": 240,
    "qb_priced": 0,
-   "qb_unpriced": 122,
-   "qb_drafted": 33
+   "qb_unpriced": 94,
+   "qb_drafted": 40
   },
   {
    "round": 22,
    "picks": 264,
    "qb_priced": 0,
-   "qb_unpriced": 121,
-   "qb_drafted": 34
+   "qb_unpriced": 94,
+   "qb_drafted": 40
   },
   {
    "round": 24,
    "picks": 288,
    "qb_priced": 0,
-   "qb_unpriced": 121,
-   "qb_drafted": 34
+   "qb_unpriced": 94,
+   "qb_drafted": 40
   },
   {
    "round": 26,
    "picks": 312,
    "qb_priced": 0,
-   "qb_unpriced": 121,
-   "qb_drafted": 34
+   "qb_unpriced": 93,
+   "qb_drafted": 41
   }
  ],
  "first_round_with_no_priceable_qb": 12,
  "draft_rounds": 30,
- "VERDICT": "Zero QBs are priceable from round 12 of 30. '#168: bounded to superflex QB tails' understates it -- the engine is blind to QB for the majority of a superflex draft. Separately, 82% of the unpriced block is a never-priced non-QB core (vendor coverage), NOT the startable floor.",
- "REMEASURED": "#52 phase 6: re-measured after the phase 1.1 identity repair. The within-file dedup keyed on norm_name alone, so a first-initial export collided across positions and deleted the lower-ranked namesake -- Jordan Love among them, a startable superflex QB the pool was carrying no projection, no trade value and no rank for. He is back, so both QB counts rise by exactly one. qb_startable_floor is UNCHANGED at 162.0 and so is the cliff round: the recovered QB clears the floor, which moves supply on both sides of it equally and leaves the finding this record exists to support exactly where it was."
+ "VERDICT": "Zero QBs are priceable from round 12 of 30. '#168: bounded to superflex QB tails' understates it -- the engine is blind to QB for the majority of a superflex draft. Separately, 82% of the unpriced block is a never-priced non-QB core (vendor coverage), NOT the startable floor."
 }

@@ -95,11 +95,38 @@ class FindMatchKeySingleRowWrongTeamTests(unittest.TestCase):
     unmodified. Confirmed in a live draft board: Brian Robinson showed Bijan's exact
     universal_value/acquisition_value, silently pricing a bench RB as a top-5 dynasty asset.
     A team that's known on both sides and disagrees is real evidence of a different person --
-    even for a lone candidate -- and must reject the match outright rather than guess."""
+    even for a lone candidate -- and must reject the match outright rather than guess.
+
+    THE RULE IS THE KEY PATH'S, AND `#465d` IS WHERE THAT STOPPED BEING OBVIOUS. The refreshed
+    Draft Sharks exports spell first names out, so there are now TWO rows -- `Bijan Robinson`
+    ATL and `Brian Robinson Jr.` ATL -- and Brian reaches his own row by the EXACT path, where
+    `_resolve` deliberately does NOT apply the club rule (its comment: a team mismatch on an
+    exact full-name match "is more likely stale roster data than a different person"). So the
+    old assertion, `merge_player("Brian Robinson", position="RB", team="WAS")` is False,
+    stopped holding -- not because the guard broke but because the query no longer reaches the
+    path the guard is on. A test for a rule must query the path that rule lives on, so the
+    key-only row below is DERIVED from the baseline rather than named."""
 
     @classmethod
     def setUpClass(cls):
         cls.merger = dm.DataMerger()
+
+    @classmethod
+    def _key_only_row(cls):
+        """A row that can ONLY be reached by the (first-initial, rest) key, with a club on
+        file -- i.e. one whose own name is abbreviated, so no spelled-out query can match it
+        exactly. Draft Sharks' IDP export still ships in that form; derived rather than named
+        so a future refresh of THAT file moves the test's subject instead of failing it."""
+        for _, row in cls.merger.projections.iterrows():
+            team = row.get("team")
+            if not isinstance(team, str) or not team or team == dm.NO_NFL_TEAM:
+                continue
+            tokens = str(row.get("norm_name") or "").split()
+            if len(tokens) >= 2 and len(tokens[0]) == 1:
+                return row
+        raise unittest.SkipTest(
+            "no baseline row is reachable only by the first-initial key any more, so the "
+            "club rule on that path cannot be exercised against real data")
 
     def test_the_real_bijan_robinson_still_matches_his_own_row(self):
         match = self.merger.merge_player("Bijan Robinson", position="RB", team="ATL")
@@ -107,8 +134,27 @@ class FindMatchKeySingleRowWrongTeamTests(unittest.TestCase):
         self.assertEqual(match.get("team"), "ATL")
 
     def test_a_different_real_person_sharing_the_key_does_not_steal_his_value(self):
-        match = self.merger.merge_player("Brian Robinson", position="RB", team="WAS")
-        self.assertFalse(match.get("matched"))
+        row = self._key_only_row()
+        tokens = str(row["norm_name"]).split()
+        # A spelled-out first name on the same initial: keys identically, matches nothing
+        # exactly, so it arrives at the key path -- the one this rule lives on.
+        query = " ".join([tokens[0] + "amieson"] + tokens[1:])
+        other_team = "KC" if row["team"] != "KC" else "SF"
+        match = self.merger.merge_player(query, position=row["position"], team=other_team)
+        self.assertFalse(
+            match.get("matched"),
+            f"{query!r} on {other_team} took {row['name']!r}'s {row['team']} row")
+
+    def test_that_same_key_query_matches_when_the_club_agrees(self):
+        # NON-VACUITY for the test above: the rejection must come from the club disagreeing,
+        # not from the constructed name failing to reach the row at all.
+        row = self._key_only_row()
+        tokens = str(row["norm_name"]).split()
+        query = " ".join([tokens[0] + "amieson"] + tokens[1:])
+        match = self.merger.merge_player(query, position=row["position"], team=row["team"])
+        self.assertTrue(match.get("matched"),
+                        f"{query!r} does not reach {row['name']!r} even on his own club")
+        self.assertEqual(match.get("match_path"), "key")
 
     def test_omitting_team_still_returns_the_only_candidate_on_file(self):
         # No team given means nothing to contradict -- this stays a real, if unconfirmed, match
@@ -243,11 +289,46 @@ class RankingsFormatMatchScoreTests(unittest.TestCase):
 
 class RankingsFormatSelectionOnRealBaselineTests(unittest.TestCase):
     """The actual bug this fix exists for, confirmed against the real committed baseline:
-    Brock Bowers' Draft Sharks trade_value swung from 36 to 96 (a ~2.7x difference) purely
-    depending on which of six format-specific Dynasty Rankings exports happened to win an
-    arbitrary mtime-order tiebreak, with no regard for any league's actual settings. Each case
-    below is one exact value pulled directly from its own source CSV, so this doubles as a
-    regression check against a future baseline data refresh silently changing the numbers."""
+    Brock Bowers' Draft Sharks trade_value swung ~2.7x purely depending on which of several
+    format-specific Dynasty Rankings exports happened to win an arbitrary mtime-order
+    tiebreak, with no regard for any league's actual settings.
+
+    THESE TESTS USED TO SPELL ONE LITERAL VALUE APIECE, AND THAT IS WHY SEVEN OF THEM FAILED
+    THE DAY THE BASELINE WAS REFRESHED (`#465d`). The literal was never the contract -- the
+    provider reprices every player on every update, so a test pinned to `96.0` fails on a
+    DATA refresh and says nothing about whether format selection still works. What this
+    feature actually promises is two things, and both are refresh-proof:
+
+      1. WHICH FILE WINS is a function of the league's format, not of file mtime. That half
+         is OURS, it is what broke, and `source_file` reports it directly.
+      2. WHICH DIRECTION a value moves when one format axis flips. That half is the
+         provider's, and it is a property of what a dynasty chart MEANS -- a TE-premium
+         chart ranks tight ends higher, a superflex chart ranks quarterbacks higher -- so it
+         survives a reprice in a way a magnitude does not.
+
+    Direction only, never a magnitude (`#56`)."""
+
+    #: Every format the selector can be asked for. Three scoring flavors x superflex x
+    #: te_premium -- derived as a product rather than hand-listed so adding an axis cannot
+    #: leave a combination silently untested.
+    SCORINGS = ("standard", "half_ppr", "ppr")
+
+    @classmethod
+    def _formats(cls):
+        for scoring in cls.SCORINGS:
+            for superflex in (False, True):
+                for te_premium in (False, True):
+                    yield {"scoring": scoring, "superflex": superflex, "te_premium": te_premium}
+
+    @staticmethod
+    def _row(fmt, name, position):
+        return dm.DataMerger(league_format=dict(fmt))._find_match(name, position=position)
+
+    @classmethod
+    def _value(cls, fmt, name, position):
+        row = cls._row(fmt, name, position)
+        assert row is not None, f"{name} is absent from the export {fmt} selects"
+        return float(row["trade_value"])
 
     def test_no_format_hint_keeps_old_undefined_behavior(self):
         # Not asserting a specific value here -- only that it doesn't crash and returns
@@ -257,33 +338,89 @@ class RankingsFormatSelectionOnRealBaselineTests(unittest.TestCase):
         match = merger._find_match("Brock Bowers", position="TE")
         self.assertIsNotNone(match)
 
-    def test_1qb_ppr_no_te_premium(self):
-        merger = dm.DataMerger(league_format={"scoring": "ppr", "superflex": False, "te_premium": False})
-        self.assertEqual(merger._find_match("Brock Bowers", position="TE")["trade_value"], 64.0)
+    def test_the_selected_file_is_decided_by_the_format_and_not_by_mtime(self):
+        # THE DIRECT TEST OF THE FIX. The bug was that one file served every league; the
+        # repair was that the format picks the file. So: the formats must not all land on
+        # the same export, and each format must land on the SAME export every time it is
+        # asked (a tiebreak on mtime is not a function of the format).
+        chosen = {}
+        for fmt in self._formats():
+            key = (fmt["scoring"], fmt["superflex"], fmt["te_premium"])
+            chosen[key] = self._row(fmt, "Brock Bowers", position="TE")["source_file"]
+        self.assertGreater(
+            len(set(chosen.values())), 1,
+            f"every format selected the same export -- the mtime tiebreak is back: {chosen}")
+        for fmt in self._formats():
+            key = (fmt["scoring"], fmt["superflex"], fmt["te_premium"])
+            again = self._row(fmt, "Brock Bowers", position="TE")["source_file"]
+            self.assertEqual(again, chosen[key], f"{key} selected two different files")
 
-    def test_1qb_ppr_te_premium(self):
-        merger = dm.DataMerger(league_format={"scoring": "ppr", "superflex": False, "te_premium": True})
-        self.assertEqual(merger._find_match("Brock Bowers", position="TE")["trade_value"], 96.0)
+    def test_a_superflex_league_is_served_a_superflex_export(self):
+        # The filename carries the format tag `_detect_rankings_format` reads back out of
+        # it, so the NAME of the winning file is checkable without knowing any value in it.
+        for fmt in self._formats():
+            if not fmt["superflex"]:
+                continue
+            got = self._row(fmt, "Brock Bowers", position="TE")["source_file"]
+            self.assertIn("superflex", got.lower(), f"{fmt} was served {got}")
 
-    def test_superflex_ppr(self):
-        merger = dm.DataMerger(league_format={"scoring": "ppr", "superflex": True, "te_premium": False})
-        self.assertEqual(merger._find_match("Brock Bowers", position="TE")["trade_value"], 54.0)
+    def test_a_te_premium_league_is_served_a_te_premium_export(self):
+        for fmt in self._formats():
+            if not fmt["te_premium"]:
+                continue
+            got = self._row(fmt, "Brock Bowers", position="TE")["source_file"]
+            self.assertIn("te_premium", got.lower(), f"{fmt} was served {got}")
 
-    def test_superflex_standard(self):
-        merger = dm.DataMerger(league_format={"scoring": "standard", "superflex": True, "te_premium": False})
-        self.assertEqual(merger._find_match("Brock Bowers", position="TE")["trade_value"], 36.0)
+    def test_te_premium_values_a_tight_end_above_the_same_league_without_it(self):
+        # Six paired comparisons, every scoring x superflex combination, each holding
+        # everything but the te_premium flag fixed. Direction, not magnitude.
+        pairs = 0
+        for fmt in self._formats():
+            if fmt["te_premium"]:
+                continue
+            plain = self._value(fmt, "Brock Bowers", position="TE")
+            premium = self._value({**fmt, "te_premium": True}, "Brock Bowers", position="TE")
+            self.assertGreater(
+                premium, plain,
+                f"te_premium did not raise a tight end in {fmt['scoring']} "
+                f"superflex={fmt['superflex']}: {plain} -> {premium}")
+            pairs += 1
+        self.assertEqual(pairs, 6, "a scoring or superflex axis stopped being covered")
 
-    def test_superflex_ppr_te_premium(self):
-        merger = dm.DataMerger(league_format={"scoring": "ppr", "superflex": True, "te_premium": True})
-        self.assertEqual(merger._find_match("Brock Bowers", position="TE")["trade_value"], 84.0)
+    def test_superflex_values_a_quarterback_above_the_same_league_without_it(self):
+        pairs = 0
+        for fmt in self._formats():
+            if fmt["superflex"]:
+                continue
+            one_qb = self._value(fmt, "Josh Allen", position="QB")
+            superflex = self._value({**fmt, "superflex": True}, "Josh Allen", position="QB")
+            self.assertGreater(
+                superflex, one_qb,
+                f"superflex did not raise a quarterback in {fmt['scoring']} "
+                f"te_premium={fmt['te_premium']}: {one_qb} -> {superflex}")
+            pairs += 1
+        self.assertEqual(pairs, 6, "a scoring or te_premium axis stopped being covered")
 
-    def test_1qb_standard(self):
-        merger = dm.DataMerger(league_format={"scoring": "standard", "superflex": False, "te_premium": False})
-        self.assertEqual(merger._find_match("Brock Bowers", position="TE")["trade_value"], 51.0)
+    def test_superflex_values_a_tight_end_below_the_same_league_without_it(self):
+        # The other half of the same mechanism, and the one that proves the superflex axis
+        # is doing real work rather than just adding quarterbacks to the bottom: a chart
+        # that lifts QBs to the top necessarily pushes everyone else's percentile DOWN.
+        pairs = 0
+        for fmt in self._formats():
+            if fmt["superflex"]:
+                continue
+            one_qb = self._value(fmt, "Brock Bowers", position="TE")
+            superflex = self._value({**fmt, "superflex": True}, "Brock Bowers", position="TE")
+            self.assertLess(
+                superflex, one_qb,
+                f"superflex did not crowd a tight end in {fmt['scoring']} "
+                f"te_premium={fmt['te_premium']}: {one_qb} -> {superflex}")
+            pairs += 1
+        self.assertEqual(pairs, 6, "a scoring or te_premium axis stopped being covered")
 
     def test_idp_rows_also_respond_to_the_superflex_axis(self):
         # ppr_idp_rankings.corrected.csv vs superflex_idp_rankings.corrected.csv -- the only
-        # two IDP-covering baseline files, disjoint from the six offense files above (Draft
+        # two IDP-covering baseline files, disjoint from the offense files above (Draft
         # Sharks' offense and IDP exports never share a position), so this exercises the same
         # reordering mechanism on the other half of the baseline rankings pool.
         one_qb = dm.DataMerger(league_format={"scoring": "ppr", "superflex": False, "te_premium": False})
@@ -295,14 +432,20 @@ class RankingsFormatSelectionOnRealBaselineTests(unittest.TestCase):
     def test_set_league_format_reloads_and_is_a_no_op_when_unchanged(self):
         merger = dm.DataMerger(league_format={"scoring": "ppr", "superflex": False, "te_premium": False})
         before = merger._find_match("Brock Bowers", position="TE")["trade_value"]
+        before_file = merger._find_match("Brock Bowers", position="TE")["source_file"]
         merger.set_league_format({"scoring": "ppr", "superflex": False, "te_premium": True})
         after = merger._find_match("Brock Bowers", position="TE")["trade_value"]
-        self.assertNotEqual(before, after)
-        self.assertEqual(after, 96.0)
+        after_file = merger._find_match("Brock Bowers", position="TE")["source_file"]
+        # The reload happened: a different export is now answering, and the value moved in
+        # the direction te_premium means. No literal -- see this class's docstring.
+        self.assertNotEqual(before_file, after_file)
+        self.assertGreater(float(after), float(before))
         # Calling it again with the identical format should be a cheap no-op, not a second
         # reload -- confirmed by the format sticking rather than erroring or resetting.
         merger.set_league_format({"scoring": "ppr", "superflex": False, "te_premium": True})
         self.assertEqual(merger.league_format, {"scoring": "ppr", "superflex": False, "te_premium": True})
+        self.assertEqual(
+            merger._find_match("Brock Bowers", position="TE")["source_file"], after_file)
 
 
 class PositionGroupTests(unittest.TestCase):

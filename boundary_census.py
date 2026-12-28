@@ -63,6 +63,15 @@ CENSUS: dict[str, int] = {
     "merger.external_player_values": 1,
     "merger.build_roster_table": 1,
     "merger.list_free_agents": 1,
+    # `#465d`: EXPOSE, and it is the same shape as `composite_capable_source_names` below --
+    # a question about WHICH SOURCES answered, which only the thing that loaded them can
+    # answer. Two call sites, both of which previously spelled the answer out as a hardcoded
+    # sentence instead of asking: the league header's disclosure caption and the Mock Draft
+    # scoring radio's help text. Both sentences were wrong the day `#465` added a half-PPR
+    # export, which is why this is a reach the hull SHOULD make rather than a fact it should
+    # restate (`#126`, `#338`). The server needs it too when the Mock Draft is ported, so it
+    # belongs on the API rather than inside a render path.
+    "merger.scoring_source_coverage": 2,
     # MOVE SERVER-SIDE -- the client never talks to Sleeper.
     "client.sync_league": 2,
     "client.get_players": 2,

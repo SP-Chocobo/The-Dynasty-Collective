@@ -162,10 +162,19 @@ class TheRulesAreActuallyWIRED_INTO_resolveTests(unittest.TestCase):
     def test_the_same_query_without_the_sentinel_still_resolves(self):
         """Non-vacuity for the test above AND the regression guard: the rejection must come
         from the sentinel, not from the name failing to match at all. A caller that simply did
-        not supply a club -- the trade calculator's free-text path -- still gets his match."""
+        not supply a club -- the trade calculator's free-text path -- still gets his match.
+
+        THIS ASSERTED `match_path == "key"` UNTIL `#465d`, AND THAT WAS THE VENDOR'S NAME
+        FORMAT, NOT THIS ENGINE'S CONTRACT. The export used to read `J Jefferson`, so only
+        the first-initial bridge could place him and the path was necessarily `key`; the
+        refreshed export carries `Justin Jefferson`, so the exact path places him and the
+        path is `exact`. Both are real matches. What this test is non-vacuity FOR is that he
+        matches AT ALL -- pinning which of the two routes got him there made a baseline
+        refresh read as a resolver regression."""
         got = self.merger.merge_player("Justin Jefferson")
         self.assertTrue(got.get("matched"))
-        self.assertEqual(got.get("match_path"), "key")
+        self.assertIn(got.get("match_path"), ("exact", "key"),
+                      "he matched by neither of the two paths that mean a real resolution")
 
     def test_a_free_text_lookup_with_no_team_and_no_position_still_resolves(self):
         # The exact shape app.py's trade calculator uses. This is the call that 16 tests went
@@ -330,7 +339,13 @@ class TheGuardDeclinesThePriceNotThePlayerTests(unittest.TestCase):
             if not match.get("matched"):
                 self.skipTest("the committed baseline no longer carries both J Loves")
             keys[position] = match["match_canonical_key"]
-            self.assertEqual(match["match_path"], "exact")
+            # `#465d`: WAS `assertEqual(match["match_path"], "exact")`, AND THIS TEST WAS
+            # SKIPPING ENTIRELY UNTIL THE SAME ITEM'S `_resolve` REPAIR. The exact path hit
+            # `J Love` in another namespace, correctly refused it, and RETURNED -- so the QB
+            # never reached his own key-path row and `matched` was False. Falling through
+            # instead of returning brings him back, by the KEY path, which is a real match.
+            # Pinning one of the two routes is the vendor's name format, not this contract.
+            self.assertIn(match["match_path"], ("exact", "key"))
             self.assertTrue(match["match_verified"])
         self.assertNotEqual(keys["QB"], keys["RB"],
                             "two players matched to two different vendor rows still share one "
@@ -339,37 +354,21 @@ class TheGuardDeclinesThePriceNotThePlayerTests(unittest.TestCase):
     def test_one_vendor_record_behind_two_players_still_yields_ONE_key(self):
         """The other half, and the half that must not be traded away: the key is narrower now,
         so the case it exists for has to be shown still colliding. Two pool rows at the SAME
-        position resolving to the same single row share a key, stay contested, and are still
-        both refused -- which is what keeps Bijan and Brian Robinson from each claiming a trade
-        value that belongs to exactly one of them."""
-        merger = dm.DataMerger()
-        first = merger.merge_player("Bijan Robinson", position="RB", team="ATL")
-        second = merger.merge_player("Brian Robinson", position="RB", team="ATL")
-        if not (first.get("matched") and second.get("matched")):
-            self.skipTest("the committed baseline no longer carries the Robinson pair")
-        self.assertEqual(first["match_canonical_key"], second["match_canonical_key"])
-        pool = pd.DataFrame([
-            {"player_id": "1", "name": "Bijan Robinson", "position": "RB", "team": "ATL",
-             "sleeper_points": 405.25, "trade_value": 99.0, "projection": 346.0,
-             "proj_3yr": 1000.0, "source_file": "vendor.csv",
-             "_canonical_key": first["match_canonical_key"], "_match_verified": True,
-             "_match_path": "key"},
-            {"player_id": "2", "name": "Brian Robinson", "position": "RB", "team": "ATL",
-             "sleeper_points": 89.41, "trade_value": 99.0, "projection": 346.0,
-             "proj_3yr": 1000.0, "source_file": "vendor.csv",
-             "_canonical_key": second["match_canonical_key"], "_match_verified": True,
-             "_match_path": "key"},
-        ])
-        out = dr._drop_contested_identities(pool).set_index("player_id")
-        for pid in ("1", "2"):
-            with self.subTest(player=pid):
-                self.assertTrue(pd.isna(out.loc[pid, "trade_value"]),
+        position resolving to the same single vendor row share a key, stay contested, and are
+        still both refused -- which is what stops either of them claiming a trade value that
+        belongs to exactly one of them."""
+        key, pids, pool = self._real_contested()
+        rows = pool[pool["_contested_key"].apply(lambda k: isinstance(k, tuple) and k == key)]
+        self.assertEqual(len(rows), 2, f"{key} is not a two-row contest: {len(rows)} rows")
+        self.assertEqual(sorted(rows["player_id"].astype(str)), sorted(pids))
+        # One key behind both, and neither of them priced.
+        for _, row in rows.iterrows():
+            with self.subTest(player=row["player_id"]):
+                self.assertTrue(pd.isna(row["trade_value"]),
                                 "a borrowed price survived the narrower key")
-                self.assertAlmostEqual(out.loc[pid, "sleeper_points"],
-                                       405.25 if pid == "1" else 89.41)
 
-    #: The league these three read. K/DEF/IDP are deliberately absent: the contested pair this
-    #: class is about are both running backs, and a wider universe only slows the pool build.
+    #: The league these read. K/DEF/IDP are deliberately absent: a wider universe only slows
+    #: the pool build, and the guard does not care which positions a league fields.
     ROSTER_POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX"] + ["BN"] * 6
 
     @classmethod
@@ -378,6 +377,51 @@ class TheGuardDeclinesThePriceNotThePlayerTests(unittest.TestCase):
             cls._players, _ = rdb.build_players_db_from_capture()
         return cls._players
 
+    @classmethod
+    def _real_pool(cls):
+        if not hasattr(cls, "_pool"):
+            cls._pool = dr.build_available_pool(
+                dm.DataMerger(), cls._capture_players(), set(),
+                league_usable_positions(cls.ROSTER_POSITIONS))
+        return cls._pool
+
+    @classmethod
+    def _real_contested(cls):
+        """A contested pair AS THE PRODUCTION POOL FINDS IT -- derived, never hand-named.
+
+        THE THREE TESTS BELOW NAMED BIJAN AND BRIAN ROBINSON, AND ALL THREE FAILED ON A DATA
+        REFRESH THAT BROKE NOTHING (`#465d`). The pair was contested only because the vendor
+        exported first-initial names: `B Robinson` was one row and two people answered to it.
+        The refreshed export carries full names, so `bijan robinson` and `brian robinson` are
+        two keys, each man has his own row, and there is nothing left to contest -- the right
+        outcome, read by three tests as a regression.
+
+        The guard is NOT idle on the refreshed baseline. It finds two contests, and they are
+        the purer form of the same thing: two different players who genuinely share a full
+        name at one position, with one vendor record between them. So the pair is derived
+        from the pool, and the assertions are about the SHAPE of a contest rather than about
+        which players happen to be in one this month.
+
+        Returns (key, [player_id, player_id], pool).
+        """
+        pool = cls._real_pool()
+        if "_contested_key" not in pool.columns:
+            raise unittest.SkipTest("the pool no longer records a contested key at all")
+        groups = {}
+        for _, row in pool.iterrows():
+            key = row["_contested_key"]
+            if isinstance(key, tuple):
+                groups.setdefault(key, []).append(str(row["player_id"]))
+        pairs = {k: v for k, v in groups.items() if len(v) == 2}
+        if not pairs:
+            raise unittest.SkipTest(
+                "the committed baseline carries no two-row contested identity, so the guard "
+                "cannot be exercised against real data -- it is still covered by the "
+                "synthetic _contested_pool fixture above. This is a DATA observation, not a "
+                f"defect: groups found = { {k: len(v) for k, v in groups.items()} }")
+        key = sorted(pairs)[0]
+        return key, sorted(pairs[key]), pool
+
     def test_the_contest_survives_one_of_the_pair_being_DRAFTED(self):
         """#52 phase 7.1b. The guard counted canonical-key collisions among POOL rows, and
         drafting removes a row from the pool -- so the contest disappeared the moment either
@@ -385,40 +429,31 @@ class TheGuardDeclinesThePriceNotThePlayerTests(unittest.TestCase):
 
         A contested identity is two different people resolving onto ONE vendor record. That is
         a fact about who they are; availability cannot decide it. Measured on the real capture
-        before the repair: with both Robinsons available the guard fired and neither was priced;
-        with Bijan drafted, Brian was alone in the pool, the count fell to one, and he inherited
-        the 99.0 both of them had been refused -- while Bijan carried the same 99.0 onto his own
-        roster. One value, claimed twice, by the machinery built to stop exactly that.
+        before the repair: with both available the guard fired and neither was priced; with
+        one drafted, the other was alone in the pool, the count fell to one, and he inherited
+        the value both had been refused -- while the drafted one carried the same value onto
+        his own roster. One value, claimed twice, by the machinery built to stop exactly that.
         """
+        key, pids, both_available = self._real_contested()
+        taken, survivor = pids[0], pids[1]
         merger = dm.DataMerger()
-        by_name = {}
-        for pid, info in self._capture_players().items():
-            name = dr.player_name(info, pid)
-            if name in ("Bijan Robinson", "Brian Robinson"):
-                by_name[name] = pid
-        if len(by_name) != 2:
-            self.skipTest("the committed capture no longer carries both Robinsons")
-        bijan = by_name["Bijan Robinson"]
-        usable = league_usable_positions(self.ROSTER_POSITIONS)
-
-        both_available = dr.build_available_pool(
-            merger, self._capture_players(), set(), usable)
         one_drafted = dr.build_available_pool(
-            merger, self._capture_players(), {bijan}, usable)
+            merger, self._capture_players(), {taken},
+            league_usable_positions(self.ROSTER_POSITIONS))
 
-        def brian(pool):
-            rows = pool[pool["name"].astype(str) == "Brian Robinson"]
-            self.assertEqual(len(rows), 1, "Brian Robinson is not in the pool")
+        def row_for(pool, pid):
+            rows = pool[pool["player_id"].astype(str) == pid]
+            self.assertEqual(len(rows), 1, f"{pid} is not in the pool exactly once")
             return rows.iloc[0]
 
         # Non-vacuity: the guard really does fire while both are available.
-        self.assertTrue(pd.isna(brian(both_available)["trade_value"]),
+        self.assertTrue(pd.isna(row_for(both_available, survivor)["trade_value"]),
                         "the contest is not firing even with both players on the board")
-        # ...and it still fires once his twin is off it.
+        # ...and it still fires once his namesake is off it.
         self.assertTrue(
-            pd.isna(brian(one_drafted)["trade_value"]),
+            pd.isna(row_for(one_drafted, survivor)["trade_value"]),
             "drafting one of a contested pair handed the survivor the borrowed price")
-        self.assertEqual(brian(one_drafted)["_contested_key"], ("b robinson", "RB"),
+        self.assertEqual(row_for(one_drafted, survivor)["_contested_key"], key,
                          "the refusal was performed but not recorded, so nothing can read it")
 
     def test_a_player_drafted_out_of_a_contested_pair_is_not_priced_on_his_own_roster(self):
@@ -430,17 +465,15 @@ class TheGuardDeclinesThePriceNotThePlayerTests(unittest.TestCase):
         player the pool will not price is one this engine has decided it cannot identify, and
         the roster does not get a second, looser opinion about who he is."
         """
+        key, pids, _ = self._real_contested()
+        taken = pids[0]
         merger = dm.DataMerger()
         players = self._capture_players()
-        bijan = next((pid for pid, info in players.items()
-                      if dr.player_name(info, pid) == "Bijan Robinson"), None)
-        if bijan is None:
-            self.skipTest("the committed capture no longer carries Bijan Robinson")
-        picks = [{"pick_no": 1, "round": 1, "roster_id": "1", "player_id": bijan}]
+        picks = [{"pick_no": 1, "round": 1, "roster_id": "1", "player_id": taken}]
         usable = league_usable_positions(self.ROSTER_POSITIONS)
-        pool = dr.build_available_pool(merger, players, {bijan}, usable)
+        pool = dr.build_available_pool(merger, players, {taken}, usable)
         contested = frozenset(k for k in pool.get("_contested_key", []) if isinstance(k, tuple))
-        self.assertIn(("b robinson", "RB"), contested, "the pool recorded no contest to honour")
+        self.assertIn(key, contested, "the pool recorded no contest to honour")
 
         priced = dr._team_roster_players(picks, players, "1", merger, contested)
         self.assertEqual([r["id"] for r in priced], [],
@@ -448,8 +481,8 @@ class TheGuardDeclinesThePriceNotThePlayerTests(unittest.TestCase):
         # NON-VACUITY, and it is the whole of the check: without the contested set the same
         # call prices him, so the emptiness above is the refusal and not a broken fixture.
         unguarded = dr._team_roster_players(picks, players, "1", merger)
-        self.assertEqual([r["id"] for r in unguarded], [bijan])
-        self.assertEqual(unguarded[0]["value"], 99.0)
+        self.assertEqual([r["id"] for r in unguarded], [taken])
+        self.assertIsNotNone(unguarded[0]["value"])
 
     def test_an_UNcontested_drafted_player_keeps_his_price(self):
         """The scope check. The refusal is keyed on the contest, not applied to every rostered

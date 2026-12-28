@@ -59,6 +59,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import datetime as _dt
+
 import data_merger as dm
 import draft_battery as db
 import draft_room as dr
@@ -102,6 +104,19 @@ def _board_at(depth, merger, players_db, league, season, teams, roster_ids, orde
     return boards["1"], picks
 
 
+def _baseline_date(merger) -> str | None:
+    """The newest source_date across the baseline the figures above were measured on.
+
+    `#187`: None here means the baseline declares no date at all, which is a different thing
+    from a baseline measured today -- so it is returned as None rather than as the run date.
+    """
+    dates = merger.projections.get("source_date")
+    if dates is None:
+        return None
+    usable = sorted({str(d) for d in dates.dropna() if str(d).strip()})
+    return usable[-1] if usable else None
+
+
 def main() -> int:
     rules, league, merger, players_db, season, teams, roster_ids, order = _fixture()
     floor = dr.qb_startable_floor(merger)
@@ -110,7 +125,17 @@ def main() -> int:
     report = {
         "league": rules["league"],
         "LIMITS": ("ONE league's capture. Composition and the cliff round are properties of this "
-                   "board and baseline. Sets nothing."),
+                   "board and baseline. Sets nothing. WHAT MOVED between two runs of this "
+                   "instrument is narrative and lives in POST_AUDIT_PLAN.md keyed by "
+                   "measured_at -- not here, because this file is rebuilt from scratch on "
+                   "every run and a note written into it is deleted by the next one."),
+        # `#465d`: THE RECORD COULD NOT SAY WHEN IT WAS MEASURED, AND THAT COST ITS OWN
+        # PROVENANCE. `#52 phase 6` hand-added a REMEASURED note to the JSON; this script
+        # rebuilds the report from scratch, so the next run silently deleted it. A figure
+        # whose date lives only in git history is a figure nobody checks the age of, which
+        # is the whole failure mode `#414` is about. Derived here, so it cannot be lost.
+        "measured_at": _dt.datetime.now(_dt.timezone.utc).date().isoformat(),
+        "baseline_freshest_source_date": _baseline_date(merger),
         "qb_startable_floor": round(floor, 2) if floor is not None else None,
         "qb_anchor_rank": dr.QB_STARTABLE_ANCHOR_RANK,
         "qb_floor_fraction": dr.QB_STARTABLE_FLOOR_FRACTION,

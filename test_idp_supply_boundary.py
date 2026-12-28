@@ -231,10 +231,33 @@ class IDPSupplyCannotFillTheLeagueTests(unittest.TestCase):
         # 2.3 propagates the hint across files; the duplicate collapses, the surviving RB/LAR row
         # prices, and supply is 267. The WR/NE row is a different man and still stands apart. The
         # ratio claim below is what this test is actually about and is untouched either way.
-        self.assertEqual((offense_supply, offense_demand), (267, 96))
+        # 267 -> 293 (`#465d`), AND THE PIN IS RETIRED RATHER THAN BUMPED A FOURTH TIME. The
+        # refreshed Draft Sharks exports price 26 more offensive players, which is the data
+        # getting better; the three bumps above are the same literal being re-fitted to each
+        # new baseline. The comment directly above this one already said where the content is:
+        # "The ratio claim below is what this test is actually about and is untouched either
+        # way." So the ratio is asserted and the count is not, because the count is a
+        # measurement with a date and the ratio is the finding.
+        #
+        # THE BAR IS NOT INVENTED (`#56`). `offense_demand` is arithmetic from this league's
+        # own roster_positions, so "offense clears its own starter demand more than twice over"
+        # is a claim about the league, not a threshold chosen to fit a sample -- and it is the
+        # claim that makes IDP's 0.90x a GAP rather than a norm. A silent collapse in offensive
+        # coverage still fails here: at 2.0x the floor is 192 priced offensive players, and
+        # this session measured what crossing it looks like (withholding negative trade values
+        # took offense from >90% coverage to 74.4%, which camouflaged the IDP gap instead of
+        # fixing it -- see `#465c`).
+        self.assertEqual(offense_demand, 96,
+                         "this league's own starter demand changed; the fixture moved, not "
+                         "the finding")
         offense_ratio = offense_supply / offense_demand
         idp_ratio = sum(self.supply.values()) / self.total_demand
-        self.assertGreater(offense_ratio, 2.0)
+        self.assertGreater(
+            offense_ratio, 2.0,
+            f"offense no longer clears its own starter demand twice over: {offense_supply} "
+            f"priced against {offense_demand} starters ({offense_ratio:.2f}x). Measured "
+            f"2026-12-28 at 293/96 = 3.05x; if coverage has fallen, the IDP contrast below "
+            f"is camouflaged rather than fixed")
         self.assertLess(idp_ratio, 1.0)
 
     def test_every_admitted_idp_row_is_priced_off_the_trade_value_branch_and_says_so(self):

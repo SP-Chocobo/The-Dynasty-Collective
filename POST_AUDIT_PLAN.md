@@ -31247,3 +31247,156 @@ The merger's glob is non-recursive, so they are preserved without being loaded.
 
 `baseline_provenance.json` was updated to match, and the existing guard caught that it had not
 been — seven failures, one cause, which is the ratchet working.
+
+## #465d — TWENTY-TWO FAILURES, AND ONLY TWO WERE A DEFECT
+
+`#465`, `#465b` and `#465c` refreshed the Draft Sharks baseline. The suite answered with 22
+failures. **Twenty of them were tests pinned to the old data, and two were real defects the
+refresh exposed** — both in `_resolve`, both masked for as long as the vendor shipped
+first-initial names.
+
+The useful fact is not the count. It is that **every one of the twenty named its own expiry in
+advance and nobody acted on it until the data moved.** One said so in words:
+
+> "If a real Half-PPR export is ever added, THIS test should start failing -- that is the
+> signal to also update app.py's disclosure text and the Mock Draft scoring radio's help
+> tooltip, not just this assertion."
+
+That is exactly what happened, and both `app.py` sentences it named were wrong.
+
+### The two real defects
+
+**(1) An exact-name hit at the wrong position RETURNED instead of falling through.**
+`_resolve`'s namespace rejection is correct and deliberate — the Bills' Josh Allen is not the
+defensive lineman, and no amount of roster staleness turns one into the other. But it read
+`return None, None, ...`, so a player whose full name is held by someone in another namespace
+became **unreachable**, even when his own row sat on the key path. Rejecting a row is not the
+same as having no row.
+
+Measured on the refreshed baseline, 2338 IDP players in the capture:
+
+| | |
+|---|---|
+| unmatched | 1935 |
+| blocked by an exact-name twin at another position | **2** |
+| of those, a key-path row existed and was unreachable | **1** (`Justin Jefferson` LB → `J Jefferson` LB CLE) |
+
+Small today **and it grows with every full-name export a vendor ships**, because the collision
+needs a spelled-out first name to happen at all. Travis Hunter DB is the other of the two; he
+has no IDP row, so nothing was lost there and his absence keeps its reason.
+
+Repaired by falling through. The key path applies the same namespace rejection plus
+`_different_offense_position` and the club contradiction, so nothing gets in by the back door.
+The repair also **un-skipped a test that had been skipping silently** —
+`test_two_namesakes_at_different_positions_are_two_records_not_one` declined because J Love QB
+could not be reached at all.
+
+**(2) The half-PPR coverage claim had three homes and all three went wrong on one day.**
+Two `app.py` surfaces and one test docstring each spelled out that no half-PPR export existed.
+`#465` added one. Collapsed to `DataMerger.scoring_source_coverage()`, derived from the rows
+that actually loaded (`#126`), with both surfaces placing its reason (`#338`).
+
+### What the refresh moved, and what it did not
+
+| claim | before | after | verdict |
+|---|---|---|---|
+| QB startable floor | 162.00 | **132.50** | re-measured; record updated |
+| QBs with a projection | 40 | **39** | re-measured |
+| QBs clearing the floor | 29 | **28** | re-measured |
+| **first round with no priceable QB** | **12 of 30** | **12 of 30** | **the finding SURVIVES** |
+| offense supply / demand | 267 / 96 | **293 / 96** | coverage improved; the pin is retired |
+| offensive ranking rows, ppr 1QB | — | 272 own / 21 substituted | newly measurable |
+| offensive ranking rows, half_ppr 1QB | — | **14 own / 279 substituted** | the one format genuinely approximated |
+
+### THE THRESHOLD BAND LOST ITS PLATEAU, AND THAT IS A FINDING, NOT A BUG
+
+`test_real_baseline_threshold_band_still_holds` asserted that 0.45, 0.50, 0.55 and 0.60 all
+admit the SAME number of quarterbacks — a stability basin, which is what made
+`QB_STARTABLE_FLOOR_FRACTION = 0.5` defensible as a constant nobody had to argue for. On the
+refreshed baseline they do not, and **no line of code changed**:
+
+```
+ frac   floor    QBs clearing        QB24 = 183.00
+ 0.45  119.25      29                QB25 = 180.00
+ 0.50  132.50      28                QB26 = 168.00
+ 0.55  145.75      27                QB27 = 153.00
+ 0.60  159.00      26                QB28 = 139.00
+                                     QB29 = 121.00
+```
+
+The right-hand column is the cause: the projection curve around the startable boundary is now a
+**smooth ramp**, so every 0.05 of the constant costs about one quarterback. The old curve had a
+cliff there. Measured across 0.20–0.80, the only plateaus left are 0.20–0.30 (36) and
+0.70–0.75 (22) — nowhere near where the constant sits.
+
+**WHETHER 0.5 IS STILL THE RIGHT CONSTANT IS A DECISION, NOT A TEST** (`#56`: a bound is not a
+threshold, and a magnitude nobody has argued for must not be invented to fit a sample). So the
+two halves of the old assertion were split: the ARITHMETIC invariant that belongs to this code
+— a higher bar can never admit more players, asserted now across 0.20–0.80 rather than the four
+points the plateau happened to cover — plus a non-degeneracy check that neither all nor none of
+the quarterbacks clear. **This is deliberately LESS than the old test caught**, and it is
+recorded here rather than hidden: the data property the old assertion pinned is now an open
+question and no test asserts it.
+
+For scale, 28 of 39 quarterbacks clear 132.50; in a 12-team superflex league that is sane. The
+constant is not obviously wrong. It is no longer *insensitive*, which is a different claim.
+
+### My own defect, found before the suite did
+
+The converter wrote `num(r["1yr. Proj"]) or ""`, and **`0.0 or ""` is `""` in Python**. Sixteen
+players in the source carry a genuine `1yr. Proj = 0` — Ty Simpson and Jalen Milroe among them,
+rookie quarterbacks with real three-year projections of 600 and 247. **A measured zero became an
+absence**, which is `#187` violated by my own hand. Fixed with an explicit
+`cell(v) = "" if v is None else v`; all seven files rewritten, 3–4 measured zeros kept per file,
+0 genuinely blank. It took the failure count 22 → 19 and explains both the `38 != 40`
+quarterback count and a trade-value branch drifting onto offense.
+
+It also hid a test's own defect. `test_an_injured_player_is_priced_lower_on_the_production_path`
+compared the vendor's static number against Sleeper's season sum — **two pricing sources, not a
+haircut** — and held only because a vendor row with no projection came back `None` and was
+skipped. Once zeros were real, Luke Musgrave arrived with `before=0.0, after=17.27` and the test
+said the haircut had *raised* him. It had not: 17.27 is Sleeper's estimate of a player Draft
+Sharks projects at zero. Replaced with a one-variable ablation — the same board with
+`injury_status` removed — plus a non-vacuity arm proving the control really does disable the
+haircut.
+
+### Three more ratchets, and the record that could not date itself
+
+- **The stale sentence is now banned as a STRING LITERAL anywhere in the tree**, via `ast`
+  rather than a text scan. The first cut read whole files and caught the `#465d` comments that
+  *record* the sentence — which would have pushed me toward a blanket exemption, the exact hole
+  mutation found in `#462`'s correction-record arm. A claim only reaches a surface as a
+  literal; a comment is history and must stay quotable. Docstrings are literals, deliberately,
+  and that is what forced the verbatim quotes into this file instead of into the producer's.
+- **`unpriced_block_composition.json` now stamps its own `measured_at` and the baseline's
+  freshest `source_date`.** `#52 phase 6` hand-added a `REMEASURED` note to it; this script
+  rebuilds the report from scratch, so the next run deleted it silently. A figure whose date
+  lives only in git history is a figure nobody checks the age of (`#414`). The narrative of
+  what moved between runs lives here, keyed by `measured_at`, and the file now says so.
+- **Pins that rot were replaced with the relationships they were standing in for.** The seven
+  Brock Bowers literals became: which EXPORT a format selects (ours, and what broke), and which
+  DIRECTION a value moves when one axis flips (the provider's, and a property of what a dynasty
+  chart means). Both survive a reprice; a magnitude does not. The contested-identity pair is
+  derived from the pool rather than named — Bijan and Brian Robinson stopped colliding the day
+  the vendor spelled their first names out, and the guard is **not** idle: it finds two
+  contests, both the purer form, two different players who genuinely share a full name at one
+  position with one vendor record between them.
+
+### Verification
+
+Mutation **9/9 caught, 0 survived**, every arm with `-B` (`#443`), across nine arms: the
+`_resolve` fall-through, the coverage producer's state logic and its majority bit in both
+directions, the absence-is-None claim, the literal ban, the floor's monotonicity, the haircut
+control arm, the page keying on the wrong field, and the derived contested pair. **One hole was
+found and repaired** — the arm making `mostly_own_scoring` answer `False` where nothing loaded
+survived, because the real baseline always has offensive ranking rows and the branch asserting
+None was unreachable. Two tests now reach it.
+
+Twelve gates green. `boundary_census` fired on the new reach and it is recorded as EXPOSE with
+its reason: two call sites that previously spelled the answer out instead of asking, and the
+server needs the same answer when the Mock Draft is ported. `render_trace` is **unchanged at
+868 calls** — the first draft added six captions, one per view, because the trace league is
+Full PPR and *every* flavour reads "partial" on this baseline. A warning that fires on a league
+93% served is the owner's standing rule failing toward noise, so the page keys on whether the
+majority of rows come from the league's own flavour. A majority is the natural break, not a
+tuned percentage (`#56`): it warns on half-PPR 1QB at 14/279 and stays quiet on the other five.
