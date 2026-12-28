@@ -495,11 +495,25 @@ Nothing. Working tree clean, everything through `#469b` pushed.
    cliff. The arithmetic invariant is still asserted; whether 0.5 is still the right constant
    is a decision, not a test. **OWNER/ENGINE QUESTION.**
 
-### THE REFRESH RULING IS DESIGNED AND UNBUILT
+### THE REFRESH RULING: THE LIVE HALF IS BUILT (`#470`)
 
-Two buttons, not one — a live-draft refresh (draft picks + rosters, measured **0.40s**) that is
-INCAPABLE of touching valuation, and a verification refresh (full sync + external sources,
-~5–10s). `LIVE_DATA_ACCESS.md` holds the ruling and its reasoning. Nothing is built.
+`refresh_draft_state` + `/refresh-draft` + a button in the Draft Room header. Measured on the
+owner's own league: **0.61s**, 48 picks, 12 rosters, and all 14 valuation-bearing keys
+byte-identical -- the separation is an ALLOWLIST (`sleeper_client.LIVE_REFRESH_KEYS`), so a key
+added to the snapshot later is carried over by default rather than writable by default.
+
+The verification half is `/resync`, which already existed. What is NOT built, with reasons: the
+external valuation sources have **no fetcher** (they arrive by upload through
+`/external-source`), and the startup staleness check needs a threshold for LEAGUE SNAPSHOTS
+that nobody has argued for -- the 60-day half-life the ruling cites governs VALUATION SOURCES,
+which is the half with no fetcher. `#56` forbids inventing one. **OWNER QUESTION.**
+
+A FOURTH ITEM CAME OUT OF BUILDING IT, and it is already fixed: `_with_csrf` was injected only
+by `landing`, so every POST form on a ROOM page went out without a token and was refused 403 --
+including `#447`'s shipped "Reopen this call". What remains open is that **nothing checks a form
+a builder emits still works once served**, which is how a button renders perfectly and does
+nothing.
+
 
 ### WHAT `#452` LEFT OPEN — one thing, and it is a VALUATION question
 

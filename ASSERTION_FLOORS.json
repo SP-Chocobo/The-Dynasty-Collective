@@ -20448,16 +20448,17 @@
       }
     },
     "test_sleeper_client.py": {
-      "test_methods": 61,
+      "test_methods": 70,
       "asserts": {
         "assertAlmostEqual": 4,
-        "assertEqual": 55,
-        "assertFalse": 3,
-        "assertIn": 12,
+        "assertEqual": 68,
+        "assertFalse": 5,
+        "assertGreater": 1,
+        "assertIn": 18,
         "assertIsNone": 12,
-        "assertNotIn": 4,
+        "assertNotIn": 5,
         "assertRaises": 2,
-        "assertTrue": 3
+        "assertTrue": 5
       },
       "by_method": {
         "BaselineProjectionRowsTests.test_empty_rows_refuse_to_truncate_a_committed_baseline": {
@@ -20599,6 +20600,41 @@
         },
         "PlayersDatabaseFreshnessIsDisclosedTests.test_the_state_is_derived_every_call_never_remembered": {
           "assertEqual": 2
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_a_draft_that_will_not_answer_degrades_rather_than_aborting": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_a_failed_fetch_writes_nothing_and_says_so": {
+          "assertEqual": 1,
+          "assertFalse": 1,
+          "assertIn": 2
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_a_league_with_no_snapshot_is_refused_by_name": {
+          "assertFalse": 1,
+          "assertIn": 2
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_every_valuation_key_is_outside_the_allowlist": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_no_timestamped_sibling_is_written": {
+          "assertEqual": 2
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_nothing_outside_the_allowlist_moves": {
+          "assertEqual": 2
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_synced_at_is_not_advanced": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_the_draft_fetch_has_ONE_home": {
+          "assertEqual": 2
+        },
+        "TheLiveDraftRefreshCannotTouchValuation.test_the_picks_and_rosters_really_do_move": {
+          "assertEqual": 4,
+          "assertTrue": 1
         },
         "TheManifestActuallyAppendsThePlayersRowTests.test_an_undated_row_sorts_LAST_not_first": {
           "assertEqual": 1,
@@ -22659,16 +22695,16 @@
       }
     },
     "test_the_owner_may_accept_a_call_the_engine_makes.py": {
-      "test_methods": 83,
+      "test_methods": 87,
       "asserts": {
-        "assertEqual": 57,
+        "assertEqual": 58,
         "assertFalse": 4,
         "assertGreaterEqual": 1,
-        "assertIn": 47,
+        "assertIn": 49,
         "assertIsInstance": 1,
         "assertIsNotNone": 1,
         "assertNotEqual": 6,
-        "assertNotIn": 16,
+        "assertNotIn": 17,
         "assertRegex": 1,
         "assertTrue": 6
       },
@@ -22889,6 +22925,18 @@
         "TheQueueReordersAsCallsAreCleared.test_with_no_standings_the_row_reports_none": {
           "assertEqual": 1
         },
+        "TheReopenButtonActuallyREACHESTheOwnerWorking.test_a_page_with_no_form_is_left_alone": {
+          "assertNotIn": 1
+        },
+        "TheReopenButtonActuallyREACHESTheOwnerWorking.test_a_post_form_on_a_room_page_carries_this_servers_token": {
+          "assertIn": 1
+        },
+        "TheReopenButtonActuallyREACHESTheOwnerWorking.test_every_form_on_the_page_gets_one_not_just_the_first": {
+          "assertEqual": 1
+        },
+        "TheReopenButtonActuallyREACHESTheOwnerWorking.test_the_token_is_the_one_the_server_will_accept": {
+          "assertIn": 1
+        },
         "TheRouteRecordsTheDecision.test_a_double_submit_of_a_clear_is_not_an_error": {
           "assertEqual": 1
         },
@@ -22954,15 +23002,15 @@
       }
     },
     "test_the_pick_is_ranked_where_it_can_be.py": {
-      "test_methods": 43,
+      "test_methods": 49,
       "asserts": {
         "assertEqual": 25,
         "assertGreaterEqual": 1,
-        "assertIn": 28,
+        "assertIn": 33,
         "assertIsInstance": 1,
-        "assertIsNone": 7,
+        "assertIsNone": 8,
         "assertLess": 2,
-        "assertNotIn": 7,
+        "assertNotIn": 9,
         "assertTrue": 4
       },
       "by_method": {
@@ -23042,6 +23090,24 @@
         },
         "TheDraftRoomPlacesIt.test_with_NO_unplaced_row_the_reason_is_not_printed": {
           "assertNotIn": 1
+        },
+        "TheLiveRefreshControlOnlyAppearsWhereItCanPost.test_a_league_gets_the_button": {
+          "assertIn": 2
+        },
+        "TheLiveRefreshControlOnlyAppearsWhereItCanPost.test_a_standalone_page_gets_none": {
+          "assertNotIn": 1
+        },
+        "TheLiveRefreshControlOnlyAppearsWhereItCanPost.test_it_does_not_restate_the_age_the_clock_strip_owns": {
+          "assertNotIn": 1
+        },
+        "TheLiveRefreshControlOnlyAppearsWhereItCanPost.test_it_says_what_it_will_not_touch": {
+          "assertIn": 1
+        },
+        "TheLiveRefreshControlOnlyAppearsWhereItCanPost.test_the_button_renders_even_with_no_board": {
+          "assertIn": 2
+        },
+        "TheLiveRefreshControlOnlyAppearsWhereItCanPost.test_the_committed_fixtures_carry_no_league_so_no_page_can_grow_one": {
+          "assertIsNone": 1
         },
         "TheRowsTheChartCannotPlace.test_a_placed_row_carries_NO_reason": {
           "assertTrue": 1

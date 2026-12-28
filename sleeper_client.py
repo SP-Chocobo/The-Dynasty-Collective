@@ -59,6 +59,25 @@ PLAYERS_ABSENT = "absent"
 REQUEST_TIMEOUT = 15
 SNAPSHOT_HISTORY_KEEP = 10  # timestamped snapshots kept per league beyond the always-current _latest.json
 
+#: `#470`: THE ONLY KEYS A LIVE-DRAFT REFRESH MAY WRITE, and the owner's ruling of 2026-12-28
+#: is why this is an allowlist rather than a denylist: "the live button must be INCAPABLE of
+#: touching valuation. A warning would not do; the separation does."
+#:
+#: A denylist would have to name every valuation-bearing key and stay right about them forever;
+#: a key added to the snapshot tomorrow would be writable by default, and the one thing this
+#: separation exists to guarantee would quietly stop holding. With an allowlist, the default
+#: for anything new is CARRIED OVER UNTOUCHED -- see `SleeperClient.refresh_draft_state`, which
+#: asserts its own write set against this before writing anything.
+#:
+#: `synced_at` is NOT here, deliberately: it dates the whole snapshot and every freshness
+#: surface reads it. `live_refreshed_at` is this refresh's own date, so the two ages -- and the
+#: picks' own `draft_picks_at` -- stay three separate numbers (`#414`).
+LIVE_REFRESH_KEYS = frozenset({
+    "rosters",
+    "drafts", "draft_picks", "draft_picks_for", "draft_picks_at", "draft_error",
+    "live_refreshed_at",
+})
+
 
 def players_cache_age_seconds(
     cache_dir: str = DEFAULT_CACHE_DIR, now: Optional[float] = None,
@@ -849,6 +868,116 @@ class SleeperClient:
 
     # -- aggregate sync -------------------------------------------------------
 
+    def _fetch_draft_state(self, league_id: str):
+        """`(drafts, draft_picks, picks_for, picks_at, draft_error)` for a league (`#470`).
+
+        Lifted out of `sync_league` so the live-draft refresh can make THIS call and no other.
+        The comment block in `sync_league` that explains why the picks carry their own
+        timestamp still sits at its call site, because that is where a reader meets them.
+
+        DEGRADES, NEVER ABORTS: a league with no draft, or a Sleeper that will not answer,
+        must still leave a usable snapshot behind. `draft_picks` comes back `None` rather than
+        `[]` when nothing was pulled -- an empty list is a measured claim that the draft has
+        made no picks, which is what an un-started draft looks like and exactly what a failed
+        fetch must not be mistaken for (`#187`).
+        """
+        drafts, draft_picks, draft_error = [], None, None
+        picks_for, picks_at = None, None
+        try:
+            drafts = self.get_drafts(league_id)
+            chosen = _active_draft(drafts)
+            if chosen is not None:
+                picks_for = chosen.get("draft_id")
+                draft_picks = self.get_draft_picks(str(picks_for))
+                picks_at = time.time()
+        except Exception as exc:                        # noqa: BLE001 -- degrade, never abort
+            draft_error = f"{type(exc).__name__}: {exc}"
+        return drafts, draft_picks, picks_for, picks_at, draft_error
+
+    def refresh_draft_state(self, league_id: str) -> dict:
+        """WHO IS GONE, AND NOTHING ELSE. The owner's live-draft refresh (`#470`).
+
+        THE OWNER RULED TWO BUTTONS, NOT ONE, on 2026-12-28, and the reason is not speed:
+
+            "During a draft the only thing that may move is who is gone, never what anyone is
+            worth. If both shift at once you cannot tell whether the board reordered because
+            someone was picked or because a value changed under you."
+
+        **A warning would not do; the separation does.** So this is not `sync_league` with
+        arguments -- it is a different function that CANNOT reach valuation, because the only
+        network calls it makes are `get_rosters` and `_fetch_draft_state`, and every other key
+        of the snapshot is carried across from the one already on disk by object identity.
+
+        WHAT THAT BUYS, CONCRETELY: `season_projections`, `weekly_projections`, `projections`,
+        their coverage records and `players_summary` are the same objects they were, so a board
+        priced before and after differs only in which players are still available. A reader who
+        sees the board reorder knows a pick caused it.
+
+        `synced_at` IS NOT MOVED, deliberately, and that is the half most likely to be
+        "tidied". It dates the whole snapshot, and every freshness surface reads it; advancing
+        it here would tell the owner his projections were fetched moments ago when they are as
+        old as they ever were. The live refresh dates itself in `live_refreshed_at`, beside the
+        picks' own `draft_picks_at`, so three different ages stay three different numbers
+        (`#414`).
+
+        Returns a report: `{"ok", "league_id", "picks", "rosters", "why"}` -- `picks` and
+        `rosters` are counts, `why` names the cause when `ok` is False and is "" when it is not.
+        A missing snapshot is refused BY NAME rather than quietly fetched: this route can only
+        ever refresh a league the owner already chose, which is `/resync`'s posture too.
+        """
+        existing = self.load_latest_snapshot(league_id)
+        if not existing:
+            return {"ok": False, "league_id": league_id, "picks": None, "rosters": None,
+                    "why": (f"{league_id} has no snapshot on disk, so there is nothing to bring "
+                            f"the draft up to date ON. Add the league first -- a live refresh "
+                            f"deliberately cannot fetch a league it has never seen, because "
+                            f"that would be a full sync wearing this button's name")}
+        try:
+            rosters = self.get_rosters(league_id)
+            drafts, picks, picks_for, picks_at, draft_error = self._fetch_draft_state(league_id)
+        except Exception as exc:                        # noqa: BLE001
+            # CARRIES ON WITH WHAT IS ON DISK AND SAYS SO (the owner's ruling, same date).
+            # Nothing is written, so the snapshot a room reads is the one it was already
+            # reading -- a failed refresh must not be able to leave a league worse off.
+            return {"ok": False, "league_id": league_id, "picks": None, "rosters": None,
+                    "why": (f"Sleeper did not answer ({type(exc).__name__}: {exc}), so nothing "
+                            f"was written. The board is still showing what it was showing")}
+
+        # THE WHOLE GUARANTEE IS THIS LOOP. Start from what is on disk, assign ONLY the
+        # allowlisted keys, and a key that does not appear in `LIVE_REFRESH_KEYS` is carried
+        # across untouched -- including one added to the snapshot years from now, which is why
+        # the carry-over is the default and the write is the exception.
+        updated = dict(existing)
+        fresh = {
+            "rosters": rosters,
+            "drafts": drafts,
+            "draft_picks": picks,
+            "draft_picks_for": picks_for,
+            "draft_picks_at": picks_at,
+            "draft_error": draft_error,
+            "live_refreshed_at": time.time(),
+        }
+        assert set(fresh) <= LIVE_REFRESH_KEYS, (
+            f"a live refresh tried to write {sorted(set(fresh) - LIVE_REFRESH_KEYS)}, which the "
+            f"allowlist does not cover")
+        updated.update(fresh)
+        self._write_latest_only(league_id, updated)
+        return {"ok": True, "league_id": league_id,
+                "picks": None if picks is None else len(picks),
+                "rosters": len(rosters or []), "why": ""}
+
+    def _write_latest_only(self, league_id: str, snapshot: dict) -> None:
+        """Replace `_latest.json` and write NO timestamped sibling (`#470`).
+
+        `_write_snapshot` writes both, and names the sibling after `synced_at`. A live refresh
+        does not move `synced_at`, so calling it here would OVERWRITE the timestamped file the
+        original sync left -- replacing a record of what that sync returned with something it
+        did not. The history is a history of SYNCS; a refresh of who is gone is not one, and a
+        file named for a moment it does not describe is worse than no file.
+        """
+        store_io.replace_atomically(self.cache_dir / f"{league_id}_latest.json",
+                                    json.dumps(snapshot, indent=2))
+
     def sync_league(self, league_id: str, players_db: Optional[dict[str, dict]] = None) -> dict:
         """Pull everything for one league and cache a timestamped snapshot.
 
@@ -951,17 +1080,10 @@ class SleeperClient:
         #
         # DEGRADES, NEVER ABORTS, like the projection fetch above: a league with no draft, or a
         # Sleeper that will not answer, must still produce a snapshot with rosters in it.
-        drafts, draft_picks, draft_error = [], None, None
-        picks_for, picks_at = None, None
-        try:
-            drafts = self.get_drafts(league_id)
-            chosen = _active_draft(drafts)
-            if chosen is not None:
-                picks_for = chosen.get("draft_id")
-                draft_picks = self.get_draft_picks(str(picks_for))
-                picks_at = time.time()
-        except Exception as exc:                        # noqa: BLE001 -- degrade, never abort
-            draft_error = f"{type(exc).__name__}: {exc}"
+        # `#470`: ONE HOME, TWO CALLERS. `refresh_draft_state` needs exactly this fetch and
+        # nothing else, and a second copy of it would be a second chance to disagree about
+        # which draft a league's picks belong to (`#126`).
+        drafts, draft_picks, picks_for, picks_at, draft_error = self._fetch_draft_state(league_id)
 
         snapshot = {
             "synced_at": time.time(),

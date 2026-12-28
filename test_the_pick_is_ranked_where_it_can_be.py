@@ -460,3 +460,69 @@ class TheCommittedPageShowsIt(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheLiveRefreshControlOnlyAppearsWhereItCanPost(unittest.TestCase):
+    """`#470`. The owner's live-draft refresh reaches him as a button in the Draft Room header,
+    and it must NOT reach a committed standalone page -- `#365`'s rule for links, applied to a
+    form: a page with no server behind it gets no control rather than one that posts into the
+    void. `live_source` writes `league_id` and the committed fixtures carry none, which is the
+    same key the dashboard's claim-standing form already reads the same way.
+
+    IT RENDERS IN THE HEADER, NOT ON THE CLOCK STRIP, for two reasons worth pinning. The strip
+    already owns how old the picks are, so putting the age beside the button would be the
+    second copy this repo keeps finding (`#126`). And the header renders when there is NO
+    BOARD -- the state where a refresh is most likely to be the thing that helps, because a
+    draft that had not started when the snapshot was taken has no board at all."""
+
+    @staticmethod
+    def _draft():
+        import importlib.util
+        name = "r7_draft_t470"
+        if name not in sys.modules:
+            spec = importlib.util.spec_from_file_location(
+                name, pathlib.Path(__file__).resolve().parent
+                / "ui_explore" / "round7" / "build_draft.py")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
+        return sys.modules[name]
+
+    def test_a_league_gets_the_button(self):
+        out = self._draft().build({"league_id": "L9", "league_name": "Mine"})
+        self.assertIn('action="/refresh-draft"', out)
+        self.assertIn('value="L9"', out, "the form does not carry the league it would refresh")
+
+    def test_a_standalone_page_gets_none(self):
+        out = self._draft().build({"league_name": "Committed example"})
+        self.assertNotIn("/refresh-draft", out,
+                         "a page with no server behind it carries a button that posts nowhere")
+
+    def test_the_committed_fixtures_carry_no_league_so_no_page_can_grow_one(self):
+        """THE GUARD THAT MAKES THE ABOVE STRUCTURAL rather than a property of today's
+        fixtures. If a fixture ever gains a `league_id`, this fails and whoever added it has
+        to decide deliberately whether that page should carry a live control."""
+        draft = self._draft()
+        self.assertIsNone(draft.placeholder_fixture().get("league_id"),
+                          "the placeholder fixture now names a league, so the committed page "
+                          "it builds would carry a POST button with no server behind it")
+
+    def test_the_button_renders_even_with_no_board(self):
+        # The state where refreshing is most likely to be what helps.
+        out = self._draft().build({"league_id": "L9", "draft_board": None,
+                                   "draft_board_why": "the draft has not started"})
+        self.assertIn('action="/refresh-draft"', out)
+        self.assertIn("has not started", out)
+
+    def test_it_says_what_it_will_not_touch(self):
+        """The owner's reason for two buttons was never speed, so the page carries the property
+        he is relying on while he is making a pick."""
+        out = self._draft().build({"league_id": "L9"})
+        self.assertIn("every valuation stays exactly as it is", out)
+
+    def test_it_does_not_restate_the_age_the_clock_strip_owns(self):
+        # `#126`: "12 picks made, pulled 45s ago" has one home and it is `clock_strip`.
+        control = self._draft().refresh_control({"league_id": "L9"})
+        for word in ("pulled", "ago", "picks made"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, control)

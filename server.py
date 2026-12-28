@@ -214,6 +214,14 @@ WRITES = {
              "plus the shared season-projections cache"),
     "/resync": ("sleeper_client.sync_league", "the same paths `/add` writes, and the same ones "
                                               "`app.py` writes"),
+    #: `#470`: THE ONE ROUTE THAT WRITES A SNAPSHOT WITHOUT RE-PRICING IT. It replaces
+    #: `_latest.json` and writes NO timestamped sibling, because it does not move `synced_at`
+    #: and a file named for a moment it does not describe is worse than no file. Every key
+    #: outside `sleeper_client.LIVE_REFRESH_KEYS` is carried across untouched.
+    "/refresh-draft": ("sleeper_client.refresh_draft_state",
+                       "one league's data/sleeper_snapshots/<id>_latest.json -- rosters and "
+                       "draft picks only, with every valuation key carried over from the file "
+                       "it replaces"),
     #: `#419`: this said "a provider file into data/projections/<pool>", which is wrong twice.
     #: THREE of `upload_routing`'s five destinations have no pool at all -- REFERENCE, HELD and
     #: NEEDS_LEAGUE -- and a HELD file is deliberately left in staging, which is the outcome
@@ -274,7 +282,7 @@ WRITES = {
 #: beyond prose: these are the routes that can hang, time out or 502 on someone else's outage,
 #: and the ones a test must not exercise for real (`LeagueManagementIsAControlNotASetupStep`
 #: exists to stay on the near side of exactly that line).
-REACHES_SLEEPER = frozenset({"/add", "/discover", "/resync"})
+REACHES_SLEEPER = frozenset({"/add", "/discover", "/resync", "/refresh-draft"})
 
 
 def how_to_add_html(what: str = "a league") -> str:
@@ -672,8 +680,19 @@ def _render(fx, report, build=None) -> HTMLResponse:
     # `build` lets a second room reuse this whole path -- image externalisation, the
     # WIRED WRONG banner, the asset cache -- instead of reimplementing it (`#126`, `#381`).
     # Defaulting to the dashboard keeps every existing caller unchanged.
-    page, found = pa.externalize(
-        (build or (lambda f: DASH.build(f, home="/", unbuilt=UNBUILT_ROOMS)))(fx))
+    # `#470`: `_with_csrf` BELONGS HERE TOO, AND ITS ABSENCE BROKE A SHIPPED BUTTON. Only
+    # `landing` injected the token, so every POST form on a ROOM page went out without one and
+    # `_csrf_ok` refused it with 403. That is not hypothetical: the dashboard emits
+    # `/claim-standing` -- `#447`'s "Reopen this call" -- whenever a claim has been accepted,
+    # and that form reaches the owner through this function. Found while wiring `/refresh-draft`
+    # into the Draft Room, by asking where the token comes from rather than assuming.
+    #
+    # It stays out of the BUILDERS for the reason `_with_csrf` gives: the token is a property
+    # of this process, and a builder that knew about it would emit a server's secret into a
+    # committed standalone page. Injecting on the way out is exactly right; it was just only
+    # being done on one of the two ways out.
+    page, found = pa.externalize(_with_csrf(
+        (build or (lambda f: DASH.build(f, home="/", unbuilt=UNBUILT_ROOMS)))(fx)))
     ASSETS.update(found)
     if report.failures:
         # `#434`: THE SENTENCE COMES FROM THE REPORT. This re-assembled a near-copy of
@@ -1306,6 +1325,69 @@ async def resync(request):
     return _sync_ids(ids, "Refreshed")
 
 
+async def refresh_draft(request):
+    """The owner's LIVE-DRAFT REFRESH: who is gone, and nothing else (`#470`).
+
+    DELIBERATELY NOT `_sync_ids`. That body calls `sync_league`, which re-fetches projections
+    and rewrites every valuation-bearing key -- which is precisely what the owner ruled this
+    button must be INCAPABLE of doing, on 2026-12-28:
+
+        "During a draft the only thing that may move is who is gone, never what anyone is
+        worth. If both shift at once you cannot tell whether the board reordered because
+        someone was picked or because a value changed under you."
+
+    So the separation is structural rather than a convention this handler is trusted to keep:
+    `refresh_draft_state` carries every key it does not write across from the snapshot on disk,
+    and asserts its own write set against `LIVE_REFRESH_KEYS` before writing anything.
+
+    IT TAKES A LEAGUE ID AND REFUSES WITHOUT ONE. `/resync` with no id refreshes everything,
+    which is right for a maintenance action and wrong for this one: a draft is one league's,
+    and a button on one league's Draft Room that quietly touched twelve would be a surprise
+    exactly when the owner has least attention to spare.
+    """
+    ok, form = await _csrf_ok(request)
+    if not ok:
+        return _notice("Refused", "<h1>Refused</h1><p class=\"bad\">This form did not carry "
+                       "this server's token. Reload the page and try again.</p>", 403)
+    lid = str(form.get("league_id") or "").strip()
+    if not lid:
+        return _notice("No league", '<h1>Which league?</h1><p class="warn">A live refresh is '
+                       'one league\'s draft, so it needs that league named. Use it from the '
+                       'league\'s own Draft Room.</p><p><a href="/">back</a></p>', 400)
+    if ENGINE.busy:
+        # SINGLE-FLIGHT, same reason as `_sync_ids`: two writers on one league's file is the
+        # thing the single-process design exists to prevent. Refused, never queued -- a queued
+        # refresh that lands after the next pick is worse than one that says it did not run.
+        return _notice("Busy", f'<h1>Already working</h1><p class="warn">'
+                       f'{html.escape(ENGINE.busy)}</p><p class="dim">Refused rather than '
+                       f'queued.</p><p><a href="/league/{html.escape(lid)}/draft-room">back to '
+                       f'the board</a></p>', 409)
+
+    import sleeper_client
+    with ENGINE._price_lock:
+        ENGINE.busy = f"refreshing {lid}'s draft"
+        try:
+            report = sleeper_client.SleeperClient().refresh_draft_state(lid)
+        finally:
+            ENGINE.busy = None
+    if report["ok"]:
+        ENGINE.record_write(f"draft refresh {lid}")
+        ENGINE.last_result = (f"draft refresh {lid}: {report['rosters']} rosters, "
+                              f"{report['picks']} picks")
+        return RedirectResponse(f"/league/{lid}/draft-room", status_code=303)
+
+    # A FAILED REFRESH CARRIES ON AND SAYS SO (the owner's ruling, same date). Nothing was
+    # written, so the board is still showing what it was showing -- which the notice says in
+    # those words rather than leaving the owner to wonder whether he is now looking at half
+    # of something.
+    ENGINE.last_result = f"draft refresh {lid} failed"
+    return _notice("Not refreshed",
+                   f'<h1>The board was not refreshed</h1>'
+                   f'<p class="warn">{html.escape(report["why"])}.</p>'
+                   f'<p><a href="/league/{html.escape(lid)}/draft-room">back to the board</a>'
+                   f'</p>', 502)
+
+
 async def archive(request):
     """Hide a league from the list, or bring it back. LOCAL ONLY, and nothing is deleted.
 
@@ -1718,6 +1800,7 @@ app = Starlette(
         Route("/discover", discover, methods=["POST"]),
         Route("/add", add, methods=["POST"]),
         Route("/resync", resync, methods=["POST"]),
+        Route("/refresh-draft", refresh_draft, methods=["POST"]),
         Route("/archive", archive, methods=["POST"]),
         Route("/claim-standing", claim_standing_route, methods=["POST"]),
         Route("/upload", upload, methods=["POST"]),

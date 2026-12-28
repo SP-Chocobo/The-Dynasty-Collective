@@ -349,6 +349,14 @@ def css() -> str:
     already claim (`#381` -- scoping alone does not protect against an unscoped shared rule)."""
     return """
 .drf{max-width:54rem;margin:0 auto;padding:0 22px 64px;position:relative;z-index:2}
+/* `#470`: the live-draft refresh. `flex-wrap` and the full-width note are the phone case --
+   `#428`/`#430` are both this page's own history of a control that fitted on a desktop and
+   pushed the page sideways on a handset, and the Draft Room is the surface most likely to be
+   read on one. */
+.drf .drefresh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-6px 0 20px}
+.drf .drefresh form{margin:0}
+.drf .drefresh p{margin:0;font:400 .82rem/1.45 var(--body);color:var(--ink-2);
+  flex:1 1 20rem;min-width:0}
 .drf .dhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 18px}
 .drf .dhead h1{font:400 1.75rem/1.15 var(--display);color:var(--gold-b);margin:0;
   letter-spacing:.04em}
@@ -462,6 +470,37 @@ def footer(board) -> str:
             "they are the working, and this is the answer.</p>")
 
 
+def refresh_control(fx) -> str:
+    """The owner's LIVE-DRAFT REFRESH button (`#470`), or nothing when there is no league.
+
+    A CONTROL ONLY WHEN THERE IS SOMETHING TO POST TO, which is `#365`'s rule for links
+    applied to a form: `live_source` writes `league_id` and the committed fixtures carry none,
+    so a standalone page gets no button rather than one that posts into the void. The
+    dashboard's claim-standing form reads the same key the same way.
+
+    IT RENDERS IN THE HEADER RATHER THAN ON THE CLOCK STRIP, and that is deliberate twice
+    over. `clock_strip` already owns how old the picks are -- "12 picks made, pulled 45s ago"
+    -- and repeating it here would be the second copy this repo keeps finding (`#126`). And
+    the header renders even when there is NO BOARD, which is the state where refreshing is
+    most likely to be the thing that helps: a draft that had not started when the snapshot was
+    taken has no board to show, and the button is how it gets one.
+
+    THE SENTENCE UNDER IT IS THE RULING, SAID ONCE. The owner's reason for two buttons was
+    never speed -- "during a draft the only thing that may move is who is gone, never what
+    anyone is worth" -- so the page says what this button does NOT do, because that is the
+    property the owner is relying on while he is making a pick.
+    """
+    league_id = str(fx.get("league_id") or "").strip()
+    if not league_id:
+        return ""
+    return (f'<div class="drefresh">'
+            f'<form method="post" action="/refresh-draft">'
+            f'<input type="hidden" name="league_id" value="{esc(league_id)}">'
+            f'<button class="btn" type="submit">Refresh the board</button></form>'
+            f'<p>Pulls who has been taken, and nothing else &mdash; every valuation stays '
+            f'exactly as it is.</p></div>')
+
+
 def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     board, why = fx.get("draft_board"), fx.get("draft_board_why")
     if board and board.get("candidates"):
@@ -483,6 +522,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
     <p>{esc(fx.get("league_name")) if fx.get("league_name") else absent("this capture carries a league CONFIG but no league name")}</p>
     {f'<code class="darm">{esc(arm)}</code>' if arm else ''}
   </div>
+  {refresh_control(fx)}
   {body}
 </div>
 </body></html>"""

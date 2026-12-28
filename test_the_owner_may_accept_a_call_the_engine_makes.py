@@ -818,3 +818,59 @@ class TheOwnerCanActuallySendTheReason(Redirected):
         `maxlength` here would be a magnitude chosen to look tidy, and it would silently
         truncate the owner's own reasoning."""
         self.assertNotIn("maxlength", self.block())
+
+
+class TheReopenButtonActuallyREACHESTheOwnerWorking(unittest.TestCase):
+    """`#470`, AND IT IS THIS MODULE'S OWN FEATURE THAT WAS BROKEN. Every test above checks
+    that `standing_block` EMITS the "Reopen this call" form, and it does -- correctly without a
+    token, because `_with_csrf`'s docstring is right that a builder knowing the token would
+    emit a server's secret into a committed standalone page.
+
+    **The injection on the way out was only happening on ONE of the two ways out.** `landing`
+    called `_with_csrf`; `_render` -- the path every ROOM and the served dashboard go through --
+    did not. So the form reached the owner with no token, `_csrf_ok` compared an absent field
+    against the process token, and the button answered 403.
+
+    That is the `#366` family this module's own comment names ("`standing_block` could be
+    perfect and never placed"), one layer further out: placed, rendered, and refused. Found
+    while wiring `/refresh-draft` into the Draft Room, by asking where the token comes from
+    rather than assuming a form that renders is a form that works.
+    """
+
+    class _NoFailures:
+        failures = ()
+        root_failures = ()
+        verdict = "every expected field arrived"
+
+    @staticmethod
+    def _rendered(page_html):
+        import server
+        return server._render({}, TheReopenButtonActuallyREACHESTheOwnerWorking._NoFailures(),
+                              build=lambda _fx: page_html).body.decode()
+
+    def test_a_post_form_on_a_room_page_carries_this_servers_token(self):
+        out = self._rendered(
+            '<html><body><form method="post" action="/claim-standing">'
+            '<button type="submit">Reopen this call</button></form></body></html>')
+        self.assertIn('name="csrf"', out,
+                      "a POST form rendered through the room path carries no token, so the "
+                      "server refuses it with 403 -- the button renders and does nothing")
+
+    def test_the_token_is_the_one_the_server_will_accept(self):
+        # Non-vacuity for the above: ANY hidden input named csrf would satisfy it.
+        import server
+        out = self._rendered('<html><body><form method="post" action="/x"></form></body></html>')
+        self.assertIn(f'value="{server.CSRF}"', out)
+
+    def test_a_page_with_no_form_is_left_alone(self):
+        out = self._rendered('<html><body><p>nothing to post</p></body></html>')
+        self.assertNotIn("csrf", out)
+
+    def test_every_form_on_the_page_gets_one_not_just_the_first(self):
+        # The dashboard emits one per accepted claim, so a page can carry several.
+        out = self._rendered(
+            '<html><body>'
+            '<form method="post" action="/claim-standing"></form>'
+            '<form method="post" action="/claim-standing"></form>'
+            '<form method="post" action="/refresh-draft"></form></body></html>')
+        self.assertEqual(out.count('name="csrf"'), 3)

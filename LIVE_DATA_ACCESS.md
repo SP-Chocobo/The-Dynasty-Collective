@@ -126,7 +126,24 @@ Also ruled:
 - Players belong on the VERIFICATION refresh, not the live one: a new player appearing
   mid-draft would change the board.
 
-NOT BUILT YET. This is the design, ruled and reasoned, waiting on implementation.
+**THE LIVE HALF IS BUILT** (`#470`). `SleeperClient.refresh_draft_state` + `/refresh-draft` +
+a button in the Draft Room header. Measured on the owner's own league end to end: **0.61s**,
+48 picks, 12 rosters, and the only keys that moved were `draft_picks_at` and
+`live_refreshed_at` -- all 14 valuation-bearing keys byte-identical. The separation is an
+ALLOWLIST (`sleeper_client.LIVE_REFRESH_KEYS`), not a denylist, so a key added to the snapshot
+later is carried over untouched by default rather than becoming writable by default.
+
+**THE VERIFICATION HALF IS `/resync`, WHICH ALREADY EXISTED** -- a full `sync_league`. What is
+still missing is the EXTERNAL VALUATION SOURCES, and the reason is concrete: they have no
+fetcher. They arrive by upload through `/external-source`. There is nothing to call.
+
+**THE STARTUP CHECK IS BLOCKED ON ONE DECISION AND ONE FETCHER, and the ruling's own citation is
+right about half of it.** For VALUATION SOURCES the threshold really does exist --
+`_recency_weight` halves every `COMPOSITE_RECENCY_HALFLIFE_DAYS` (60) and `#441` computed the
+deadline -- but that is the half with no fetcher. For LEAGUE SNAPSHOTS there is no threshold at
+all, and a 60-day half-life is plainly wrong for one: a snapshot a week old is stale in a
+fantasy season. **How old is too old for a league snapshot is a magnitude nobody has argued
+for**, and `#56` forbids inventing one to make a feature land. OWNER QUESTION.
 
 ## Findings from this session that live in the register, not here
 

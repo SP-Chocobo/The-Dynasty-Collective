@@ -629,3 +629,186 @@ class TheUrlGuardStillHasTeethTests(unittest.TestCase):
         text and reintroduces the thing #200 forbids."""
         source = "# /stats/nfl/regular/2024/5 is what used to ship\nX = 1\n"
         self.assertEqual(self._offenders(source), [])
+
+
+class TheLiveDraftRefreshCannotTouchValuation(unittest.TestCase):
+    """`#470`. THE OWNER RULED TWO BUTTONS, NOT ONE, on 2026-12-28, and the reason was never
+    speed:
+
+        "During a draft the only thing that may move is who is gone, never what anyone is
+        worth. If both shift at once you cannot tell whether the board reordered because
+        someone was picked or because a value changed under you."
+
+    He also ruled that **a warning would not do; the separation does**. So what is asserted
+    here is not that `refresh_draft_state` happens to leave valuation alone -- it is that it
+    CANNOT reach it, because the only network calls it makes are `get_rosters` and
+    `_fetch_draft_state`, and every key outside `LIVE_REFRESH_KEYS` is carried across from the
+    snapshot on disk.
+
+    THE KEY TEST IS DERIVED, NOT HAND-LISTED. `test_nothing_outside_the_allowlist_moves` works
+    from the snapshot's OWN keys rather than a list of valuation fields someone has to keep
+    right, so a key added to the snapshot years from now is protected the day it arrives --
+    which is the whole argument for an allowlist over a denylist.
+    """
+
+    #: Every valuation-bearing key a real snapshot carries, so the fixture is the production
+    #: SHAPE and not a convenient subset (`#204`). Measured off the owner's own capture.
+    VALUATION_KEYS = ("projections", "season_projections", "weekly_projections",
+                      "season_projection_coverage", "season_projection_regression",
+                      "projection_attempts", "projection_request", "players_summary")
+
+    def setUp(self):
+        self._dir = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(self._dir, ignore_errors=True))
+        self.client = sc.SleeperClient()
+        self.client.cache_dir = pathlib.Path(self._dir)
+        self.existing = {
+            "synced_at": 1000.0,
+            "league": {"league_id": "L", "name": "Fixture"},
+            "users": [{"user_id": "u1"}],
+            "rosters": [{"owner_id": "u1", "players": ["1"], "starters": ["1"]}],
+            "matchups": [], "nfl_state": {"week": 3, "season": "2026"},
+            "traded_picks": [],
+            "drafts": [{"draft_id": "d1", "status": "drafting"}],
+            "draft_picks": [{"pick_no": 1, "player_id": "1"}],
+            "draft_picks_for": "d1", "draft_picks_at": 900.0, "draft_error": None,
+            "projections": {"1": {"pts": 10.0}},
+            "season_projections": {"1": {"rec": 70.0}},
+            "weekly_projections": {"3": {"1": {"rec": 4.0}}},
+            "season_projection_coverage": {"weeks": [1, 2, 3]},
+            "season_projection_regression": None,
+            "projection_attempts": 18, "projection_request": {"season": "2026"},
+            "players_summary": {"players_in_payload": 12229},
+        }
+        self.client._write_snapshot("L", self.existing)
+
+    def _refresh(self, rosters=None, picks=None, drafts=None, boom=None):
+        rosters = [{"owner_id": "u1", "players": ["1", "2"], "starters": ["1", "2"]}] \
+            if rosters is None else rosters
+        picks = [{"pick_no": 1, "player_id": "1"}, {"pick_no": 2, "player_id": "2"}] \
+            if picks is None else picks
+        drafts = [{"draft_id": "d1", "status": "drafting"}] if drafts is None else drafts
+
+        def _rosters(_self, _lid):
+            # UNBOUND: `mock.patch.object` on the class replaces the function, so `self`
+            # arrives as the first argument here just as it does for the lambdas below.
+            if boom:
+                raise boom
+            return rosters
+        with mock.patch.object(sc.SleeperClient, "get_rosters", _rosters), \
+             mock.patch.object(sc.SleeperClient, "get_drafts", lambda s, lid: drafts), \
+             mock.patch.object(sc.SleeperClient, "get_draft_picks", lambda s, did: picks):
+            return self.client.refresh_draft_state("L")
+
+    def _on_disk(self):
+        import json
+        return json.loads((pathlib.Path(self._dir) / "L_latest.json").read_text())
+
+    def test_the_picks_and_rosters_really_do_move(self):
+        # NON-VACUITY FIRST. Every assertion below is about what does NOT change, and all of
+        # them would pass on a function that did nothing at all.
+        report = self._refresh()
+        self.assertTrue(report["ok"], report["why"])
+        self.assertEqual(report["picks"], 2)
+        self.assertEqual(report["rosters"], 1)
+        after = self._on_disk()
+        self.assertEqual(len(after["draft_picks"]), 2)
+        self.assertEqual(after["rosters"][0]["players"], ["1", "2"])
+
+    def test_nothing_outside_the_allowlist_moves(self):
+        """THE GUARANTEE, derived from the snapshot's own keys rather than a hand-list."""
+        import json
+        before = self._on_disk()
+        self._refresh()
+        after = self._on_disk()
+        self.assertEqual(set(before) - sc.LIVE_REFRESH_KEYS,
+                         set(after) - set(sc.LIVE_REFRESH_KEYS) - {"live_refreshed_at"},
+                         "a live refresh added or removed a key outside the allowlist")
+        for key in sorted(set(before) - sc.LIVE_REFRESH_KEYS):
+            with self.subTest(key=key):
+                self.assertEqual(
+                    json.dumps(before[key], sort_keys=True, default=str),
+                    json.dumps(after[key], sort_keys=True, default=str),
+                    f"{key} changed under a live-draft refresh. The owner's ruling is that "
+                    f"this button must be INCAPABLE of touching valuation; a key outside "
+                    f"LIVE_REFRESH_KEYS moving means the carry-over stopped being the default")
+
+    def test_every_valuation_key_is_outside_the_allowlist(self):
+        # The other direction, so the allowlist cannot be widened into valuation by accident.
+        for key in self.VALUATION_KEYS:
+            with self.subTest(key=key):
+                self.assertIn(key, self.existing, "the fixture stopped carrying this key")
+                self.assertNotIn(key, sc.LIVE_REFRESH_KEYS,
+                                 f"{key} is valuation-bearing and the live refresh may write it")
+
+    def test_synced_at_is_not_advanced(self):
+        """It dates the WHOLE snapshot and every freshness surface reads it. Advancing it here
+        would tell the owner his projections were fetched moments ago (`#414`)."""
+        self._refresh()
+        after = self._on_disk()
+        self.assertEqual(after["synced_at"], 1000.0)
+        self.assertGreater(after["live_refreshed_at"], 1000.0,
+                           "the refresh left no date of its own, so nothing can say how old "
+                           "the picks on screen are")
+
+    def test_no_timestamped_sibling_is_written(self):
+        """`_write_snapshot` names the sibling after `synced_at`, which this does not move --
+        so calling it would OVERWRITE the file the original sync left, replacing a record of
+        what that sync returned with something it did not."""
+        self._refresh()
+        siblings = sorted(p.name for p in pathlib.Path(self._dir).glob("L_*.json")
+                          if not p.name.endswith("_latest.json"))
+        self.assertEqual(siblings, ["L_1000.json"],
+                         "a live refresh wrote or replaced a timestamped snapshot")
+        import json
+        original = json.loads((pathlib.Path(self._dir) / "L_1000.json").read_text())
+        self.assertEqual(len(original["draft_picks"]), 1,
+                         "the original sync's record was overwritten by the refresh")
+
+    def test_a_league_with_no_snapshot_is_refused_by_name(self):
+        self.client.cache_dir = pathlib.Path(tempfile.mkdtemp())
+        report = self._refresh()
+        self.assertFalse(report["ok"])
+        self.assertIn("no snapshot on disk", report["why"])
+        self.assertIn("full sync wearing this button's name", report["why"],
+                      "the refusal does not say WHY a live refresh cannot just fetch it")
+
+    def test_a_failed_fetch_writes_nothing_and_says_so(self):
+        """The owner's ruling, same date: a failed refresh carries on with what is on disk and
+        says so. Nothing written means the board is still showing what it was showing."""
+        import json
+        before = json.dumps(self._on_disk(), sort_keys=True)
+        report = self._refresh(boom=RuntimeError("Sleeper said no"))
+        self.assertFalse(report["ok"])
+        self.assertIn("nothing was written", report["why"])
+        self.assertIn("Sleeper said no", report["why"], "the cause is not named")
+        self.assertEqual(json.dumps(self._on_disk(), sort_keys=True), before,
+                         "a failed refresh changed the snapshot")
+
+    def test_a_draft_that_will_not_answer_degrades_rather_than_aborting(self):
+        # `_fetch_draft_state` swallows its own failure and reports it, so the ROSTERS still
+        # land -- which is the posture `sync_league` has always had.
+        with mock.patch.object(sc.SleeperClient, "get_rosters",
+                               lambda s, lid: [{"owner_id": "u1", "players": ["9"]}]), \
+             mock.patch.object(sc.SleeperClient, "get_drafts",
+                               lambda s, lid: (_ for _ in ()).throw(RuntimeError("no draft"))):
+            report = self.client.refresh_draft_state("L")
+        self.assertTrue(report["ok"], report["why"])
+        after = self._on_disk()
+        self.assertEqual(after["rosters"][0]["players"], ["9"])
+        self.assertIn("no draft", str(after["draft_error"]))
+
+    def test_the_draft_fetch_has_ONE_home(self):
+        """`sync_league` and `refresh_draft_state` must not each decide which draft a league's
+        picks belong to (`#126`). Mutating the shared helper has to move BOTH."""
+        seen = []
+
+        def _spy(self_, lid):
+            seen.append(lid)
+            return [], None, None, None, "spied"
+        with mock.patch.object(sc.SleeperClient, "_fetch_draft_state", _spy), \
+             mock.patch.object(sc.SleeperClient, "get_rosters", lambda s, lid: []):
+            self.client.refresh_draft_state("L")
+        self.assertEqual(seen, ["L"],
+                         "refresh_draft_state does not route through the shared draft fetch")
+        self.assertEqual(self._on_disk()["draft_error"], "spied")

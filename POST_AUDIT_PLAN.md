@@ -31789,3 +31789,108 @@ unrelated quantity. `ui_explore/round3/test_front_renders_its_basis.py` writes
 committed seat fixtures and uses it as the `why_structural` REASON -- which stays correct under
 the new grammar, because `_state_for` consults it only for an ABSENT field and those stamp
 `ABSENT -- {reason}`. A measured field's stamp is never read as a sentence.
+
+## #470 — THE LIVE-DRAFT REFRESH, AND THE SEPARATION MADE STRUCTURAL
+
+The owner's ruling of 2026-12-28, built. **Two buttons, not one**, and his reason was never
+speed:
+
+> "During a draft the only thing that may move is who is gone, never what anyone is worth. If
+> both shift at once you cannot tell whether the board reordered because someone was picked or
+> because a value changed under you."
+
+He also ruled that **a warning would not do; the separation does.** So this is not `sync_league`
+with arguments. `SleeperClient.refresh_draft_state` makes exactly two network calls --
+`get_rosters` and `_fetch_draft_state` -- and every key outside `LIVE_REFRESH_KEYS` is carried
+across from the snapshot already on disk.
+
+### MEASURED ON THE OWNER'S OWN LEAGUE, END TO END
+
+    refresh_draft_state('1315157484528230400') -> ok, 48 picks, 12 rosters, 0.61s
+
+    keys that changed:    ['draft_picks_at', 'live_refreshed_at']
+    changed - allowlist:  []                       <- the guarantee
+    14 valuation-bearing keys byte-identical:  True
+
+The picks and rosters came back identical because nothing has happened in that league since, so
+the only diff is the two timestamps -- which is a better control than a busy draft would have
+been: it shows the function writes nothing it was not given.
+
+### WHY AN ALLOWLIST AND NOT A DENYLIST
+
+A denylist would have to name every valuation-bearing key and stay right about them forever. A
+key added to the snapshot tomorrow would be writable by default, and the one property this
+separation exists to guarantee would quietly stop holding. With `LIVE_REFRESH_KEYS` the default
+for anything new is CARRIED OVER UNTOUCHED, `refresh_draft_state` asserts its own write set
+against it before writing anything, and the test derives its check from the snapshot's own keys
+rather than from a list anyone has to maintain.
+
+### TWO DECISIONS INSIDE IT THAT LOOK LIKE TIDYING AND ARE NOT
+
+- **`synced_at` IS NOT MOVED.** It dates the whole snapshot and every freshness surface reads
+  it; advancing it would tell the owner his projections were fetched moments ago when they are
+  as old as they ever were. The refresh dates itself in `live_refreshed_at`, beside the picks'
+  own `draft_picks_at`, so three ages stay three numbers (`#414`).
+- **NO TIMESTAMPED SIBLING IS WRITTEN.** `_write_snapshot` names the sibling after `synced_at`,
+  which this does not move -- so calling it would OVERWRITE the file the original sync left,
+  replacing a record of what that sync returned with something it did not. The history is a
+  history of SYNCS; a refresh of who is gone is not one. A test asserts the original file still
+  holds the original picks.
+
+### A SHIPPED BUTTON WAS ANSWERING 403, AND WIRING THIS IS HOW IT WAS FOUND
+
+`_with_csrf` injects the token into every POST form **on the way out**, which is right -- the
+token is a property of this process and a builder that knew it would emit a server's secret
+into a committed standalone page. It was only being done on ONE of the two ways out: `landing`
+called it; `_render`, the path every ROOM and the served dashboard go through, did not.
+
+So the dashboard's **"Reopen this call"** -- `#447`'s own feature, emitted whenever a claim has
+been accepted -- reached the owner with no token, `_csrf_ok` compared an absent field against
+the process token, and the button answered 403. It rendered, it looked right, and it did
+nothing.
+
+Found by asking where the token would come from for `/refresh-draft` rather than assuming a
+form that renders is a form that works. That is the `#366` family one layer further out, and
+this module's own test comment had named the shape -- "`standing_block` could be perfect and
+never placed" -- while every test above it checked the BUILDER, which was never at fault.
+
+### THE OTHER HALF OF THE RULING, AND WHY IT IS NOT BUILT
+
+The verification refresh is **`/resync`, which already exists** -- a full `sync_league` of one
+league or every one. What the ruling asks for beyond that is the EXTERNAL VALUATION SOURCES,
+and those have no fetcher: they arrive by upload, through `/external-source`, which overwrites
+the exact filename `data_merger.external_upload_targets` names. There is nothing to call.
+
+**THE STARTUP CHECK SPLITS THE SAME WAY, AND THE OWNER'S OWN CITATION IS RIGHT ABOUT ONE HALF.**
+He ruled that startup "checks the AGE of the sources and fetches only if stale", noting that
+`#377` already computes what stale means so no threshold need be invented. For VALUATION
+SOURCES that is correct -- `_recency_weight` halves every `COMPOSITE_RECENCY_HALFLIFE_DAYS`
+(60), and `#441` computed the deadline at which the planted-claim test fails. But the thing
+that bar governs is the one thing with no fetcher.
+
+For LEAGUE SNAPSHOTS there is no threshold at all, and a 60-day half-life is plainly wrong for
+one: a snapshot a week old is stale in a fantasy season. **How old is too old for a league
+snapshot is a magnitude nobody has argued for, and `#56` forbids inventing one to make a
+feature land.** So the startup half is recorded as blocked on one owner decision and one
+missing fetcher, not attempted.
+
+### Verification
+
+Mutation **10/10 caught, 0 survived**, every arm with `-B`: the carry-over removed, `synced_at`
+advanced, a timestamped sibling written, a valuation key added to the allowlist, the draft fetch
+re-implemented instead of shared, the room render path losing `_with_csrf`, the control
+rendering with no league to post to, and three failure-path arms.
+
+**ONE ARM WAS BAD AND SAYING SO IS THE POINT.** The first failure-path arm wrote the existing
+snapshot back UNCHANGED and survived -- correctly, because nothing can observe it. The
+snapshot's age comes from `synced_at` inside the JSON, and the only mtime readers in the tree
+are the players and season-projections caches, which this does not touch. Checked rather than
+assumed, and replaced with two arms that express a real defect: a failed fetch that clobbers the
+rosters it could not get, and one that blanks the picks. Both caught.
+
+The control is pinned where it is for two reasons a test holds: `clock_strip` already owns how
+old the picks are, so the button does not restate it (`#126`); and the header renders when
+there is NO BOARD, which is the state where a refresh is most likely to be the thing that
+helps. A fourth test asserts the committed fixtures carry no `league_id`, so a standalone page
+cannot grow a button that posts into the void (`#365`) -- structural rather than a property of
+today's fixtures.
