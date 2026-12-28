@@ -76,14 +76,14 @@
     ],
     "files": {
       "fantasy_football_dynasty_rankings.csv": {
-        "rows": 250,
+        "rows": 394,
         "scope": "dynasty, 1QB, standard TE",
-        "source_date": "2026-08-18"
+        "source_date": "2026-12-28"
       },
       "dynasty_ppr_rankings.csv": {
-        "rows": 250,
+        "rows": 394,
         "scope": "dynasty, 1QB, PPR",
-        "source_date": "2026-08-18"
+        "source_date": "2026-12-28"
       },
       "dynasty_superflex_rankings.csv": {
         "rows": 394,
@@ -96,9 +96,9 @@
         "source_date": "2026-12-28"
       },
       "te_premium_dynasty_rankings.csv": {
-        "rows": 250,
+        "rows": 394,
         "scope": "dynasty, 1QB, TE premium",
-        "source_date": "2026-08-18"
+        "source_date": "2026-12-28"
       },
       "dynasty_te_premium_superflex_rankings.csv": {
         "rows": 394,
