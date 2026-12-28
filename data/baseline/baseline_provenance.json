@@ -37,7 +37,6 @@
     "",
     "THIS IS DOCUMENTATION, NOT AN INPUT. Nothing reads this file at runtime."
   ],
-
   "_common": {
     "origin": "paid subscription export, vendor deliberately unnamed -- see _README",
     "origin_public": false,
@@ -57,7 +56,6 @@
       "new export, so the freshness grade degrades monotonically from the dates below."
     ]
   },
-
   "data/baseline/rankings/": {
     "_note": [
       "Ten format-scoped ranking exports covering the SAME player pool under DIFFERENT league",
@@ -66,17 +64,59 @@
       "The two sleeper_*_projections.csv files in this directory are NOT covered here; they have",
       "their own record in sleeper_projection_provenance.json."
     ],
-    "columns": ["name", "team", "position", "rank", "projection", "proj_3yr", "trade_value", "source_date"],
+    "columns": [
+      "name",
+      "team",
+      "position",
+      "rank",
+      "projection",
+      "proj_3yr",
+      "trade_value",
+      "source_date"
+    ],
     "files": {
-      "fantasy_football_dynasty_rankings.csv": {"rows": 250, "scope": "dynasty, 1QB, standard TE", "source_date": "2026-08-18"},
-      "dynasty_ppr_rankings.csv": {"rows": 250, "scope": "dynasty, 1QB, PPR", "source_date": "2026-08-18"},
-      "dynasty_superflex_rankings.csv": {"rows": 250, "scope": "dynasty, superflex", "source_date": "2026-08-18"},
-      "dynasty_ppr_superflex_rankings.csv": {"rows": 250, "scope": "dynasty, superflex, PPR", "source_date": "2026-08-18"},
-      "te_premium_dynasty_rankings.csv": {"rows": 250, "scope": "dynasty, 1QB, TE premium", "source_date": "2026-08-18"},
-      "dynasty_te_premium_superflex_rankings.csv": {"rows": 250, "scope": "dynasty, superflex, TE premium", "source_date": "2026-08-18"},
+      "fantasy_football_dynasty_rankings.csv": {
+        "rows": 250,
+        "scope": "dynasty, 1QB, standard TE",
+        "source_date": "2026-08-18"
+      },
+      "dynasty_ppr_rankings.csv": {
+        "rows": 250,
+        "scope": "dynasty, 1QB, PPR",
+        "source_date": "2026-08-18"
+      },
+      "dynasty_superflex_rankings.csv": {
+        "rows": 394,
+        "scope": "dynasty, superflex",
+        "source_date": "2026-12-28"
+      },
+      "dynasty_ppr_superflex_rankings.csv": {
+        "rows": 394,
+        "scope": "dynasty, superflex, PPR",
+        "source_date": "2026-12-28"
+      },
+      "te_premium_dynasty_rankings.csv": {
+        "rows": 250,
+        "scope": "dynasty, 1QB, TE premium",
+        "source_date": "2026-08-18"
+      },
+      "dynasty_te_premium_superflex_rankings.csv": {
+        "rows": 394,
+        "scope": "dynasty, superflex, TE premium",
+        "source_date": "2026-12-28"
+      },
       "ppr_idp_rankings.corrected.csv": {
-        "rows": 425, "scope": "dynasty, 1QB, PPR, IDP", "source_date": "2026-08-19",
-        "columns_differ": ["name", "team", "position", "rank", "trade_value", "source_date"],
+        "rows": 425,
+        "scope": "dynasty, 1QB, PPR, IDP",
+        "source_date": "2026-08-19",
+        "columns_differ": [
+          "name",
+          "team",
+          "position",
+          "rank",
+          "trade_value",
+          "source_date"
+        ],
         "_note": [
           "No projection or proj_3yr column: the IDP export carries a RANK, not a point",
           "projection. That absence is the supply defect #51 measured -- 0 of 415 IDP rows are",
@@ -86,21 +126,54 @@
         ]
       },
       "superflex_idp_rankings.corrected.csv": {
-        "rows": 425, "scope": "dynasty, superflex, IDP", "source_date": "2026-08-19",
-        "columns_differ": ["name", "team", "position", "rank", "trade_value", "source_date"],
+        "rows": 425,
+        "scope": "dynasty, superflex, IDP",
+        "source_date": "2026-08-19",
+        "columns_differ": [
+          "name",
+          "team",
+          "position",
+          "rank",
+          "trade_value",
+          "source_date"
+        ],
         "_note": "Same shape and same caveat as ppr_idp_rankings.corrected.csv."
       },
-      "dynasty_kicker_rankings.csv": {"rows": 13, "scope": "dynasty, K", "source_date": "2026-08-25"},
-      "redraft_dst_rankings.csv": {"rows": 13, "scope": "redraft, DEF", "source_date": "2026-08-25"}
+      "dynasty_kicker_rankings.csv": {
+        "rows": 13,
+        "scope": "dynasty, K",
+        "source_date": "2026-08-25"
+      },
+      "redraft_dst_rankings.csv": {
+        "rows": 13,
+        "scope": "redraft, DEF",
+        "source_date": "2026-08-25"
+      },
+      "dynasty_half_ppr_superflex_rankings.csv": {
+        "rows": 394,
+        "scope": "dynasty, superflex, half PPR",
+        "source_date": "2026-12-28"
+      }
     }
   },
-
   "data/baseline/trade_value/dynasty_ppr_trade_value_chart.csv": {
     "rows": 215,
     "scope": "dynasty, PPR",
     "source_date": "2026-08-20",
-    "columns": ["asset_type", "name", "position", "value", "source_league_type", "source_scoring", "source_date"],
-    "composition": {"player": 157, "rookie_pick_slot": 48, "future_pick": 10},
+    "columns": [
+      "asset_type",
+      "name",
+      "position",
+      "value",
+      "source_league_type",
+      "source_scoring",
+      "source_date"
+    ],
+    "composition": {
+      "player": 157,
+      "rookie_pick_slot": 48,
+      "future_pick": 10
+    },
     "_note": [
       "The only committed source that prices PICKS as well as players, which is why it is loaded",
       "separately (data_merger.load_all(..., default_kind='trade_value_chart')) rather than as an",

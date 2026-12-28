@@ -4348,9 +4348,10 @@
       }
     },
     "test_baseline_provenance.py": {
-      "test_methods": 10,
+      "test_methods": 12,
       "asserts": {
-        "assertEqual": 8,
+        "assertEqual": 9,
+        "assertGreaterEqual": 1,
         "assertIn": 6,
         "assertIs": 1,
         "assertNotIn": 4
@@ -4361,6 +4362,12 @@
         },
         "CoverageIsCompleteAndDerivedTests.test_the_trade_value_chart_is_covered": {
           "assertIn": 1
+        },
+        "NoRankingsFileIsOrderedByPositionBlock.test_rank_agrees_with_trade_value_in_every_committed_rankings_file": {
+          "assertEqual": 1
+        },
+        "NoRankingsFileIsOrderedByPositionBlock.test_there_is_something_to_check": {
+          "assertGreaterEqual": 1
         },
         "TheRecordIsDocumentationNotAnInputTests.test_no_production_module_reads_it": {
           "assertNotIn": 1

@@ -31170,3 +31170,80 @@ that tests assert on, and bundling would make the fallout ambiguous.
 
 Mutation 4/4 with `-B` (`#443`): the fallback losing its reason, the trim keeping every live
 field, the field set being hand-written, and the provenance dropping a key — all CAUGHT.
+
+---
+
+## #465 — THE BASELINE WAS 132 DAYS OLD, AND THE PROVIDER'S OWN RANK COLUMN IS A TRAP
+
+The owner found that Draft Sharks exports the Dynasty Rankings tool as CSV — the same tool
+`parse_draftsharks_pdf()` has been reading out of a PDF. Four offensive formats plus IDP.
+
+### What landed
+
+| file | rows | date |
+|---|---|---|
+| `dynasty_ppr_superflex_rankings.csv` | 250 -> **394** | 2026-08-18 -> **2026-12-28** |
+| `dynasty_superflex_rankings.csv` | 250 -> **394** | same |
+| `dynasty_te_premium_superflex_rankings.csv` | 250 -> **394** | same |
+| `dynasty_half_ppr_superflex_rankings.csv` | **NEW** | **394** |
+
+The half-PPR file needed **no code at all**: `_detect_rankings_format` infers format tags from
+the FILENAME, so the right name is the whole wiring. Verified — it reads back as
+`{'scoring': 'half_ppr', 'superflex': True, 'te_premium': False}`.
+
+### THE RANK COLUMN IS A POSITIONAL BLOCK ORDERING, AND THE OWNER CAUGHT IT
+
+They said "nick bosa is 98" while the CSV in hand said 46. The projections matched exactly, so
+it was the same data — but the IDP export is grouped in blocks, not sorted by value:
+
+```
+93 Dexter Lawrence DL 3D=-1.3 | 95 Kwity Paye DL 3D=-1.4 | 96 Nick Bolton LB 3D=+16.4
+```
+
+The LB block restarting at the top. **Importing that column makes every linebacker outrank
+every defensive lineman by block position alone** — Bolton at +16.4 and Paye at -1.4 reading as
+neighbours. Nothing in 5,853 tests would have said so.
+
+**Rank is derived from `3D Value +` instead**, which reproduces Draft Sharks' own site exactly:
+derived 93/98/99 for Highsmith/Bosa/Parsons against a screen showing 93/98/99.
+
+`NoRankingsFileIsOrderedByPositionBlock` guards it. Threshold measured, not invented (`#56`):
+worst upward jump is **0.000** across every qualifying committed file and **0.413** on the
+block-ordered export; the bar sits at 0.15. Qualifying is a RULE — majority-populated
+`trade_value` — so the sparse Sleeper DST/kicker files (10 of 32, 12 of 37) exclude themselves
+rather than being named out. Mutation 2/2: re-ordering a committed file into position blocks is
+CAUGHT, and a filter that matches nothing is CAUGHT.
+
+### The measured effect, on the owner's own roster
+
+**Unpriced players: 23 this morning -> 21 after `#464`'s live universe -> 5 now.** The five
+left are one each of QB, WR, DB, DE, DT — scattered bench, not a systematic hole.
+
+Worth understanding WHY it fell this far without the IDP file: the existing FantasyPros IDP
+rankings already covered those defenders. They could not be MATCHED because the players did not
+exist in the engine's universe. `#464` unlocked pricing that was already sitting there.
+
+Format selection verified end to end — Brock Bowers, same player, three formats:
+
+| | rank | value | projection |
+|---|---|---|---|
+| PPR superflex | 17 | 64.0 | 259 |
+| TE-premium superflex | **4** | **96.0** | **309** |
+| standard superflex | 22 | 51.0 | 159 |
+
+`freshest_date` now reads **2026-12-28, staleness 0 days**.
+
+### NOT DONE, DELIBERATELY
+
+**The Draft Sharks IDP export is preserved but NOT imported.** It would be a SECOND dynasty IDP
+source alongside FantasyPros', on a different scale (3D Value and point projections against
+rank/tier/ECR), and `load_external_values` never dedupes within a source. That is the exact
+shape of the double-counting hazard `external_upload_targets`' docstring exists to describe, and
+it deserves its own item rather than riding along here.
+
+The raw exports live in `data/baseline/rankings/_draftsharks_exports/` with a README naming what
+the eight-column schema drops: **ADP, Bye, Age, 5yr. Proj, 10yr. Proj and the written analysis.**
+The merger's glob is non-recursive, so they are preserved without being loaded.
+
+`baseline_provenance.json` was updated to match, and the existing guard caught that it had not
+been — seven failures, one cause, which is the ratchet working.

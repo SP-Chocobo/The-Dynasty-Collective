@@ -6,7 +6,7 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#464`, 2026-12-28 (everything through `#460` pushed)
+## WHERE THINGS STAND — as of `#465`, 2026-12-28 (everything through `#460` pushed)
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -121,6 +121,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#462` the launcher promised ~2s for a 4.5-minute gate | **DONE** — 5 homes, 1 guard read 1; the owner found it setting the app up |
 | `#463` a misplaced paren served 500 for every room of an undrafted league | **DONE** — found by pointing it at the owner's real Sleeper account for the first time |
 | `#464` the engine was reasoning about half the league (6,594 of 12,229) | **DONE** — live `/players/nfl` first, capture as a STATED fallback; all 8 unknown ids on the owner's roster were defenders |
+| `#465` the baseline was 132 days old; the provider's own rank column is a trap | **DONE** — 4 format files at 394 rows each, rank DERIVED from 3D Value; unpriced on the owner's roster 23 -> 5 |
 
 ### `#377` IS A STANDING FAILURE — report it, never call a suite green
 

@@ -10,6 +10,7 @@ WHAT IT DOES NOT CHECK, said plainly: nothing here can verify that the numbers i
 correct, only that the record describing them still matches them.
 """
 
+import csv
 import json
 import unittest
 
@@ -144,3 +145,79 @@ class TheRecordIsDocumentationNotAnInputTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoRankingsFileIsOrderedByPositionBlock(unittest.TestCase):
+    """`#465` -- a provider's own `Rank` column is not always a global rank.
+
+    FOUND BY THE OWNER, NOT BY A TEST. They said "nick bosa is 98" while the CSV in hand said
+    46. The projections matched exactly, so it was the same data -- but Draft Sharks' IDP export
+    is grouped in POSITIONAL BLOCKS, not sorted by value. Its rows 93-96 run
+
+        93 Dexter Lawrence DL  3D=-1.3 | 95 Kwity Paye DL 3D=-1.4 | 96 Nick Bolton LB 3D=+16.4
+
+    -- the LB block restarting at the top. Importing that column as `rank` makes **every
+    linebacker outrank every defensive lineman by block position alone**: Bolton at +16.4 and
+    Paye at -1.4 would have read as neighbours, and nothing in 5,853 tests would have said so.
+
+    Deriving rank from `3D Value +` instead reproduces the provider's own site exactly --
+    93/98/99 for Highsmith/Bosa/Parsons, which is what the owner's screen showed.
+
+    WHERE THE THRESHOLD COMES FROM, rather than being invented (`#56`). Measured 2026-12-28
+    across every qualifying committed file: the worst upward jump is **0.000** in all of them,
+    and the block-ordered export measures **0.413**. 0.15 sits an order of magnitude above the
+    observed noise and well under the defect.
+
+    QUALIFYING IS A RULE, NOT A HAND-LIST. `sleeper_dst_projections.csv` and
+    `sleeper_kicker_projections.csv` carry a trade_value on 10 of 32 and 12 of 37 rows -- the
+    column is mostly absent there, so a "jump" in it measures nothing. The dynasty rankings
+    carry one on 392 of 394. The test reads files whose trade_value is MAJORITY POPULATED, so a
+    new sparse file excludes itself and a new dense one cannot.
+    """
+
+    RANKINGS = Path(__file__).resolve().parent / "data" / "baseline" / "rankings"
+    MAX_JUMP = 0.15
+
+    @staticmethod
+    def _pairs(rows):
+        out = []
+        for r in rows:
+            try:
+                out.append((float(r["rank"]), float(r["trade_value"] or 0)))
+            except (ValueError, TypeError, KeyError):
+                pass
+        out.sort()
+        return out
+
+    def _qualifying(self):
+        for path in sorted(self.RANKINGS.glob("*.csv")):
+            with path.open(encoding="utf-8") as fh:
+                rows = list(csv.DictReader(fh))
+            if not rows or "rank" not in rows[0] or "trade_value" not in rows[0]:
+                continue
+            filled = sum(1 for r in rows
+                         if (r.get("trade_value") or "").strip() not in ("", "0", "0.0"))
+            if len(rows) >= 10 and filled >= 0.8 * len(rows):
+                yield path, rows
+
+    def test_there_is_something_to_check(self):
+        """A rule-based filter that silently matches nothing is a vacuous test (`#352`)."""
+        names = [p.name for p, _ in self._qualifying()]
+        self.assertGreaterEqual(len(names), 6,
+                                f"only {len(names)} files qualified: {names}")
+
+    def test_rank_agrees_with_trade_value_in_every_committed_rankings_file(self):
+        offenders = []
+        for path, rows in self._qualifying():
+            v = self._pairs(rows)
+            span = (max(x[1] for x in v) - min(x[1] for x in v)) or 1.0
+            jump = max((v[i + 1][1] - v[i][1]) / span for i in range(len(v) - 1))
+            if jump > self.MAX_JUMP:
+                i = max(range(len(v) - 1), key=lambda j: v[j + 1][1] - v[j][1])
+                offenders.append(f"{path.name}: jump {jump:.3f} at rank "
+                                 f"{v[i][0]:.0f}->{v[i+1][0]:.0f} "
+                                 f"(value {v[i][1]} -> {v[i+1][1]})")
+        self.assertEqual([], offenders,
+                         "a rankings file's rank column disagrees with its own values, which "
+                         "is what a POSITIONAL BLOCK ordering looks like:\n  "
+                         + "\n  ".join(offenders))
