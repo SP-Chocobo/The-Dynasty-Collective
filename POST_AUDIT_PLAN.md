@@ -31894,3 +31894,66 @@ there is NO BOARD, which is the state where a refresh is most likely to be the t
 helps. A fourth test asserts the committed fixtures carry no `league_id`, so a standalone page
 cannot grow a button that posts into the void (`#365`) -- structural rather than a property of
 today's fixtures.
+
+## #470b — SEVEN GUARDS FIRED ON `#470`, AND EVERY ONE OF THEM WAS RIGHT
+
+I ran four targeted modules and all twelve gates green, and the full suite returned **seven
+failures plus `#377`**. **That is the fourth time this session** -- `#466` at module
+granularity, `#469b` at class granularity, and now with the gates green as well, which is the
+version that should be least comfortable: twelve ratchets passing is not the suite passing.
+
+Not one of the seven was noise.
+
+### FOUR: THE SERVER DOCSTRING, HELD TO ITS OWN MAPS
+
+`/refresh-draft` went into `WRITES` and `REACHES_SLEEPER` and not into the module docstring
+that lists the POST routes. Four guards said so, and they are the ones `#412`, `#418` and
+`#419` built after that very paragraph went stale three times. The route table now names it,
+and the Sleeper sentence says FOUR.
+
+**The count word is kept as prose on purpose**, which looks like the mistake `#412` warns
+about one paragraph above it. The difference is that a guard holds this one to
+`REACHES_SLEEPER` -- the count and the names both -- so it cannot go stale silently the way the
+route table once did. The line now says so about itself: ask the frozenset, this sentence is
+here to be checked rather than trusted.
+
+### TWO: A GUARD'S SUBJECT MOVED, AND BOTH ARMS CAME BACK STRONGER
+
+`test_no_picks_pulled_reads_as_None_and_never_as_an_empty_draft` and
+`test_the_capture_degrades_and_never_aborts_the_sync` read `sync_league`'s OWN SOURCE for the
+`None` default and the `try/except`. `#470` lifted the draft fetch into `_fetch_draft_state` so
+both callers share it (`#126`), so the property was intact and its ADDRESS was not -- the
+standing weakness of a guard that greps for a line.
+
+Each now does both: it inspects the one home, **and it runs the function and watches what comes
+back.** The behavioural arms are the stronger half and they pin a distinction the source grep
+never could -- a league with NO DRAFT returns `None` picks and no error, while a STARTED draft
+with no picks yet returns a measured `[]`. Those are the two states `#187` exists to keep
+apart, and nothing had ever asserted them as a pair.
+
+### ONE: `assert_vars_resolve` REFUSED TO WRITE MY OWN CSS
+
+    CSS variables used but never defined (a var() inside a font: shorthand silently
+    drops the whole rule): ['--body', '--ink-2']
+
+I wrote `var(--body)` and `var(--ink-2)` into the refresh control's note. Neither is defined on
+that page; the right names are `--sans` and `--muted`. A `var()` inside a `font:` shorthand
+drops the WHOLE declaration, so the note would have shipped unstyled with nothing saying so --
+and the gate refused the build rather than writing a page that looked fine until someone
+looked. This is the same class as `#374`'s six dead CSS rules, caught before it landed instead
+of after.
+
+### ONE: THE COMMITTED PAGES
+
+The CSS lives in the page, so three committed draft pages changed. Regenerated, and the diff
+read before accepting it: **CSS additions only, zero forms**. The committed pages carry no
+`league_id`, so `refresh_control` emits nothing on them -- which is the `#365` guard working on
+real output rather than only in its own test.
+
+### WHAT THIS SAYS ABOUT THE TWELVE GATES
+
+They are necessary and they are not the suite. `render_trace` and `page_contract` both passed
+while three committed pages did not match their builders, because the gates that cover those
+pages are TESTS rather than one of the twelve. A session that reads "twelve gates green" as
+"safe to push" has mistaken a subset for the whole -- which is the same sentence CLAUDE.md
+already carries about hand-picked modules, one layer up.

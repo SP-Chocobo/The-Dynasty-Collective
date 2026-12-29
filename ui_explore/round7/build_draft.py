@@ -355,7 +355,11 @@ def css() -> str:
    read on one. */
 .drf .drefresh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-6px 0 20px}
 .drf .drefresh form{margin:0}
-.drf .drefresh p{margin:0;font:400 .82rem/1.45 var(--body);color:var(--ink-2);
+/* `--sans` and `--muted`, NOT `--body`/`--ink-2`: those are not defined on this page, and
+   `assert_vars_resolve` refused the build over it -- a `var()` inside a `font:` shorthand
+   drops the WHOLE rule silently, so the note would have shipped unstyled with nothing saying
+   so. The gate caught it before the page was written, which is what it is for. */
+.drf .drefresh p{margin:0;font:400 .82rem/1.45 var(--sans);color:var(--muted);
   flex:1 1 20rem;min-width:0}
 .drf .dhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 18px}
 .drf .dhead h1{font:400 1.75rem/1.15 var(--display);color:var(--gold-b);margin:0;

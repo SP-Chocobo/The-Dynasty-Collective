@@ -42,9 +42,20 @@ from `WRITES` or from `writes_html`, never from here.
     /claim-standing    ->  claim_standing.accept       which claims the owner has ACCEPTED --
                                                        the only row here that is their opinion
                                                        rather than their data (`#447`)
+    /refresh-draft     ->  sleeper_client.refresh_draft_state   WHO IS GONE, and nothing else:
+                                                       rosters and draft picks, with every
+                                                       valuation key carried across from the
+                                                       snapshot it replaces (`#470`)
 
-THREE ROUTES REACH SLEEPER -- `/add`, `/resync` AND `/discover` -- and `REACHES_SLEEPER` is the
-one home for which (`#419`). Every other route touches local files only.
+FOUR ROUTES REACH SLEEPER -- `/add`, `/resync`, `/discover` AND `/refresh-draft` -- and
+`REACHES_SLEEPER` is the one home for which (`#419`). Every other route touches local files
+only.
+
+`#470` MADE IT FOUR, and the count in this sentence is exactly the thing `#412` warned about
+one paragraph up: it said THREE for as long as there were three, and a word is not a
+derivation. It is kept as prose because a guard DOES hold it to `REACHES_SLEEPER` -- the count
+and the names both -- so this line cannot go stale silently the way the route table above it
+once did. Ask the frozenset; this sentence is here to be checked, not trusted.
 
 `#419` CORRECTED THIS SENTENCE. It said "ONLY `/add` AND `/resync` REACH SLEEPER", which was
 false: `/discover` makes TWO Sleeper calls, `get_user` then `get_user_leagues`. `#418` rewrote

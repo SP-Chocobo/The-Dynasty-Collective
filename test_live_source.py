@@ -3702,29 +3702,56 @@ class TheDraftIsCapturedOrItsAbsenceIsExplained(unittest.TestCase):
                 self.assertNotEqual(ls.READ_FAILED, field.state)
                 self.assertNotIn("draft", [f.name for f in report.failures])
 
+    #: `#470` MOVED WHAT THESE TWO INSPECT, AND BOTH ARE STRONGER FOR IT. Each read
+    #: `sync_league`'s own source; the draft fetch is now `_fetch_draft_state`, shared with
+    #: `refresh_draft_state` so the two callers cannot disagree about which draft a league's
+    #: picks belong to (`#126`). The property did not change -- its ADDRESS did, which is the
+    #: standing weakness of a guard that greps for a line. So each now does both: it inspects
+    #: the one home, AND it runs the function and watches what comes back. A behavioural arm
+    #: cannot be fooled by a refactor, and the structural arm still says WHY if it breaks.
+    @staticmethod
+    def _draft_fetch_source():
+        import inspect
+        import sleeper_client
+        return inspect.getsource(sleeper_client.SleeperClient._fetch_draft_state)
+
     def test_no_picks_pulled_reads_as_None_and_never_as_an_empty_draft(self):
         """`#187`. `[]` is a measured claim that this draft has made no picks -- which is what
         an un-started draft looks like, and exactly what a failed fetch must not be taken for."""
-        import inspect
+        from unittest import mock
         import sleeper_client
-        src = inspect.getsource(sleeper_client.SleeperClient.sync_league)
-        self.assertIn("drafts, draft_picks, draft_error = [], None, None", src,
+        self.assertIn("drafts, draft_picks, draft_error = [], None, None",
+                      self._draft_fetch_source(),
                       "the unpulled state is no longer None; an empty list would make a failed "
                       "fetch indistinguishable from a draft that has not started")
+        # AND OBSERVED, not only read. A league whose draft list is empty must come back with
+        # `None` picks, and one whose draft HAS no picks yet must come back with `[]` -- the
+        # two states this contract exists to keep apart.
+        client = sleeper_client.SleeperClient()
+        with mock.patch.object(sleeper_client.SleeperClient, "get_drafts", lambda s, lid: []):
+            _d, picks, _f, _a, err = client._fetch_draft_state("L")
+        self.assertIsNone(picks, "a league with no draft reported picks rather than an absence")
+        self.assertIsNone(err, "no draft is not an error")
+        with mock.patch.object(sleeper_client.SleeperClient, "get_drafts",
+                               lambda s, lid: [{"draft_id": "d", "status": "drafting"}]), \
+             mock.patch.object(sleeper_client.SleeperClient, "get_draft_picks",
+                               lambda s, did: []):
+            _d, picks, _f, _a, _e = client._fetch_draft_state("L")
+        self.assertEqual(picks, [], "a started draft with no picks yet must be a MEASURED empty "
+                                    "list, not the same absence as a draft that does not exist")
 
     def test_the_capture_degrades_and_never_aborts_the_sync(self):
         """A league with no draft, or a Sleeper that will not answer, must still produce a
         snapshot with rosters in it -- the same posture the projection fetch above it takes."""
         import ast
-        import inspect
         import textwrap
+        from unittest import mock
         import sleeper_client
         # DEDENT AND PARSE, rather than rebuilding a wrapper function around the body. The
         # first draft spliced the source into a fake `def _f():` and got the indentation
         # wrong -- a reconstruction of the thing under test, which is the instrument error
         # `#222` is about, in a test instead of a probe.
-        tree = ast.parse(textwrap.dedent(
-            inspect.getsource(sleeper_client.SleeperClient.sync_league)))
+        tree = ast.parse(textwrap.dedent(self._draft_fetch_source()))
         guarded = [n for n in ast.walk(tree) if isinstance(n, ast.Try)
                    and any("get_drafts" in (ast.unparse(x) or "") for x in n.body)]
         self.assertTrue(guarded, "the draft fetch is not inside a try/except, so an unreachable "
@@ -3735,6 +3762,13 @@ class TheDraftIsCapturedOrItsAbsenceIsExplained(unittest.TestCase):
                             for h in handlers),
                         "the handler is narrower than Exception, so an unexpected error still "
                         "aborts the sync")
+        # AND OBSERVED: a Sleeper that raises must come back as a NAMED error rather than as
+        # an exception the caller has to survive.
+        with mock.patch.object(sleeper_client.SleeperClient, "get_drafts",
+                               lambda s, lid: (_ for _ in ()).throw(RuntimeError("down"))):
+            _d, picks, _f, _a, err = sleeper_client.SleeperClient()._fetch_draft_state("L")
+        self.assertIsNone(picks)
+        self.assertIn("down", str(err), "the failure did not travel back as a named cause")
 
 
 class TheStatusSurfaceSaysWHENTheDraftPicksWerePulled(unittest.TestCase):

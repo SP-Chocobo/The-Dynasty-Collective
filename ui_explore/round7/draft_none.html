@@ -450,6 +450,18 @@ a{color:inherit}
 }
 
 .drf{max-width:54rem;margin:0 auto;padding:0 22px 64px;position:relative;z-index:2}
+/* `#470`: the live-draft refresh. `flex-wrap` and the full-width note are the phone case --
+   `#428`/`#430` are both this page's own history of a control that fitted on a desktop and
+   pushed the page sideways on a handset, and the Draft Room is the surface most likely to be
+   read on one. */
+.drf .drefresh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-6px 0 20px}
+.drf .drefresh form{margin:0}
+/* `--sans` and `--muted`, NOT `--body`/`--ink-2`: those are not defined on this page, and
+   `assert_vars_resolve` refused the build over it -- a `var()` inside a `font:` shorthand
+   drops the WHOLE rule silently, so the note would have shipped unstyled with nothing saying
+   so. The gate caught it before the page was written, which is what it is for. */
+.drf .drefresh p{margin:0;font:400 .82rem/1.45 var(--sans);color:var(--muted);
+  flex:1 1 20rem;min-width:0}
 .drf .dhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 18px}
 .drf .dhead h1{font:400 1.75rem/1.15 var(--display);color:var(--gold-b);margin:0;
   letter-spacing:.04em}
@@ -598,6 +610,7 @@ a{color:inherit}
     <p>Probe Dynasty</p>
     
   </div>
+  
   <section class="noboard"><p class="nhd">No board</p><p class="nwy">Sleeper lists no draft for this league. A league can exist without one, so this is an absence in the data and not a failure of the read</p></section>
 </div>
 </body></html>

@@ -12616,14 +12616,14 @@
       "test_methods": 287,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 207,
+        "assertEqual": 208,
         "assertFalse": 12,
         "assertGreater": 5,
         "assertGreaterEqual": 11,
-        "assertIn": 172,
+        "assertIn": 173,
         "assertIs": 9,
         "assertIsInstance": 7,
-        "assertIsNone": 22,
+        "assertIsNone": 25,
         "assertIsNotNone": 11,
         "assertLess": 3,
         "assertNotEqual": 7,
@@ -13274,9 +13274,13 @@
           "assertIsNone": 2
         },
         "TheDraftIsCapturedOrItsAbsenceIsExplained.test_no_picks_pulled_reads_as_None_and_never_as_an_empty_draft": {
-          "assertIn": 1
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 2
         },
         "TheDraftIsCapturedOrItsAbsenceIsExplained.test_the_capture_degrades_and_never_aborts_the_sync": {
+          "assertIn": 1,
+          "assertIsNone": 1,
           "assertTrue": 2
         },
         "TheDraftIsCapturedOrItsAbsenceIsExplained.test_the_draft_field_is_NEVER_read_failed_whatever_the_input": {
