@@ -24,6 +24,11 @@ the owner's own machine, or on a VPS, has no such restriction and never did. So:
 | `raw.githubusercontent.com` | DynastyProcess open-data CSVs | proxy 403 |
 | `keeptradecut.com` | KTC crowdsourced dynasty values | proxy 403 |
 
+**THE KTC ROW IS ALLOWED AND STILL DOES NOT WORK, AND THAT IS NOT A CONTRADICTION.**
+The host answers 200; KTC's own data endpoint answers 403 and `robots.txt` disallows it.
+See the fetchability table below -- allowlisting a host says nothing about whether the
+site serves a given path to an automated client.
+
 Added by `update_environment` on the owner's approval. They persist for future sessions on this
 environment. `mcp.spritecook.ai`, `cellcog.ai`, `mcp.icons8.com` were already allowed and are
 unrelated to this app.
@@ -50,7 +55,7 @@ Measured 2026-12-28, against `data/baseline/baseline_provenance.json`:
 | source | target file (`data_merger.external_upload_targets`) | age | fetchable? |
 |---|---|---|---|
 | DynastyProcess | `players.csv` | 132d | **YES** -- open data, no account |
-| KeepTradeCut | `dynasty_superflex_halfppr.csv` | 130d | public site; not yet attempted |
+| KeepTradeCut | `dynasty_superflex_halfppr.csv` | 130d | **NO** -- 403 + `robots.txt` (`#471`) |
 | FantasyPros | `dynasty_ppr_rankings.csv` | 132d | NO -- account/subscription |
 | ESPN | (not an upload target) | 125d | NO -- staff article |
 
@@ -71,7 +76,12 @@ not a staleness problem, and refreshing will not touch it.
   `priced_claims`, which returned three. Survives a `__pycache__` clear, so it is not `#240`.
   All four visible return paths return four values. 5,848 tests pass and the real league does
   not -- the defect family this repo keeps finding.
-- `#377` remains red and refreshing KeepTradeCut is the fix; it has not been attempted yet.
+- `#377` remains red and refreshing KeepTradeCut is the fix. **ATTEMPTED 2026-12-29 (`#471`)
+  AND IT CANNOT BE DONE AUTOMATICALLY.** This line previously said "it has not been attempted
+  yet", which read as a task nobody had got to; it is a closed door. The host is reachable, the
+  rankings HTML is deliberately value-free, and the endpoint that holds the values returns 403
+  with `robots.txt` naming that exact path. So the fix for `#377` is an owner-exported PDF
+  refresh, on the owner's own schedule -- not a fetcher anyone can build.
 
 
 ## The pick chart generalizes, and the "16-team gap" was never a data gap

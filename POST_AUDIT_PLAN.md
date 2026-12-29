@@ -31957,3 +31957,145 @@ while three committed pages did not match their builders, because the gates that
 pages are TESTS rather than one of the twelve. A session that reads "twelve gates green" as
 "safe to push" has mistaken a subset for the whole -- which is the same sentence CLAUDE.md
 already carries about hand-picked modules, one layer up.
+
+## #471 — KEEPTRADECUT REFUSES ON ITS OWN AUTHORITY, AND THREE DOCUMENTS BLAMED OUR PROXY
+
+The owner asked a direct question: "Is there a way to access ktc's api direct in this sandbox
+like you did for sleeper?" The answer is **no**, and the reason is not the one this repo had
+written down three times.
+
+### The correction, which is the whole finding
+
+`data/baseline/external/keeptradecut/ATTRIBUTION.md` said, and `LIVE_DATA_ACCESS.md` echoed
+twice:
+
+> KTC's own API is blocked from this environment (confirmed directly: `CONNECT tunnel failed,
+> 403` ...)
+
+**That attributed KTC's refusal to this container's network policy, and it is wrong.** Measured
+2026-12-29, with `keeptradecut.com` on the environment's allowlist:
+
+| probe | result |
+|---|---|
+| `GET https://keeptradecut.com/` | **200**, 4,581,200 bytes of real HTML |
+| TLS peer | `subject: CN=keeptradecut.com`, issuer GoDaddy G2, `verify ok` |
+| `GET /dynasty-rankings` | **200**, 348,640 bytes |
+| `GET /dynasty-rankings/player-pool?v=<version>&sr=2` | **403 Forbidden**, 9 bytes |
+| `GET /api/players`, `/api/dynasty-rankings` | 404 — there is no public API to ask |
+
+And the site says so itself, in the one machine-readable place for saying it:
+
+    User-agent: *
+    Allow: /
+    Disallow: /dynasty-rankings/player-pool
+    Disallow: /fantasy-rankings/player-pool
+    Disallow: /devy-rankings/player-pool
+    Disallow: /dynasty-rankings/histories
+
+Two independent signals agreeing — a 403 on the endpoint and a `robots.txt` naming that exact
+path while allowing the rest of the site — is a stated policy, not an obstacle.
+
+**THE DISTINCTION IS THE POINT, BECAUSE THE TWO READINGS IMPLY OPPOSITE ACTIONS.** "Our proxy
+blocks it" means allowlist the host and the problem is solved. That was tried — the host IS
+allowlisted, and it changed nothing. "KTC refuses the endpoint and publishes that it does"
+means no allowlist will ever help, and the owner's own PDF export is not a workaround for a
+sandbox limitation but the actual route. A session reading the old sentence would have spent
+its time on the network policy, which is the wrong half of the system.
+
+### They closed the back door deliberately, which is worth recording
+
+`/dynasty-rankings` is `Allow:`-ed and returns 200, so an automated client may read it. It
+carries **`var playersArray = []`** — empty. The page fills it client-side via
+`/early/dataCache.js`, which fetches the disallowed `player-pool` endpoint keyed on a
+`playersVersion` page global (`2612290140-059318964f9380ef`, which reads as 2026-12-29 01:40).
+The homepage carries `superflexPlayers` and `oneQBPlayers` with **three rows each** — the
+featured players, not a ranking.
+
+So the values are reachable only from the path robots.txt disallows. A headless browser would
+execute that JS and get them, but that is the same disallowed fetch wearing a browser's
+fingerprint; so is a third-party mirror of someone else's scrape. Neither is access.
+
+### The fetcher, built for the one source that permits it
+
+`external_fetch.py` (new). `FETCHABLE` holds **DynastyProcess** alone — the open-data,
+GPL-3.0, unauthenticated endpoint its own ATTRIBUTION says is "why this lives in git as-is."
+`WHY_NOT` holds a reason per source, each drawn from a decision already recorded rather than
+made here. `source_states()` derives the roster from `external_upload_targets`, so a source
+added there cannot go unaccounted for: it surfaces with `fetchable: False` and a reason saying
+nobody has recorded one, which is louder than being absent from a hand-written list.
+
+It writes through `data_merger.replace_external_export` and nowhere else (`#126`, `#412`) — a
+test reads the module's own source and forbids a second writer appearing later. A reshaped
+export is **refused**, not mapped blind (`#201`): the vendor renaming a column would otherwise
+produce a file of blanks that `load_external_values` accepts and the composite reprices every
+player against — a plausible file about nothing.
+
+### The 698 -> 574 coverage drop is 0.047%, and the one real name is a rename
+
+Reconnaissance flagged that the live export carries 574 rows against the committed 698, and
+`sync_league`'s MANDATE 2.1(b) precedent says to record a drop rather than prevent it. Measured
+rather than assumed:
+
+| | |
+|---|---|
+| committed | 698 rows, 697 names, `source_date` 2026-08-14 (137 days) |
+| live | 574 rows, 574 names, `source_date` 2026-12-25 (4 days) |
+| dropped | 154 names, carrying **2,041 of 447,042** total `value_1qb` — 0.46% |
+| of which | KC Concepcion (1832), **renamed** to "KC Concepcion Jr." and revalued UP to 3604 |
+| true loss | **209 points, 0.047%** |
+| next most valuable drop | Aaron Rodgers at 51. Every other one is 0-5 |
+| already zero | 36 of the 154 |
+| added | 31 names |
+
+So the drop is dead weight plus one rename, and `#465`'s concern about trading breadth for
+freshness does not arise on this data. The refreshed file is kept.
+
+**IT LANDED AS A TEST SIDE EFFECT, WHICH IS WORTH SAYING RATHER THAN TIDYING AWAY.** A probe
+called `refresh_all()` without the stub opener, so it performed a real fetch and replaced the
+tracked baseline. The write is correct and the file validates — the merger reads it and reports
+`2026-12-25` for DynastyProcess beside `2026-08-20` for the other three — but a baseline
+replacement should be a decision, not a byproduct, and the only reason it stands is that the
+delta above was then measured. The tests now inject an opener in every arm for exactly this
+reason.
+
+### The defect this item found in its own new code
+
+`fetch_source` hardcoded `"was": None` on the non-fetchable branch while `refresh_all`
+hand-built the same record with `_existing_row_count(source)`. One fact, two answers:
+
+    _existing_row_count('keeptradecut')   ->  499
+    fetch_source('keeptradecut')['was']   ->  None      <-- "there was never anything here"
+    refresh_all() -> keeptradecut['was']  ->  499
+
+`None` is not a small error here. It is the `#187` violation this repo exists to catch: a
+missing key is not a missing value, and a surface reading `was: None` would report that KTC had
+no copy at all while 499 rows sat on disk. Fixed by collapsing both paths to one — `refresh_all`
+is now one call per source, fetchable or not — which is the `#126` half.
+
+### Verification
+
+`test_external_fetch.py`, 26 tests, covering the mapping, three refusal paths, the carry-on
+ruling, the one-writer rule, the vendor-date rule, and that nothing identifying leaves the
+machine. **Mutation: 10 arms, 10 CAUGHT, 0 survived, 0 failed to apply**, every arm under `-B`
+(`#443`), tree restored green after each:
+
+| arm | fired |
+|---|---|
+| `was: None` restored (this item's own defect) | `..._reports_the_rows_it_actually_holds` |
+| `refresh_all` hand-builds the record again | `test_both_entry_points_agree_about_the_same_source` |
+| reshaped export mapped blind | `..._refuses_and_names_it`, `..._writes_nothing` |
+| empty export accepted | `test_an_export_with_no_rows_refuses` |
+| `source_date` reports the oldest row | `test_a_mixed_date_export_reports_the_newest` |
+| undated export stamped with today | `..._reports_None_rather_than_today` |
+| unknown source falls through blank | `..._reports_the_question_rather_than_a_blank` |
+| agent string carries an identifier | `..._names_the_program_and_nothing_else` |
+| dead host raises instead of reporting | `test_a_dead_host_reports_without_writing` |
+| KTC's reason blames the proxy again | `..._names_the_endpoint_and_robots_not_the_proxy` |
+
+### What is NOT done
+
+The `/refresh-sources` route, its button, and the `WRITES` registration are **not built**. This
+item is the producer, the correction, and the measurement; the surface is the next step, and
+`#470`'s live-draft refresh is the pattern it should follow. `#377` remains red, and this item
+closes the question of whether a fetcher could fix it: it cannot. The fix is an owner-exported
+PDF refresh, on the owner's own schedule.

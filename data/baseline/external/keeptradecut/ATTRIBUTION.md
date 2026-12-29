@@ -4,9 +4,29 @@ Superflex / .5 PPR format, TE Premium off. Pulled by the user as 10 PDF exports 
 own paginated view (ranks 1-50 through 451-500, in 50-row chunks), captured 2026-08-20 (no
 per-row date is printed on the page, just a relative "updated N minutes ago").
 
-KTC's own API is blocked from this environment (confirmed directly: `CONNECT tunnel failed,
-403` when this baseline effort tried it for the DynastyProcess/FantasyPros additions) and,
-like FantasyPros, sits behind normal site access rather than an open-data license -- same
+**THIS PARAGRAPH SAID "KTC's own API is blocked FROM THIS ENVIRONMENT (confirmed directly:
+`CONNECT tunnel failed, 403`)" AND IT BLAMED THE WRONG PARTY.** Re-tested 2026-12-29 at
+`#471`, after `keeptradecut.com` was added to the environment's allowlist: the host answers
+**200** and serves real HTML (4.58 MB, certificate `CN=keeptradecut.com`, GoDaddy-issued,
+verify ok). What refuses is the DATA endpoint, and it refuses on KTC's own authority:
+
+    GET /dynasty-rankings/player-pool?v=<version>&sr=2   ->  403 Forbidden   (9 bytes)
+
+and `robots.txt` names that exact path, while allowing the rest of the site:
+
+    User-agent: *
+    Allow: /
+    Disallow: /dynasty-rankings/player-pool
+    Disallow: /dynasty-rankings/histories
+
+The distinction is the whole point, because the two readings imply OPPOSITE actions. "Our proxy
+blocks it" means allowlist the host and the problem is solved -- that was tried, and it was not.
+"KTC refuses the endpoint and says so in robots.txt" means no allowlist will ever help, and the
+PDF route below is not a workaround for a sandbox limitation but the actual answer. The rankings
+HTML is deliberately empty of values (`var playersArray = []`, filled client-side from the
+disallowed endpoint), so there is nothing to read from the page that `Allow: /` covers.
+
+KTC, like FantasyPros, sits behind normal site access rather than an open-data license -- same
 class of concern already worked through for Draft Sharks/DynastyProcess/FantasyPros earlier
 in this effort. Applying that same resolved policy: facts-only extraction (rank/name/asset
 type/position/tier/value/trend), never the site's own page/branding, attributed here rather

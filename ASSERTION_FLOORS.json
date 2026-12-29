@@ -9962,6 +9962,125 @@
         "early_returns": 0
       }
     },
+    "test_external_fetch.py": {
+      "test_methods": 26,
+      "asserts": {
+        "assertEqual": 17,
+        "assertFalse": 4,
+        "assertGreater": 3,
+        "assertIn": 8,
+        "assertIsInstance": 1,
+        "assertIsNone": 3,
+        "assertIsNotNone": 1,
+        "assertNotIn": 8,
+        "assertRaises": 3,
+        "assertTrue": 7
+      },
+      "by_method": {
+        "AFailedFetchCarriesOnAndSaysSo.test_a_dead_host_reports_without_writing": {
+          "assertFalse": 1,
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "AFailedFetchCarriesOnAndSaysSo.test_a_failure_still_reports_the_coverage_it_has": {
+          "assertGreater": 1,
+          "assertIsInstance": 1
+        },
+        "AReshapedExportIsRefusedRatherThanGuessedAt.test_a_refused_fetch_writes_nothing": {
+          "assertFalse": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "AReshapedExportIsRefusedRatherThanGuessedAt.test_a_renamed_value_column_refuses_and_names_it": {
+          "assertIn": 1,
+          "assertRaises": 1
+        },
+        "AReshapedExportIsRefusedRatherThanGuessedAt.test_an_export_with_no_rows_refuses": {
+          "assertIn": 1,
+          "assertRaises": 1
+        },
+        "AReshapedExportIsRefusedRatherThanGuessedAt.test_bytes_that_are_not_text_refuse": {
+          "assertRaises": 1
+        },
+        "ASourceThatCannotRefreshStillReportsItsCoverage.test_a_non_fetchable_source_reports_the_rows_it_actually_holds": {
+          "assertFalse": 1,
+          "assertGreater": 1,
+          "assertIsNotNone": 1
+        },
+        "ASourceThatCannotRefreshStillReportsItsCoverage.test_a_source_with_no_file_on_disk_reports_None_not_zero": {
+          "assertIsNone": 1
+        },
+        "ASourceThatCannotRefreshStillReportsItsCoverage.test_both_entry_points_agree_about_the_same_source": {
+          "assertEqual": 1
+        },
+        "EverySourceIsAccountedForEitherWay.test_a_source_in_neither_half_reports_the_question_rather_than_a_blank": {
+          "assertFalse": 1,
+          "assertIn": 2,
+          "assertTrue": 1
+        },
+        "EverySourceIsAccountedForEitherWay.test_every_recorded_reason_is_a_sentence_not_a_shrug": {
+          "assertGreater": 1,
+          "assertNotIn": 1
+        },
+        "EverySourceIsAccountedForEitherWay.test_every_upload_target_is_fetchable_or_carries_a_reason": {
+          "assertTrue": 1
+        },
+        "EverySourceIsAccountedForEitherWay.test_no_source_is_both_fetchable_and_excused": {
+          "assertEqual": 1
+        },
+        "ItWritesThroughTheOneWriter.test_nothing_in_this_module_opens_a_file_for_writing": {
+          "assertNotIn": 3
+        },
+        "ItWritesThroughTheOneWriter.test_the_fetch_hands_its_bytes_to_replace_external_export": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "KeepTradeCutsRefusalIsRecordedAsItsOwnNotOurs.test_the_reason_names_the_endpoint_and_robots_not_the_proxy": {
+          "assertIn": 2,
+          "assertNotIn": 2
+        },
+        "NothingIdentifyingLeavesThisMachine.test_the_agent_string_names_the_program_and_nothing_else": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "NothingIdentifyingLeavesThisMachine.test_the_request_carries_no_header_beyond_the_agent": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "TheMappingProducesTheShapeTheCompositeAlreadyReads.test_the_header_it_writes_matches_the_file_on_disk": {
+          "assertEqual": 1
+        },
+        "TheMappingProducesTheShapeTheCompositeAlreadyReads.test_vendor_columns_are_renamed_to_ours_and_extras_dropped": {
+          "assertEqual": 5,
+          "assertNotIn": 1
+        },
+        "TheMappingProducesTheShapeTheCompositeAlreadyReads.test_what_it_writes_reads_back_as_the_same_rows": {
+          "assertEqual": 1
+        },
+        "TheReportNamesEverySourceNotOnlyTheOneThatWorks.test_a_successful_fetch_carries_an_empty_why_not_a_filler_one": {
+          "assertEqual": 3,
+          "assertTrue": 1
+        },
+        "TheReportNamesEverySourceNotOnlyTheOneThatWorks.test_every_row_of_the_report_carries_a_why_or_an_ok": {
+          "assertTrue": 1
+        },
+        "TheReportNamesEverySourceNotOnlyTheOneThatWorks.test_refresh_all_reports_fetchable_and_not_alike": {
+          "assertEqual": 1
+        },
+        "TheSourceDateIsTheVendorsNewestNotOurs.test_a_mixed_date_export_reports_the_newest": {
+          "assertEqual": 1
+        },
+        "TheSourceDateIsTheVendorsNewestNotOurs.test_an_export_with_no_dates_reports_None_rather_than_today": {
+          "assertIsNone": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_fact_exposure.py": {
       "test_methods": 16,
       "asserts": {
