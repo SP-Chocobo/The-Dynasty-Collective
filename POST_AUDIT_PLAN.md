@@ -32644,3 +32644,125 @@ owner, not to this file."* The §7.10 ruling binds THAT FILE, not the exports RE
 register, both of which name the vendor legitimately. Corrected by naming the anchor without
 its vendor token. **The gate suite cannot see this and the full suite can**, which is one more
 entry for the same column.
+
+## #474b — I APPLIED A RULING ABOUT A COLUMN TO A ROW, AND IT COST 181 PRICEABLE DEFENDERS
+
+`#474` truncated the IDP files at zero and I justified it from seven offensive files and a
+commit message. **It is the wrong unit, and the measurement that says so is the one `#51` has
+always asked for: does the board run out of ROWS?**
+
+### THE MEASUREMENT, ON THE REAL UNIVERSE
+
+One process, one code version, production's inputs, only the two pool files swapped:
+
+| | baseline IDP rows | with `trade_value` | with `projection` | **PRICED on a HEAVY_IDP board** | DL / LB / DB |
+|---|---|---|---|---|---|
+| **A** truncate the ROW (`#474`, `0d0343a`) | 131 | 131 | 131 | **114** | 28 / 48 / 38 |
+| **B** truncate the COLUMN (this) | 438 | **131** | 438 | **295** | 75 / 98 / 122 |
+
+**THE OWNER'S LEAGUE STARTS 160 DEFENDERS** -- 16 teams by 2 DL, 2 LB, 2 DB and 4 IDP flex.
+Option A prices 114 of them. **The league cannot field its defenses**, which is `#51`
+reproduced by my own conversion, four hours after an entry claiming `#51` closed.
+
+**AND OPTION B COSTS THE THING `#465c` PROTECTED NOTHING.** 131 rows carry a `trade_value`
+under either option -- the identical 131. `#465c`'s argument was about the trade_value
+POPULATION, "a reference line other measurements are read against", and column-truncation
+leaves that population untouched while keeping 307 rows that carry a real points projection,
+which is the anchor IDP now prices on. It also wins on `#465c`'s OWN metric: on the 411 tests
+in the eleven affected modules, **A fails 31 and B fails 24**.
+
+**WHAT `#465c` ACTUALLY REJECTED WAS A THIRD THING.** Its "withheld" arm withheld the ROW, and
+at that time those rows had nothing at all to offer -- IDP carried no points. Column-truncation
+was never on its list of three, and it dominates both arms that were.
+
+### THE SAME ERROR IS IN THE SEVEN OFFENSIVE FILES, AND IT IS NOT FIXED HERE
+
+`#465c` dropped the negative-value rows outright. **147 of the 160 rows it cut from the PPR
+export carry a non-zero point projection:**
+
+| player | pos | `1yr. Proj` | `3D Value +` |
+|---|---|---|---|
+| Matthew Stafford | QB | **262** | -10.3 |
+| Kirk Cousins | QB | 260 | -25.5 |
+| Jacoby Brissett | QB | 238 | -37.1 |
+| Geno Smith | QB | 234 | -35.8 |
+| Daniel Jones | QB | 183 | -29.0 |
+
+A 262-point quarterback is a startable asset in a superflex league, and the owner's new league
+starts 32 of them. Draft Sharks prices Stafford below zero in DYNASTY value because he is old,
+which is a correct dynasty judgment and not a reason the pool should be unable to SEE him.
+`build_available_pool` admits on "points OR trade value" precisely for this row, and its own
+docstring records the identical defect at K/DEF -- supply "capped at 13 of 37 kickers with NO
+backfill", where "the admitted 13 were not the TOP 13 -- they were a vendor subset scattered
+through the field".
+
+**NOT FIXED HERE, DELIBERATELY.** It is seven more files, it is `#465c`'s territory rather than
+this item's data, and the measurement above is on IDP. Doing it as a rider is how a 31-failure
+commit becomes a 60-failure one. **It is the next item, and it is the one with the clearest
+owner-facing consequence left open tonight.**
+
+### WHAT THIS DOES NOT CLAIM
+
+Option B is better on supply, on the trade_value population and on failure count. It is NOT
+claimed to be better on valuation QUALITY: a row admitted on points alone prices against
+replacement in points and carries no dynasty value at all, so `confidence` and `bpa_source`
+are doing more work than before. 24 failures remain under B and none is re-derived yet.
+
+## #474c — WHAT `#474` ACTUALLY CHANGED IS THE QUANTITY IDP IS PRICED ON, AND THAT IS AN OWNER QUESTION
+
+`#474` reported the mechanical move -- IDP off the trade_value fallback, onto a points VOR.
+Reading the refreshed file afterwards shows the move is bigger than that sentence, and in a
+direction nobody has argued for (`#56`).
+
+**POINTS AND DYNASTY VALUE DISAGREE SHARPLY ON IDP.** From
+`ppr_idp_rankings.corrected.csv`, the 131 rows that carry both numbers, sorted two ways:
+
+| top by `trade_value` (dynasty) | value | 1yr proj | | top by `projection` (season) | proj | value |
+|---|---|---|---|---|---|---|
+| Carson Schwesinger LB | 33.8 | 149 | | Ernest Jones LB | 194 | 14.4 |
+| Sonny Styles LB | 29.2 | 180 | | Fred Warner LB | 193 | 12.4 |
+| **CJ Allen LB** | **28.1** | **77** | | Jordyn Brooks LB | 192 | 14.1 |
+| **Jack Campbell LB** | **23.5** | **87** | | Nakobe Dean LB | 191 | 15.8 |
+| Josiah Trotter LB | 22.2 | 157 | | Barrett Carter LB | 184 | 13.3 |
+
+CJ Allen is the **third most valuable IDP by Draft Sharks' own dynasty number** and projects
+**77 points**, 40% of Ernest Jones' 194. Jack Campbell: 4th by value, 87 points. The pattern is
+not noise -- it is youth. Their `proj_3yr` carries the value the `1yr. Proj` does not
+(Schwesinger 149 season against **655** over three).
+
+### SO THE REAL CHANGE IS THE QUANTITY, NOT THE BRANCH
+
+| | anchor BEFORE `#474` | anchor AFTER |
+|---|---|---|
+| offense | 1-year points + `time_horizon_adj` from `proj_3yr` | unchanged |
+| IDP | **`trade_value`** -- a 3-year DYNASTY composite | **1-year points** + the same nudge |
+
+**THE GOOD HALF, AND IT IS BIGGER THAN `#474` CLAIMED.** The two halves of the pool are
+commensurable for the first time. `draft_room`'s docstring has said for months that "one number
+line is NOT one unit" -- a points VOR in projected points against "a 0-100 trade scale that
+prices IDP lower again" -- and that was not a rounding problem, it was two different QUESTIONS
+answered on one axis. Both halves now answer the same one. IDP sitting on a dynasty composite
+while offense sat on points was the anomaly, and it is gone.
+
+**THE HALF THAT IS A QUESTION.** In a DYNASTY league the 3-year outlook is most of the point,
+and for IDP it used to BE the anchor. It is now carried only by `time_horizon_adj`, which is
+`TIME_HORIZON_SLOPE = 0.20` clamped to `TIME_HORIZON_CLAMP = (-10.0, 10.0)`. **A ±10 clamp
+cannot bridge a 194-against-77 point gap.** So for IDP specifically, `#474` traded a dynasty
+anchor for a season anchor plus a nudge an order of magnitude too small to restore it.
+
+**WHAT THAT DOES NOT ESTABLISH, stated because the tempting inference is wrong.** It does NOT
+follow that the old pricing was better. The old anchor was the thing `#51` called a supply
+defect and the docstring called "mostly a unit artifact" in a heavy-IDP league; CJ Allen at
+28.1 was not RIGHT, he was on a different scale from every offensive player he competed with.
+Both pricings are defensible and they are defensible for different reasons, which is exactly
+what makes this the owner's call and not a wiring one.
+
+**THE QUESTION, IN ONE LINE:** in a 10-defensive-slot dynasty league, should a 20-year-old
+linebacker Draft Sharks prices 3rd in dynasty value and 77 points this season be drafted ahead
+of a 194-point veteran it prices 14.4? Offense answers "no" today, because offense has always
+anchored on the season number. **It is not obvious the same answer is right for a position
+group where the owner starts ten of them and the supply is 130 deep.**
+
+Not resolved here, and no constant invented to resolve it (`#56`): a bound is derived, never
+calibrated to make a sample look right. Recorded as an owner question with the measurement
+attached, which is the only honest close available tonight.

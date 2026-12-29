@@ -106,7 +106,7 @@
         "source_date": "2026-12-28"
       },
       "ppr_idp_rankings.corrected.csv": {
-        "rows": 130,
+        "rows": 438,
         "scope": "dynasty, 1QB, PPR, IDP",
         "source_date": "2026-12-29",
         "_note": [
@@ -117,16 +117,18 @@
           "438 rows, so the absence was the PDF parse's, not the vendor's. Measured at #474 on a",
           "HEAVY_IDP board, same code, only this file toggled: IDP rows anchored on",
           "position_relative_trade_value_vor went 62 -> 0 and the vendor's own points anchor 0 -> 114.",
-          "Rows fell 425 -> 130 because #465c's truncate-at-zero applies here too: the file is the",
-          "POSITIVE PORTION of the export (trade_value 0.0..33.8), as all seven offensive files",
-          "already are. The 308 rows the vendor prices below zero are not rows with an absent",
-          "price -- see #465c on why withholding CAMOUFLAGES a coverage gap instead of reporting",
-          "it. The '.corrected' suffix marks the old hand-repaired parse and is now inaccurate:",
+          "Rows 425 -> 438, and trade_value is the POSITIVE PORTION: present on 131 rows, ABSENT",
+          "on the 307 the vendor prices below zero -- never 0.0, which would be a measured zero.",
+          "#465c's truncate-at-zero is a ruling about that COLUMN and #474 first applied it to the",
+          "ROW, which cost 308 rows carrying a real points projection. Measured: priced IDP on a",
+          "HEAVY_IDP board 114 against 295, where the owner's league starts 160 defenders. Keeping",
+          "the row costs the trade_value population NOTHING -- 131 rows carry one either way.",
+          "The '.corrected' suffix marks the old hand-repaired parse and is now inaccurate:",
           "these rows are a clean CSV import. Renaming touches five places and is its own item."
         ]
       },
       "superflex_idp_rankings.corrected.csv": {
-        "rows": 129,
+        "rows": 438,
         "scope": "dynasty, superflex, IDP",
         "source_date": "2026-12-28",
         "_note": [

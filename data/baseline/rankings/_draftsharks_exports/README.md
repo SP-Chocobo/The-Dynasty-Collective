@@ -47,15 +47,27 @@ the superflex toggle with one day of market movement and is an UPPER bound on th
 
 **THE COMMITTED FILE IS THE POSITIVE PORTION, WHICH IS WHY ITS ROW COUNT IS NOT THE EXPORT'S.**
 `3D Value +` goes negative -- 160 of 394 rows in the PPR offense export, 309 of 438 in the IDP
-superflex one. `#465c` measured three treatments (keep them: 21 failures; keep the row and
-blank the value: 25; **truncate at zero: 22**) and truncation won, so every committed rankings
-file is the `>= 0` portion of its export. Exactly-zero rows are KEPT. The treatment that was
-measured and REJECTED is the tempting one -- keep the player, leave `trade_value` empty -- and
-`#465c` says why in one sentence worth re-reading before anyone tries it again: it
-"CAMOUFLAGED" the IDP coverage gap "by pulling offense down toward IDP's level", because
-coverage is a POPULATION property, a reference line other measurements are read against, not a
-per-player judgment. Nothing recorded this rule until `#474` went looking for it and found it
-only in a commit message.
+superflex one. `#465c` measured three treatments by FAILURE COUNT (keep them: 21; withhold
+the value: 25; **truncate at zero: 22**) and truncation won. **TRUNCATE WHAT, THOUGH -- THE
+COLUMN OR THE ROW? `#474` GOT THAT WRONG ONCE AND MEASURED ITS WAY BACK.** The two IDP files
+truncate the COLUMN: all 438 rows are kept, `trade_value` is present on the 131 rows priced at
+or above zero and ABSENT on the rest -- never 0.0, which would be a measured zero (`#187`).
+
+The seven OFFENSIVE files truncate the ROW, and **that drops players who carry a real points
+projection**: 147 of the 160 rows cut from the PPR export project non-zero points, Matthew
+Stafford at **262** among them, Kirk Cousins at 260, Geno Smith at 234. They are priced below
+zero in DYNASTY value because they are old, which is a correct dynasty judgment and not a
+reason the pool should be unable to see them -- `build_available_pool` admits on "points OR
+trade value" exactly so a player with points and no value still gets a row, and its docstring
+records the identical defect at K/DEF, where a vendor subset became "a permanent allowlist".
+`#474b` has the measurement; fixing the offensive seven is its own item.
+
+What `#465c` actually rejected was WITHHOLDING THE ROW, which at the time left those rows with
+nothing at all, because IDP carried no points yet. Its sentence is still worth re-reading --
+withholding "CAMOUFLAGED" the gap "by pulling offense down toward IDP's level", because
+coverage is a POPULATION property, a reference line other measurements are read against. That
+argument is untouched by column-truncation: the same 131 IDP rows carry a trade_value either
+way. Nothing recorded any of this until `#474` went looking and found it in a commit message.
 
 ## Source
 
