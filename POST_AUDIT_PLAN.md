@@ -32269,3 +32269,28 @@ The page-break loss is not recoverable by parsing — ranks 23, 24, 56, 57 are p
 at the paper edge in all five files. An All Players export in the site's own 50-row pages, the
 way the 2026-08-20 capture was taken, would avoid it; that is a note for the next refresh, not
 a defect here. `#377` remains the standing failure, now on fantasypros.
+
+### `#472b` — THIRTEEN GREEN GATES, THREE SUITE FAILURES, AND ONE OF THEM IS A GATE'S BLIND SPOT
+
+`#470b` recorded that the gates are not the suite. This is the same lesson with a mechanism
+worth naming, because it is reproducible rather than incidental.
+
+The full suite on `ecfc53c` returned three failures where all thirteen gates had passed:
+
+| failure | why the gate missed it |
+|---|---|
+| `test_a_planted_claim...` | the standing `#377`, now on fantasypros |
+| `test_doc_index ... stated_module_count` | gate checks DOC_INDEX.json; the TEST checks CLAUDE.md's stated count against `tier_census()`. Adding `test_keeptradecut_ocr.py` made 210 wrong, the fourth time that ratchet has caught the session that wrote the number |
+| `test_prose_names ... backticked_name_still_exists` | **the gate reads GIT-TRACKED FILES ONLY, and I ran it before `git add`** |
+
+**THE `prose_names` ONE IS THE GENERALISABLE PART.** That gate's input is the tracked set, so a
+brand-new file is invisible to it until it is staged. Running `python3 prose_names.py --check`
+on a change that ADDS a file therefore proves nothing about that file -- it passed, and the
+suite then failed on `keeptradecut_ocr.py:1`, which backticked `pdftotext`, an external poppler
+binary and not a name this repository owns. **Stage first, then run the gates**, or the gate
+answers a question about the previous commit.
+
+Both fixes are documentation-only: CLAUDE.md 210 -> 211, and the backticks dropped from an
+external binary's name. The KeepTradeCut baseline came through the whole run byte-identical,
+which is what `#471b`'s `WriteGuard` discipline is for and the reason that check is now part of
+every suite run on this work.

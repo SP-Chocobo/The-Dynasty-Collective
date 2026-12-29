@@ -3,7 +3,7 @@
 `data_merger.parse_keeptradecut_pdf` works off `extract_text` and is still the right reader for
 an export that has text. The owner's 2026-12-29 captures do not: measured on them, **0
 text-showing operators against 24,521 path operators, and no `/Font` resources at all** --
-every glyph is drawn as Bezier curves. pypdf extracts nothing and poppler's `pdftotext`
+every glyph is drawn as Bezier curves. pypdf extracts nothing and poppler's pdftotext
 extracts four characters from a four-page file. So that parser cannot read a single row, and
 this module exists for exactly that case. It needs `pdftoppm` and `tesseract` on PATH.
 
