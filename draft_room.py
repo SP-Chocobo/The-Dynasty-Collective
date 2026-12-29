@@ -36,8 +36,10 @@ specific). Kept as two explicit numbers:
                              + displacement_adj
 
 BPA is Value Over Replacement in raw projected POINTS (never Draft Sharks' trade_value/
-composite scale directly -- see build_available_pool's docstring on why IDP's real points
-have to come from Sleeper's native projection instead). It is NOT percentile-ranked, and --
+composite scale directly). THIS SENTENCE USED TO END "see build_available_pool's docstring
+on why IDP's real points have to come from Sleeper's native projection instead", and `#474`
+made that false: the vendor's CSV export carries a season projection for every IDP row, so
+IDP's real points come from the same place offense's do. It is NOT percentile-ranked, and --
 correcting this paragraph's older text -- it is no longer rescaled either: the linear
 "scaled against the single largest VOR gap in the pool" step this section used to describe
 was removed by the bpa-unit repair (#74-76), and _scale_vor_to_bpa is the identity. The
@@ -70,8 +72,7 @@ that position are ALREADY filled league-wide from the target before ranking the 
 pool against it -- once demand is met, the target rank collapses to 1 (replacement = the best
 player still on the board), correctly driving VOR there to ~0 for everyone left.
 
-A position Draft Sharks has zero real projection data for at all (currently every IDP
-position when Sleeper's projections aren't wired into a given call) falls back to a VOR
+A position Draft Sharks has zero real projection data for at all falls back to a VOR
 computed from trade_value instead of points, using the exact same remaining-demand
 replacement-rank logic -- and lands on the SAME unrescaled number line as every points-
 anchored player, not given its own separate range. That separate range was the other
@@ -91,9 +92,26 @@ right one. In a heavy-IDP league -- 72 IDP starters against 76 priceable IDP pla
 mostly a unit artifact, and IDP is underpriced for a reason that has nothing to do with the
 league. The remedy is a real IDP points source (#51 ruled this a SUPPLY defect, #49 is the
 input), not different arithmetic here; TradeValueAnchorBranchTests pins what the branch does
-guarantee. bpa_source on every row says which of the three anchors was actually used
-(points_vor_draftsharks / points_vor_sleeper_extrapolated / position_relative_trade_value_vor)
--- never silently presented as equivalent precision.
+guarantee.
+
+**`#474` SUPPLIED THAT SOURCE, SO THIS WHOLE PARAGRAPH IS NOW HISTORY FOR IDP** -- kept
+because it is the reason the branch exists and the reason it must not be re-ranked
+within-position if it is ever reached again. The parenthetical above used to read "currently
+every IDP position when Sleeper's projections aren't wired into a given call"; the vendor's
+CSV export carries `1yr. Proj` on 438 of 438 IDP rows, so the old absence was the PDF parse's
+and not the vendor's. Measured on a HEAVY_IDP board, same code, only the two IDP pool files
+toggled: `position_relative_trade_value_vor` **62 -> 0** rows and `points_vor_draftsharks`
+**0 -> 114**. NO CODE CHANGED to achieve that -- the branch is data-driven and stopped firing
+on its own, which is why "remove the fallback" (which an expired test in test_draft_room.py
+recommended) was the wrong instruction. Whether it is now DEAD is a separate question: it
+fires on none of HEAVY_IDP, LIGHT_IDP or 12T_ppr_K_DEF, but three arms do not prove
+unreachability and the W2-05 note below records it as already down to two rows beforehand.
+
+bpa_source on every row says which anchor was actually used -- never silently presented as
+equivalent precision. **ASK `CONFIDENCE_BY_SOURCE` FOR THE LIST, DO NOT READ IT HERE.** This
+sentence said "which of the THREE anchors" and named three; there are six, and the two it
+omitted (`points_vor_sleeper_season_scored`, `points_vor_sleeper_seeded`) include the
+HIGHEST-confidence one in the engine. A count in prose is the thing that rots (`#126`).
 
 There is no market_adj term. An earlier version folded the composite score back in as a
 small corroborating nudge (does the wider market agree with the pure-stats anchor?), but it
@@ -201,8 +219,9 @@ from player_universe import (FLEX_SLOT_POSITIONS, FANTASY_POSITIONS, league_usab
                              score_projection, availability_factor as player_availability_factor)
 
 # Sleeper's projection endpoint is per-week, not season-long (see sleeper_client.py's
-# get_weekly_projections) -- for positions Draft Sharks doesn't project at all (currently
-# every IDP position, see build_available_pool's docstring), a single week's total is
+# get_weekly_projections) -- for positions Draft Sharks doesn't project at all (kickers and
+# defenses; IDP was on this list until `#474` landed the vendor's own IDP projection), a
+# single week's total is
 # extrapolated to a rough season-equivalent by this factor purely so it lands on the same
 # ORDER OF MAGNITUDE as Draft Sharks' real season projections for offense, which is what
 # makes a shared cross-positional VOR meaningful at all. This is a labeled approximation, not
@@ -1709,7 +1728,9 @@ def build_available_pool(
     blindly trusting someone else's number, which is what actually lets an unusual scoring
     rule (a big sack bonus, IDP tackle premiums, whatever this league's own settings say)
     change which players matter -- see compute_draft_board's docstring for where this feeds
-    the VOR anchor for positions Draft Sharks doesn't project at all (currently IDP).
+    the VOR anchor for positions Draft Sharks doesn't project at all. THAT LINE SAID
+    "(currently IDP)" until `#474`, which landed the vendor's own IDP season projection on
+    438 of 438 rows; the positions left are kickers and defenses.
 
     pool_scope: "all" (default -- a startup/veteran draft, where a rookie who's already on
     an NFL roster is just as legitimately draftable as anyone else), "rookies_only" (this

@@ -77,15 +77,34 @@ class TheRecordStillMatchesTheFilesTests(unittest.TestCase):
         self.assertEqual(entry["rows"], len(lines))
         self.assertEqual(entry["composition"], counted)
 
-    def test_the_two_idp_files_are_recorded_as_carrying_no_projection(self):
-        """#51's supply defect is a property of these files, not of the arithmetic, and the
-        record is where a future reader learns that before re-deriving it."""
+    def test_the_two_idp_files_carry_a_projection_and_the_record_says_so(self):
+        """THIS TEST WAS `..._are_recorded_as_carrying_no_projection` AND IT PINNED #51's SUPPLY
+        DEFECT. That was the right shape -- "the record is where a future reader learns that
+        before re-deriving it" -- and `#474` closed the defect it pinned, so the assertion is
+        inverted rather than deleted. The CSV export carries `1yr. Proj` and `3yr. Proj` on 438
+        of 438 rows; the old absence was the PDF parse's, not the vendor's.
+
+        What is defended now is the half that can regress: a later refresh that silently drops
+        the projection column would put IDP back on the trade_value anchor, which `#474`
+        measured at 62 -> 0 rows. A header check alone would not catch a column present and
+        empty, so the rows are counted."""
+        import csv as _csv
         for name in ("ppr_idp_rankings.corrected.csv", "superflex_idp_rankings.corrected.csv"):
             with self.subTest(file=name):
-                header = (_BASELINE / "rankings" / name).read_text().splitlines()[0]
-                self.assertNotIn("projection", header)
+                path = _BASELINE / "rankings" / name
+                with path.open(newline="", encoding="utf-8") as fh:
+                    rows = list(_csv.DictReader(fh))
+                self.assertIn("projection", rows[0],
+                              "the IDP export's point projection stopped reaching the baseline")
+                self.assertIn("proj_3yr", rows[0])
+                # `#187`/`#465d`: a genuine 0 is a measured value, so count PRESENCE, never
+                # truthiness. Two rows in each file legitimately project zero.
+                filled = sum(1 for r in rows if (r["projection"] or "").strip() != "")
+                self.assertEqual(filled, len(rows),
+                                 f"{name}: {len(rows) - filled} rows carry no projection")
                 entry = _record()["data/baseline/rankings/"]["files"][name]
-                self.assertIn("columns_differ", entry)
+                self.assertNotIn("columns_differ", entry,
+                                 "the IDP files carry the full eight-column schema now")
 
 
 class TheVendorStaysUnnamedTests(unittest.TestCase):

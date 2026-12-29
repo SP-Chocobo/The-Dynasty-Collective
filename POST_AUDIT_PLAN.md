@@ -32395,3 +32395,252 @@ Both tests now assert the behaviour rather than its shadow.
 the sibling. `espn/idp_redraft_rankings.csv` at 131 days. `fantasypros/best_ball_rankings.csv`
 at 131 days, which no rule reads. And the Draft Sharks trade-value chart at 131 days, which
 `#465` did not cover because it refreshed the RANKING exports and that is a different file.
+
+## #473b — FOUR CLAIMS OF MINE FROM LAST NIGHT, CORRECTED. THREE WERE DOCUMENTED DECISIONS
+
+Stated in full rather than quietly edited, because they were said to the owner.
+
+**1. DynastyProcess `picks.csv` at 137 days is NOT "a real hole" and NOT "my omission".** I
+called it both. It is **deliberately excluded** from the composite by
+`_EXTERNAL_PERCENTILE_RULES`' own comment -- *"a season-long list and a picks-only list have no
+business feeding a PLAYER dynasty composite"* -- and by the freshness surface, on the ground
+that *"a freshness row implies the age has a consequence"*. Its rows load with `value_1qb:
+NaN`. **Pick values come from KeepTradeCut**, where `2027 Early 1st | 6474 | 2026-12-29` is
+four days old, not 137.
+
+**2. The FantasyPros IDP refresh does NOT "matter for your ten defensive slots".**
+`fantasypros/idp_redraft_rankings.csv` has **no percentile rule**, so it loads and feeds
+nothing. Refreshing it 204 -> 377 rows was worth doing; what it was worth was not that.
+
+**3. `#465` did not "forget" the Draft Sharks IDP export.** Its "NOT DONE, DELIBERATELY" note
+rules out adding it as a SECOND EXTERNAL source beside FantasyPros', which would double-count
+within a source. That is a different file in a different directory from the two POOL files
+`#474` refreshed, and `#474` creates no second opinion: it replaces Draft Sharks data with
+Draft Sharks data.
+
+**THE SHAPE ALL THREE SHARE, AND IT IS THE `#222` FAMILY.** Each was a plausible story about
+the wrong cause -- a surface that looked under-served, read as an omission without first asking
+whether a producer had been told not to fill it. The register already held the answer in all
+three cases. **Read the rule before calling its result a gap.**
+
+**4. A MIS-DIAGNOSIS, NOT A MIS-READ DECISION.** `#471b` claimed the `#110` characterization
+test "was passing on a name-collision artifact" and offered a 31-moved/4-vanished control. It
+was not passing on an artifact; it was **failing because the baseline held two fake rows** that
+`#471b`'s own corrupted tests had written. The control measured the corruption, not the rule.
+
+### WHAT WAS REAL
+
+`#465` refreshed **seven of nine** Draft Sharks pool files to 2026-12-28 and left
+`ppr_idp_rankings.corrected.csv` and `superflex_idp_rankings.corrected.csv` at **2026-08-19**.
+Those two price every defender. That one is a real gap and it is `#474`.
+
+## #474 — THE STALE HALF OF THE BASELINE WAS THE HALF `#51` HAS BEEN WAITING FOR
+
+Both IDP pool files sat 132 days behind the seven `#465` refreshed. Carson Schwesinger priced
+at `score=35.0, draftsharks, 2026-08-19`.
+
+### THE FILES
+
+| file | rows | date |
+|---|---|---|
+| `ppr_idp_rankings.corrected.csv` | 425 -> **130** | 2026-08-19 -> **2026-12-29** |
+| `superflex_idp_rankings.corrected.csv` | 425 -> **129** | 2026-08-19 -> **2026-12-28** |
+
+Schema went from five populated columns to all eight: `projection` and `proj_3yr` are new.
+The two dates differ **deliberately** -- each file carries the date ITS OWN export carried, and
+the owner downloaded the superflex one on the 28th and the 1QB one on the 29th. Both raw
+exports are archived in `_draftsharks_exports/`.
+
+### `#51` WAS RULED A SUPPLY DEFECT AND THIS IS THE SUPPLY
+
+`draft_room.py`'s module docstring has said for months: *"The remedy is a real IDP points
+source (#51 ruled this a SUPPLY defect, #49 is the input), not different arithmetic here."*
+The CSV export carries `1yr. Proj` and `3yr. Proj` on **438 of 438** rows. The absence was the
+old PDF parse's, not the vendor's.
+
+Measured on a HEAVY_IDP board -- one process, one code version, only the two pool files
+toggled, production's shape (season projections, `SLEEPER_BASIS_SEASON_SUM`), `mode` forced so
+round detection could not differ between arms:
+
+| `bpa_source` over the board's IDP rows | OLD | NEW |
+|---|---|---|
+| `points_vor_draftsharks` | 0 | **114** |
+| `position_relative_trade_value_vor` | 62 | **0** |
+| `no_priceable_input` | 828 | 777 |
+
+**NO CODE CHANGED TO ACHIEVE THAT.** The fallback is data-driven -- it fires per-row where a
+row has no projection -- so it stopped firing for IDP on its own. The top of the IDP board
+moved from Carson Schwesinger (score 52.0, no points at all) to Arvell Reese (161 projected
+points, score 110.8).
+
+### THE OWNER'S TRUNCATION RULING APPLIES HERE AND I NEARLY SHIPPED WITHOUT IT
+
+The first conversion wrote **negative trade values down to -21.4**, where the old IDP file and
+all seven offensive files floor at **0.0**. Every committed rankings file is the **positive
+portion** of its export; `#465c` measured three treatments and chose it:
+
+```
+full 394 with negatives     21 failures
+394 with negatives WITHHELD 25 failures
+truncated at zero (chosen)  22 failures
+```
+
+`>= 0` keeps the exactly-zero rows, which is what the offense half does. The IDP export is
+309 of 438 negative, so the file is 130 rows rather than 438 -- a much deeper cut than
+offense's 394 -> 234, because Draft Sharks' scale is cross-positional and prices IDP low on it.
+
+**WHAT THAT RULES OUT, and it is the tempting option:** keeping the row with `trade_value`
+empty. `#465c` rejected it on measurement -- it *"CAMOUFLAGED"* the IDP coverage gap *"by
+pulling offense down toward IDP's level"*, because coverage is a **population property**, a
+reference line other measurements are read against, not a per-player judgment. That is also
+exactly what the OLD IDP file did: 425 rows, 76 valued, 349 blank. The two halves of the pool
+have been on different treatments since `#465` and now share one.
+
+Pool depth holds with room to spare -- DL **43**, LB **47**, DB **41** against the `>20` bar.
+
+**THE RULE WAS WRITTEN DOWN NOWHERE.** Not in the register, not in the exports README, not in
+`baseline_provenance.json`. It exists in commit `e928c06`'s message and in the shape of seven
+files. `#465d` describes it as *"truncated negative trade values to zero"*, which reads as
+clamping and is not what happened -- it reads as clamping convincingly enough that it cost the
+first stretch of this item. The exports README now carries it.
+
+### TWO TESTS PREDICTED THEIR OWN EXPIRY AND BOTH EXPIRED
+
+`test_idp_positions_are_the_ones_actually_missing_projection_data` said: *"if Draft Sharks'
+baseline ever starts projecting IDP, this test should start failing, which is the signal to
+remove the within-position-percentile fallback and simplify back to pure VOR."*
+`test_the_two_idp_files_are_recorded_as_carrying_no_projection` said: *"#51's supply defect is a
+property of these files... the record is where a future reader learns that before re-deriving
+it."* Both are inverted rather than deleted: what can now regress is a later refresh silently
+dropping the projection column, which would put IDP straight back on the trade_value anchor.
+
+**HALF THE FIRST TEST'S INSTRUCTION WAS WRONG, AND THAT IS WORTH MORE THAN THE TEST.** The
+fallback needed no removing; it is data-driven and stopped firing by itself. Had the
+instruction been followed literally, `#474` would have deleted a live pricing branch as a
+rider on a data refresh.
+
+### WHAT IS NOT DONE, AND WHY
+
+**Whether the trade_value fallback is now DEAD is left open, deliberately.** It fires on none
+of HEAVY_IDP, LIGHT_IDP or `12T_ppr_K_DEF`. Three arms are not a proof of unreachability;
+`draft_room`'s own W2-05 note records the branch as already down to **two rows** before `#474`,
+and `test_the_measured_census_of_the_clamp_on_the_real_rulebook` pins that census. Removing a
+live pricing branch deserves its own item, its own mutation pass and its own suite --
+`#465c`'s lesson applies exactly: a change that is *"mechanically trivial"* is *"exactly how a
+real break gets masked"*.
+
+**`.corrected` in both filenames is now inaccurate** -- it marked a hand-repaired PDF parse and
+these are clean CSV imports. Renaming touches five places including three test modules. Its
+own item.
+
+**The within-position-percentile question `#450` raised is narrowed, not closed.** IDP now
+prices on points, which removes the unit artifact the docstring blamed; whether the remaining
+IDP/offense gap is a demand judgment is still a valuation question.
+
+### THE CLAIM "DRAFT SHARKS DOES NOT PROJECT IDP" HAD FOUR HOMES, ALL NOW FALSE
+
+`draft_room.py` lines 38, 73, 204 and 1712, plus `baseline_provenance.json`'s `_note` and the
+exports README. All corrected. The same paragraph also said *"which of the THREE anchors was
+actually used"* and named three; **there are six**, and the two it omitted include
+`points_vor_sleeper_season_scored`, the HIGHEST-confidence anchor in the engine. That list now
+points at `CONFIDENCE_BY_SOURCE` instead of restating itself. Kickers and defenses are the
+positions the original claim is still true of.
+
+### MUTATION: 6 ARMS, 6 CAUGHT -- AND TWO OF THEM FOUND A WEAK TEST OF MINE
+
+| arm | result |
+|---|---|
+| A drop `projection` from ppr_idp | CAUGHT (both targets) |
+| B blank ONE row's projection, column present | CAUGHT |
+| C re-add `columns_differ` to the record | CAUGHT |
+| D put a negative `trade_value` back | CAUGHT |
+| E drop `projection` from the superflex file only | **SURVIVED, then CAUGHT** |
+| F drop `projection` from both IDP files | CAUGHT |
+
+**INVERTING `assertFalse(...any())` GIVES `assertTrue(...any())`, WHICH A SINGLE ROW
+SATISFIES.** The default merger loads 130 IDP rows from `ppr_idp` and **1** from
+`superflex_idp`, so dropping the column from either file alone left the other supplying one
+row and the test passed. Arm A had already hinted at it -- it fired the provenance target and
+not the pool one -- and the hint was in my own output before arm E made it unambiguous. The
+assertion counts missing rows against zero now. This is the second item running in which
+mutation caught a weak test of mine rather than a hole in the code (`#473` was the first, with
+`norm_name` asserted merely present), which is the argument for running it on the TEST and not
+only on the code.
+
+### AND A GATE FINDING THAT GENERALISES, LIKE `#472b`'s
+
+**`prose_names` scopes its history shield to a SINGLE COMMENT LINE.** `prose_blocks()` yields
+each `#` line as its own block, so `_paragraph_around` can only ever see that one line. A
+marker on the PREVIOUS line does not reach the name:
+
+```
+# THIS TEST PREDICTED ITS OWN EXPIRY AND THEN EXPIRED. It was        <- "was" is here
+# `test_idp_..._missing_projection_data`, it asserted that           <- the name is here: FLAGGED
+```
+
+Both lines sit in one paragraph as a human reads it, and in two as the gate reads it. A
+docstring does not behave this way -- it is one block -- which is why the same construction
+passed in `test_baseline_provenance.py` and failed in `test_draft_room.py` in the same commit.
+**Put the marker on the name's own line.** `#472b`'s sibling finding was that `prose_names`
+reads git-tracked files only; this one is that it reads one line at a time.
+
+### `#461`'s DEFENSIVE LEVERAGE FIGURE IS NOW STALE, AND HANDOFF SAYS SO
+
+`#461` measured that *"ten defensive slots carry about a fifth of the leverage of ten offensive
+ones"* and named two reasons those rows were the softest: `#450`'s IDP gap and an ASSUMED
+rulebook. **`#474` replaced the first of the two.** That ratio was measured when IDP carried no
+point projection at all and priced on the 0-100 trade scale, which `draft_room`'s own docstring
+calls mostly *"a unit artifact"* in a heavy-IDP league. The offensive half of the comparison is
+untouched, so the RATIO is precisely the part that moved.
+
+It is **not re-measured here** -- `run_falloff_probe.py` is the harness and a falloff probe is
+not a rider on a data refresh. What this item does is stop the figure being quoted as current:
+`HANDOFF.md` now carries the caveat beside the number, which is `#414`'s rule (a figure states
+when it was measured) applied to a figure whose INPUT changed rather than whose date passed.
+The assumed rulebook is still assumed.
+
+### THE SUITE RETURNED 31 FAILURES, AND THIRTEEN GREEN GATES HAD SAID NOTHING
+
+`Ran 5965 tests in 1336.075s / FAILED (failures=29, errors=2, skipped=3, expected failures=1)`.
+**That is `#472b` for the third time: the gates are not the suite.** All thirteen ran green
+against the staged tree, and none of them reads what a board prices.
+
+Grouped by cause, before any of them is touched:
+
+| cause | n |
+|---|---|
+| the trade_value branch now prices NOTHING | **17** |
+| name resolution -- the IDP files went first-initial -> FULL names | 5 |
+| pool size -- IDP rows fell 425 -> 130 | 4 |
+| **a real defect of mine, below** | 1 |
+| not yet diagnosed | 4 |
+
+**THE 17 ARE THE CONSEQUENCE THIS ITEM ALREADY NAMED AND DID NOT FOLLOW THROUGH ON.** `#474`
+recorded that the branch fires on no measured arm and left "is it dead" open. Seventeen tests
+answer a different question -- they pin what the branch DOES while it is reached -- and a branch
+that prices nothing cannot be measured by them. `test_the_trade_value_branch_is_the_only_idp_
+pricing_path_and_it_covers_18_percent` states the old world in its own NAME. These are the
+`#466` shape: fixtures that relied on real data obliging, which the data has stopped doing.
+
+**THE 5 ARE THE BENEFIT ARRIVING AS A FAILURE.** The old IDP files carried Draft Sharks'
+first-initial spelling ("j jefferson"), so every IDP row joined through `name_key`'s bridge --
+the one that mismatched a linebacker named Justin Jefferson against the receiver. The refreshed
+files carry full names: 293 exact matches where there were 0. The collision fixtures pin the
+bridge's behaviour using real baseline rows, and the rows stopped colliding.
+
+**NONE IS RE-DERIVED IN THIS COMMIT, DELIBERATELY** -- `#465c`'s rule, which earned itself:
+re-deriving expected values in bulk is *"exactly how a real break gets masked"*, because each
+needs its own judgment of whether football moved or something broke. `#465d`/`#466` found 2 real
+defects inside 28 such failures. The rate is not zero.
+
+### THE ONE REAL DEFECT, AND IT IS A POLICY VIOLATION OF MINE
+
+`test_the_record_does_not_name_the_paid_vendor` fired because the `_note` I wrote into
+`baseline_provenance.json` contained the token `points_vor_draftsharks`. The record's own
+`_readme` is explicit about why that is not a typo-level problem: *"writing the vendor into a
+provenance record is not a neutral act of documentation -- it asserts a posture about what may
+be retained and redistributed from a subscription product, and that assertion belongs to the
+owner, not to this file."* The §7.10 ruling binds THAT FILE, not the exports README or this
+register, both of which name the vendor legitimately. Corrected by naming the anchor without
+its vendor token. **The gate suite cannot see this and the full suite can**, which is one more
+entry for the same column.

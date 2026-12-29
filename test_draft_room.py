@@ -963,13 +963,41 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertTrue(pd.api.types.is_numeric_dtype(self.pool["trade_value"]))
         self.assertTrue((self.pool["trade_value"].dropna() >= 0).all())
 
-    def test_idp_positions_are_the_ones_actually_missing_projection_data(self):
-        # Documents the real, current data gap this module works around (see
-        # build_available_pool's docstring) as a live check -- if Draft Sharks' baseline
-        # ever starts projecting IDP, this test should start failing, which is the signal
-        # to remove the within-position-percentile fallback and simplify back to pure VOR.
+    def test_idp_positions_now_carry_projection_data_like_every_other_position(self):
+        # THIS TEST PREDICTED ITS OWN EXPIRY AND THEN EXPIRED. Its old name, now removed, was
+        # `test_idp_positions_are_the_ones_actually_missing_projection_data` -- renamed here, and
+        # it asserted that DL/LB/DB carry NO projection. Its comment said: "if Draft Sharks' baseline ever
+        # starts projecting IDP, this test should start failing, which is the signal to remove
+        # the within-position-percentile fallback and simplify back to pure VOR."
+        #
+        # `#474` is that event. HALF THE INSTRUCTION WAS ALREADY WRONG, and recording why is
+        # the point: the fallback needed NO removing, because it is data-driven. It fires
+        # per-row where a row has no projection, so it stopped firing for IDP on its own --
+        # measured on a HEAVY_IDP board, same code, only the two pool files toggled:
+        # position_relative_trade_value_vor 62 -> 0, points_vor_draftsharks 0 -> 114.
+        #
+        # Whether the branch is now DEAD is a separate question this test does not answer and
+        # must not pretend to: it fires on none of HEAVY_IDP, LIGHT_IDP or 12T_ppr_K_DEF, but
+        # three arms are not a proof of unreachability, and `draft_room`'s own note says the
+        # branch was already down to two rows before `#474`. That is its own item.
+        # `.any()` IS THE WRONG VERB HERE AND MUTATION SAID SO. Inverting the old
+        # `assertFalse(...any())` into `assertTrue(...any())` turns a strong claim ("NO IDP row
+        # is projected") into one that a SINGLE row satisfies. The default merger loads 130 rows
+        # from ppr_idp and 1 from superflex_idp, so dropping the projection column from either
+        # file ALONE left the other supplying one row and the test passed -- two mutation arms
+        # survived that way. Only dropping it from both was caught. `.all()` is the claim the
+        # data actually supports: both files are 100% populated by construction, and a baseline
+        # IDP row with no projection is worth failing on (`#187` -- an absence carries a reason,
+        # and here there is none to carry).
         for position in ("DL", "LB", "DB"):
-            self.assertFalse(self.pool.loc[self.pool["position"] == position, "projection"].notna().any())
+            with self.subTest(position=position):
+                col = self.pool.loc[self.pool["position"] == position, "projection"]
+                self.assertGreater(len(col), 20, f"{position} pool vanished; count first")
+                missing = int(col.isna().sum())
+                self.assertEqual(
+                    missing, 0,
+                    f"{position}: {missing} of {len(col)} pool rows lost their point "
+                    f"projection -- that many are back on the trade_value anchor")
         for position in ("RB", "WR"):
             self.assertTrue(self.pool.loc[self.pool["position"] == position, "projection"].notna().any())
 

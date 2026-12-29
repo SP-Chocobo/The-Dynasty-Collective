@@ -4350,9 +4350,9 @@
     "test_baseline_provenance.py": {
       "test_methods": 12,
       "asserts": {
-        "assertEqual": 9,
+        "assertEqual": 10,
         "assertGreaterEqual": 1,
-        "assertIn": 6,
+        "assertIn": 7,
         "assertIs": 1,
         "assertNotIn": 4
       },
@@ -4381,8 +4381,9 @@
         "TheRecordStillMatchesTheFilesTests.test_the_trade_charts_composition_matches": {
           "assertEqual": 2
         },
-        "TheRecordStillMatchesTheFilesTests.test_the_two_idp_files_are_recorded_as_carrying_no_projection": {
-          "assertIn": 1,
+        "TheRecordStillMatchesTheFilesTests.test_the_two_idp_files_carry_a_projection_and_the_record_says_so": {
+          "assertEqual": 1,
+          "assertIn": 2,
           "assertNotIn": 1
         },
         "TheVendorStaysUnnamedTests.test_it_still_states_what_is_not_pay_locked": {
@@ -9125,9 +9126,9 @@
       "test_methods": 106,
       "asserts": {
         "assertAlmostEqual": 23,
-        "assertEqual": 70,
-        "assertFalse": 3,
-        "assertGreater": 51,
+        "assertEqual": 71,
+        "assertFalse": 2,
+        "assertGreater": 52,
         "assertGreaterEqual": 8,
         "assertIn": 9,
         "assertIs": 2,
@@ -9213,8 +9214,9 @@
         "DataIntegrityTests.test_every_usable_position_has_enough_players_for_a_real_replacement_curve": {
           "assertGreater": 1
         },
-        "DataIntegrityTests.test_idp_positions_are_the_ones_actually_missing_projection_data": {
-          "assertFalse": 1,
+        "DataIntegrityTests.test_idp_positions_now_carry_projection_data_like_every_other_position": {
+          "assertEqual": 1,
+          "assertGreater": 1,
           "assertTrue": 1
         },
         "DataIntegrityTests.test_no_player_is_missing_a_position": {

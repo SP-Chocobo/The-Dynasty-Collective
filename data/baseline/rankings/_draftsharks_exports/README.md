@@ -1,7 +1,8 @@
 # The raw Draft Sharks exports, kept because the baseline schema drops most of them
 
-These are the files as downloaded on 2026-12-28, before conversion. The engine's baseline
-schema keeps eight columns:
+These are the files as downloaded, before conversion -- the eight offensive ones and
+`dynasty-rankings-IDP-ppr-superflex.csv` on **2026-12-28**, `dynasty-rankings-IDP-ppr.csv`
+on **2026-12-29** (`#474`). The engine's baseline schema keeps eight columns:
 
     name, team, position, rank, projection, proj_3yr, trade_value, source_date
 
@@ -14,16 +15,47 @@ a later reader can see exactly what the conversion discarded.
 dynasty leagues only), so 5yr and 10yr would extend a mechanism that exists rather than needing
 a new one. What they should WEIGH is an owner decision, not a wiring one (`#56`).
 
-## TWO THINGS THAT WILL BITE A FUTURE READER
+## WHAT WILL BITE A FUTURE READER
+
+(This heading said "TWO THINGS" and `#474` added three more without it noticing -- a count in
+prose, which is the thing CLAUDE.md keeps recording about itself. There is no count here now.)
 
 **The `Rank` column in the IDP export is NOT a global rank.** It is a positional-block
 ordering -- all DL descending, then LB restarting at the top, then DB. Importing it makes every
 LB outrank every DL by block position alone. **Derive rank from `3D Value +`**, which
-reproduces Draft Sharks' own site exactly. `#465` has the measurement.
+reproduces Draft Sharks' own site exactly. `#465` has the measurement, and `#474` re-confirmed
+it on the fresh export: Sonny Styles is Rank 8 in the block ordering and 2nd by value.
+
+**THE IDP EXPORT DOES CARRY POINT PROJECTIONS, AND THE RECORD USED TO DENY IT.**
+`baseline_provenance.json` said "the IDP export carries a RANK, not a point projection. That
+absence is the supply defect #51 measured". `1yr. Proj` and `3yr. Proj` are populated on
+**438 of 438** rows in both IDP exports -- the absence was the old PDF parse's, not the
+vendor's. `#474` has the board measurement: IDP anchored on the trade_value fallback went
+62 rows -> 0 and on a real points VOR 0 -> 114, with no code change at all.
 
 **Offensive scoring does not change IDP numbers**, so one IDP export serves all four offensive
-formats. The four OFFENSIVE exports do differ, and substantially: TE-premium moves Brock Bowers
-from 47th to 11th, and 361-384 rank rows differ between every pair.
+SCORING formats -- the owner confirmed it on the site ("the offense scoring settings dont seem
+to modify these numbers at all"). The four OFFENSIVE exports do differ, and substantially:
+TE-premium moves Brock Bowers from 47th to 11th, and 361-384 rank rows differ between every
+pair.
+
+**SUPERFLEX IS A DIFFERENT AXIS AND IT DOES MOVE IDP.** `#474` measured **363 of 438 rows**
+differing between the 1QB and superflex IDP exports, delta -2.5..+1.1, mean -0.17 -- which is
+why there are two IDP exports here and two committed IDP pool files, not one of each. CAVEAT,
+stated because it bounds the figure: the two captures are a day apart, so that delta conflates
+the superflex toggle with one day of market movement and is an UPPER bound on the toggle.
+
+**THE COMMITTED FILE IS THE POSITIVE PORTION, WHICH IS WHY ITS ROW COUNT IS NOT THE EXPORT'S.**
+`3D Value +` goes negative -- 160 of 394 rows in the PPR offense export, 309 of 438 in the IDP
+superflex one. `#465c` measured three treatments (keep them: 21 failures; keep the row and
+blank the value: 25; **truncate at zero: 22**) and truncation won, so every committed rankings
+file is the `>= 0` portion of its export. Exactly-zero rows are KEPT. The treatment that was
+measured and REJECTED is the tempting one -- keep the player, leave `trade_value` empty -- and
+`#465c` says why in one sentence worth re-reading before anyone tries it again: it
+"CAMOUFLAGED" the IDP coverage gap "by pulling offense down toward IDP's level", because
+coverage is a POPULATION property, a reference line other measurements are read against, not a
+per-player judgment. Nothing recorded this rule until `#474` went looking for it and found it
+only in a commit message.
 
 ## Source
 

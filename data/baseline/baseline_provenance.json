@@ -106,38 +106,37 @@
         "source_date": "2026-12-28"
       },
       "ppr_idp_rankings.corrected.csv": {
-        "rows": 425,
+        "rows": 130,
         "scope": "dynasty, 1QB, PPR, IDP",
-        "source_date": "2026-08-19",
-        "columns_differ": [
-          "name",
-          "team",
-          "position",
-          "rank",
-          "trade_value",
-          "source_date"
-        ],
+        "source_date": "2026-12-29",
         "_note": [
-          "No projection or proj_3yr column: the IDP export carries a RANK, not a point",
+          "#51's SUPPLY DEFECT IS CLOSED HERE, AND THIS NOTE USED TO RECORD IT AS OPEN. It said",
+          "'No projection or proj_3yr column: the IDP export carries a RANK, not a point",
           "projection. That absence is the supply defect #51 measured -- 0 of 415 IDP rows are",
-          "projected, and the draft exhausts IDP supply at rounds 14-15 as a result. The '.corrected'",
-          "suffix marks a hand-repaired parse, which is itself why these rows are the ones to",
-          "re-derive first when the input set is reworked."
+          "projected'. The CSV export of the same tool carries 1yr. Proj and 3yr. Proj on 438 of",
+          "438 rows, so the absence was the PDF parse's, not the vendor's. Measured at #474 on a",
+          "HEAVY_IDP board, same code, only this file toggled: IDP rows anchored on",
+          "position_relative_trade_value_vor went 62 -> 0 and the vendor's own points anchor 0 -> 114.",
+          "Rows fell 425 -> 130 because #465c's truncate-at-zero applies here too: the file is the",
+          "POSITIVE PORTION of the export (trade_value 0.0..33.8), as all seven offensive files",
+          "already are. The 308 rows the vendor prices below zero are not rows with an absent",
+          "price -- see #465c on why withholding CAMOUFLAGES a coverage gap instead of reporting",
+          "it. The '.corrected' suffix marks the old hand-repaired parse and is now inaccurate:",
+          "these rows are a clean CSV import. Renaming touches five places and is its own item."
         ]
       },
       "superflex_idp_rankings.corrected.csv": {
-        "rows": 425,
+        "rows": 129,
         "scope": "dynasty, superflex, IDP",
-        "source_date": "2026-08-19",
-        "columns_differ": [
-          "name",
-          "team",
-          "position",
-          "rank",
-          "trade_value",
-          "source_date"
-        ],
-        "_note": "Same shape and same caveat as ppr_idp_rankings.corrected.csv."
+        "source_date": "2026-12-28",
+        "_note": [
+          "Same shape and same history as ppr_idp_rankings.corrected.csv -- read that note.",
+          "ONE DAY OLDER DELIBERATELY: this is the superflex export the owner downloaded on",
+          "2026-12-28 and the 1QB one arrived 2026-12-29. Each file carries the date ITS OWN",
+          "export carried, which is what source_date means here. 363 of 438 rows differ between",
+          "the two, delta -2.5..+1.1 -- but the captures are a day apart, so that figure",
+          "conflates the format toggle with one day of market movement and is an upper bound."
+        ]
       },
       "dynasty_kicker_rankings.csv": {
         "rows": 13,
