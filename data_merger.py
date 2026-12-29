@@ -910,8 +910,90 @@ _FP_SEASONAL_ROW_RE = re.compile(r"^(\d+) (.+) \(([A-Z]{2,3})\) ([A-Z]+)(\d+) (\
 _FP_IDP_ROW_RE = re.compile(r"^(\d+) (.+) \(([A-Z]{2,3})\) ([A-Z]+)(\d+) (\d+|-) (-|[\d.]+)$")
 
 
-def _fp_num(raw: str) -> Optional[float]:
-    return None if raw in ("NA", "-") else float(raw)
+def _fp_num(raw: Optional[str]) -> Optional[float]:
+    """A FantasyPros numeric cell, or None where the vendor printed no value.
+
+    EMPTY IS ABSENT, NOT ZERO (`#187`). This used to raise on "" and accept only "NA"/"-",
+    which was safe while every caller was a PDF regex whose groups can never be empty. The
+    CSV exports print a bare empty cell for a quantity that does not apply -- a DST has no
+    age -- so an empty string has to read as "the vendor said nothing here", exactly as the
+    two dash spellings already did. Widening it cannot change an existing caller: anything
+    passing "" today crashes."""
+    if raw is None:
+        return None
+    raw = raw.strip()
+    return None if raw in ("", "NA", "-", "--") else float(raw)
+
+
+_FP_CSV_POS_RE = re.compile(r"^([A-Z]+)(\d+)$")
+
+
+def parse_fantasypros_csv(path: Path) -> tuple[pd.DataFrame, Optional[str]]:
+    """Parse a FantasyPros CSV export -- the site's own Download button (`#473`).
+
+    PREFER THIS OVER THE PDF PARSERS WHEN A CSV IS AVAILABLE. `parse_fantasypros_dynasty_pdf`
+    reads a rendered page through a regex; this reads the vendor's own tabular export, so
+    there is no row shape to match, nothing lost to pagination, and no OCR. Both remain,
+    because an export this app was handed as a PDF is still a PDF.
+
+    HANDLES BOTH EXPORT SHAPES OFF THEIR HEADERS rather than off the filename: the dynasty
+    sheets carry AGE/BEST/WORST/AVG./STD.DEV, the draft (redraft) sheets carry BYE WEEK and
+    SOS SEASON instead. A column that is not there is simply not in the frame -- it is not
+    filled with zeros.
+
+    `POS` arrives as one token, "WR1" or "LB109", and splits into position and pos_rank. The
+    per-position exports omit POS entirely; there the caller knows the position and this
+    returns the rows without one rather than guessing from the filename.
+
+    SKIPS THE VENDOR'S OWN BLANK ROWS. Every FantasyPros CSV carries a `"",<tier>` line where
+    the page had an advert -- at line 28 and again at 93 in each export measured. They have no
+    rank and no name, and a reader that does not drop them emits a nameless row into a
+    valuation source.
+    """
+    import csv as _csv
+
+    with open(path, newline="", encoding="utf-8-sig") as handle:
+        rows = list(_csv.DictReader(handle))
+
+    records: list[dict] = []
+    for row in rows:
+        rank = (row.get("RK") or "").strip()
+        name = (row.get("PLAYER NAME") or "").strip()
+        if not rank or not name:
+            continue
+        team = (row.get("TEAM") or "").strip()
+        record = {
+            "rank": int(rank),
+            "name": name,
+            "team": TEAM_ALIASES.get(team, team),
+            "tier": int(tier) if (tier := (row.get("TIERS") or "").strip()).isdigit() else None,
+        }
+        pos_cell = (row.get("POS") or "").strip()
+        if pos_cell:
+            match = _FP_CSV_POS_RE.match(pos_cell)
+            if match:
+                record["position"] = match.group(1)
+                record["pos_rank"] = int(match.group(2))
+            else:
+                # Recorded, not guessed: a POS this does not understand keeps the raw cell so
+                # a caller can report it rather than silently dropping the row (`#187`).
+                record["position"] = None
+                record["pos_rank"] = None
+                record["pos_raw"] = pos_cell
+        for column, field in (("AGE", "age"), ("BEST", "best"), ("WORST", "worst"),
+                              ("AVG.", "avg"), ("STD.DEV", "std_dev"),
+                              ("BYE WEEK", "bye_week")):
+            if column in row:
+                record[field] = _fp_num(row.get(column))
+        records.append(record)
+
+    df = pd.DataFrame(records)
+    if df.empty:
+        return df, None
+    df["norm_name"] = df["name"].astype(str).map(normalize_name)
+    # No per-row date is printed in the export, same as every other FantasyPros capture here;
+    # the caller stamps the date it pulled the file.
+    return df, None
 
 
 def parse_fantasypros_dynasty_pdf(path: Path) -> tuple[pd.DataFrame, Optional[str]]:

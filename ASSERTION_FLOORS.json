@@ -10274,6 +10274,89 @@
         "early_returns": 0
       }
     },
+    "test_fantasypros_csv.py": {
+      "test_methods": 17,
+      "asserts": {
+        "assertEqual": 17,
+        "assertFalse": 1,
+        "assertIn": 2,
+        "assertIsNone": 5,
+        "assertIsNotNone": 1,
+        "assertNotEqual": 1,
+        "assertNotIn": 5,
+        "assertTrue": 1
+      },
+      "by_method": {
+        "AnAbsentValueIsNeverAZero.test_a_BLANK_cell_is_absent_too_not_just_a_dash": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "AnAbsentValueIsNeverAZero.test_a_blank_age_is_None": {
+          "assertIsNone": 1
+        },
+        "AnAbsentValueIsNeverAZero.test_a_dash_bye_week_is_None": {
+          "assertIsNone": 1
+        },
+        "AnAbsentValueIsNeverAZero.test_a_measured_zero_survives_as_zero": {
+          "assertEqual": 1,
+          "assertIsNotNone": 1
+        },
+        "BothExportShapesAreReadFromTheirHeaders.test_a_dynasty_export_yields_the_dynasty_columns": {
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "BothExportShapesAreReadFromTheirHeaders.test_a_redraft_export_yields_bye_week_and_no_dynasty_columns": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "BothExportShapesAreReadFromTheirHeaders.test_the_star_rating_column_is_not_read_as_a_number": {
+          "assertNotIn": 2
+        },
+        "EveryRowCarriesAComparableName.test_an_empty_export_returns_an_empty_frame_not_a_crash": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "EveryRowCarriesAComparableName.test_norm_name_is_actually_NORMALISED_not_just_copied": {
+          "assertEqual": 1,
+          "assertNotEqual": 1
+        },
+        "TeamSpellingsAreNormalisedOnce.test_JAC_becomes_JAX": {
+          "assertEqual": 1
+        },
+        "TeamSpellingsAreNormalisedOnce.test_the_alias_table_is_the_one_home": {
+          "assertEqual": 1
+        },
+        "ThePositionCellSplits.test_a_three_digit_pos_rank_is_read_whole": {
+          "assertEqual": 1
+        },
+        "ThePositionCellSplits.test_a_two_part_position_becomes_position_and_pos_rank": {
+          "assertEqual": 2
+        },
+        "ThePositionCellSplits.test_an_export_with_no_POS_column_returns_rows_without_one": {
+          "assertEqual": 1,
+          "assertNotIn": 1
+        },
+        "ThePositionCellSplits.test_an_unreadable_position_keeps_the_raw_cell_rather_than_vanishing": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "TheVendorsOwnBlankRowsAreDropped.test_a_rankless_row_never_reaches_the_frame": {
+          "assertEqual": 2,
+          "assertFalse": 1
+        },
+        "TheVendorsOwnBlankRowsAreDropped.test_a_row_with_a_rank_but_no_name_is_also_dropped": {
+          "assertEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_feasibility_backstop.py": {
       "test_methods": 22,
       "asserts": {

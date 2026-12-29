@@ -1,205 +1,378 @@
 name,team,position,pos_rank,rank,tier,bye_week,source_date
-Jordyn Brooks,MIA,LB,1,1,1,6.0,2026-08-20
-Jack Campbell,DET,LB,2,2,1,6.0,2026-08-20
-Carson Schwesinger,CLE,LB,3,3,1,11.0,2026-08-20
-Roquan Smith,BAL,LB,4,4,1,13.0,2026-08-20
-Ernest Jones IV,SEA,LB,5,5,1,11.0,2026-08-20
-Foyesade Oluokun,JAX,LB,6,6,1,7.0,2026-08-20
-Blake Cashman,MIN,LB,7,7,1,6.0,2026-08-20
-Fred Warner,SF,LB,8,8,1,8.0,2026-08-20
-Myles Garrett,LAR,DE,1,9,1,11.0,2026-08-20
-Zack Baun,PHI,LB,9,10,2,10.0,2026-08-20
-Jamien Sherwood,NYJ,LB,10,11,2,13.0,2026-08-20
-Quay Walker,LV,LB,11,12,2,13.0,2026-08-20
-Nate Landman,LAR,LB,12,13,2,11.0,2026-08-20
-Nick Bolton,KC,LB,13,14,2,5.0,2026-08-20
-Cedric Gray,TEN,LB,14,15,2,9.0,2026-08-20
-Aidan Hutchinson,DET,DE,2,16,2,6.0,2026-08-20
-Will Anderson Jr.,HOU,DE,3,17,2,8.0,2026-08-20
-Alex Singleton,DEN,LB,15,18,2,10.0,2026-08-20
-Sonny Styles,WAS,LB,16,19,2,7.0,2026-08-20
-Zaire Franklin,GB,LB,17,20,2,11.0,2026-08-20
-Edgerrin Cooper,GB,LB,18,21,2,11.0,2026-08-20
-Maxx Crosby,LV,DE,4,22,2,13.0,2026-08-20
-Tremaine Edmunds,NYG,LB,19,23,3,8.0,2026-08-20
-Robert Spillane,NE,LB,20,24,3,11.0,2026-08-20
-Kyle Hamilton,BAL,S,1,25,3,13.0,2026-08-20
-Derwin James Jr.,LAC,S,2,26,3,7.0,2026-08-20
-T.J. Edwards,CHI,LB,21,27,3,10.0,2026-08-20
-Kaden Elliss,NO,LB,22,28,3,8.0,2026-08-20
-Devin Lloyd,CAR,LB,23,29,3,5.0,2026-08-20
-Nick Cross,WAS,S,3,30,3,7.0,2026-08-20
-CJ Allen,IND,LB,24,31,3,13.0,2026-08-20
-Daiyan Henley,LAC,LB,25,32,3,7.0,2026-08-20
-Devin Bush Jr.,CHI,LB,26,33,3,10.0,2026-08-20
-Budda Baker,ARI,S,4,34,3,14.0,2026-08-20
-Azeez Al-Shaair,HOU,LB,27,35,3,8.0,2026-08-20
-Jessie Bates III,ATL,S,5,36,3,11.0,2026-08-20
-Nick Emmanwori,SEA,S,6,37,3,11.0,2026-08-20
-Kam Curl,LAR,S,7,38,3,11.0,2026-08-20
-Nick Bosa,SF,DE,5,39,3,8.0,2026-08-20
-Tykee Smith,TB,S,8,40,3,10.0,2026-08-20
-Nakobe Dean,LV,LB,28,41,4,13.0,2026-08-20
-Jeremy Chinn,LV,S,9,42,4,13.0,2026-08-20
-Terrel Bernard,BUF,LB,29,43,4,7.0,2026-08-20
-Patrick Queen,PIT,LB,30,44,4,9.0,2026-08-20
-Quincy Williams,CLE,LB,31,45,4,11.0,2026-08-20
-Xavier McKinney,GB,S,10,46,4,11.0,2026-08-20
-Divine Deablo,ATL,LB,32,47,4,11.0,2026-08-20
-Barrett Carter,CIN,LB,33,48,4,6.0,2026-08-20
-Tre'von Moehrig,CAR,S,11,49,4,5.0,2026-08-20
-Talanoa Hufanga,DEN,S,12,50,4,10.0,2026-08-20
-Alex Anzalone,TB,LB,34,51,4,10.0,2026-08-20
-Antoine Winfield Jr.,TB,S,13,52,4,10.0,2026-08-20
-Kevin Byard III,NE,S,14,53,4,11.0,2026-08-20
-Quentin Lake,LAR,S,15,54,4,11.0,2026-08-20
-Demario Davis,NYJ,LB,35,55,4,13.0,2026-08-20
-Mack Wilson Sr.,ARI,LB,36,56,4,14.0,2026-08-20
-Jordan Battle,CIN,S,16,57,4,6.0,2026-08-20
-Chamarri Conner,KC,S,17,58,4,5.0,2026-08-20
-Danielle Hunter,HOU,DE,6,59,4,8.0,2026-08-20
-Tyrel Dodson,MIA,LB,37,60,4,6.0,2026-08-20
-Dee Winters,DAL,LB,38,61,5,14.0,2026-08-20
-Xavier Watts,ATL,S,18,62,5,11.0,2026-08-20
-DeShon Elliott,PIT,S,19,63,5,9.0,2026-08-20
-DeMarvion Overshown,DAL,LB,39,64,5,14.0,2026-08-20
-Brian Burns,NYG,DE,7,65,5,8.0,2026-08-20
-Eric Wilson,MIN,LB,40,66,5,6.0,2026-08-20
-Payton Wilson,PIT,LB,41,67,5,9.0,2026-08-20
-Brian Branch,DET,S,20,68,5,6.0,2026-08-20
-Cooper DeJean,PHI,CB,1,69,5,10.0,2026-08-20
-Jalen Pitre,HOU,S,21,70,5,8.0,2026-08-20
-Jeffery Simmons,TEN,DT,1,71,5,9.0,2026-08-20
-Caleb Downs,DAL,S,22,72,5,14.0,2026-08-20
-T.J. Watt,PIT,LB,42,73,5,9.0,2026-08-20
-Andrew Van Ginkel,MIN,LB,43,74,5,6.0,2026-08-20
-Drue Tranquill,KC,LB,44,75,5,5.0,2026-08-20
-Julian Love,SEA,S,23,76,5,11.0,2026-08-20
-Demetrius Knight Jr.,CIN,LB,45,77,5,6.0,2026-08-20
-Byron Young,LAR,DE,8,78,5,11.0,2026-08-20
-Josh Hines-Allen,JAX,DE,9,79,5,7.0,2026-08-20
-Arvell Reese,NYG,LB,46,80,5,8.0,2026-08-20
-Dillon Thieneman,CHI,S,24,81,5,10.0,2026-08-20
-Nik Bonitto,DEN,DE,10,82,5,10.0,2026-08-20
-Tuli Tuipulotu,LAC,DE,11,83,5,7.0,2026-08-20
-Jihaad Campbell,PHI,LB,47,84,5,10.0,2026-08-20
-Laiatu Latu,IND,DE,12,85,5,13.0,2026-08-20
-Jared Verse,CLE,DE,13,86,5,11.0,2026-08-20
-Paulson Adebo,NYG,CB,2,87,5,8.0,2026-08-20
-Alex Highsmith,PIT,LB,48,88,5,9.0,2026-08-20
-Drake Thomas,SEA,LB,49,89,5,11.0,2026-08-20
-Jaquan Brisker,PIT,S,25,90,6,9.0,2026-08-20
-Cody Simon,ARI,LB,50,91,6,14.0,2026-08-20
-Anthony Hill Jr.,TEN,LB,51,92,6,9.0,2026-08-20
-DeForest Buckner,IND,DT,2,93,6,13.0,2026-08-20
-Frankie Luvu,WAS,LB,52,94,6,7.0,2026-08-20
-AJ Haulcy,IND,S,26,95,6,13.0,2026-08-20
-Dallas Turner,MIN,DE,14,96,6,6.0,2026-08-20
-Trey Hendrickson,BAL,DE,15,97,6,13.0,2026-08-20
-Devon Witherspoon,SEA,CB,3,98,6,11.0,2026-08-20
-Abdul Carter,NYG,DE,16,99,6,8.0,2026-08-20
-Montez Sweat,CHI,DE,17,100,6,10.0,2026-08-20
-Dre Greenlaw,SF,LB,53,101,6,8.0,2026-08-20
-Kamari Lassiter,HOU,CB,4,102,6,8.0,2026-08-20
-Micah Parsons,GB,LB,54,103,6,11.0,2026-08-20
-Kevin Winston Jr.,TEN,S,27,104,6,9.0,2026-08-20
-Alontae Taylor,TEN,CB,5,105,6,9.0,2026-08-20
-Ventrell Miller,JAX,LB,55,106,6,7.0,2026-08-20
-Tyler Nubin,NYG,S,28,107,6,8.0,2026-08-20
-Jaelan Phillips,CAR,DE,18,108,6,5.0,2026-08-20
-Henry To'oTo'o,HOU,LB,56,109,6,8.0,2026-08-20
-Brandon Jones,DEN,S,29,110,6,10.0,2026-08-20
-Joshua Metellus,MIN,S,30,111,6,6.0,2026-08-20
-Akeem Davis-Gaither,IND,LB,57,112,6,13.0,2026-08-20
-Chase Young,NO,DE,19,113,6,8.0,2026-08-20
-George Karlaftis III,KC,DE,20,114,6,5.0,2026-08-20
-Josh Sweat,ARI,DE,21,115,7,14.0,2026-08-20
-Leonard Williams,SEA,DT,3,116,7,11.0,2026-08-20
-Harold Landry III,NE,LB,58,117,7,11.0,2026-08-20
-Jonathan Greenard,PHI,DE,22,118,7,10.0,2026-08-20
-Trevin Wallace,CAR,LB,59,119,7,5.0,2026-08-20
-Jalen Thompson,DAL,S,31,120,7,14.0,2026-08-20
-Pete Werner,NO,LB,60,121,7,8.0,2026-08-20
-Greg Rousseau,BUF,DE,23,122,7,7.0,2026-08-20
-Josiah Trotter,TB,LB,61,123,7,10.0,2026-08-20
-Christian Elliss,NE,LB,62,124,7,11.0,2026-08-20
-Bradley Chubb,BUF,LB,63,125,7,7.0,2026-08-20
-Yaya Diaby,TB,DE,24,126,7,10.0,2026-08-20
-Cole Bishop,BUF,S,32,127,7,7.0,2026-08-20
-Cameron Heyward,PIT,DT,4,128,7,9.0,2026-08-20
-Minkah Fitzpatrick,NYJ,S,33,129,7,13.0,2026-08-20
-Derrick Brown,CAR,DT,5,130,7,5.0,2026-08-20
-Cam Bynum,IND,S,34,131,7,13.0,2026-08-20
-Malik Mustapha,SF,S,35,132,7,8.0,2026-08-20
-Jalen Carter,PHI,DT,6,133,7,10.0,2026-08-20
-Christian Harris,ATL,LB,64,134,7,11.0,2026-08-20
-Quinnen Williams,DAL,DT,7,135,7,14.0,2026-08-20
-Derrick Barnes,DET,LB,65,136,7,6.0,2026-08-20
-Tatum Bethune,SF,LB,66,137,7,8.0,2026-08-20
-Denzel Perryman,LAC,LB,67,138,7,7.0,2026-08-20
-Riley Moss,DEN,CB,6,139,7,10.0,2026-08-20
-Austin Booker,CHI,LB,68,140,7,10.0,2026-08-20
-Chris Jones,KC,DT,8,141,7,5.0,2026-08-20
-Grant Delpit,CLE,S,36,142,7,11.0,2026-08-20
-David Bailey,NYJ,DE,25,143,7,13.0,2026-08-20
-Cody Barton,TEN,LB,69,144,7,9.0,2026-08-20
-Jermaine Johnson II,TEN,DE,26,145,7,9.0,2026-08-20
-DeMarcus Lawrence,SEA,DE,27,146,7,11.0,2026-08-20
-Rueben Bain Jr.,TB,DE,28,147,7,10.0,2026-08-20
-Zach Allen,DEN,DE,29,148,7,10.0,2026-08-20
-Kool-Aid McKinstry,NO,CB,7,149,7,8.0,2026-08-20
-Zach Sieler,MIA,DT,9,150,7,6.0,2026-08-20
-Carl Granderson,NO,DE,30,151,7,8.0,2026-08-20
-Reed Blankenship,HOU,S,37,152,7,8.0,2026-08-20
-Leo Chenal,WAS,LB,70,153,8,7.0,2026-08-20
-Andrew Wingard,ARI,S,38,154,8,14.0,2026-08-20
-Odafe Oweh,WAS,DE,31,155,8,7.0,2026-08-20
-Mike Sainristil,WAS,CB,8,156,8,7.0,2026-08-20
-Malcolm Rodriguez,DET,LB,71,157,8,6.0,2026-08-20
-Jordan Davis,PHI,DT,10,158,8,10.0,2026-08-20
-Dexter Lawrence II,CIN,DT,11,159,8,6.0,2026-08-20
-Tyson Campbell,CLE,CB,9,160,8,11.0,2026-08-20
-Boye Mafe,CIN,DE,32,161,8,6.0,2026-08-20
-Jaishawn Barham,DAL,LB,72,162,8,14.0,2026-08-20
-Kaleb Elarms-Orr,BUF,LB,73,163,8,7.0,2026-08-20
-DaRon Bland,DAL,CB,10,164,8,14.0,2026-08-20
-Will McDonald IV,NYJ,DE,33,165,8,13.0,2026-08-20
-Dax Hill,CIN,S,39,166,8,6.0,2026-08-20
-Walter Nolen III,ARI,DT,12,167,8,14.0,2026-08-20
-Chop Robinson,MIA,DE,34,168,8,6.0,2026-08-20
-James Pearce Jr.,ATL,DE,35,169,8,11.0,2026-08-20
-Cameron Jordan,NO,DE,36,170,8,8.0,2026-08-20
-Nick Herbig,PIT,LB,74,171,8,9.0,2026-08-20
-Byron Murphy II,SEA,DT,13,172,8,11.0,2026-08-20
-D'Angelo Ponds,NYJ,CB,11,173,8,13.0,2026-08-20
-Bryce Boettcher,IND,LB,75,174,8,13.0,2026-08-20
-Alex Wright,CLE,DE,37,175,8,11.0,2026-08-20
-Khalil Mack,LAC,LB,76,176,8,7.0,2026-08-20
-Jalen Ramsey,PIT,CB,12,177,8,9.0,2026-08-20
-Jacob Rodriguez,MIA,LB,77,178,8,6.0,2026-08-20
-Jalen Redmond,MIN,DE,38,179,8,6.0,2026-08-20
-Danny Stutsman,NO,LB,78,180,8,8.0,2026-08-20
-Dru Phillips,NYG,CB,13,181,8,8.0,2026-08-20
-Teddye Buchanan,BAL,LB,79,182,8,13.0,2026-08-20
-Trenton Simpson,BAL,LB,80,183,8,13.0,2026-08-20
-Devin White,DET,LB,81,184,8,6.0,2026-08-20
-Antonio Johnson,JAX,S,40,185,8,7.0,2026-08-20
-Trent McDuffie,LAR,CB,14,186,9,11.0,2026-08-20
-K'Lavon Chaisson,WAS,DE,39,187,9,7.0,2026-08-20
-Andrew Mukuba,PHI,S,41,188,9,10.0,2026-08-20
-Ed Oliver,BUF,DT,14,189,9,7.0,2026-08-20
-Uchenna Nwosu,SEA,LB,82,190,9,11.0,2026-08-20
-Christian Rozeboom,TB,LB,83,191,9,10.0,2026-08-20
-Rashan Gary,DAL,LB,84,192,9,14.0,2026-08-20
-Jalyx Hunt,PHI,LB,85,193,9,10.0,2026-08-20
-Jeffrey Bassa,KC,LB,86,194,9,5.0,2026-08-20
-Braden Fiske,LAR,DT,15,195,9,11.0,2026-08-20
-Coby Bryant,CHI,CB,15,196,9,10.0,2026-08-20
-Calijah Kancey,TB,DT,16,197,9,10.0,2026-08-20
-Donovan Ezeiruaku,DAL,DE,40,198,9,14.0,2026-08-20
-Omar Speights,LAR,LB,87,199,9,11.0,2026-08-20
-Jake Golday,MIN,LB,88,200,9,6.0,2026-08-20
-Nnamdi Madubuike,BAL,DT,17,201,9,13.0,2026-08-20
-Travon Walker,JAX,DE,41,202,10,7.0,2026-08-20
-Jack Sanborn,CHI,LB,89,203,10,10.0,2026-08-20
-Myles Murphy,CIN,DE,42,204,10,6.0,2026-08-20
+Jack Campbell,DET,LB,1,1,1,6,2026-12-29
+Jordyn Brooks,MIA,LB,2,2,1,6,2026-12-29
+Carson Schwesinger,CLE,LB,3,3,1,11,2026-12-29
+Roquan Smith,BAL,LB,4,4,1,13,2026-12-29
+Blake Cashman,MIN,LB,5,5,1,6,2026-12-29
+Myles Garrett,LAR,DE,1,6,1,11,2026-12-29
+Ernest Jones IV,SEA,LB,6,7,2,11,2026-12-29
+Foyesade Oluokun,JAX,LB,7,8,2,7,2026-12-29
+Fred Warner,SF,LB,8,9,2,8,2026-12-29
+Jamien Sherwood,NYJ,LB,9,10,2,13,2026-12-29
+Zack Baun,PHI,LB,10,11,2,10,2026-12-29
+Nick Bolton,KC,LB,11,12,2,5,2026-12-29
+Cedric Gray,TEN,LB,12,13,2,9,2026-12-29
+Aidan Hutchinson,DET,DE,2,14,2,6,2026-12-29
+Maxx Crosby,LV,DE,3,15,2,13,2026-12-29
+Quay Walker,LV,LB,13,16,2,13,2026-12-29
+Nate Landman,LAR,LB,14,17,2,11,2026-12-29
+Kyle Hamilton,BAL,S,1,18,3,13,2026-12-29
+Will Anderson Jr.,HOU,DE,4,19,3,8,2026-12-29
+Alex Singleton,DEN,LB,15,20,3,10,2026-12-29
+Tremaine Edmunds,NYG,LB,16,21,3,8,2026-12-29
+Edgerrin Cooper,GB,LB,17,22,3,11,2026-12-29
+Zaire Franklin,GB,LB,18,23,3,11,2026-12-29
+Derwin James Jr.,LAC,S,2,24,3,7,2026-12-29
+Nick Cross,WAS,S,3,25,3,7,2026-12-29
+Sonny Styles,WAS,LB,19,26,3,7,2026-12-29
+Tykee Smith,TB,S,4,27,3,10,2026-12-29
+Devin Lloyd,CAR,LB,20,28,3,5,2026-12-29
+Robert Spillane,NE,LB,21,29,3,11,2026-12-29
+Nick Emmanwori,SEA,S,5,30,3,11,2026-12-29
+Devin Bush Jr.,CHI,LB,22,31,3,10,2026-12-29
+Kaden Elliss,NO,LB,23,32,3,8,2026-12-29
+Budda Baker,ARI,S,6,33,3,14,2026-12-29
+Nakobe Dean,LV,LB,24,34,4,13,2026-12-29
+Daiyan Henley,LAC,LB,25,35,4,7,2026-12-29
+T.J. Edwards,CHI,LB,26,36,4,10,2026-12-29
+Kam Curl,LAR,S,7,37,4,11,2026-12-29
+Jeremy Chinn,LV,S,8,38,4,13,2026-12-29
+Nick Bosa,SF,DE,5,39,4,8,2026-12-29
+Tre'von Moehrig,CAR,S,9,40,4,5,2026-12-29
+Azeez Al-Shaair,HOU,LB,27,41,4,8,2026-12-29
+Jessie Bates III,JAX,S,10,42,4,7,2026-12-29
+Barrett Carter,CIN,LB,28,43,4,6,2026-12-29
+Quincy Williams,CLE,LB,29,44,4,11,2026-12-29
+CJ Allen,IND,LB,30,45,4,13,2026-12-29
+Patrick Queen,PIT,LB,31,46,4,9,2026-12-29
+Talanoa Hufanga,DEN,S,11,47,4,10,2026-12-29
+Terrel Bernard,BUF,LB,32,48,4,7,2026-12-29
+Demario Davis,NYJ,LB,33,49,4,13,2026-12-29
+Jordan Battle,CIN,S,12,50,4,6,2026-12-29
+Chamarri Conner,KC,S,13,51,4,5,2026-12-29
+Antoine Winfield Jr.,TB,S,14,52,4,10,2026-12-29
+Xavier McKinney,GB,S,15,53,4,11,2026-12-29
+Kevin Byard III,NE,S,16,54,5,11,2026-12-29
+Mack Wilson Sr.,ARI,LB,34,55,5,14,2026-12-29
+Alex Anzalone,TB,LB,35,56,5,10,2026-12-29
+Divine Deablo,ATL,LB,36,57,5,11,2026-12-29
+DeMarvion Overshown,DAL,LB,37,58,5,14,2026-12-29
+Danielle Hunter,HOU,DE,6,59,5,8,2026-12-29
+Quentin Lake,LAR,S,17,60,5,11,2026-12-29
+Brian Burns,NYG,DE,7,61,5,8,2026-12-29
+Payton Wilson,PIT,LB,38,62,5,9,2026-12-29
+T.J. Watt,PIT,LB,39,63,5,9,2026-12-29
+Eric Wilson,MIN,LB,40,64,5,6,2026-12-29
+Xavier Watts,ATL,S,18,65,5,11,2026-12-29
+Jalen Pitre,HOU,S,19,66,5,8,2026-12-29
+Cooper DeJean,PHI,CB,1,67,5,10,2026-12-29
+Jihaad Campbell,PHI,LB,41,68,5,10,2026-12-29
+Nik Bonitto,DEN,DE,8,69,5,10,2026-12-29
+Julian Love,SEA,S,20,70,5,11,2026-12-29
+Arvell Reese,NYG,LB,42,71,5,8,2026-12-29
+Jeffery Simmons,CHI,DT,1,72,5,10,2026-12-29
+Drue Tranquill,KC,LB,43,73,5,5,2026-12-29
+Drake Thomas,SEA,LB,44,74,5,11,2026-12-29
+Andrew Van Ginkel,MIN,LB,45,75,5,6,2026-12-29
+Demetrius Knight Jr.,CIN,LB,46,76,5,6,2026-12-29
+Dillon Thieneman,CHI,S,21,77,5,10,2026-12-29
+Byron Young,LAR,DE,9,78,6,11,2026-12-29
+Dee Winters,DAL,LB,47,79,6,14,2026-12-29
+Caleb Downs,DAL,S,22,80,6,14,2026-12-29
+Devon Witherspoon,SEA,CB,2,81,6,11,2026-12-29
+Frankie Luvu,WAS,LB,48,82,6,7,2026-12-29
+Jaquan Brisker,PIT,S,23,83,6,9,2026-12-29
+Kamari Lassiter,HOU,CB,3,84,6,8,2026-12-29
+Laiatu Latu,IND,DE,10,85,6,13,2026-12-29
+Alex Highsmith,PIT,LB,49,86,6,9,2026-12-29
+Jacob Rodriguez,MIA,LB,50,87,6,6,2026-12-29
+Josh Hines-Allen,JAX,DE,11,88,6,7,2026-12-29
+Tuli Tuipulotu,LAC,DE,12,89,6,7,2026-12-29
+Henry To'oTo'o,HOU,LB,51,90,6,8,2026-12-29
+Jared Verse,CLE,DE,13,91,6,11,2026-12-29
+Ventrell Miller,JAX,LB,52,92,6,7,2026-12-29
+Joshua Metellus,MIN,S,24,93,6,6,2026-12-29
+Akeem Davis-Gaither,IND,LB,53,94,6,13,2026-12-29
+Montez Sweat,CHI,DE,14,95,6,10,2026-12-29
+Paulson Adebo,NYG,CB,4,96,6,8,2026-12-29
+Cody Simon,ARI,LB,54,97,6,14,2026-12-29
+Dre Greenlaw,SF,LB,55,98,6,8,2026-12-29
+Minkah Fitzpatrick,NYJ,S,25,99,6,13,2026-12-29
+Kevin Winston Jr.,TEN,S,26,100,6,9,2026-12-29
+Tyrel Dodson,CAR,LB,56,101,6,5,2026-12-29
+A.J. Haulcy,IND,S,27,102,7,13,2026-12-29
+Jalen Thompson,DAL,S,28,103,7,14,2026-12-29
+DeForest Buckner,SF,DT,2,104,7,8,2026-12-29
+Brandon Jones,DEN,S,29,105,7,10,2026-12-29
+Trey Hendrickson,BAL,DE,15,106,7,13,2026-12-29
+Josiah Trotter,TB,LB,57,107,7,10,2026-12-29
+Brian Branch,DET,S,30,108,7,6,2026-12-29
+DeShon Elliott,PIT,S,31,109,7,9,2026-12-29
+Abdul Carter,NYG,DE,16,110,7,8,2026-12-29
+Chase Young,NO,DE,17,111,7,8,2026-12-29
+Micah Parsons,GB,LB,58,112,7,11,2026-12-29
+Christian Elliss,NE,LB,59,113,7,11,2026-12-29
+Jaelan Phillips,CAR,DE,18,114,7,5,2026-12-29
+Leonard Williams,SEA,DT,3,115,7,11,2026-12-29
+Dallas Turner,MIN,DE,19,116,7,6,2026-12-29
+Cole Bishop,BUF,S,32,117,7,7,2026-12-29
+Teddye Buchanan,BAL,LB,60,118,7,13,2026-12-29
+George Karlaftis III,KC,DE,20,119,7,5,2026-12-29
+Yaya Diaby,TB,DE,21,120,7,10,2026-12-29
+Grant Delpit,CLE,S,33,121,7,11,2026-12-29
+Bobby Okereke,CAR,LB,61,122,7,5,2026-12-29
+Cameron Heyward,PIT,DT,4,123,7,9,2026-12-29
+Greg Rousseau,BUF,DE,22,124,7,7,2026-12-29
+Alontae Taylor,TEN,CB,5,125,7,9,2026-12-29
+Malik Mustapha,SF,S,34,126,7,8,2026-12-29
+Tyler Nubin,NYG,S,35,127,7,8,2026-12-29
+Josh Sweat,ARI,DE,23,128,7,14,2026-12-29
+Travon Walker,JAX,DE,24,129,7,7,2026-12-29
+Anthony Hill Jr.,TEN,LB,62,130,7,9,2026-12-29
+Aaron Donald,LAR,DT,5,131,8,11,2026-12-29
+Derrick Brown,CAR,DT,6,132,8,5,2026-12-29
+Pete Werner,NO,LB,63,133,8,8,2026-12-29
+Cam Bynum,IND,S,36,134,8,13,2026-12-29
+Quinnen Williams,DAL,DT,7,135,8,14,2026-12-29
+Evan Williams,GB,S,37,136,8,11,2026-12-29
+Cody Barton,TEN,LB,64,137,8,9,2026-12-29
+Riley Moss,DEN,CB,6,138,8,10,2026-12-29
+Carl Granderson,NO,DE,25,139,8,8,2026-12-29
+Amani Hooker,BUF,S,38,140,8,7,2026-12-29
+Jalen Carter,PHI,DT,8,141,8,10,2026-12-29
+Rueben Bain Jr.,TB,DE,26,142,8,10,2026-12-29
+Dee Alford,BUF,CB,7,143,8,7,2026-12-29
+C.J. Gardner-Johnson,CHI,S,39,144,8,10,2026-12-29
+Jalen Ramsey,PIT,CB,8,145,8,9,2026-12-29
+Reed Blankenship,HOU,S,40,146,8,8,2026-12-29
+Bradley Chubb,BUF,LB,65,147,8,7,2026-12-29
+Tyson Campbell,CLE,CB,9,148,8,11,2026-12-29
+Bryan Cook,CIN,S,41,149,8,6,2026-12-29
+Rashan Gary,DAL,LB,66,150,8,14,2026-12-29
+DeMarcus Lawrence,SEA,DE,27,151,8,11,2026-12-29
+Jalen Redmond,MIN,DE,28,152,8,6,2026-12-29
+Mike Sainristil,WAS,CB,10,153,8,7,2026-12-29
+Zach Sieler,MIA,DT,9,154,8,6,2026-12-29
+Byron Murphy II,SEA,DT,10,155,8,11,2026-12-29
+Nick Scott,CAR,S,42,156,8,5,2026-12-29
+Alohi Gilman,KC,S,43,157,8,5,2026-12-29
+Malaki Starks,BAL,S,44,158,8,13,2026-12-29
+Upton Stout,SF,CB,11,159,8,8,2026-12-29
+Justin Reid,KC,S,45,160,8,5,2026-12-29
+Kool-Aid McKinstry,NO,CB,12,161,8,8,2026-12-29
+Julian Blackmon,NO,S,46,162,8,8,2026-12-29
+Dane Belton,NYJ,S,47,163,8,13,2026-12-29
+Zach Allen,DEN,DE,29,164,8,10,2026-12-29
+Jonathan Greenard,PHI,DE,30,165,8,10,2026-12-29
+DaRon Bland,DAL,CB,13,166,8,14,2026-12-29
+Antonio Johnson,JAX,S,48,167,8,7,2026-12-29
+Dax Hill,CIN,S,49,168,8,6,2026-12-29
+Mike Jackson Sr.,CAR,CB,14,169,8,5,2026-12-29
+Chop Robinson,MIA,DE,31,170,8,6,2026-12-29
+Jack Gibbens,ARI,LB,67,171,8,14,2026-12-29
+Dru Phillips,NYG,CB,15,172,8,8,2026-12-29
+Jonas Sanker,NO,S,50,173,8,8,2026-12-29
+Chris Jones,KC,DT,11,174,8,5,2026-12-29
+Nick Herbig,PIT,LB,68,175,8,9,2026-12-29
+Khalil Mack,LAC,LB,69,176,8,7,2026-12-29
+Jermaine Johnson II,TEN,DE,32,177,8,9,2026-12-29
+Craig Woodson,NE,S,51,178,8,11,2026-12-29
+Dexter Lawrence II,CIN,DT,12,179,8,6,2026-12-29
+Jalyx Hunt,PHI,LB,70,180,9,10,2026-12-29
+Dante Trader Jr.,MIA,S,52,181,9,6,2026-12-29
+Trent McDuffie,LAR,CB,16,182,9,11,2026-12-29
+Andrew Wingard,ARI,S,53,183,9,14,2026-12-29
+Odafe Oweh,WAS,DE,33,184,9,7,2026-12-29
+Boye Mafe,CIN,DE,34,185,9,6,2026-12-29
+Cameron Jordan,NO,DE,35,186,9,8,2026-12-29
+Kamren Kinchens,LAR,S,54,187,9,11,2026-12-29
+Austin Booker,CHI,DE,36,188,9,10,2026-12-29
+Devin White,DET,LB,71,189,9,6,2026-12-29
+Marcus Jones,NE,CB,17,190,9,11,2026-12-29
+Keisean Nixon,GB,CB,18,191,9,11,2026-12-29
+Ja'Quan McMillian,DEN,CB,19,192,9,10,2026-12-29
+K'Lavon Chaisson,WAS,DE,37,193,9,7,2026-12-29
+Walter Nolen III,ARI,DT,13,194,9,14,2026-12-29
+Bryce Boettcher,IND,LB,72,195,9,13,2026-12-29
+Nnamdi Madubuike,BAL,DT,14,196,9,13,2026-12-29
+Jordan Davis,JAX,DT,15,197,9,7,2026-12-29
+Ty Okada,SEA,S,55,198,9,11,2026-12-29
+Kaleb Elarms-Orr,BUF,LB,73,199,9,7,2026-12-29
+David Bailey,NYJ,DE,38,200,9,13,2026-12-29
+Kendal Daniels,ATL,LB,74,201,9,11,2026-12-29
+Omar Speights,LAR,LB,75,202,9,11,2026-12-29
+Jevon Holland,NYG,S,56,203,9,8,2026-12-29
+Leo Chenal,WAS,LB,76,204,9,7,2026-12-29
+Harold Landry III,NE,LB,77,205,9,11,2026-12-29
+Kobie Turner,LAR,DT,16,206,9,11,2026-12-29
+Myles Murphy,CIN,DE,39,207,9,6,2026-12-29
+Marlon Humphrey,BAL,CB,20,208,9,13,2026-12-29
+Andrew Mukuba,PHI,S,57,209,9,10,2026-12-29
+Zyon McCollum,TB,CB,21,210,9,10,2026-12-29
+Ronnie Hickman Jr.,CLE,S,58,211,9,11,2026-12-29
+Eric Murray,JAX,CB,22,212,9,7,2026-12-29
+Ed Oliver,BUF,DT,17,213,9,7,2026-12-29
+Tatum Bethune,TEN,LB,78,214,9,9,2026-12-29
+Jeremy Reaves,WAS,S,59,215,9,7,2026-12-29
+Christian Gonzalez,NE,CB,23,216,9,11,2026-12-29
+Nahshon Wright,NYJ,CB,24,217,9,13,2026-12-29
+Christian Rozeboom,TB,LB,79,218,9,10,2026-12-29
+Uchenna Nwosu,SEA,LB,80,219,9,11,2026-12-29
+Dorian Williams,BUF,LB,81,220,9,7,2026-12-29
+Calen Bullock,HOU,S,60,221,9,8,2026-12-29
+Deommodore Lenoir,SF,CB,25,222,9,8,2026-12-29
+D.J. Reed Jr.,DET,CB,26,223,9,6,2026-12-29
+Taron Johnson,LV,CB,27,224,9,13,2026-12-29
+Montaric Brown,JAX,CB,28,225,9,7,2026-12-29
+Javon Bullard,GB,S,61,226,9,11,2026-12-29
+Charvarius Ward Sr.,IND,CB,29,227,9,13,2026-12-29
+Isaiah Pola-Mao,LV,S,62,228,9,13,2026-12-29
+Shemar James,DAL,LB,82,229,9,14,2026-12-29
+Jacob Parrish,TB,CB,30,230,10,10,2026-12-29
+D'Angelo Ponds,NYJ,CB,31,231,10,13,2026-12-29
+Carlton Davis III,NE,CB,32,232,10,11,2026-12-29
+Denzel Perryman,LAC,LB,83,233,10,7,2026-12-29
+Christian Harris,FA,LB,84,234,10,,2026-12-29
+SirVocea Dennis,TB,LB,85,235,10,10,2026-12-29
+Quan Martin,WAS,S,63,236,10,7,2026-12-29
+Brandon Stephens,NYJ,CB,33,237,10,13,2026-12-29
+Geno Stone,BUF,S,64,238,10,7,2026-12-29
+Donovan Ezeiruaku,DAL,DE,40,239,10,14,2026-12-29
+Elijah Molden,LAC,CB,34,240,10,7,2026-12-29
+Dadrion Taylor-Demerson,ARI,S,65,241,10,14,2026-12-29
+Daron Payne,WAS,DT,18,242,10,7,2026-12-29
+Justin Strnad,DEN,LB,86,243,10,10,2026-12-29
+Renardo Green,SF,CB,35,244,10,8,2026-12-29
+Jaycee Horn,CAR,CB,36,245,10,5,2026-12-29
+Ji'Ayir Brown,SF,S,66,246,10,8,2026-12-29
+Jaishawn Barham,DAL,LB,87,247,10,14,2026-12-29
+Derrick Barnes,DET,LB,88,248,10,6,2026-12-29
+Christian Benford,BUF,CB,37,249,10,7,2026-12-29
+James Williams Sr.,TEN,LB,89,250,10,9,2026-12-29
+James Pearce Jr.,ATL,DE,41,251,10,11,2026-12-29
+Jason Marshall Jr.,MIA,CB,38,252,10,6,2026-12-29
+Nate Wiggins,BAL,CB,39,253,10,13,2026-12-29
+Cam Lewis,CHI,CB,40,254,10,10,2026-12-29
+Sauce Gardner,IND,CB,41,255,10,13,2026-12-29
+Pat Surtain II,DEN,CB,42,256,10,10,2026-12-29
+A.J. Terrell Jr.,ATL,CB,43,257,10,11,2026-12-29
+Josh Jobe,SEA,CB,44,258,10,11,2026-12-29
+Danny Stutsman,NO,LB,90,259,10,8,2026-12-29
+Winston Reid,CLE,LB,91,260,10,11,2026-12-29
+Billy Bowman Jr.,ATL,S,67,261,10,11,2026-12-29
+Jaylen Watson,LAR,CB,45,262,10,11,2026-12-29
+Calijah Kancey,TB,DT,19,263,10,10,2026-12-29
+Jamel Dean,PIT,CB,46,264,10,9,2026-12-29
+Rayshawn Jenkins,BAL,S,68,265,10,13,2026-12-29
+Joey Porter Jr.,DAL,CB,47,266,10,14,2026-12-29
+Jake Golday,MIN,LB,92,267,10,6,2026-12-29
+Jourdan Lewis,JAX,CB,48,268,10,7,2026-12-29
+Kerby Joseph,DET,S,69,269,10,6,2026-12-29
+Jarvis Brownlee Jr.,NYG,CB,49,270,10,8,2026-12-29
+Tarheeb Still,LAC,CB,50,271,10,7,2026-12-29
+Braden Fiske,LAR,DT,20,272,10,11,2026-12-29
+Vita Vea,TB,DT,21,273,10,10,2026-12-29
+Patrick Jones II,CAR,DE,42,274,10,5,2026-12-29
+Malcolm Rodriguez,DET,LB,93,275,10,6,2026-12-29
+Byron Murphy Jr.,MIN,CB,51,276,10,6,2026-12-29
+Will McDonald IV,NYJ,DE,43,277,10,13,2026-12-29
+Devonte Wyatt,GB,DT,22,278,10,11,2026-12-29
+Jonathon Cooper,DEN,DE,44,279,10,10,2026-12-29
+Michael Taaffe,MIA,S,70,280,10,6,2026-12-29
+Lukas Van Ness,GB,DE,45,281,10,11,2026-12-29
+Marcus Epps,PHI,S,71,282,10,10,2026-12-29
+JuJu Brents,MIA,CB,52,283,10,6,2026-12-29
+Derek Stingley Jr.,HOU,CB,53,284,11,8,2026-12-29
+Mike Hughes,ATL,CB,54,285,11,11,2026-12-29
+Denzel Ward,CLE,CB,55,286,11,11,2026-12-29
+Shavon Revel Jr.,DAL,CB,56,287,11,14,2026-12-29
+Garrett Williams,ARI,CB,57,288,11,14,2026-12-29
+Mason Graham,CLE,DT,23,289,11,11,2026-12-29
+Malachi Moore,NYJ,CB,58,290,11,13,2026-12-29
+D'Marco Jackson,CHI,LB,94,291,11,10,2026-12-29
+Emmanuel McNeil-Warren,CLE,S,72,292,11,11,2026-12-29
+Isaiah Rodgers Sr.,MIN,CB,59,293,11,6,2026-12-29
+Chris Roland-Wallace,KC,CB,60,294,11,5,2026-12-29
+Amik Robertson,WAS,CB,61,295,11,7,2026-12-29
+Maxwell Hairston,BUF,CB,62,296,11,7,2026-12-29
+Trenton Simpson,BAL,LB,95,297,11,13,2026-12-29
+Isaiah McDuffie,GB,LB,96,298,11,11,2026-12-29
+A'Shawn Robinson,TB,DT,24,299,11,10,2026-12-29
+Milton Williams,NE,DT,25,300,11,11,2026-12-29
+Malcolm Roach,DEN,DT,26,301,11,10,2026-12-29
+Tyrique Stevenson Sr.,MIA,CB,63,302,11,6,2026-12-29
+Malik Hooker,DAL,S,73,303,11,14,2026-12-29
+Jeffrey Bassa,KC,LB,97,304,11,5,2026-12-29
+Treydan Stukes,LV,CB,64,305,11,13,2026-12-29
+DJ Turner II,CIN,CB,65,306,11,6,2026-12-29
+Zaven Collins,ARI,LB,98,307,11,14,2026-12-29
+John Franklin-Myers,TEN,DE,46,308,11,9,2026-12-29
+James Pierre,MIN,CB,66,310,11,6,2026-12-29
+Harrison Smith,MIN,S,74,311,11,6,2026-12-29
+Mansoor Delane,KC,CB,67,312,11,5,2026-12-29
+Nohl Williams,KC,CB,68,313,11,5,2026-12-29
+Theo Jackson,MIN,CB,69,314,11,6,2026-12-29
+Denzel Burke,ARI,CB,70,315,11,14,2026-12-29
+Marques Sigle,SF,S,75,316,11,8,2026-12-29
+Branson Combs,JAX,LB,99,317,11,7,2026-12-29
+Riq Woolen,PHI,CB,71,318,11,10,2026-12-29
+Emmanuel Forbes Jr.,LAR,CB,72,319,11,11,2026-12-29
+Max Melton,ARI,CB,73,320,11,14,2026-12-29
+Quincy Riley,NO,CB,74,321,11,8,2026-12-29
+Kyler Gordon,CHI,CB,75,322,11,10,2026-12-29
+Avonte Maddox,DET,CB,76,323,11,6,2026-12-29
+Will Johnson,ARI,CB,77,324,11,14,2026-12-29
+Del'Shawn Phillips,LAC,LB,100,325,11,7,2026-12-29
+Jaylinn Hawkins,BAL,S,76,326,11,13,2026-12-29
+Quinyon Mitchell,PHI,CB,78,327,11,10,2026-12-29
+Cor'Dale Flott,TEN,CB,79,328,11,9,2026-12-29
+Chuck Clark,DET,S,77,329,11,6,2026-12-29
+Travis Jones,BAL,DT,27,330,11,13,2026-12-29
+Jaylon Johnson,CHI,CB,80,331,11,10,2026-12-29
+Xavier Woods,FA,S,78,332,11,,2026-12-29
+Deone Walker,BUF,DT,28,333,11,7,2026-12-29
+Avieon Terrell,ATL,CB,81,334,12,11,2026-12-29
+Dennis Gardeck,JAX,LB,101,335,12,7,2026-12-29
+Greg Newsome II,NYG,CB,82,336,12,8,2026-12-29
+Osa Odighizuwa,SF,DE,47,337,12,8,2026-12-29
+Benjamin Morrison,TB,CB,83,338,12,10,2026-12-29
+Eric Stokes,LV,CB,84,339,12,13,2026-12-29
+Tommy Togiai,HOU,DT,29,340,12,8,2026-12-29
+Brandon Cisse,GB,CB,85,341,12,11,2026-12-29
+Colton Hood,NYG,CB,86,342,12,8,2026-12-29
+Trevin Wallace,NYJ,LB,102,343,12,13,2026-12-29
+Nolan Smith Jr.,PHI,DE,48,344,12,10,2026-12-29
+Cam Hart,LAC,CB,87,345,12,7,2026-12-29
+Grover Stewart,IND,DT,30,346,12,13,2026-12-29
+Chidobe Awuzie,BAL,CB,88,347,12,13,2026-12-29
+Genesis Smith,LAC,S,79,348,12,7,2026-12-29
+Nate Hobbs,SF,CB,89,349,12,8,2026-12-29
+Jarrian Jones,JAX,CB,90,350,12,7,2026-12-29
+Trey Amos,WAS,CB,91,351,12,7,2026-12-29
+Kayvon Thibodeaux,NYG,DE,49,352,12,8,2026-12-29
+Carrington Valentine,GB,CB,92,353,12,11,2026-12-29
+Jahdae Barron,DEN,CB,93,354,12,10,2026-12-29
+Donte Jackson,LAC,CB,94,355,12,7,2026-12-29
+Caleb Banks,MIN,DT,31,356,12,6,2026-12-29
+Asante Samuel Jr.,PIT,CB,95,357,12,9,2026-12-29
+Rasul Douglas,WAS,CB,96,358,12,7,2026-12-29
+Derick Hall,SEA,DE,50,359,12,11,2026-12-29
+Jermod McCoy,LV,CB,97,360,12,13,2026-12-29
+Lathan Ransom,CAR,CB,98,361,12,5,2026-12-29
+Zayne Anderson,MIA,S,80,362,12,6,2026-12-29
+Jonah Elliss,DEN,LB,103,363,12,10,2026-12-29
+Kyle Louis,MIA,LB,104,364,12,6,2026-12-29
+Deonte Banks,NYG,CB,99,365,12,8,2026-12-29
+Cobie Durant,DAL,CB,100,366,12,14,2026-12-29
+Dorance Armstrong Jr.,WAS,DE,51,367,12,7,2026-12-29
+Keith Abney II,DET,CB,101,368,12,6,2026-12-29
+Darien Porter,LV,CB,102,369,12,13,2026-12-29
+Wade Woodaz,HOU,LB,105,370,12,8,2026-12-29
+Jaylon Carlies,IND,LB,106,371,12,13,2026-12-29
+Micah McFadden,NYG,LB,107,372,13,8,2026-12-29
+Kiko Mauigoa,NYJ,LB,108,373,13,13,2026-12-29
+Justin Jefferson,CLE,LB,109,374,13,11,2026-12-29
+Samson Ebukam,ATL,LB,110,375,13,11,2026-12-29
+Harold Perkins Jr.,ATL,LB,111,376,13,11,2026-12-29
+Keyshaun Elliott,CHI,LB,112,377,13,10,2026-12-29
+Jaden Dugger,SF,LB,113,378,13,8,2026-12-29

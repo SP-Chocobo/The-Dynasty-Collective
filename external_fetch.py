@@ -96,8 +96,12 @@ WHY_NOT: dict[str, str] = {
         "by exporting the PDFs from your own session and uploading them -- which is the route "
         "data/baseline/external/keeptradecut/ATTRIBUTION.md already settled"),
     "fantasypros": (
-        "FantasyPros' dynasty rankings need an account and a subscription, so there is no "
-        "endpoint to pull without credentials. Export it from your own session and upload it"),
+        "There IS a public API and a free key works, which this entry used to deny -- but the "
+        "free tier answers with 10 rows of 439 ('limit': 10, 'count': 439, 'tier': 'free'), a "
+        "hard cap rather than a shortened list, so it cannot refresh a 439-row source. "
+        "Measured 2026-12-29 at `#473`. Premium (500 requests/day, full responses) would lift "
+        "it and has not been purchased. Until then, export the CSV from your own session and "
+        "upload it -- that route is exact and needs no key"),
     "espn": (
         "ESPN's dynasty values come from a staff article rather than an export, so there is no "
         "file to fetch. It is carried as a named source without being an upload target"),

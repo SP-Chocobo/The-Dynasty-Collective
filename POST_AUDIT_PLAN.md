@@ -32294,3 +32294,104 @@ Both fixes are documentation-only: CLAUDE.md 210 -> 211, and the backticks dropp
 external binary's name. The KeepTradeCut baseline came through the whole run byte-identical,
 which is what `#471b`'s `WriteGuard` discipline is for and the reason that check is now part of
 every suite run on this work.
+
+## #473 — `#377` IS GREEN. IT TOOK TWO REFRESHES, BECAUSE FIXING THE FIRST EXPOSED THE SECOND
+
+`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` has been the standing
+failure for this repo's entire recorded history. Every suite result in the register ends "one
+failure, and it is `#377`". It passes now.
+
+It took `#472`'s KeepTradeCut refresh **and** this one, and that is the finding rather than an
+accident of sequencing. The test asserts that the WEAKEST structured source outweighs a planted
+claim by 10x. KTC was weakest at 0.1541 against a 0.2500 bar; refreshing it to 0 days old
+promoted **fantasypros** to weakest at 0.2202. One refresh was necessary and not sufficient,
+and `#441`'s computed deadline was for the wrong vendor the moment `#472` landed.
+
+    before #472:  keeptradecut 0.1541  (base 0.7, clears under 89.1 days)
+    after  #472:  fantasypros  0.2202  (base 1.0, clears under 120.0 days)
+    after  #473:  every structured source clears
+
+### What landed
+
+Two files, from the site's own CSV downloads rather than PDFs:
+
+| file | was | now |
+|---|---|---|
+| `fantasypros/dynasty_ppr_rankings.csv` | 552 rows, 131d | **439 rows, 0d** |
+| `fantasypros/idp_redraft_rankings.csv` | 204 rows, 131d | **377 rows, 0d** |
+
+The dynasty list shrank, and it is FantasyPros' editorial decision, not a capture gap: of the
+129 names dropped, **68 are still ranked in a per-position sheet and 61 are gone from the site
+entirely**; their old ranks ran 71-551, median 476, and exactly **one** was inside the previous
+top 200. All of the previous top 50 are present and rank correlates at **r = 0.89** across 422
+shared names.
+
+The IDP list nearly doubled, concentrated in the secondary -- **CB 15 -> 102, S 41 -> 80** --
+which is the half that matters for a 16-team league with two DB slots and four IDP flex.
+
+### THE TRAP THAT WOULD HAVE POISONED THIS, AND WAS NOT TAKEN
+
+The owner also sent ten per-position dynasty sheets totalling 588 rows -- more depth than the
+439-row overall export. **They are not merged, and must not be.** Their `AVG.` is the average
+expert rank WITHIN a position:
+
+    QB1 Josh Allen   AVG. 1.6      TE1 Brock Bowers  AVG. 1.0   (position sheets)
+    ...
+    QB1 Josh Allen   AVG. 23.6     TE1 Brock Bowers  AVG. 15.8  (overall sheet)
+
+Four players cannot all be the consensus #1. The composite reads this source as
+`("rank", False)` and computes a percentile from that ordering, so stacking the sheets would
+have invented the very ordering the percentile is derived from -- 588 rows of more depth and a
+fabricated cross-position scale (`#56`). The overall export is the only one used.
+
+### The parser, and why a new one
+
+`data_merger.parse_fantasypros_csv`. The two PDF parsers stay -- an export handed to this app
+as a PDF is still a PDF -- but a CSV download has no row shape to regex, loses nothing to
+pagination, and needs no OCR. It reads which export it has from the HEADER, not the filename:
+dynasty sheets carry AGE/BEST/WORST/AVG./STD.DEV, redraft sheets carry BYE WEEK and SOS SEASON.
+A column that is not there is not in the frame; it is not filled with zeros.
+
+`_fp_num` was widened to treat `""` as absent. It previously handled `"NA"` and `"-"` and
+**raised** on an empty cell, which was safe only while every caller was a regex whose groups
+cannot be empty. A DST has no age and the CSV prints a bare empty cell.
+
+**ONE ROW HELD.** The redraft IDP export carries `Chris Johnson, FA, RB1` at rank 309 -- a
+running back in a defensive ranking. Reported at import, kept out. An IDP source that silently
+accepts an RB surfaces later as a nonsense recommendation with nothing to trace it to.
+
+### The API question is now measured, and `external_fetch` was wrong
+
+`WHY_NOT["fantasypros"]` said there was "no endpoint to pull without credentials". There is an
+endpoint, the owner holds a free key, and it still cannot refresh this source:
+
+    GET /public/v2/json/nfl/2026/consensus-rankings?type=dynasty&position=ALL&scoring=PPR
+    -> "count": 439,  "limit": 10,  "tier": "free"
+
+**Ten rows of 439.** "Truncated" is a tier cap, not a shortened list. The entry is corrected to
+say so, with the figures. The key is stored as a network secret on the environment and never
+touched the repo.
+
+### Verification
+
+`test_fantasypros_csv.py`, 17 tests, every fixture written inline rather than read from
+`data/` -- a test that reads the baseline goes green on a corrupted baseline, which is
+`#471b`'s lesson. **Mutation: 10 arms, 10 CAUGHT, 0 survived, 0 failed to apply** under `-B`.
+
+**TWO OF THOSE TEN ONLY PASSED AFTER MUTATION EXPOSED A WEAK TEST**, which is the point of
+running it:
+
+| arm | why it survived the first time |
+|---|---|
+| `norm_name` is never computed (`df["name"]` copied straight through) | the test asserted only that the column was present and non-empty, which a raw copy satisfies -- and a raw name never matches Sleeper's, so the source would join to nothing |
+| `_fp_num` reverted to crashing on `""` | every fixture used `"-"`, so nothing exercised the empty-cell path the widening exists for |
+
+Both tests now assert the behaviour rather than its shadow.
+
+### Still stale after this
+
+`dynastyprocess/picks.csv` at 137 days -- **the fetcher built in `#471` only covers
+`players.csv`**, because `external_upload_targets` maps one file per source and nobody noticed
+the sibling. `espn/idp_redraft_rankings.csv` at 131 days. `fantasypros/best_ball_rankings.csv`
+at 131 days, which no rule reads. And the Draft Sharks trade-value chart at 131 days, which
+`#465` did not cover because it refreshed the RANKING exports and that is a different file.
