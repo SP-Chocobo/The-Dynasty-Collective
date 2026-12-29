@@ -32766,3 +32766,94 @@ group where the owner starts ten of them and the supply is 130 deep.**
 Not resolved here, and no constant invented to resolve it (`#56`): a bound is derived, never
 calibrated to make a sample look right. Recorded as an owner question with the measurement
 attached, which is the only honest close available tonight.
+
+## #474d — TWENTY-SEVEN STALE PINS, AND TWO REAL DEFECTS THE REFRESH EXPOSED
+
+`#474`/`#474b` left 24 failures. All are closed. Twenty-two were pins stating the old data's
+world; **two are real, and one of them misprices a player on the owner's board today.**
+
+### DEFECT 1 — A PHILADELPHIA DEFENSIVE LINEMAN IS HANDED A LOS ANGELES RAM'S PRICE
+
+```
+merge_player("Byron Young", position="DL", team="PHI")
+  -> matched=True  match_path='exact'  team='LAR'  trade_value=2.4
+```
+
+Two different real NFL players, same name, same position, different clubs. `_resolve`'s EXACT
+path carries the identity-namespace rejection and **deliberately not the club one**, on the
+reasoning that "a team mismatch on an exact full-name match is more likely stale roster data
+than a different person". That reasoning is sound for the common case and the comment beside it
+predicted precisely this failure:
+
+> One player today, and it grows with every full-name export a vendor ships, because the
+> collision needs a SPELLED-OUT first name to happen at all.
+
+**`#474` is the full-name export.** Before it, the vendor spelled him `B Young`, so the query
+went down the KEY path, which DOES reject a club disagreement -- and
+`test_the_key_path_rejects_a_club_disagreement` has been pinning that since `#196`.
+
+**BLAST RADIUS: EXACTLY ONE PLAYER.** Byron Young is the only (name, position) pair the Sleeper
+universe holds on two clubs for which the vendor carries a row. Measured, not estimated.
+
+**AND A BLANKET FIX IS MEASURED TO BE WORSE THAN THE DEFECT.** Adding a club rejection to the
+exact path would refuse **36** matches across the universe to fix this 1, and most of the 36
+are right to match -- J.J. McCarthy (MIN query, NYG row) and Kirk Cousins (LV query, MIN row)
+are stale roster data on one real person, which is the case the rule exists for. So the hole is
+**pinned rather than papered over**: `test_the_EXACT_path_does_NOT_reject_a_club_disagreement_
+and_that_is_a_known_hole` asserts the current WRONG answer on purpose, and says in its own
+message that when the rule is fixed this test fails and that failure IS the fix landing.
+
+### DEFECT 2 — `TEAM_ALIASES` EXISTS AND SEVEN COMMITTED FILES NEVER HAD IT APPLIED
+
+`data_merger.TEAM_ALIASES = {"UNS": "FA", "JAC": "JAX", "LVR": "LV"}`. The committed rankings
+files carry the un-folded codes:
+
+| file | rows |
+|---|---|
+| `dynasty_ppr_rankings.csv` | 18 |
+| `dynasty_superflex_rankings.csv` | 18 |
+| `fantasy_football_dynasty_rankings.csv` | 18 |
+| `te_premium_dynasty_rankings.csv` | 18 |
+| `dynasty_ppr_superflex_rankings.csv` | 17 |
+| `dynasty_te_premium_superflex_rankings.csv` | 17 |
+| `dynasty_half_ppr_superflex_rankings.csv` | 17 |
+| `sleeper_kicker_projections.csv` | 1 |
+
+`#465`'s conversion did not fold them; `#474`'s IDP converter does, which is why the two IDP
+files are absent from that list. It changes no match TODAY, because the exact path ignores club
+-- which is exactly what makes it dangerous: **it is latent, and it blocks defect 1's repair.**
+Three of the 36 exact-path "club disagreements" above are not disagreements at all but Brock
+Bowers, Tre Tucker and Brian Thomas wearing `LVR` and `JAC`. The population defect 1 would have
+to reason about **cannot be counted honestly until the aliases are folded**, so the alias repair
+lands first. Both are their own items.
+
+### THE TWENTY-TWO, AND WHAT CLOSING THEM TOOK
+
+Four shapes, and only the first is mechanical:
+
+1. **A pin stating a measured number.** Re-derived with the judgment attached, never in bulk.
+2. **A fixture that relied on real data obliging** -- `#466`'s shape, and the biggest group.
+   Eleven tests across three modules priced the trade_value branch using "76 rows in the real
+   baseline [that] carry a trade_value with no projection of any kind". `#474` took that to
+   **ZERO across all 800 rows**, so the branch has no test at all unless the state is built.
+   `blind_one_position` builds it, in ONE home (`#126`) because two modules went vacuous on the
+   same day, and it `assert`s loudly if its own edit misses (`#352`).
+3. **A `#352` vacuity guard firing correctly.** Three tests reported "fixture proves nothing",
+   "vacuous: no unpriced IDP row" and "vacuous: this league produced no floorless rows" rather
+   than passing on empty sets. **Those messages are why this took hours instead of days.**
+4. **A threshold that was a magnitude nobody argued for.** `test_the_distinction_covers_a_
+   material_share_of_the_pool` wanted non-known `proj_3yr_state` above 25% of the pool -- true
+   only while IDP had no multi-year figure. It is 8.6% now, and the distinction is no less
+   real: 37 kickers `unknown`, 32 defenses `not_applicable`, two distinct reasons. The check is
+   derived from the vocabulary now -- every state must be REACHED -- which is what non-vacuity
+   actually requires and cannot rot on a share (`#56`).
+
+### A THIRD THING THE REFRESH DID, WORTH ITS OWN LINE
+
+**Every committed ranking file now carries FULL names.** The key path's club rejection had 549
+real cases when it was written and has **0** today, which is why its two tests had to
+reconstruct the first-initial spelling from a real row rather than find one. That is a quiet,
+load-bearing change: the `name_key` bridge that `#82` built, and that mismatched a linebacker
+named Justin Jefferson onto a receiver, is now carrying 238 queries instead of most of them.
+Its rules are still live and still right -- but the data that exercised them is gone, and five
+tests discovered that one at a time.

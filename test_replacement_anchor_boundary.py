@@ -22,6 +22,7 @@ import pandas as pd
 
 import data_merger as dm
 import draft_room as dr
+from test_draft_room import blind_one_position
 
 NUM_TEAMS = 12
 ROSTER_POSITIONS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF"] + ["BN"] * 11
@@ -281,17 +282,27 @@ class TradeValueBranchIsAnchoredToo(unittest.TestCase):
     from the projection set, so every row took the points path and only `_points` was ever
     observed as a value_col. This class closes that gap.
 
-    It matters more than "an untested branch" suggests. Of the 764 rows in the real projection
-    set, 76 carry a trade_value with no projection, and all 76 are IDP (LB 29, DL 24, DB 23).
-    IDP starter demand is also tiny -- one IDP_FLEX slot splits to 0.333 per team, about 4
-    league-wide -- so it exhausts around round 11 of 18, far earlier than any offensive
-    position. The anchor is therefore MORE load-bearing for IDP than for offense, in the one
-    branch that had no tests at all.
+    It matters more than "an untested branch" suggests. IDP starter demand is tiny -- one
+    IDP_FLEX slot splits to 0.333 per team, about 4 league-wide -- so it exhausts around round
+    11 of 18, far earlier than any offensive position. The anchor is therefore MORE load-bearing
+    for IDP than for offense, in the one branch that had no tests at all.
+
+    **THIS PARAGRAPH USED TO SAY "of the 764 rows in the real projection set, 76 carry a
+    trade_value with no projection, and all 76 are IDP (LB 29, DL 24, DB 23)", AND `#474` MADE
+    IT ZERO.** The refreshed vendor export carries a point projection on every row it
+    publishes, so no committed row reaches this branch -- measured across all 800 rows, not
+    inferred. The branch state is therefore BUILT, by `blind_one_position`, whose ONE HOME is
+    `test_draft_room` because this module and that one both went vacuous on the same day.
+    `test_the_fixture_actually_reaches_the_trade_value_branch` below is what caught it, which
+    is the `#352` guard doing exactly its job: it reported "fixture proves nothing" rather than
+    passing on an empty population.
     """
 
     @classmethod
     def setUpClass(cls):
         cls.merger = dm.DataMerger()
+        for _position in ("LB", "DL", "DB"):
+            blind_one_position(cls.merger, _position)
         cls.players_db, by_position = _universe(cls.merger, ("LB", "DL", "DB"))
         # Drained past the round where IDP demand runs out (measured: anchoring starts at 11).
         cls.picks = _drain(by_position, {"WR": 3, "RB": 3, "TE": 2, "QB": 2,

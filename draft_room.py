@@ -412,10 +412,12 @@ REPLACEMENT_BASIS_STARTABLE_FLOOR = "startable_floor"
 #: nothing recorded that it had been.
 #:
 #: Measured after the repair, on the real rulebook: in a 1QB league the trade_value branch
-#: prices nothing at all, so no rank can run off any list; in a 12-team IDP league it prices
+#: priced nothing at all, so no rank could run off any list; in a 12-team IDP league it priced
 #: exactly two rows, both LB, against a league starter demand of 24 -- so every row that
-#: branch prices rests on the bottom of a two-long list, and all of them used to claim this
-#: league's starter demand had set the price. test_the_measured_census_of_the_clamp_on_the_
+#: branch priced rested on the bottom of a two-long list, and all of them used to claim this
+#: league's starter demand had set the price. **`#474` TOOK THAT TWO TO ZERO**: the refreshed
+#: vendor export projects every IDP row it publishes, so the branch prices nothing in EITHER
+#: league and the clamp binds nowhere. test_the_measured_census_of_the_clamp_on_the_
 #: real_rulebook pins that census; the two tests above it are the invariant and survive a
 #: change in it.
 REPLACEMENT_BASIS_POOL_TRUNCATED = "pool_truncated"

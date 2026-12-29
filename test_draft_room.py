@@ -1280,6 +1280,39 @@ class RealBaselineIDPBugRegressionTests(unittest.TestCase):
         )
 
 
+#: ONE HOME for the trade_value branch's fixture (`#126`). `#474` gave the vendor's IDP export
+#: a point projection on every row, so NO committed row reaches `compute_draft_board`'s
+#: `~has_proj` branch any more -- measured at 0 across all 800 rows of `merger.projections`.
+#: Two test modules exist to price that branch and both went vacuous at once, so the state is
+#: built rather than borrowed. `test_replacement_anchor_boundary` imports this; keep it here,
+#: because a second copy that drifts is the defect this repo keeps finding.
+def blind_one_position(merger, position):
+    """Withhold `position`'s POINTS while leaving its trade_values, so rows that carry a value
+    reach the trade_value branch and rows that do not reach NO_PRICEABLE_INPUT. Returns the
+    number of rows that will actually reach the branch.
+
+    `#352`: every arm fails LOUDLY if the edit misses. A fixture that quietly builds nothing
+    looks identical to one whose assertions all pass, which is how a live pricing branch ends
+    up with no test. `#187`: the absence carries its reason rather than becoming a 0, and the
+    state vocabulary is the merger's own, not a string invented here, so `state_vocabulary`
+    keeps covering it."""
+    proj = merger.projections
+    rows = proj["position"] == position
+    assert bool(rows.any()), f"FIXTURE MISSED: no {position} rows to blind"
+    proj.loc[rows, "projection"] = float("nan")
+    proj.loc[rows, "proj_3yr"] = float("nan")
+    proj.loc[rows, "projection_source"] = ""
+    proj.loc[rows, "proj_3yr_source"] = ""
+    proj.loc[rows, "proj_3yr_state"] = "unknown"
+    proj.loc[rows, "proj_3yr_reason"] = (
+        "withheld by a test fixture so the trade_value anchor has a population to price")
+    reached = int((rows & proj["trade_value"].notna()).sum())
+    assert reached > 0, (
+        f"FIXTURE MISSED: blinding {position} left 0 rows with a trade_value, so the branch "
+        f"under test is still unreached and every assertion resting on it is vacuous")
+    return reached
+
+
 class TradeValueAnchorBranchTests(unittest.TestCase):
     """#123. compute_draft_board has three anchors, and only two of them were ever tested
     DIRECTLY. The trade_value branch (`if (~has_proj).any()`) is wired identically to the
@@ -1288,9 +1321,24 @@ class TradeValueAnchorBranchTests(unittest.TestCase):
     exercises the branch's CONSEQUENCES (rank order, differentiation) without ever naming the
     branch or checking its arithmetic.
 
-    It is reachable on real committed data: 76 rows in the real baseline carry a trade_value
-    with no projection of any kind (DL 24, LB 29, DB 23), so these tests price them and read
-    the branch's own output rather than a downstream effect of it.
+    IT USED TO BE REACHABLE ON REAL COMMITTED DATA and `#474` ended that. This paragraph said
+    "76 rows in the real baseline carry a trade_value with no projection of any kind (DL 24,
+    LB 29, DB 23)", which was the old IDP files' coverage. The refreshed export carries a point
+    projection on every row it publishes, so **ZERO rows in the whole baseline now reach this
+    branch** -- measured across all 800 rows of `merger.projections`, not inferred.
+
+    So the branch state is BUILT DELIBERATELY here, which is `#466`'s rule earned on this exact
+    shape: a fixture that "relied on some of its own priceable players failing to price anyway"
+    went half-tested with nothing saying so when the data stopped obliging. `blind_one_position`
+    reproduces the condition the branch exists FOR -- "a position Draft Sharks has zero real
+    projection data for at all" -- by withholding DL's points while leaving DL's trade_values
+    alone. That is the real condition, not a pretend one; what changed is that the vendor no
+    longer puts any position in it, so the fixture has to.
+
+    DO NOT "simplify" this back to reading real rows. The branch is wired identically to the
+    points branch above it and nothing else in this suite exercises it; if this class stops
+    reaching it, a live arm of the pricing path has no test at all. Whether the branch should
+    still EXIST is a separate question `#474` left open with its own measurement.
 
     Deliberately NOT tested here, with the reason, because the alternative is a fixture that
     pretends: the branch's own NaN arm (`if r["position"] in tv_replacement else nan`) is
@@ -1301,9 +1349,19 @@ class TradeValueAnchorBranchTests(unittest.TestCase):
     absence contract is exercised in this branch at build_available_pool's EXCLUDE arm
     instead, which is the last test in the class."""
 
+    #: ALL THREE, not one. A first attempt blinded DL alone and
+    #: `test_bpa_on_the_branch_is_trade_value_minus_one_level_per_position` failed with
+    #: `['DL'] != ['DB', 'DL', 'LB']` -- correctly, because that test's whole subject is that
+    #: the branch computes ONE REPLACEMENT LEVEL PER POSITION, which a single position cannot
+    #: demonstrate. Blinding all three also reproduces the condition that actually held before
+    #: `#474`: it was every IDP position that carried no projection, not one of them.
+    BLINDED_POSITIONS = ("DL", "LB", "DB")
+
     @classmethod
     def setUpClass(cls):
         cls.merger, cls.players_db = _build_pool_players_db()
+        cls.branch_rows_built = sum(blind_one_position(cls.merger, pos)
+                                    for pos in cls.BLINDED_POSITIONS)
         cls.heavy_league = dict(LIGHT_IDP_LEAGUE, roster_positions=[
             "QB", "RB", "RB", "WR", "WR", "TE", "DL", "DL", "LB", "LB", "DB", "DB", "BN",
         ])
@@ -1338,7 +1396,18 @@ class TradeValueAnchorBranchTests(unittest.TestCase):
         # projections (#49), this branch stops firing and these tests lose their subject --
         # loudly, here, rather than by silently passing on an empty population.
         rows = self._branch(self.light_board)
-        self.assertGreater(len(rows), 50, "the trade_value branch did not fire on real data")
+        # DERIVED FROM THE FIXTURE, NOT A LITERAL. This said `> 50`, which was a figure from
+        # the old baseline's 76 trade-value-only rows; `#474` removed those and the literal
+        # then measured nothing but its own staleness. `branch_rows_built` is the count
+        # `blind_one_position` ASSERTED it created, so this compares the branch's output
+        # against the population the fixture guaranteed and cannot rot when the data moves.
+        self.assertEqual(
+            len(rows), self.branch_rows_built,
+            f"the fixture put {self.branch_rows_built} trade-value-only rows in the pool and "
+            f"the branch priced {len(rows)} of them")
+        self.assertGreater(self.branch_rows_built, 1,
+                           "one row is not a population; the branch's per-position arithmetic "
+                           "cannot be read off it")
         self.assertEqual({r["position"] for r in rows}, {"DL", "LB", "DB"})
         # The branch's precondition, read off the output: no points source had anything.
         # projected_points is None here, never fabricated -- see compute_draft_board's docstring.
@@ -2173,10 +2242,18 @@ class ProjectedPointsTests(unittest.TestCase):
         self.assertAlmostEqual(points_anchored["projected_points"], match["projection"], places=2)
 
     def test_none_when_no_real_points_source_exists(self):
-        # An IDP-only pool with no real Draft Sharks projection data falls back to trade_value
-        # VOR (see build_available_pool's docstring) -- projected_points must stay None there,
-        # never a fabricated number standing in for a real projection that doesn't exist.
+        # A pool with no real vendor projection falls back to trade_value VOR (see
+        # build_available_pool's docstring) -- projected_points must stay None there, never a
+        # fabricated number standing in for a real projection that doesn't exist.
+        #
+        # THE PREMISE USED TO BE FREE AND `#474` ENDED THAT. This comment said "an IDP-only pool
+        # with no real Draft Sharks projection data", which the vendor's old export made true by
+        # accident; it now projects every IDP row, and this test read 194.0 where it expected
+        # None. The absence is BUILT now, so the property is exercised whether or not a vendor
+        # obliges -- `blind_one_position` above, and `#466` on why that is the rule.
         idp_merger, idp_players_db = _build_pool_players_db(("DL", "LB", "DB"))
+        for _position in ("DL", "LB", "DB"):
+            blind_one_position(idp_merger, _position)
         board = dr.compute_draft_board(
             idp_merger, idp_players_db, [], my_roster_id="99", league=LIGHT_IDP_LEAGUE, mode="balanced",
         )
@@ -2446,8 +2523,20 @@ class EveryBasisLabelHasTheQuantityItDescribesTests(unittest.TestCase):
 
     def test_the_idp_rows_that_have_no_floor_say_unavailable_rather_than_imputed(self):
         """The specific regression, named. Not folded into the sweep above because a sweep that
-        went vacuous would still pass, and this states the actual measured population."""
-        board = self._board()
+        went vacuous would still pass, and this states the actual measured population.
+
+        AND IT WENT VACUOUS, WHICH IS THE GUARD EARNING ITS KEEP. `#474` gave every IDP row a
+        `proj_3yr`, so no row on this league's board had a missing floor and the
+        `assertGreater(len(floorless), 0)` above fired with "vacuous: this league produced no
+        floorless rows". It reported that instead of passing on an empty list -- which is the
+        whole reason this test is separate from the sweep. The floorless population is BUILT
+        now (`blind_one_position`), on its own merger so the class's other tests keep reading
+        the unmodified board."""
+        merger, players_db = _build_pool_players_db()
+        for _position in ("DL", "LB", "DB"):
+            blind_one_position(merger, _position)
+        board = dr.compute_draft_board(
+            merger, players_db, [], my_roster_id="99", league=LIGHT_IDP_LEAGUE, mode="balanced")
         floorless = [r for r in board if r.get("horizon_floor") is None]
         self.assertGreater(len(floorless), 0,
                            "vacuous: this league produced no floorless rows, so the property "

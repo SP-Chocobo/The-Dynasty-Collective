@@ -55,10 +55,29 @@ class TheAnswerIsTheSameEitherWayTests(unittest.TestCase):
 
     def test_the_key_separates_queries_that_must_not_share_an_answer(self):
         """(name, position, team) is the whole key, and each part has to matter -- #196's two
-        Byron Youngs differ only by club, and its Jermar Jefferson case only by position."""
-        phi = self.merger.merge_player("Byron Young", position="DL", team="PHI")
-        lar = self.merger.merge_player("Byron Young", position="DL", team="LAR")
-        self.assertNotEqual(phi.get("matched"), lar.get("matched"))
+        Byron Youngs differ only by club, and its Jermar Jefferson case only by position.
+
+        THE TEAM ARM NOW TESTS THE KEY DIRECTLY, AND SAYS WHY. It used to assert that the two
+        Byron Young queries got DIFFERENT answers, which demonstrated that team was in the key
+        by way of a resolution difference. `#474` landed a full-name vendor export, which moved
+        that pair from the key path (which rejects a club disagreement) to the exact path
+        (which deliberately does not), so both queries now match and
+        `assertNotEqual(phi, lar)` failed on a memo test for a reason that has nothing to do
+        with the memo. That hole is real and pinned where it belongs, in
+        test_identity_partition_boundary, with its measured blast radius of one player.
+
+        Asserting on the memo's own keys is the narrower claim and the one this class is for:
+        two queries differing ONLY in team must occupy two entries, whatever the resolution
+        rules then decide to put in them. The position arm still works through a resolution
+        difference because `_different_offense_position` fires on both paths, so it is left as
+        the demonstration that the key is not merely sliced finely but acted upon."""
+        self.merger.merge_player("Byron Young", position="DL", team="PHI")
+        self.merger.merge_player("Byron Young", position="DL", team="LAR")
+        young_keys = {k for k in self.merger._merge_memo if k[:2] == ("Byron Young", "DL")}
+        self.assertEqual(young_keys,
+                         {("Byron Young", "DL", "PHI"), ("Byron Young", "DL", "LAR")},
+                         "two clubs collapsed to one memo entry -- the key stopped carrying "
+                         "team, so one club's answer would be served to the other")
         rb = self.merger.merge_player("Jermar Jefferson", position="RB", team="MIN")
         wr = self.merger.merge_player("Jermar Jefferson", position="WR", team="MIN")
         self.assertNotEqual(rb.get("matched"), wr.get("matched"))

@@ -365,22 +365,28 @@ class ATruncatedPoolSaysSoInsteadOfClaimingDemandTests(unittest.TestCase):
     def test_the_measured_census_of_the_clamp_on_the_real_rulebook(self):
         """The live measurement, pinned so that a change in it is a decision and not a drift.
 
-        Today, on the real rulebook: the 1QB league's trade_value branch prices NOTHING (no
-        remaining row carries a trade value once the projected half is taken out), so no rank
-        can run off any list and the clamp binds nowhere. The IDP league's trade_value branch
-        prices exactly two rows, both LB, against a league starter demand of 24 -- so every
-        row that branch prices rests on the bottom of a two-long list, and before the repair
-        every one of them said `live_starter_demand`.
+        **RE-DERIVED AT `#474`, WHICH IS WHAT THIS DOCSTRING TOLD THE NEXT READER TO DO.** It
+        said the IDP league's trade_value branch "prices exactly two rows, both LB, against a
+        league starter demand of 24", and the census read `{"IDP": ["LB"]}`. The refreshed
+        vendor export carries a point projection on every IDP row it publishes, so **the
+        trade_value branch now prices NOTHING in either league** and the clamp binds nowhere
+        at all: `{"1QB_ppr_dynasty": [], "IDP": []}`.
 
-        If this fails, the pool has moved. Re-derive it the way this one was derived -- the
-        two tests above are the invariant and hold at any census -- and do not relax it to an
-        inequality, which is what would let the next silent clamp through.
+        AN EMPTY CENSUS IN BOTH ARMS STILL FAILS ON THE THING IT GUARDS, which is why it is
+        pinned rather than deleted: any row that starts pricing off a truncated list appears
+        here as a new entry. What it no longer does is DEMONSTRATE the clamp, and that is
+        honest rather than hidden -- the two tests above are the invariant and hold at any
+        census, including this one. `#474` left "is the branch dead" open as its own item;
+        this census is now one of the measurements that item should read.
+
+        If this fails, the pool has moved. Re-derive it the way this one was derived, and do
+        not relax it to an inequality, which is what would let the next silent clamp through.
         """
         census = {name: sorted(
                       {r["position"] for r in board
                        if r.get("replacement_basis") == dr.REPLACEMENT_BASIS_POOL_TRUNCATED})
                   for name, board, _ in self.__class__._real_boards()}
-        self.assertEqual(census, {"1QB_ppr_dynasty": [], "IDP": ["LB"]})
+        self.assertEqual(census, {"1QB_ppr_dynasty": [], "IDP": []})
 
     #: The two real leagues this class measures. Built at most once per process: each is a
     #: full board construction, and four of the tests here want the same two boards.

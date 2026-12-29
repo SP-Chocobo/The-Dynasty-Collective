@@ -6997,7 +6997,7 @@
         "assertEqual": 16,
         "assertFalse": 1,
         "assertGreater": 2,
-        "assertIn": 30,
+        "assertIn": 31,
         "assertIsNone": 3,
         "assertIsNotNone": 1,
         "assertLess": 2,
@@ -7092,11 +7092,12 @@
         "HorizonStateSurvivesTheMergerTests.test_every_non_known_row_states_why": {
           "assertTrue": 1
         },
+        "HorizonStateSurvivesTheMergerTests.test_every_state_in_the_vocabulary_is_represented_in_the_pool": {
+          "assertGreater": 1,
+          "assertIn": 1
+        },
         "HorizonStateSurvivesTheMergerTests.test_every_state_reaches_a_consumer": {
           "assertEqual": 1
-        },
-        "HorizonStateSurvivesTheMergerTests.test_the_distinction_covers_a_material_share_of_the_pool": {
-          "assertGreater": 1
         },
         "HorizonStateSurvivesTheMergerTests.test_the_state_never_disagrees_with_the_value": {
           "assertTrue": 2
@@ -9126,7 +9127,7 @@
       "test_methods": 106,
       "asserts": {
         "assertAlmostEqual": 23,
-        "assertEqual": 71,
+        "assertEqual": 72,
         "assertFalse": 2,
         "assertGreater": 52,
         "assertGreaterEqual": 8,
@@ -9509,7 +9510,7 @@
           "assertTrue": 2
         },
         "TradeValueAnchorBranchTests.test_the_trade_value_branch_is_taken_and_labels_itself": {
-          "assertEqual": 2,
+          "assertEqual": 3,
           "assertGreater": 1,
           "assertTrue": 3
         },
@@ -11205,17 +11206,17 @@
       }
     },
     "test_identity_partition_boundary.py": {
-      "test_methods": 34,
+      "test_methods": 35,
       "asserts": {
         "assertAlmostEqual": 2,
-        "assertEqual": 21,
+        "assertEqual": 23,
         "assertFalse": 17,
         "assertIn": 3,
         "assertIsInstance": 1,
         "assertIsNone": 2,
         "assertIsNotNone": 1,
         "assertNotEqual": 2,
-        "assertTrue": 20
+        "assertTrue": 21
       },
       "by_method": {
         "NoTeamIsAStatementNotAGapTests.test_an_unspecified_team_contradicts_nothing": {
@@ -11314,6 +11315,10 @@
         },
         "TheRulesAreActuallyWIRED_INTO_resolveTests.test_that_same_key_resolves_when_the_position_agrees": {
           "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "TheRulesAreActuallyWIRED_INTO_resolveTests.test_the_EXACT_path_does_NOT_reject_a_club_disagreement_and_that_is_a_known_hole": {
+          "assertEqual": 2,
           "assertTrue": 1
         },
         "TheRulesAreActuallyWIRED_INTO_resolveTests.test_the_key_path_rejects_a_club_disagreement": {
@@ -11517,45 +11522,43 @@
     "test_idp_supply_boundary.py": {
       "test_methods": 9,
       "asserts": {
-        "assertEqual": 24,
-        "assertGreater": 6,
-        "assertLess": 3
+        "assertEqual": 25,
+        "assertGreater": 9
       },
       "by_method": {
         "IDPPoolAdmissionTests.test_every_dropped_idp_player_matched_a_record_that_was_simply_empty": {
+          "assertEqual": 3
+        },
+        "IDPSourceCoverageTests.test_every_committed_idp_row_now_carries_a_point_projection": {
           "assertEqual": 3
         },
         "IDPSourceCoverageTests.test_external_values_carries_idp_ranks_and_no_idp_values_at_all": {
           "assertEqual": 2,
           "assertGreater": 2
         },
-        "IDPSourceCoverageTests.test_no_committed_source_projects_a_single_idp_player": {
-          "assertEqual": 3
+        "IDPSourceCoverageTests.test_idp_prices_on_points_now_and_the_dynasty_value_is_the_sparse_column": {
+          "assertEqual": 2,
+          "assertGreater": 1
         },
         "IDPSourceCoverageTests.test_offense_and_kdst_are_projected_which_is_what_makes_idp_the_outlier": {
           "assertEqual": 1,
           "assertGreater": 1
         },
-        "IDPSourceCoverageTests.test_the_trade_value_branch_is_the_only_idp_pricing_path_and_it_covers_18_percent": {
-          "assertEqual": 1,
-          "assertGreater": 1
-        },
-        "IDPSupplyCannotFillTheLeagueTests.test_db_supply_is_below_its_own_slot_demand_and_dl_has_zero_margin": {
-          "assertEqual": 4,
-          "assertLess": 1
-        },
-        "IDPSupplyCannotFillTheLeagueTests.test_every_admitted_idp_row_is_priced_off_the_trade_value_branch_and_says_so": {
+        "IDPSupplyNowFillsTheLeagueTests.test_every_admitted_idp_row_is_priced_off_the_points_branch_and_says_so": {
           "assertEqual": 7,
           "assertGreater": 1
         },
-        "IDPSupplyCannotFillTheLeagueTests.test_offense_has_real_margin_in_the_same_league_so_this_is_not_a_pool_wide_bug": {
-          "assertEqual": 1,
-          "assertGreater": 1,
-          "assertLess": 1
+        "IDPSupplyNowFillsTheLeagueTests.test_every_idp_position_clears_its_own_slot_demand_with_margin": {
+          "assertEqual": 4,
+          "assertGreater": 1
         },
-        "IDPSupplyCannotFillTheLeagueTests.test_the_admitted_idp_pool_cannot_fill_the_leagues_idp_starting_slots": {
+        "IDPSupplyNowFillsTheLeagueTests.test_offense_has_real_margin_in_the_same_league_so_this_is_not_a_pool_wide_bug": {
+          "assertEqual": 1,
+          "assertGreater": 2
+        },
+        "IDPSupplyNowFillsTheLeagueTests.test_the_admitted_idp_pool_now_fills_the_leagues_idp_starting_slots": {
           "assertEqual": 2,
-          "assertLess": 1
+          "assertGreater": 1
         }
       },
       "disabled": {
@@ -18781,11 +18784,11 @@
     "test_resolution_memo.py": {
       "test_methods": 9,
       "asserts": {
-        "assertEqual": 6,
+        "assertEqual": 7,
         "assertGreater": 2,
         "assertIn": 1,
         "assertIsNot": 2,
-        "assertNotEqual": 2,
+        "assertNotEqual": 1,
         "assertTrue": 2
       },
       "by_method": {
@@ -18808,7 +18811,8 @@
           "assertTrue": 1
         },
         "TheAnswerIsTheSameEitherWayTests.test_the_key_separates_queries_that_must_not_share_an_answer": {
-          "assertNotEqual": 2
+          "assertEqual": 1,
+          "assertNotEqual": 1
         },
         "TheCallerOwnsWhatItReceivesTests.test_mutating_a_result_cannot_poison_the_next_caller": {
           "assertEqual": 1,

@@ -169,11 +169,30 @@ class HorizonStateSurvivesTheMergerTests(unittest.TestCase):
         unexplained = absent[absent["proj_3yr_reason"].isna() | (absent["proj_3yr_reason"] == "")]
         self.assertTrue(unexplained.empty, f"{len(unexplained)} rows absent with no reason")
 
-    def test_the_distinction_covers_a_material_share_of_the_pool(self):
-        # Non-vacuity for everything above: if the baseline were all-known this file would be
-        # passing on an empty set.
-        non_known = (self.pool["proj_3yr_state"] != "known").sum()
-        self.assertGreater(non_known, len(self.pool) * 0.25)
+    def test_every_state_in_the_vocabulary_is_represented_in_the_pool(self):
+        """Non-vacuity for everything above: if the baseline were all-known this file would be
+        passing on an empty set.
+
+        THIS WAS A SHARE AND `#474` SHOWED WHY THAT WAS THE WRONG SHAPE. It asserted non-known
+        rows exceeded 25% of the pool -- a magnitude nobody argued for (`#56`), true only while
+        IDP carried no multi-year figure at all. `#474` landed `proj_3yr` on every IDP row and
+        the share fell to 8.6% (69 of 800), so a test whose subject is "the distinction is
+        real" failed on a refresh that made the DATA better and the distinction no less real.
+
+        What non-vacuity actually requires is that each state be REACHED, which is derived from
+        the vocabulary rather than tuned to a proportion. Measured 2026-12-29: known 731,
+        unknown 37 (kickers, "no multi-year figure on the sleeper_transcribed basis"),
+        not_applicable 32 (team defenses, "no career arc to project"). Two distinct non-known
+        states with two distinct reasons -- the share can fall to one row of each without the
+        tests above going vacuous, and if any state empties out this fails."""
+        present = set(self.pool["proj_3yr_state"].dropna())
+        for state in ("known", "unknown", "not_applicable"):
+            with self.subTest(state=state):
+                self.assertIn(state, present,
+                              f"no row in the pool is {state}, so the rows that would carry "
+                              f"that reason are not being checked by anything above")
+        non_known = int((self.pool["proj_3yr_state"] != "known").sum())
+        self.assertGreater(non_known, 0)
 
 
 class ContextConsumesTheStateTests(unittest.TestCase):

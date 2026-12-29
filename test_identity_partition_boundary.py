@@ -203,21 +203,80 @@ class TheRulesAreActuallyWIRED_INTO_resolveTests(unittest.TestCase):
     # key path and reading off what it rejects: 549 club rejections and 1 offence-position
     # rejection reach it, and these are the cleanest of each.
 
+    def _first_initial_table(self, norm_name, initial_form):
+        """The committed pool with ONE row re-spelled the way every vendor export was spelled
+        before `#474`: first initial plus surname.
+
+        `#474` replaced the last first-initial export in the tree, so NO committed row reaches
+        the key path with a club to disagree about any more -- measured at 0 across the whole
+        pool, having been 549 club rejections when these tests were written. The rule is still
+        live and still right, so the condition is reproduced rather than abandoned (`#466`).
+        Built by editing a REAL row so every column keeps its real dtype and content; the only
+        change is the spelling, which is the only thing that decided the path."""
+        table = self.merger.projections.copy()
+        row = table["norm_name"] == norm_name
+        assert int(row.sum()) == 1, (
+            f"FIXTURE MISSED: {norm_name!r} matched {int(row.sum())} rows, not 1")
+        # `.at` on the single index, not `.loc` on the mask: `_name_key` holds TUPLES, and
+        # `.loc[mask] = ("b", "young")` makes pandas try to spread the tuple across the
+        # selected rows -- "Must have equal len keys and value when setting with an iterable".
+        index = table.index[row][0]
+        table.at[index, "name"] = initial_form.title()
+        table.at[index, "norm_name"] = initial_form
+        table.at[index, "_name_key"] = dm.name_key(initial_form)
+        return table
+
     def test_the_key_path_rejects_a_club_disagreement(self):
-        """Two real Byron Youngs, both DL, one vendor 'B Young' row (LAR, trade value 18).
-        Same position and same identity namespace, so the club rule is the ONLY thing
-        standing between the Eagle and the Ram's price."""
-        got = self.merger.merge_player("Byron Young", position="DL", team="PHI")
+        """Two real Byron Youngs, both DL, one vendor row (LAR). Same position and same
+        identity namespace, so the club rule is the ONLY thing standing between the Eagle and
+        the Ram's price. Re-spelled to `b young` so the query reaches the KEY path, which is
+        where this rule lives -- see `_first_initial_table`."""
+        table = self._first_initial_table("byron young", "b young")
+        got = self.merger.merge_player("Byron Young", position="DL", team="PHI", df=table)
         self.assertFalse(got.get("matched"), "a Philadelphia DL took a Los Angeles DL's row")
         self.assertIsNone(got.get("trade_value"))
 
     def test_the_ram_that_row_belongs_to_still_resolves_through_the_key(self):
         # Non-vacuity, and it pins the PATH: if this stopped being a key match the test above
         # would silently move to some other rule and stop guarding the one it names.
-        got = self.merger.merge_player("Byron Young", position="DL", team="LAR")
+        table = self._first_initial_table("byron young", "b young")
+        got = self.merger.merge_player("Byron Young", position="DL", team="LAR", df=table)
         self.assertTrue(got.get("matched"))
         self.assertEqual(got.get("match_path"), "key")
-        self.assertEqual(got.get("trade_value"), 18.0)
+        self.assertEqual(got.get("trade_value"), 2.4)
+
+    def test_the_EXACT_path_does_NOT_reject_a_club_disagreement_and_that_is_a_known_hole(self):
+        """**A REAL DEFECT, PINNED RATHER THAN HIDDEN, AND THE CODE PREDICTED IT.** `#474`
+        landed a full-name vendor export, which moved Byron Young off the key path tested above
+        and onto the EXACT path -- and the exact path carries the namespace rejection but
+        deliberately NOT the club one, on the reasoning that "a team mismatch on an exact
+        full-name match is more likely stale roster data than a different person". `#465d`'s
+        comment beside that rule says: "One player today, and it grows with every full-name
+        export a vendor ships, because the collision needs a SPELLED-OUT first name to happen
+        at all." This is that growth.
+
+        **A Philadelphia defensive lineman is handed a Los Angeles Ram's price.** Measured
+        blast radius: exactly ONE player -- it is the only (name, position) pair the Sleeper
+        universe holds on two clubs for which the vendor carries a row.
+
+        WHY IT IS NOT SIMPLY FIXED HERE, measured rather than argued: adding a club rejection
+        to the exact path would refuse 36 matches across the universe to fix this 1, and most
+        of the 36 are right to match -- J.J. McCarthy (MIN query, NYG row) and Kirk Cousins
+        (LV query, MIN row) are stale roster data on one real player, which is exactly the case
+        the rule was written for. Three more are not disagreements at all but un-normalised
+        club codes (`LVR` for LV, `JAC` for JAX) that `data_merger.TEAM_ALIASES` exists to fold
+        and seven committed files never had folded -- so the alias repair has to land before
+        this population can even be counted honestly. Both are their own items.
+
+        This test asserts the CURRENT WRONG ANSWER on purpose, so the hole is visible in the
+        suite instead of resting in a comment. **When the rule is fixed, this test fails, and
+        that failure is the fix landing.**"""
+        got = self.merger.merge_player("Byron Young", position="DL", team="PHI")
+        self.assertTrue(got.get("matched"),
+                        "the exact-path club hole is CLOSED -- delete this test and restore "
+                        "the rejection assertion it stands in for")
+        self.assertEqual(got.get("match_path"), "exact")
+        self.assertEqual(got.get("team"), "LAR")
 
     def test_the_key_path_rejects_an_offence_position_disagreement(self):
         """The 1-of-61 case named in _different_offense_position's docstring: Jermar Jefferson
