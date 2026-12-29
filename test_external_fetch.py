@@ -29,6 +29,51 @@ def vendor_csv(rows=2, header=VENDOR_HEADER):
     return ("\n".join(out) + "\n").encode("utf-8")
 
 
+class WriteGuard(unittest.TestCase):
+    """NO TEST IN THIS FILE MAY REACH THE TRACKED TREE, and that is not a precaution.
+
+    `#471b`: two tests here called `fetch_source`/`refresh_all` with a stub opener but the REAL
+    `replace_external_export`, so every run wrote synthetic `Player 0` rows over
+    `data/baseline/external/dynastyprocess/players.csv`. Eleven mutation runs and one full
+    suite later, a 2-row baseline had been committed and SIX suite failures followed from it.
+
+    The irony is the point: `#471` was written criticising a baseline replaced as a test side
+    effect, and shipped a test module that did it on every single run. A per-test `mock.patch`
+    was never enough, because the hole is a test that FORGETS to add one -- so the guard belongs
+    at the base class, where forgetting is not possible. Tests that assert on the writer's
+    arguments override it with their own patch, which still goes through this stand-in.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self._writes = []
+
+        def _refuse(source, raw):
+            self._writes.append((source, raw))
+            return f"/dev/null/{source}-would-have-been-written"
+
+        patcher = mock.patch.object(data_merger, "replace_external_export", _refuse)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        tracked = (data_merger.external_values_dir() / "dynastyprocess"
+                   / data_merger.external_upload_targets()["dynastyprocess"])
+        self._fingerprint = tracked.read_bytes() if tracked.exists() else None
+        self._tracked = tracked
+        self.addCleanup(self._assert_tree_untouched)
+
+    def _assert_tree_untouched(self):
+        now = self._tracked.read_bytes() if self._tracked.exists() else None
+        if now != self._fingerprint:
+            # Put it back before failing, so one escape does not poison the whole run.
+            if self._fingerprint is not None:
+                self._tracked.write_bytes(self._fingerprint)
+            raise AssertionError(
+                f"{self._tracked} was modified by a test. Every write must go through the "
+                f"patched replace_external_export; a real one here corrupts the baseline the "
+                f"rest of the suite measures against (`#471b`)")
+
+
 class _Response:
     def __init__(self, raw):
         self._raw = raw
@@ -55,7 +100,7 @@ def opener_raising(exc):
     return _open
 
 
-class EverySourceIsAccountedForEitherWay(unittest.TestCase):
+class EverySourceIsAccountedForEitherWay(WriteGuard):
     """The registry may not have a source it says nothing about -- `#187` at module scope."""
 
     def test_every_upload_target_is_fetchable_or_carries_a_reason(self):
@@ -90,7 +135,7 @@ class EverySourceIsAccountedForEitherWay(unittest.TestCase):
                 self.assertNotIn("TODO", why.upper())
 
 
-class TheMappingProducesTheShapeTheCompositeAlreadyReads(unittest.TestCase):
+class TheMappingProducesTheShapeTheCompositeAlreadyReads(WriteGuard):
     """A refresh that changed the columns would be a new file, not a fresher one (`#126`)."""
 
     def test_vendor_columns_are_renamed_to_ours_and_extras_dropped(self):
@@ -123,7 +168,7 @@ class TheMappingProducesTheShapeTheCompositeAlreadyReads(unittest.TestCase):
         self.assertEqual([dict(r) for r in rows], [dict(r) for r in back])
 
 
-class AReshapedExportIsRefusedRatherThanGuessedAt(unittest.TestCase):
+class AReshapedExportIsRefusedRatherThanGuessedAt(WriteGuard):
     """`#201`: no silent fallback. A column of blanks reprices everyone against nothing."""
 
     def test_a_renamed_value_column_refuses_and_names_it(self):
@@ -151,7 +196,7 @@ class AReshapedExportIsRefusedRatherThanGuessedAt(unittest.TestCase):
         self.assertIn("scrape_date", report["why"])
 
 
-class AFailedFetchCarriesOnAndSaysSo(unittest.TestCase):
+class AFailedFetchCarriesOnAndSaysSo(WriteGuard):
     """The owner's refresh ruling, 2026-12-28: a failed refresh carries on and says so."""
 
     def test_a_dead_host_reports_without_writing(self):
@@ -172,7 +217,7 @@ class AFailedFetchCarriesOnAndSaysSo(unittest.TestCase):
         self.assertGreater(report["was"], 0)
 
 
-class ASourceThatCannotRefreshStillReportsItsCoverage(unittest.TestCase):
+class ASourceThatCannotRefreshStillReportsItsCoverage(WriteGuard):
     """`#471`'s own defect: `was: None` read as "there was never anything here"."""
 
     def test_a_non_fetchable_source_reports_the_rows_it_actually_holds(self):
@@ -199,7 +244,7 @@ class ASourceThatCannotRefreshStillReportsItsCoverage(unittest.TestCase):
         self.assertIsNone(report["was"])
 
 
-class TheReportNamesEverySourceNotOnlyTheOneThatWorks(unittest.TestCase):
+class TheReportNamesEverySourceNotOnlyTheOneThatWorks(WriteGuard):
     def test_refresh_all_reports_fetchable_and_not_alike(self):
         reports = ef.refresh_all(opener=opener_for(vendor_csv(rows=2)))
         named = {r["source"] for r in reports}
@@ -224,7 +269,7 @@ class TheReportNamesEverySourceNotOnlyTheOneThatWorks(unittest.TestCase):
         self.assertEqual("2026-12-25", report["source_date"])
 
 
-class ItWritesThroughTheOneWriter(unittest.TestCase):
+class ItWritesThroughTheOneWriter(WriteGuard):
     """`#126` + `#412`: `replace_external_export` is atomic and knows the exact filename."""
 
     def test_the_fetch_hands_its_bytes_to_replace_external_export(self):
@@ -253,7 +298,7 @@ class ItWritesThroughTheOneWriter(unittest.TestCase):
                              f"one home, and it is the atomic one")
 
 
-class TheSourceDateIsTheVendorsNewestNotOurs(unittest.TestCase):
+class TheSourceDateIsTheVendorsNewestNotOurs(WriteGuard):
     def test_a_mixed_date_export_reports_the_newest(self):
         raw = vendor_csv(rows=0).rstrip(b"\n") + (
             b"\nA,WR,SEA,24,2023,1,7,1,100,90,2026-11-01,1"
@@ -273,7 +318,7 @@ class TheSourceDateIsTheVendorsNewestNotOurs(unittest.TestCase):
                           "the vendor never asserted (`#56`)")
 
 
-class NothingIdentifyingLeavesThisMachine(unittest.TestCase):
+class NothingIdentifyingLeavesThisMachine(WriteGuard):
     """This app's standing rule: nothing about the owner reaches an outside service."""
 
     def test_the_agent_string_names_the_program_and_nothing_else(self):
@@ -296,7 +341,7 @@ class NothingIdentifyingLeavesThisMachine(unittest.TestCase):
                         "a plaintext fetch of a valuation source is a tamperable one")
 
 
-class KeepTradeCutsRefusalIsRecordedAsItsOwnNotOurs(unittest.TestCase):
+class KeepTradeCutsRefusalIsRecordedAsItsOwnNotOurs(WriteGuard):
     """`#471` corrected a claim that blamed this sandbox for KTC's own 403."""
 
     def test_the_reason_names_the_endpoint_and_robots_not_the_proxy(self):

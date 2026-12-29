@@ -32099,3 +32099,79 @@ item is the producer, the correction, and the measurement; the surface is the ne
 `#470`'s live-draft refresh is the pattern it should follow. `#377` remains red, and this item
 closes the question of whether a fetcher could fix it: it cannot. The fix is an owner-exported
 PDF refresh, on the owner's own schedule.
+
+## #471b — `#471` CRITICISED A BASELINE REPLACED BY A TEST, THEN SHIPPED A TEST THAT DID IT EVERY RUN
+
+`#471` recorded, in its own words, that the refreshed DynastyProcess baseline "landed as a test
+side effect ... a baseline replacement should be a decision, not a byproduct." It then committed
+a test module with **two tests that called the real writer**, so every single run overwrote
+`data/baseline/external/dynastyprocess/players.csv` with two synthetic rows:
+
+    name,position,team,ecr_1qb,ecr_2qb,value_1qb,value_2qb,source_date
+    Player 0,WR,SEA,1.0,7.0,10000,8800,2026-12-25
+    Player 1,WR,SEA,1.1,7.1,9999,8799,2026-12-25
+
+`test_refresh_all_reports_fetchable_and_not_alike` and
+`test_every_row_of_the_report_carries_a_why_or_an_ok` passed a stub `opener` but no patch over
+`data_merger.replace_external_export`, so the fetch was offline and the WRITE was real.
+
+### What that cost, in order
+
+1. 26 tests green, baseline verified at 574 rows -- **before** the test module existed.
+2. The test module runs once. Baseline: 2 rows.
+3. Mutation harness runs it **11 more times**. Baseline: 2 rows.
+4. Twelve gates: **all green**. None of them reads baseline CONTENT.
+5. `git add -A` + commit `f1af173` -- **the 2-row file is committed**, under a message whose own
+   body quotes the 574-row measurement.
+6. Full suite: **7 failures**, one of them `#377`.
+
+### Six failures, and FOUR of them were this one cause (`#434`)
+
+| failure | cause |
+|---|---|
+| `test_baseline_manifest` ×2 | declared hash vs. the refreshed file -- **real**, manifest not regenerated with the data change |
+| `test_data_merger ... scarcity_gap_between_offense_and_idp` | **the corruption.** 18.8 against a bound of 20 |
+| `test_version_boundary ... dropping_a_rule_moves_composites` | **the corruption.** "no measurable effect" because there was nothing left to measure |
+| `test_doc_index ... stated_module_count` | **real.** 210 live against 209 in CLAUDE.md |
+| `test_research_authority_boundary ... outbound_host_is_declared` | **real.** `raw.githubusercontent.com` undeclared |
+
+Both data-dependent failures pass unchanged once the real baseline is restored, which is the
+control that attributes them. **A CORRECTION TO THIS SESSION'S OWN CHAT:** mid-diagnosis I
+reported that the `#110` characterization test had been "passing on a name-collision artifact"
+that the refresh removed, and offered a control showing 31 moved / 4 vanished on the old
+baseline. The 31/4 figures are real and match the docstring, but the conclusion was wrong: the
+test was failing because the baseline held two fake rows, not because of anything about name
+collisions. The refresh is innocent. That was a plausible story about the wrong cause --
+`#222`'s family, committed live.
+
+### The fix is at the base class, because a per-test patch is the thing that gets forgotten
+
+`WriteGuard` now sits under all ten test classes. Its `setUp` patches
+`replace_external_export` with a recorder, fingerprints the tracked export, and registers a
+cleanup that **restores the bytes and then fails** if anything moved -- restoring first so one
+escape cannot poison the rest of the run. Tests that assert on the writer's arguments still
+patch it themselves and go through the stand-in.
+
+A per-test `mock.patch` was never the fix. The hole is a test that forgets to add one, and
+forgetting is not possible at the base class.
+
+### Verification
+
+26 tests green; the tracked export is **byte-identical** (sha `91e423cd185c8db8`) before and
+after a run. Mutation, 2 arms, both under `-B`:
+
+| arm | result |
+|---|---|
+| writer patch not started | **CAUGHT** -- 1 failure, and the guard restored the file before failing |
+| patch AND fingerprint check both removed | tests **pass green** while the baseline corrupts to 2 rows |
+
+Arm B is the load-bearing one: it reproduces the exact pre-fix state and shows it produces a
+GREEN run. That is why `f1af173` happened, and it is the answer to "why did twelve gates and 26
+tests not catch this" -- because a green test run was the symptom, not the alarm.
+
+### Not fixed
+
+`#377` remains the standing failure. `baseline_manifest.py --write` has been run and the
+manifest is committed WITH the data change this time, which is what its own failure message
+asks for -- and it is worth naming that `baseline_manifest` is a THIRTEENTH gate that
+CLAUDE.md's list of twelve does not mention, in exactly the way `#402` found a twelfth.

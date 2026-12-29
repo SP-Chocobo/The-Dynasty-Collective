@@ -66,6 +66,18 @@ _DECLARED_OUTBOUND = {
         "in a player box', which the owner asked; it retrieves no analytical content and feeds "
         "no valuation. Not research -- a capability check against the vendor already in use."
     ),
+    "raw.githubusercontent.com": (
+        "GitHub's raw content host, reached by `external_fetch` for the ONE valuation source "
+        "that permits a programmatic pull: dynastyprocess/data's `files/values-players.csv`, "
+        "an open-data repository licensed GPL-3.0 whose own ATTRIBUTION records that the "
+        "endpoint is public, unauthenticated and no-login -- which is why that export lives in "
+        "git as-is rather than as a facts-only extraction. This IS research in the sense this "
+        "file means: it fetches analytical content that feeds valuation. It is declared rather "
+        "than forbidden because the alternative is a 137-day-old baseline the owner cannot "
+        "refresh, and because the fetch is the same request a person makes by hand. The other "
+        "three sources are NOT here and must not be added without their own ruling -- "
+        "`external_fetch.WHY_NOT` records why each refuses (`#471`)."
+    ),
 }
 
 _URL_IN_TEXT = re.compile(r"https?://([^/\s\"'{}]+)")
