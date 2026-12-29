@@ -32175,3 +32175,97 @@ tests not catch this" -- because a green test run was the symptom, not the alarm
 manifest is committed WITH the data change this time, which is what its own failure message
 asks for -- and it is worth naming that `baseline_manifest` is a THIRTEENTH gate that
 CLAUDE.md's list of twelve does not mention, in exactly the way `#402` found a twelfth.
+
+## #472 — THE KEEPTRADECUT REFRESH, AND THREE DEFECTS THAT EACH PRODUCED A CLEAN-LOOKING FILE
+
+`#471` closed the question of whether a fetcher could refresh KeepTradeCut: it cannot, because
+KTC answers 403 on its data endpoint and disallows that path in `robots.txt`. The owner then
+did the thing no code can do and exported it by hand. This item lands that refresh.
+
+### What landed
+
+`data/baseline/external/keeptradecut/dynasty_superflex_halfppr.csv`: **464 rows** (430 players
++ 34 picks), `source_date` 2026-12-29, against the previous 499 rows at 2026-08-20 — **131 days
+of staleness removed**. Assembled from five exports whose chip rows all read `CROWDSOURCED
+SUPERFLEX` with no `TE+`, written through `data_merger.replace_external_export` (`#126`).
+
+Soundness against the copy it replaced, which is the check that matters for an OCR'd source:
+
+| | |
+|---|---|
+| overlap | **408 names** |
+| correlation | **Pearson r = 0.9324** |
+| previous top 100 present | **93/100** (3 of the 7 absent are 2026 picks that no longer exist) |
+| value in dropped names | 12.5% |
+
+Biggest moves over the 131 days, which read as a real market rather than as noise: A.J. Brown
+5163 -> 2981, Brock Purdy 5637 -> 7689, Chuba Hubbard 2985 -> 5491, Bryce Young 3812 -> 5689.
+
+### `#377` MOVED BUT IS STILL RED, AND THE CONSTRAINT IS NOW A DIFFERENT SOURCE
+
+This is the headline correction. `#377`'s own message named keeptradecut as the source that
+could not clear the bar, and `#441` computed its deadline. With KTC at 0 days old the weakest
+structured source is now **fantasypros at 0.2202** against a bar of 0.2500 — 131 days old,
+needing to be under 120. So:
+
+    before:  keeptradecut 0.1541  (base 0.7, halves every 60d, clears under 89.1 days)
+    after:   fantasypros  0.2202  (base 1.0, halves every 60d, clears under 120.0 days)
+
+**Refreshing KTC was necessary and is not sufficient.** FantasyPros needs the owner's own
+account, exactly as its `external_fetch.WHY_NOT` entry says. Anyone reading `#377`'s failure
+text from before today will be chasing the wrong vendor.
+
+### The PDFs have no text layer, which is why a new module exists
+
+Measured on the exports: **0 text-showing operators, 24,521 path operators, no `/Font`
+resources.** Every glyph is drawn as Bezier curves. pypdf extracts nothing and poppler's
+`pdftotext` extracts four characters from a four-page file, so `parse_keeptradecut_pdf` —
+which works off `extract_text` — cannot read a single row. `keeptradecut_ocr.py` renders at
+300dpi and OCRs instead. It is NOT a replacement: an export that carries text should go
+through the existing parser, which is exact.
+
+### THREE DEFECTS, AND EVERY ONE OF THEM YIELDED A WELL-FORMED FILE
+
+That is the whole reason this module validates rather than trusts. None announced itself.
+
+**1. An eight-pixel column boundary truncated the WR list by half.** The POS column started at
+x=1300. "WR98" renders at x=1306, but the wider "WR100" starts at **1298** — eight pixels the
+other side — so every three-digit rank read as a blank position and its row was rejected. The
+WR file looked like it stopped at rank 98. It runs to **WR186**. The owner caught this by
+asking "wait, what only went to 98 on wr? ktc?", which is the question I should have asked
+myself: 114 rejected rows against 19-26 for the other files was visible in my own output and I
+read past it.
+
+**2. `TE1` reads as `TEL`, which dropped the most valuable tight end on the board.** Brock
+Bowers, TE1 at 7928, was in the OCR the whole time and rejected for an unparseable position.
+`normalised_pos` now maps the confusable glyphs — but only over the NUMERIC TAIL, and only
+where the result then equals the row's own rank. A wrong normalisation fails that equality and
+the row is rejected exactly as before, so this corrects against an independent signal rather
+than guessing (`#56`).
+
+**3. The rookie badge was being glued onto names.** KTC paints a superscript R beside a rookie
+and it falls inside the name column's x-range, so the OCR produced "Fernando Mendoza R". That
+silently renamed **7 of the previous top 100 into absence** — they read as dropped players when
+they were present under a corrupted key. The committed schema already carries `rookie` as its
+own column.
+
+**AND A FOURTH, CAUGHT IN MY OWN OUTPUT BEFORE IT SHIPPED.** `tier_of` ran the glyph map over
+the whole cell, so the word "Tier" became "71er" and every row in the assembled file came out
+at **tier 71** — uniform enough to look deliberate. The map belongs on the numeric tail only.
+Found by reading the written file rather than by any test.
+
+### Verification
+
+`test_keeptradecut_ocr.py`, 16 tests, none of which renders a PDF or shells out: the judgement
+lives in `validate()` and the IO in `parse()`, so the rules are exercised against word boxes
+built by hand and the suite does not depend on `pdftoppm`, `tesseract`, or the owner's uploads
+still being on disk. **Mutation: 11 arms, 11 CAUGHT, 0 survived, 0 failed to apply**, every arm
+under `-B` (`#443`), tree restored green after each. Each arm restores one of the four defects
+above or removes one of the `#187` absences.
+
+### What is NOT fixed
+
+The page-break loss is not recoverable by parsing — ranks 23, 24, 56, 57 are physically clipped
+at the paper edge in all five files. An All Players export in the site's own 50-row pages, the
+way the 2026-08-20 capture was taken, would avoid it; that is a note for the next refresh, not
+a defect here. `#377` remains the standing failure, now on fantasypros.
