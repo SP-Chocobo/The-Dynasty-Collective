@@ -187,26 +187,73 @@ class NoRankingsFileIsOrderedByPositionBlock(unittest.TestCase):
     and the block-ordered export measures **0.413**. 0.15 sits an order of magnitude above the
     observed noise and well under the defect.
 
-    QUALIFYING IS A RULE, NOT A HAND-LIST. `sleeper_dst_projections.csv` and
-    `sleeper_kicker_projections.csv` carry a trade_value on 10 of 32 and 12 of 37 rows -- the
-    column is mostly absent there, so a "jump" in it measures nothing. The dynasty rankings
-    carry one on 392 of 394. The test reads files whose trade_value is MAJORITY POPULATED, so a
-    new sparse file excludes itself and a new dense one cannot.
+    QUALIFYING IS A RULE, NOT A HAND-LIST -- AND THE RULE CHANGED AT `#476`, WHICH IS WHEN IT
+    SHOULD HAVE. It read "trade_value is MAJORITY POPULATED", justified by "the dynasty
+    rankings carry one on 392 of 394". That stopped being true the moment a file TRUNCATED its
+    trade_value column instead of its rows: `#474b` took the IDP files to 131 of 438 (30%) and
+    `#476` took the seven offensive files to 234-251 of 394 (74%). A share-based rule read both
+    as "mostly absent" and excluded them -- so after `#474b` the guard was covering ONE file,
+    `dynasty_kicker_rankings.csv`, and `test_there_is_something_to_check` said so. That guard
+    on the guard is the only reason this was noticed at all.
+
+    THE RULE IS NOW ABOUT SHAPE, NOT SHARE, and the shape is what truncation actually produces:
+    **the valued rows form a PREFIX of the rank order.** A vendor that prices its top N and
+    stops leaves ranks 1..N valued and the rest absent; a genuinely sparse file leaves them
+    SCATTERED. Measured across every committed rankings file: all eleven vendor files are
+    prefixes (the offensive seven at 1..234-251 of 394, the IDP two at 1..129-130 of 438, the
+    two 13-row K/DST rankings at 1..13 of 13), and the two sparse Sleeper projection files are
+    not -- `sleeper_dst_projections.csv` has 13 valued of 32 with its first gap at index 7, and
+    `sleeper_kicker_projections.csv` 13 of 37 with its first gap at index 3. A two-order
+    separation in kind rather than a tuned percentage (`#56`), and it is STRICTLY WIDER than
+    the share rule it replaces: the IDP files are covered again, which they were not between
+    `#474b` and here.
+
+    AND `_pairs` NO LONGER READS AN ABSENT VALUE AS 0.0. It did -- `float(r["trade_value"] or
+    0)` -- which is the `#187` violation this repository exists to forbid, sitting inside the
+    guard. On a truncated file it would have fed 101-308 phantom zeros into a monotonicity
+    check, and because they sort to the bottom in rank order they would have looked monotonic
+    and passed. Absent rows are SKIPPED, so the check runs over the priced prefix only.
     """
 
     RANKINGS = Path(__file__).resolve().parent / "data" / "baseline" / "rankings"
     MAX_JUMP = 0.15
+    #: Below this many priced rows a "jump" is being read off too short a list to mean
+    #: anything. The two excluded files carry 13 priced rows each and are excluded by SHAPE,
+    #: not by this, so it is a floor against a future near-empty file rather than a divider
+    #: between the files that exist.
+    MIN_PRICED = 10
 
-    @staticmethod
-    def _pairs(rows):
+    @classmethod
+    def _pairs(cls, rows):
+        """(rank, trade_value) for the rows that HAVE a trade_value, in rank order.
+
+        An absent value is skipped, never coerced -- see the class docstring on why the `or 0`
+        this replaced was a `#187` violation that would have made the check pass vacuously."""
         out = []
         for r in rows:
+            raw = (r.get("trade_value") or "").strip()
+            if raw == "":
+                continue
             try:
-                out.append((float(r["rank"]), float(r["trade_value"] or 0)))
+                out.append((float(r["rank"]), float(raw)))
             except (ValueError, TypeError, KeyError):
                 pass
         out.sort()
         return out
+
+    @classmethod
+    def _priced_rows_are_a_rank_prefix(cls, rows):
+        """Do the priced rows occupy ranks 1..N with nothing priced below them?"""
+        ordered = []
+        for r in rows:
+            try:
+                rank = float(r["rank"])
+            except (ValueError, TypeError, KeyError):
+                continue
+            ordered.append((rank, (r.get("trade_value") or "").strip() != ""))
+        ordered.sort()
+        priced_at = [i for i, (_, priced) in enumerate(ordered) if priced]
+        return bool(priced_at) and priced_at == list(range(len(priced_at)))
 
     def _qualifying(self):
         for path in sorted(self.RANKINGS.glob("*.csv")):
@@ -214,16 +261,79 @@ class NoRankingsFileIsOrderedByPositionBlock(unittest.TestCase):
                 rows = list(csv.DictReader(fh))
             if not rows or "rank" not in rows[0] or "trade_value" not in rows[0]:
                 continue
-            filled = sum(1 for r in rows
-                         if (r.get("trade_value") or "").strip() not in ("", "0", "0.0"))
-            if len(rows) >= 10 and filled >= 0.8 * len(rows):
+            priced = sum(1 for r in rows if (r.get("trade_value") or "").strip() != "")
+            if priced >= self.MIN_PRICED and self._priced_rows_are_a_rank_prefix(rows):
                 yield path, rows
 
     def test_there_is_something_to_check(self):
-        """A rule-based filter that silently matches nothing is a vacuous test (`#352`)."""
+        """A rule-based filter that silently matches nothing is a vacuous test (`#352`). This
+        is the test that caught the share rule going stale, so the bar is stated as the count
+        of vendor rankings files actually committed rather than a round number."""
         names = [p.name for p, _ in self._qualifying()]
-        self.assertGreaterEqual(len(names), 6,
+        self.assertGreaterEqual(len(names), 11,
                                 f"only {len(names)} files qualified: {names}")
+        for expected in ("ppr_idp_rankings.corrected.csv", "dynasty_ppr_rankings.csv"):
+            self.assertIn(expected, names,
+                          "a truncated vendor file stopped qualifying -- the shape rule has "
+                          "regressed to a share rule")
+
+    #: The longest run of IDENTICAL trade_values a real export produces, in rank order --
+    #: MEASURED across every committed rankings file at `#476`, not invented (`#56`): the worst
+    #: is 6 (both IDP files), and the offensive seven sit at 3-5. Flattening a file's withheld
+    #: rows to 0.0 produces a run of 160. 20 sits an order of magnitude above the observed
+    #: noise and an order below the defect, which is how `MAX_JUMP` above was derived too.
+    MAX_IDENTICAL_RUN = 20
+
+    def test_a_withheld_price_is_absent_and_never_a_flattened_zero(self):
+        """`#187` IN THE DATA, not just in the readers, AND MUTATION IS WHY IT EXISTS -- twice.
+
+        An arm that wrote a literal `0.0` into all 160 withheld rows of
+        `dynasty_ppr_rankings.csv` survived the block-ordering checks above. Correctly: a file
+        full of phantom zeros is still rank-monotonic, and that is not what those tests are
+        about. Nothing else was defending the distinction.
+
+        MY FIRST ATTEMPT AT THIS TEST ALSO SURVIVED THAT ARM. It asserted that SOME file
+        carried both a measured zero and a withheld price -- which stayed true when one file
+        was flattened, because the others still did. That is the same `.any()`-shaped weakness
+        `#474d` caught in `test_draft_room`, written by me, one item later. A per-file signature
+        is the fix, and it has to be one the data itself supplies.
+
+        THE SIGNATURE IS A RUN OF IDENTICAL VALUES. The distinction is live in the committed
+        data, which is what makes it checkable: the vendor prices Dontayvion Wicks at exactly
+        **0.0** and 160 other players BELOW zero, and the truncation keeps the first and
+        withholds the rest. A reader cannot tell "worth nothing" from "priced off the bottom of
+        the chart" if both arrive as 0.0, and `trade_value` feeds `_pct` through a
+        `clip(0, 100)` that makes them numerically identical downstream -- so the file is the
+        only place the difference can survive. Flattening leaves a signature no vendor produces:
+        a long constant tail."""
+        import itertools
+        offenders, measured_zero, withheld = [], 0, 0
+        for path, rows in self._qualifying():
+            pairs = self._pairs(rows)
+            runs = [(value, len(list(group)))
+                    for value, group in itertools.groupby(v for _, v in pairs)]
+            value, length = max(runs, key=lambda t: t[1])
+            if length > self.MAX_IDENTICAL_RUN:
+                offenders.append(f"{path.name}: {length} consecutive rows priced at {value} "
+                                 f"-- a withheld price flattened to a number?")
+            measured_zero += sum(1 for _, v in pairs if v == 0.0)
+            withheld += sum(1 for r in rows if (r.get("trade_value") or "").strip() == "")
+        self.assertEqual([], offenders, "; ".join(offenders))
+        # Non-vacuity in both directions: a tree with no withheld rows, or none priced at
+        # exactly zero, cannot demonstrate that the two are kept apart at all.
+        self.assertGreater(withheld, 0,
+                           "no file withholds a price, so nothing here is being checked")
+        self.assertGreater(measured_zero, 0,
+                           "no file prices anyone at exactly 0.0, so a 0.0 standing in for an "
+                           "absence would be indistinguishable and this test is vacuous")
+
+    def test_the_two_sparse_sleeper_files_still_exclude_themselves(self):
+        """The other half of the rule, and the half a wider filter would silently break: these
+        two price a scattered 13 of 32 and 13 of 37, so a jump in their trade_value measures
+        nothing. They must be excluded BY THE RULE, never by name."""
+        names = [p.name for p, _ in self._qualifying()]
+        for excluded in ("sleeper_dst_projections.csv", "sleeper_kicker_projections.csv"):
+            self.assertNotIn(excluded, names)
 
     def test_rank_agrees_with_trade_value_in_every_committed_rankings_file(self):
         offenders = []

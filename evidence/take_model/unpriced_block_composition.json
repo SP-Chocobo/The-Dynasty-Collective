@@ -1,89 +1,89 @@
 {
  "league": "Greatest Show on Paper 2",
  "LIMITS": "ONE league's capture. Composition and the cliff round are properties of this board and baseline. Sets nothing. WHAT MOVED between two runs of this instrument is narrative and lives in POST_AUDIT_PLAN.md keyed by measured_at -- not here, because this file is rebuilt from scratch on every run and a note written into it is deleted by the next one.",
- "measured_at": "2026-12-28",
+ "measured_at": "2026-12-30",
  "baseline_freshest_source_date": "2026-12-28",
  "qb_startable_floor": 132.5,
  "qb_anchor_rank": 12,
  "qb_floor_fraction": 0.5,
- "qbs_with_a_projection": 39,
+ "qbs_with_a_projection": 53,
  "qbs_clearing_the_floor": 28,
  "composition": {
   "0": {
-   "priced": 483,
-   "unpriced": 489,
+   "priced": 511,
+   "unpriced": 461,
    "unpriced_by_position": {
-    "QB": 93,
-    "RB": 92,
-    "TE": 113,
-    "WR": 191
+    "QB": 79,
+    "RB": 88,
+    "TE": 107,
+    "WR": 187
    },
-   "non_qb_unpriced": 396
+   "non_qb_unpriced": 382
   },
   "14": {
-   "priced": 310,
-   "unpriced": 494,
+   "priced": 324,
+   "unpriced": 480,
    "unpriced_by_position": {
     "QB": 98,
-    "RB": 92,
-    "TE": 113,
-    "WR": 191
+    "RB": 88,
+    "TE": 107,
+    "WR": 187
    },
-   "non_qb_unpriced": 396
+   "non_qb_unpriced": 382
   },
   "26": {
-   "priced": 171,
-   "unpriced": 489,
+   "priced": 193,
+   "unpriced": 467,
    "unpriced_by_position": {
-    "QB": 93,
-    "RB": 92,
-    "TE": 113,
-    "WR": 191
+    "QB": 85,
+    "RB": 88,
+    "TE": 107,
+    "WR": 187
    },
-   "non_qb_unpriced": 396
+   "non_qb_unpriced": 382
   }
  },
  "qb_cliff": [
   {
    "round": 0,
    "picks": 0,
-   "qb_priced": 41,
-   "qb_unpriced": 93,
+   "qb_priced": 55,
+   "qb_unpriced": 79,
    "qb_drafted": 0
   },
   {
    "round": 2,
    "picks": 24,
-   "qb_priced": 23,
-   "qb_unpriced": 93,
+   "qb_priced": 37,
+   "qb_unpriced": 79,
    "qb_drafted": 18
   },
   {
    "round": 4,
    "picks": 48,
-   "qb_priced": 11,
-   "qb_unpriced": 93,
+   "qb_priced": 25,
+   "qb_unpriced": 79,
    "qb_drafted": 30
   },
   {
    "round": 6,
    "picks": 72,
-   "qb_priced": 9,
-   "qb_unpriced": 93,
+   "qb_priced": 23,
+   "qb_unpriced": 79,
    "qb_drafted": 32
   },
   {
    "round": 8,
    "picks": 96,
-   "qb_priced": 9,
-   "qb_unpriced": 93,
+   "qb_priced": 23,
+   "qb_unpriced": 79,
    "qb_drafted": 32
   },
   {
    "round": 10,
    "picks": 120,
-   "qb_priced": 8,
-   "qb_unpriced": 93,
+   "qb_priced": 22,
+   "qb_unpriced": 79,
    "qb_drafted": 33
   },
   {
@@ -104,43 +104,43 @@
    "round": 16,
    "picks": 192,
    "qb_priced": 0,
-   "qb_unpriced": 96,
-   "qb_drafted": 38
+   "qb_unpriced": 95,
+   "qb_drafted": 39
   },
   {
    "round": 18,
    "picks": 216,
    "qb_priced": 0,
-   "qb_unpriced": 95,
-   "qb_drafted": 39
+   "qb_unpriced": 93,
+   "qb_drafted": 41
   },
   {
    "round": 20,
    "picks": 240,
    "qb_priced": 0,
-   "qb_unpriced": 94,
-   "qb_drafted": 40
+   "qb_unpriced": 91,
+   "qb_drafted": 43
   },
   {
    "round": 22,
    "picks": 264,
    "qb_priced": 0,
-   "qb_unpriced": 94,
-   "qb_drafted": 40
+   "qb_unpriced": 88,
+   "qb_drafted": 46
   },
   {
    "round": 24,
    "picks": 288,
    "qb_priced": 0,
-   "qb_unpriced": 94,
-   "qb_drafted": 40
+   "qb_unpriced": 87,
+   "qb_drafted": 47
   },
   {
    "round": 26,
    "picks": 312,
    "qb_priced": 0,
-   "qb_unpriced": 93,
-   "qb_drafted": 41
+   "qb_unpriced": 85,
+   "qb_drafted": 49
   }
  ],
  "first_round_with_no_priceable_qb": 12,

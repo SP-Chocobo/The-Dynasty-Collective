@@ -81,10 +81,25 @@ class FuzzyPathRejectsADifferentPersonTests(unittest.TestCase):
                 if row is not None:
                     resolved.append(name)
                     self.assertNotEqual(str(row["name"]), stolen_from)
-        self.assertEqual(resolved, [],
-                         "these nine were all declined when the rejection rule landed; one "
-                         "resolving again is a real change in matching behaviour, even if it "
-                         "resolved to the right person")
+        # THREE OF THE NINE NOW CARRY THEIR OWN ROW, AND THIS IS THE CHANGE THE OLD MESSAGE
+        # ASKED TO BE TOLD ABOUT: "one resolving again is a real change in matching behaviour,
+        # EVEN IF IT RESOLVED TO THE RIGHT PERSON". They resolve to the right person. `#465c`
+        # had dropped their rows -- they are low-value players the row-truncation cut -- so the
+        # fuzzy path was the only thing that could reach them and it correctly declined. `#476`
+        # keeps the row and withholds only the price, so CJ Daniels (LAR, 26 pts), Tahj Brooks
+        # (CIN, 6) and Xavier Hutchinson (HOU, 123) each match their OWN row on the exact path,
+        # with the right club and no trade_value. Verified name by name, not inferred from the
+        # count.
+        #
+        # AND THIS MAKES THE TEST STRONGER, in its own stated terms: the docstring records that
+        # an assertion-reachability trace found the conditional body above "had never executed
+        # once", which is why the contract is asserted alongside the census. It executes now,
+        # for three names, so the contract assertion is live rather than theoretical.
+        self.assertEqual(
+            resolved, ["CJ Daniels", "Tahj Brooks", "Xavier Hutchinson"],
+            "the set of cross-person names that resolve to THEMSELVES moved. A name joining "
+            "it is fine if it resolved to its own row -- check that before re-pinning. A name "
+            "LEAVING it means a real row stopped being reachable.")
 
     def test_and_therefore_none_of_them_inherits_a_projection(self):
         """Same pair of claims, one layer up: the contract is that a match must at least share
@@ -97,8 +112,15 @@ class FuzzyPathRejectsADifferentPersonTests(unittest.TestCase):
                     matched.append(name)
                     self.assertEqual(dm.position_family(match.get("position")),
                                      dm.position_family(position))
-        self.assertEqual(matched, [],
-                         "one of the nine measured cross-person cases matched again")
+        # Same three, same reason -- see the census above. The CONTRACT asserted inside the
+        # loop is the load-bearing half here and it holds for all three: each shares a position
+        # family with its query because each matched ITS OWN row. What changed is only that the
+        # loop body is reached at all, which the sibling docstring records as the thing an
+        # assertion-reachability trace found missing.
+        self.assertEqual(
+            matched, ["CJ Daniels", "Tahj Brooks", "Xavier Hutchinson"],
+            "the set of cross-person names that match THEMSELVES moved -- see the census test "
+            "above for how to tell a good change from a real one")
 
 
 class FuzzyPathRejectionRuleTests(unittest.TestCase):

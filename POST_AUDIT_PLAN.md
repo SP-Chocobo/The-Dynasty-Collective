@@ -32857,3 +32857,192 @@ load-bearing change: the `name_key` bridge that `#82` built, and that mismatched
 named Justin Jefferson onto a receiver, is now carrying 238 queries instead of most of them.
 Its rules are still live and still right -- but the data that exercised them is gone, and five
 tests discovered that one at a time.
+
+## #476 — THE SAME ERROR IN THE OFFENSIVE SEVEN, AND ALL 53 QUARTERBACKS NOW PRICE
+
+`#474b` found that `#465c`'s truncate-at-zero drops the ROW where it should drop the COLUMN,
+fixed it for the two IDP files, and left the offensive seven open as its own item. This is it.
+**The owner chose it next over the narrower club-rejection repair, and the measurement says
+that was the right order.**
+
+### WHAT IT BOUGHT, ON A SUPERFLEX BOARD
+
+One process, one code version, production's inputs, only the seven files swapped:
+
+| | baseline offense rows | with `trade_value` | with `projection` | **priced on the board** |
+|---|---|---|---|---|
+| truncate the ROW (`05eb00f`) | 293 | 293 | 293 | **479** |
+| truncate the COLUMN (this) | 394 | **293** | 394 | **508** |
+
+| position | before | after |
+|---|---|---|
+| **QB** | 39 | **53** |
+| RB | 124 | 129 |
+| WR | 201 | 205 |
+| TE | 115 | 121 |
+
+**All 53 quarterbacks the export publishes now price, against 39 before, and a 16-team
+superflex league starts 32.** The `trade_value` population is **identical at 293 either way**,
+so `#465c`'s reference line is untouched -- the same property `#474b` measured on the IDP half.
+
+The five best-projected rows `#465c` had dropped from the PPR file: Matthew Stafford (262
+points, value -10.3), Kirk Cousins (260, -25.5), Jacoby Brissett (238, -37.1), Geno Smith (234,
+-35.8), Daniel Jones (183, -29.0). Priced below zero in DYNASTY value because they are old,
+which is a correct dynasty judgment and not a reason the pool cannot SEE them.
+
+### THE FILE-TO-EXPORT MAPPING IS DERIVED FROM THE DATA, NOT FROM FILENAMES
+
+A filename guess here writes TE-premium values into the PPR file silently. Each committed file
+was matched against every export on the `trade_value` of every shared name: **each winner
+agreed on 1.000 of them, with the runner-up at 0.004-0.028.** That is a mapping with evidence.
+
+Likewise the `Rank` column. For the IDP export it is a positional-block ordering and must be
+re-derived (`#465`); for all seven OFFENSIVE exports it is 1..394, contiguous, monotonic in
+`3D Value +`, and agrees with the committed files on 234 of 234 shared rows -- so it is
+imported rather than a second ordering being invented beside it (`#126`). The converter asserts
+the monotonicity per file and refuses rather than importing a block ordering by accident.
+
+### IT ALSO CLOSES SEVEN NINTHS OF `#475`
+
+`TEAM_ALIASES = {"UNS": "FA", "JAC": "JAX", "LVR": "LV"}` was unfolded on **26 rows per file**
+(not the 17-18 `#474d` reported -- that count was taken over the KEPT rows only). Writing those
+rows back unfolded would have meant deliberately re-committing a known defect, so the converter
+folds them. `sleeper_kicker_projections.csv` carries one more and is not this item's file;
+`#475`'s remaining half is the exact-path club rejection.
+
+### THE GUARD `#465` BUILT FOR THIS COLUMN BROKE, AND ITS OWN GUARD CAUGHT IT
+
+`NoRankingsFileIsOrderedByPositionBlock` qualified files on **"trade_value is MAJORITY
+POPULATED"**, justified by "the dynasty rankings carry one on 392 of 394". Column-truncation
+makes that 234-251 of 394 (74%) and the IDP pair 129-131 of 438 (30%), so a share rule read all
+nine as "mostly absent" and excluded them. **After `#474b` the guard was covering ONE file** --
+`dynasty_kicker_rankings.csv` -- and `test_there_is_something_to_check` said so in as many
+words: *"only 1 files qualified"*. A guard on the guard is the only reason this surfaced.
+
+**THE RULE IS NOW ABOUT SHAPE, NOT SHARE.** Truncation leaves the priced rows as a **PREFIX** of
+the rank order; genuine sparsity scatters them. Measured across every committed rankings file:
+all eleven vendor files are prefixes (offensive seven at 1..234-251 of 394, IDP two at
+1..129-130 of 438, two 13-row K/DST rankings at 1..13), and both sparse Sleeper files are not
+-- `sleeper_dst_projections.csv` 13 of 32 with its first gap at index 7,
+`sleeper_kicker_projections.csv` 13 of 37 with its first gap at index 3. A separation in KIND
+rather than a tuned percentage (`#56`), and **strictly wider** than the rule it replaces: the
+IDP files are covered again, which they had not been since `#474b`.
+
+### AND THERE WAS A `#187` VIOLATION INSIDE THE GUARD ITSELF
+
+`_pairs` read `float(r["trade_value"] or 0)` -- **an absent price became 0.0**. On a truncated
+file that feeds 101-308 phantom zeros into a monotonicity check, and because they sort to the
+bottom in rank order they look monotonic and PASS. Absent rows are skipped now.
+
+### MUTATION: 3 ARMS, 3 CAUGHT -- AND THE THIRD TOOK TWO ATTEMPTS
+
+| arm | result |
+|---|---|
+| A re-rank a committed file into POSITION BLOCKS | CAUGHT |
+| B scatter the priced rows so they stop being a prefix | CAUGHT |
+| C write literal `0.0` where truncation leaves an absence | **SURVIVED twice, then CAUGHT** |
+
+Arm C survived the rewritten guard, correctly -- a file full of phantom zeros is still
+rank-monotonic, and nothing else was defending the distinction. **MY FIRST FIX FOR IT ALSO
+SURVIVED**: it asserted that SOME file carried both a measured zero and a withheld price, which
+stayed true when one file was flattened because the others still did. **That is the same
+`.any()`-shaped weakness `#474d` caught in a test of mine one item earlier.** Twice in two
+items, the same shape, written by me.
+
+What closes it is a per-file signature the data supplies: **a run of identical values**.
+Measured across the committed tree, the longest run a real export produces is **6** (both IDP
+files; the offensive seven sit at 3-5); flattening one file's withheld rows produces **160**.
+The bound is 20 -- an order above the observed noise and an order below the defect, which is
+how `MAX_JUMP = 0.15` was derived in the same class.
+
+The distinction is live in the data, which is what makes it checkable rather than theoretical:
+the vendor prices Dontayvion Wicks at exactly **0.0** and 160 others below zero, and
+`trade_value` feeds `_pct` through a `clip(0, 100)` that makes the two numerically identical
+downstream. **The file is the only place the difference can survive.**
+
+### THE FAST TIER CAME BACK CLEAN, WHICH IS NOT WHAT `#474` DID
+
+4321 tests, 0 failures, against `#474`'s 31. The difference is instructive: the offensive
+literals this would have broken were already re-pointed at `#465d`/`#466`, or had been rewritten
+to assert RELATIONSHIPS ("TE-premium values a TE above PPR above standard") rather than numbers
+-- which `#465c` proposed precisely because "asserting the relationship does not rot when the
+provider updates". The nine failures that did appear were all derived records and one stale
+qualifying rule. **The IDP half had no such groundwork, and cost 31.**
+
+### THE SLOW TIER FOUND FIVE THE FAST TIER COULD NOT, AND ONE OF THEM WAS MINE
+
+`Ran 5968 tests in 1428.490s / FAILED (failures=5)` after a clean fast tier. **That is the
+argument for the full suite stated as a measurement rather than as policy** -- the fast tier is
+4321 tests in 296s and saw none of these five.
+
+Three were pins on exactly what this item changed, one was a stored record, and one was an
+assertion I had written at `#474d`:
+
+**`test_idp_prices_on_points_now_and_the_dynasty_value_is_the_sparse_column` -- MINE, ONE ITEM
+OLD.** It asserted offense's trade_value coverage `> 0.9`, inherited from `#51`'s framing where
+offense's 94% is "what makes 18% a gap rather than a norm". `#476` makes it 0.744, because both
+halves of the pool are now truncated the same way -- so a SHARE is no longer the comparison.
+What survives is the relationship: offense is priced more densely than IDP on the vendor's
+cross-positional scale (0.744 against 0.299), which is `#51`'s actual observation and does not
+move when a file's cut point does. `#465c` recommended exactly this shape -- "asserting the
+relationship does not rot when the provider updates" -- and I had written a level.
+
+**`test_widening_the_gate_adds_nobody_at_an_offensive_position`** was `#193`'s blast-radius
+guarantee: "the vendor still prices every offensive player it projects, so no row gets a
+PROJECTION without also getting a trade value". True only while the committed files DROPPED the
+rows priced below zero. `#476` widened it deliberately, so the test now asserts what has to
+hold instead: an offensive row admitted on a projection alone is still PRICED, and there is at
+least one, or the rows `#465c` dropped are dropped again.
+
+**`test_the_qb_supply_either_side_of_the_floor_is_unchanged`** compares against
+`evidence/take_model/unpriced_block_composition.json`, regenerated by its own producer:
+`qbs_with_a_projection` **39 -> 53**, while `qbs_clearing_the_floor` stays **28** and
+`qb_startable_floor` stays **132.5**. Verified rather than assumed, because an unchanged number
+beside a changed one is the suspicious case: on the default TE-premium format the 14 restored
+quarterbacks are Tanner McKee (79), Tommy DeVito (76), Kyle McCord (51) and down -- deep
+backups, every one below a 132.5 floor. **`#168`'s QB pricing cliff is untouched.**
+
+### A CORRECTION TO THIS ITEM'S OWN HEADLINE, AND THE FORMAT SPLIT BEHIND IT
+
+"All 53 quarterbacks now price, against 39" was measured on a SUPERFLEX board, and the Stafford
+case is a ONE-QB case. The vendor prices him by format:
+
+| export | `3D Value +` | `1yr. Proj` |
+|---|---|---|
+| ppr-superflex | **+16.4** | 265 |
+| te-premium-superflex | **+16.0** | 262 |
+| superflex | **+10.8** | 262 |
+| half-ppr-superflex | **+13.6** | 262 |
+| ppr (1QB) | **-10.3** | 262 |
+| te-premium (1QB) | **-4.4** | 262 |
+| standard (1QB) | **-23.1** | 262 |
+
+A 37-year-old quarterback is a real dynasty asset where a second one must be started and a
+worthless one where he cannot be. That is a coherent vendor judgment, not noise -- and it means
+Stafford was only ever dropped from the three 1QB files. Both figures are true of their own
+board; neither should be quoted as the other.
+
+### AND A DEFECT THIS ITEM DID NOT CAUSE BUT DID EXPOSE
+
+**`DataMerger` backfills a WITHHELD price from a different format's file.** The committed
+`te_premium_dynasty_rankings.csv` carries Stafford at `trade_value: ''` -- the vendor prices him
+-4.4 in that format -- and `merger.projections` reports **16.0**, which is his value in
+`dynasty_te_premium_superflex_rankings.csv`, while still labelling `source_file` as the 1QB one.
+
+**Measured: 58 of the 159 rows that file withholds get a number from elsewhere**, overwhelmingly
+QBs and TEs -- Ty Simpson 17.3, Anthony Richardson 16.8, Shedeur Sanders 16.5, Stafford 16.0,
+Mark Andrews 9.6, Travis Kelce 9.3. Exactly the positions the superflex and TE-premium toggles
+move. It contradicts this directory's own record: "rank and trade_value are format-dependent
+quantities, and DataMerger selects the file matching the active format."
+
+**NOT CAUSED BY THIS ITEM.** Before `#476` those rows were absent from the 1QB file entirely, so
+the whole row came from another format and the value with it. What is NEW is that the file now
+makes a POSITIVE statement -- "no value in this format" -- and the merger overrides it, which is
+the `#187` shape one layer up: an absence carrying a reason replaced by an answer to a different
+question. In a 1QB league it overstates 58 players, through `_pct`'s `clip(0, 100)` into the
+composite.
+
+**AND I FIRST MEASURED IT AS 1 ROW.** The scan keyed on raw `name` where the frame keys on
+`norm_name`, so it matched almost nothing and reported Drue Tranquill alone. A plausible number
+about the wrong thing, the `#222` family, caught only because 1 contradicted the Stafford row I
+had already read. **Re-measured with the frame's own key: 58.** Its own item.

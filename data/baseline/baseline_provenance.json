@@ -62,7 +62,24 @@
       "settings -- that is the point of carrying ten rather than one: rank and trade_value are",
       "format-dependent quantities, and DataMerger selects the file matching the active format.",
       "The two sleeper_*_projections.csv files in this directory are NOT covered here; they have",
-      "their own record in sleeper_projection_provenance.json."
+      "their own record in sleeper_projection_provenance.json.",
+      "",
+      "WHY TRADE_VALUE IS NOT POPULATED ON EVERY ROW, and why that is not a coverage gap.",
+      "The vendor prices part of its own list BELOW ZERO -- 143 to 160 of 394 rows per offensive",
+      "file, 308 of 438 in the IDP pair. Those prices are withheld rather than carried: the",
+      "column holds a value at or above zero, or is ABSENT. Never 0.0, which would be a MEASURED",
+      "zero and is a different statement (#187) -- the vendor really does price one player at",
+      "exactly 0.0 in the PPR file, and that row keeps its number.",
+      "",
+      "The ROW is kept, because it carries a real point projection and build_available_pool",
+      "admits on points OR trade value. #465c dropped the row instead, which cost 147 projected",
+      "offensive players -- Matthew Stafford at 262 points among them -- and reimposed the",
+      "permanent-allowlist defect that function's own docstring records at K/DEF. #474b measured",
+      "the same error on the IDP half (114 priced defenders against 295, in a league that starts",
+      "160) and #476 repaired the offensive seven.",
+      "",
+      "SO THE ROW COUNTS BELOW ARE THE EXPORT'S, and the priced subset is smaller. A reader",
+      "checking coverage should count trade_value, not rows."
     ],
     "columns": [
       "name",
@@ -76,32 +93,32 @@
     ],
     "files": {
       "fantasy_football_dynasty_rankings.csv": {
-        "rows": 235,
+        "rows": 394,
         "scope": "dynasty, 1QB, standard TE",
         "source_date": "2026-12-28"
       },
       "dynasty_ppr_rankings.csv": {
-        "rows": 234,
+        "rows": 394,
         "scope": "dynasty, 1QB, PPR",
         "source_date": "2026-12-28"
       },
       "dynasty_superflex_rankings.csv": {
-        "rows": 251,
+        "rows": 394,
         "scope": "dynasty, superflex",
         "source_date": "2026-12-28"
       },
       "dynasty_ppr_superflex_rankings.csv": {
-        "rows": 247,
+        "rows": 394,
         "scope": "dynasty, superflex, PPR",
         "source_date": "2026-12-28"
       },
       "te_premium_dynasty_rankings.csv": {
-        "rows": 235,
+        "rows": 394,
         "scope": "dynasty, 1QB, TE premium",
         "source_date": "2026-12-28"
       },
       "dynasty_te_premium_superflex_rankings.csv": {
-        "rows": 248,
+        "rows": 394,
         "scope": "dynasty, superflex, TE premium",
         "source_date": "2026-12-28"
       },
@@ -151,7 +168,7 @@
         "source_date": "2026-08-25"
       },
       "dynasty_half_ppr_superflex_rankings.csv": {
-        "rows": 247,
+        "rows": 394,
         "scope": "dynasty, superflex, half PPR",
         "source_date": "2026-12-28"
       }

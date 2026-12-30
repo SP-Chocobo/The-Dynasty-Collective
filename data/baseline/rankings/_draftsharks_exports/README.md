@@ -53,14 +53,23 @@ COLUMN OR THE ROW? `#474` GOT THAT WRONG ONCE AND MEASURED ITS WAY BACK.** The t
 truncate the COLUMN: all 438 rows are kept, `trade_value` is present on the 131 rows priced at
 or above zero and ABSENT on the rest -- never 0.0, which would be a measured zero (`#187`).
 
-The seven OFFENSIVE files truncate the ROW, and **that drops players who carry a real points
-projection**: 147 of the 160 rows cut from the PPR export project non-zero points, Matthew
-Stafford at **262** among them, Kirk Cousins at 260, Geno Smith at 234. They are priced below
-zero in DYNASTY value because they are old, which is a correct dynasty judgment and not a
+The seven OFFENSIVE files truncated the ROW until `#476`, **which dropped players carrying a
+real points projection**: 147 of the 160 rows cut from the PPR export project non-zero points,
+Matthew Stafford at **262** among them, Kirk Cousins at 260, Geno Smith at 234. They are priced
+below zero in DYNASTY value because they are old, which is a correct dynasty judgment and not a
 reason the pool should be unable to see them -- `build_available_pool` admits on "points OR
 trade value" exactly so a player with points and no value still gets a row, and its docstring
 records the identical defect at K/DEF, where a vendor subset became "a permanent allowlist".
-`#474b` has the measurement; fixing the offensive seven is its own item.
+**All nine vendor files now truncate the column**, and `#476` measured what that bought on a
+superflex board: priced quarterbacks **39 -> 53**, all 53 the export publishes, against the 32
+a 16-team superflex league starts.
+
+**THE EXPORT'S OWN `Rank` IS USABLE FOR THE OFFENSIVE FILES AND NOT FOR THE IDP ONE** -- checked
+on every file rather than assumed. All seven offensive exports carry `Rank` 1..394, contiguous
+and monotonic in `3D Value +`, agreeing with the previously committed files on 234 of 234
+shared rows. The IDP export does not, for the block-ordering reason above. `#476`'s converter
+asserts the monotonicity per file and refuses rather than importing a block ordering by
+accident.
 
 What `#465c` actually rejected was WITHHOLDING THE ROW, which at the time left those rows with
 nothing at all, because IDP carried no points yet. Its sentence is still worth re-reading --

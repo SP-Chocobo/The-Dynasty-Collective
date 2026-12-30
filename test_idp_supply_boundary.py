@@ -118,8 +118,27 @@ class IDPSourceCoverageTests(unittest.TestCase):
         self.assertEqual(int(idp["projection"].notna().sum()), len(idp),
                          "every IDP row must carry the quantity IDP is now priced on")
         offense = self._slice(OFFENSE)
-        self.assertGreater(offense["trade_value"].notna().sum() / len(offense), 0.9,
-                           "offense's coverage is the reference line this is read against")
+        # THIS ASSERTED `> 0.9` AT `#474d` AND `#476` MADE IT 0.744 -- MY OWN TEST, ONE ITEM
+        # LATER. The 0.9 was inherited from `#51`'s framing, where offense's 94% coverage is
+        # "what makes 18% a gap rather than a norm". That contrast was between a vendor who
+        # priced all of offense and one who priced a fifth of IDP. It is now between two halves
+        # of the pool truncated THE SAME WAY, so a share is no longer the comparison: offense
+        # withholds 143-160 of 394 and IDP 307 of 438, both at the vendor's own zero crossing.
+        #
+        # The reference line that survives is the one that still means something -- offense is
+        # priced MORE DENSELY than IDP by the vendor's cross-positional scale, which is `#51`'s
+        # actual observation and is independent of where either file is cut. Asserted as a
+        # relationship rather than a level, which is the shape `#465c` recommended for exactly
+        # this reason: "asserting the relationship does not rot when the provider updates".
+        offense_share = offense["trade_value"].notna().sum() / len(offense)
+        idp_share = idp["trade_value"].notna().sum() / len(idp)
+        self.assertGreater(offense_share, idp_share,
+                           f"offense ({offense_share:.3f}) is no longer priced more densely "
+                           f"than IDP ({idp_share:.3f}) -- the vendor's cross-positional scale "
+                           f"has changed shape, which is the premise #51 rests on")
+        self.assertEqual(int(offense["projection"].notna().sum()), len(offense),
+                         "an offensive row lost its point projection -- that is the quantity "
+                         "both halves of the pool are now priced on")
 
     def test_external_values_carries_idp_ranks_and_no_idp_values_at_all(self):
         """The reason external_values is not a latent fix. A rank is not a value, and admitting

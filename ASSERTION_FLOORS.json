@@ -4348,13 +4348,14 @@
       }
     },
     "test_baseline_provenance.py": {
-      "test_methods": 12,
+      "test_methods": 14,
       "asserts": {
-        "assertEqual": 10,
+        "assertEqual": 11,
+        "assertGreater": 2,
         "assertGreaterEqual": 1,
-        "assertIn": 7,
+        "assertIn": 8,
         "assertIs": 1,
-        "assertNotIn": 4
+        "assertNotIn": 5
       },
       "by_method": {
         "CoverageIsCompleteAndDerivedTests.test_every_ranking_csv_is_covered_by_exactly_one_record": {
@@ -4363,11 +4364,19 @@
         "CoverageIsCompleteAndDerivedTests.test_the_trade_value_chart_is_covered": {
           "assertIn": 1
         },
+        "NoRankingsFileIsOrderedByPositionBlock.test_a_withheld_price_is_absent_and_never_a_flattened_zero": {
+          "assertEqual": 1,
+          "assertGreater": 2
+        },
         "NoRankingsFileIsOrderedByPositionBlock.test_rank_agrees_with_trade_value_in_every_committed_rankings_file": {
           "assertEqual": 1
         },
+        "NoRankingsFileIsOrderedByPositionBlock.test_the_two_sparse_sleeper_files_still_exclude_themselves": {
+          "assertNotIn": 1
+        },
         "NoRankingsFileIsOrderedByPositionBlock.test_there_is_something_to_check": {
-          "assertGreaterEqual": 1
+          "assertGreaterEqual": 1,
+          "assertIn": 1
         },
         "TheRecordIsDocumentationNotAnInputTests.test_no_production_module_reads_it": {
           "assertNotIn": 1
@@ -11522,7 +11531,7 @@
     "test_idp_supply_boundary.py": {
       "test_methods": 9,
       "asserts": {
-        "assertEqual": 25,
+        "assertEqual": 26,
         "assertGreater": 9
       },
       "by_method": {
@@ -11537,7 +11546,7 @@
           "assertGreater": 2
         },
         "IDPSourceCoverageTests.test_idp_prices_on_points_now_and_the_dynasty_value_is_the_sparse_column": {
-          "assertEqual": 2,
+          "assertEqual": 3,
           "assertGreater": 1
         },
         "IDPSourceCoverageTests.test_offense_and_kdst_are_projected_which_is_what_makes_idp_the_outlier": {
@@ -11818,15 +11827,15 @@
         "assertAlmostEqual": 3,
         "assertEqual": 30,
         "assertFalse": 2,
-        "assertGreater": 16,
+        "assertGreater": 17,
         "assertGreaterEqual": 2,
         "assertIn": 1,
         "assertIsNone": 4,
-        "assertIsNotNone": 1,
+        "assertIsNotNone": 2,
         "assertLess": 8,
         "assertLessEqual": 2,
         "assertNotIn": 3,
-        "assertTrue": 28,
+        "assertTrue": 27,
         "fail": 1
       },
       "by_method": {
@@ -11934,7 +11943,9 @@
           "assertEqual": 2
         },
         "PoolAdmissionTests.test_widening_the_gate_adds_nobody_at_an_offensive_position": {
-          "assertTrue": 2
+          "assertGreater": 1,
+          "assertIsNotNone": 1,
+          "assertTrue": 1
         },
         "ProjectionOnlyAdmissionScoringTests.test_a_missing_trade_value_declines_the_flexibility_premium_rather_than_inventing_one": {
           "assertEqual": 1,

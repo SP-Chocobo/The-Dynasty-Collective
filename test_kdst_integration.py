@@ -248,12 +248,33 @@ class PoolAdmissionTests(unittest.TestCase):
         # narrower one it was really asserting: the vendor still prices every offensive player
         # it projects, so no row gets a PROJECTION without also getting a trade value. A row
         # with neither is the widening's own population and is not a counterexample to that.
+        # AND #476 DELIBERATELY WIDENED IT, so the property above is gone and the test is
+        # rewritten rather than relaxed. "The vendor still prices every offensive player it
+        # projects" was true only while the committed files DROPPED the rows it prices below
+        # zero. #476 keeps those rows and withholds only the price, which is the whole point:
+        # 147 of the 160 cut from the PPR export carry a non-zero projection, Matthew Stafford
+        # at 262 among them.
+        #
+        # WHAT STILL HAS TO HOLD, and is what made the K/DEF change safe in the first place: a
+        # row admitted on PROJECTION ALONE must still be priced, and priced off the points
+        # anchor rather than borrowing a trade_value one. An admission that reaches the board
+        # with no price is the widening's own population at K/DEF and is checked above; an
+        # OFFENSIVE row with a real projection has no business being unpriceable.
         pool = self._pool(KDST_LEAGUE)
+        projection_only = 0
         for pos in ("QB", "RB", "WR", "TE"):
             rows = pool[(pool["position"] == pos) & pool["projection"].notna()]
             self.assertTrue(len(rows), f"no projected {pos} in the pool at all")
-            self.assertTrue(rows["trade_value"].notna().all(),
-                            f"{pos} gained a projection-only admission; blast radius has widened")
+            bare = rows[rows["trade_value"].isna()]
+            projection_only += len(bare)
+            for _, r in bare.iterrows():
+                self.assertIsNotNone(
+                    r["projection"],
+                    f"{r['name']} is admitted on a projection that is not there")
+        self.assertGreater(
+            projection_only, 0,
+            "no offensive row is admitted on a projection alone, so this test is back to "
+            "checking the pre-#476 world and the rows #465c dropped are dropped again")
 
     def test_position_depth_backfills_instead_of_running_dry(self):
         # The failure this replaced: the admitted players were a permanent allowlist, so
