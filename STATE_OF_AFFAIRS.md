@@ -17,6 +17,43 @@ same sentence. If the date above is older than your question, re-measure before 
 
 ---
 
+## WHAT CHANGED SINCE THIS WAS WRITTEN — read this before the verdict below
+
+**Updated 2026-12-31, later the same day (UTC). Ten register items landed, `#479` through `#488`,
+each one certified by a full green suite before it was pushed.** The verdict paragraph below is
+kept word for word, because a status document that silently rewrites its own history is the
+failure this file was written to stop. Two of its sentences are now out of date and this block
+says which.
+
+| what the verdict said | where it stands now |
+|---|---|
+| *"'priced' now means two different things ... the roster pages report the stricter one, so they understate what the engine actually knows"* | **FIXED** (`#479`). 11 of the 17 players your Matchup room called unmeasured carry a point projection, and the page now says so instead of reporting them as having nothing on file. |
+| *"the Draft Room ... currently prices nothing on any league you own"* | **STILL TRUE, and still correct.** `#482` built a seat in a synthetic 16-team league to prove the room prices a real board when there is one — pick 5.01, Jahmyr Gibbs MUST TAKE, alternatives at 12.8 / 23.8 / 40.8. Your leagues are between drafts; the refusal is the right answer. |
+
+**WAVE 1 IS CLOSED** — `#479`, `#477`, `#475a`, `#481` — with its benchmark honestly qualified:
+one player still carries another's price (`#474d`), which is a judgement call rather than an
+oversight and is yours to make.
+
+**WAVE 2 and WAVE 4 are substantially done.** `#482`/`#482b` re-timed the Draft Room on a board
+that actually builds (**4.5-4.9s warm, 29-33s COLD**, against 4.1s/~10s on record) and `#488`
+found where the cold time goes: **9,122 of 10,051 name resolutions are discovering a player is
+not in the baseline at all.** `#483` closed the trade-value question — it was never untested.
+`#485` stopped the README's module map naming the retired interface, `#486` re-ran the falloff
+probe, and `#487` collapsed a duplicate that the dashboard had been running instead of the
+original.
+
+**AND ONE THING WAS FOUND THAT WAS ON NO LIST.** `#484`: **583 test methods were invisible to a
+direct run of their own module** — a `unittest.main()` sitting mid-file means `python3 test_x.py`
+runs what is above it and prints `OK`. The suite was never affected, but a session checking its
+own work on one module was getting a green that meant 90% of what it looked like.
+
+**WHAT IS LEFT IS MOSTLY YOURS.** Wave 0 — the Windows clone-and-launch — still gates everything
+and I cannot do it. The six `#56` decisions in §5 still need magnitudes nobody should invent.
+Wave 3's mock draft, Trade Calculator and Prytaneum are builds, and the Draft Room's off-season
+shape is a decision before it is a build.
+
+---
+
 ## The verdict, in one paragraph
 
 **Three of the seven rooms are genuinely usable today on a league where you have players, and I

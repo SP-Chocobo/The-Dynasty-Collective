@@ -34306,3 +34306,32 @@ scratch:
 **The owner is asleep and this is a change that can mis-price a player.** The measurement, the
 two rejected alternatives and the design are worth more tonight than a cache I cannot have
 reviewed, and `#482` refused the same work for the same reason. Nothing in the engine moved here.
+
+## #489 — REGROUNDING THE OWNER-FACING DOCUMENT, WITHOUT REWRITING ITS HISTORY
+
+The owner's standing instruction: *"after each major group task clearance, re-read the roadmap,
+update it as needed, reground your path, and proceed."* Wave 1 closed and Waves 2 and 4 went
+substantially done in one stretch, so this is that pass, consolidated.
+
+`STATE_OF_AFFAIRS.md` now opens with a dated block saying what changed and **which two sentences
+of its own verdict are out of date** — the verdict itself is kept word for word. A status
+document that silently rewrites its own history is the exact failure the file was written to
+stop, and `#480` had just finished paying for the opposite version of it. The two:
+
+| the verdict said | where it stands |
+|---|---|
+| *"'priced' now means two different things ... the roster pages ... understate what the engine actually knows"* | **FIXED** (`#479`) |
+| *"the Draft Room ... currently prices nothing on any league you own"* | **STILL TRUE, and still correct** — `#482` proved it prices a real board when a seat exists |
+
+Ten items landed, `#479` through `#488`, each certified by a full green suite before its push:
+the "priced" split, the cross-format backfill, the club-code fold, the `.corrected` rename, the
+bookkeeping pass that found a document telling three sessions a green suite was impossible, the
+Draft Room re-timing and its own retraction, the trade-value question that was already answered,
+the 583 invisible test methods, the README map, the falloff re-run, the duplicate ladder, and the
+measurement of where the cold Draft Room's time actually goes.
+
+**AND THE LIST OF WHAT IS LEFT IS NOW MOSTLY NOT MINE.** Wave 0 needs the owner at a Windows
+keyboard. Six `#56` decisions need magnitudes nobody should invent. Wave 3's three builds are
+builds, and the Draft Room's off-season shape is a decision before it is one. That is a
+different shape of remaining work from the one this document opened with, and saying so is the
+regrounding.
