@@ -182,7 +182,8 @@ I cannot verify this and will not claim it. It needs you at a keyboard, and it i
 |---|---|---|---|
 | **The two meanings of "priced"** (§3) | medium | the number you read most, and it was understating your roster | **DONE** (`#479`) |
 | `#477` cross-format price backfill | medium | a withheld price in YOUR format was replaced by the same player's value in another one | **DONE** (`#477`) |
-| `#475` the exact-path club hole — **1 player mispriced** (a Philadelphia DL carries a Ram's price) | small, **gated** | blocked by the alias fold, 7/9 of which `#476` already did | open |
+| `#475a` the club-code fold | small | one home for it, at the read boundary | **DONE** (`#475a`) |
+| `#474d` the exact-path club hole — **1 player mispriced** (a Philadelphia DL carries a Ram's price) | small | **UNGATED NOW**: `#475a` folded the codes, which is what comparing them required. Still a judgement call — a blanket club rejection refuses 36 matches to repair 1 | open |
 | `.corrected` in two IDP filenames is now inaccurate | small | cosmetic, but it misleads the next reader; touches 5 places incl. 3 test modules | open |
 
 **WHAT THE FIRST TWO ACTUALLY MOVED, since both are numbers you will see.** `#479`: 11 of the 17

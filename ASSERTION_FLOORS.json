@@ -15391,6 +15391,62 @@
         "early_returns": 0
       }
     },
+    "test_one_spelling_per_club.py": {
+      "test_methods": 10,
+      "asserts": {
+        "assertEqual": 9,
+        "assertFalse": 2,
+        "assertIn": 2,
+        "assertIs": 1,
+        "assertIsNotNone": 2,
+        "assertNotIn": 1,
+        "assertTrue": 1
+      },
+      "by_method": {
+        "FoldTeamTests.test_a_club_with_no_alias_passes_through_unchanged": {
+          "assertEqual": 1
+        },
+        "FoldTeamTests.test_a_missing_team_is_returned_untouched_rather_than_made_a_free_agent": {
+          "assertIs": 1
+        },
+        "FoldTeamTests.test_case_and_whitespace_do_not_defeat_it": {
+          "assertEqual": 1
+        },
+        "FoldTeamTests.test_each_alias_folds_to_the_engine_spelling": {
+          "assertEqual": 3
+        },
+        "OneHomeTests.test_the_alias_table_is_read_in_exactly_one_place": {
+          "assertEqual": 1
+        },
+        "TheEngineFrameCarriesOneSpellingPerClubTests.test_every_club_in_the_frame_can_be_asked_for_a_bye_week": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "TheEngineFrameCarriesOneSpellingPerClubTests.test_no_row_carries_a_vendor_alias": {
+          "assertEqual": 1
+        },
+        "TheEngineFrameCarriesOneSpellingPerClubTests.test_the_bye_week_map_is_not_keyed_by_an_alias": {
+          "assertNotIn": 1
+        },
+        "TheEngineFrameCarriesOneSpellingPerClubTests.test_the_external_sources_fold_too": {
+          "assertEqual": 1,
+          "assertFalse": 1,
+          "assertIn": 1,
+          "assertIsNotNone": 1
+        },
+        "TheEngineFrameCarriesOneSpellingPerClubTests.test_there_is_something_to_check": {
+          "assertFalse": 1,
+          "assertIn": 1,
+          "assertIsNotNone": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_option_set_analysis.py": {
       "test_methods": 10,
       "asserts": {

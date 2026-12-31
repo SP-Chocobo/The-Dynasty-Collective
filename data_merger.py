@@ -411,6 +411,12 @@ def _normalize_columns(df: pd.DataFrame, default_kind: str = "rankings") -> pd.D
     if "name" not in df.columns:
         raise ValueError("Projection file has no recognizable player name column")
     df["norm_name"] = df["name"].astype(str).map(normalize_name)
+    # `#475a`: one spelling per club, decided here beside the one spelling per NAME. Every
+    # committed rankings / free-agent / trade-value file reaches the engine through this
+    # function, and none of them was folded -- which is how ONE transcribed kicker row put
+    # `JAC` in the merged frame beside 29 `JAX` teammates.
+    if "team" in df.columns:
+        df["team"] = df["team"].map(fold_team)
     return df
 
 
@@ -423,6 +429,40 @@ NFL_TEAM_CODES = (
 )
 # Draft Sharks' team codes vs. Sleeper's: JAC->JAX, LVR->LV, UNS (unsigned) -> FA.
 TEAM_ALIASES = {"UNS": "FA", "JAC": "JAX", "LVR": "LV"}
+
+
+def fold_team(team):
+    """One spelling per club. `#475a`, and the ONE HOME for this (`#126`).
+
+    The alias table was read in SIX places, every one of them inside a PDF or FantasyPros
+    parser, and the two paths that read the committed CSVs -- `load_all`'s rankings
+    and `load_external_values` -- did not fold at all. Measured consequence on the committed
+    baseline: exactly one row of `sleeper_kicker_projections.csv` spells Jacksonville `JAC`, so
+    **the engine's own merged frame carried JAC for one player and JAX for his 29 teammates**,
+    and he was the only player in the league whose team had no bye week -- `_bye_week_map`
+    groups by `team`, so the two spellings are two clubs to it.
+
+    Folding HERE rather than in the file is deliberate. `sleeper_kicker_projections.csv` is a
+    transcription record (see `sleeper_projection_provenance.json`: "transcribed from Sleeper
+    app screenshots"), and a record should keep saying what was transcribed. The engine should
+    not care. `#476` folded the nine ranking files in place because it was converting them
+    anyway; this makes that belt-and-braces rather than load-bearing, and covers every file
+    nobody is converting -- including the 17 `JAC` rows in DynastyProcess's own download.
+
+    Returns the value unchanged when it is not a string, because a missing team is not `"FA"`
+    (`#187`) and this function does not get to decide that.
+
+    This docstring deliberately does NOT quote the `.get(team, team)` call it replaced.
+    `test_one_spelling_per_club.OneHomeTests` counts that spelling in this file, and the first
+    draft of this paragraph quoted it -- making the prose a seventh call site as far as the
+    ratchet could tell, and failing the patch that introduced the ratchet. A guard that counts
+    a string cannot tell code from a mention of code (`prose_names` exists because of the same
+    asymmetry), so the one home has to stay the only place the string appears.
+    """
+    if not isinstance(team, str):
+        return team
+    stripped = team.strip()
+    return TEAM_ALIASES.get(stripped.upper(), stripped)
 
 # Offense + kicker/defense + IDP — which of these actually show up depends on
 # the league (standard leagues get K/DEF, IDP leagues also get LB/DL/DB). Draft Sharks only
@@ -706,7 +746,7 @@ def parse_draftsharks_pdf(path: Path) -> tuple[pd.DataFrame, Optional[str]]:
             if team_pos_match and name_rows and "team" not in name_rows[-1]:
                 team, position, pos_rank = team_pos_match.groups()
                 name_rows[-1].update(
-                    team=TEAM_ALIASES.get(team, team), position=position, pos_rank=int(pos_rank)
+                    team=fold_team(team), position=position, pos_rank=int(pos_rank)
                 )
                 i += 1
                 continue
@@ -779,7 +819,7 @@ def parse_draftsharks_free_agents_pdf(path: Path) -> tuple[pd.DataFrame, Optiona
             team_pos_match = _FA_TEAM_POS_RE.match(line)
             if team_pos_match and name_rows and "team" not in name_rows[-1]:
                 team, position = team_pos_match.groups()
-                name_rows[-1].update(team=TEAM_ALIASES.get(team, team), position=position)
+                name_rows[-1].update(team=fold_team(team), position=position)
                 i += 1
                 continue
 
@@ -965,7 +1005,7 @@ def parse_fantasypros_csv(path: Path) -> tuple[pd.DataFrame, Optional[str]]:
         record = {
             "rank": int(rank),
             "name": name,
-            "team": TEAM_ALIASES.get(team, team),
+            "team": fold_team(team),
             "tier": int(tier) if (tier := (row.get("TIERS") or "").strip()).isdigit() else None,
         }
         pos_cell = (row.get("POS") or "").strip()
@@ -1019,7 +1059,7 @@ def parse_fantasypros_dynasty_pdf(path: Path) -> tuple[pd.DataFrame, Optional[st
             rank, name, team, position, pos_rank, age, best, worst, avg, stddev = row_match.groups()
             records.append({
                 "rank": int(rank), "name": name.strip(),
-                "team": TEAM_ALIASES.get(team, team), "position": position, "pos_rank": int(pos_rank),
+                "team": fold_team(team), "position": position, "pos_rank": int(pos_rank),
                 "age": _fp_num(age), "best": _fp_num(best), "worst": _fp_num(worst),
                 "avg": _fp_num(avg), "std_dev": _fp_num(stddev), "tier": tier,
             })
@@ -1056,7 +1096,7 @@ def parse_fantasypros_bestball_pdf(path: Path) -> tuple[pd.DataFrame, Optional[s
             rank, name, team, position, pos_rank, bye = row_match.groups()
             records.append({
                 "rank": int(rank), "name": name.strip(),
-                "team": TEAM_ALIASES.get(team, team), "position": position, "pos_rank": int(pos_rank),
+                "team": fold_team(team), "position": position, "pos_rank": int(pos_rank),
                 "bye_week": _fp_num(bye), "tier": tier,
             })
 
@@ -1103,7 +1143,7 @@ def parse_fantasypros_idp_pdf(path: Path) -> tuple[pd.DataFrame, Optional[str]]:
             rank, name, team, position, pos_rank, bye, _sos = row_match.groups()
             records.append({
                 "rank": int(rank), "name": name.strip(),
-                "team": TEAM_ALIASES.get(team, team), "position": position, "pos_rank": int(pos_rank),
+                "team": fold_team(team), "position": position, "pos_rank": int(pos_rank),
                 "bye_week": _fp_num(bye), "tier": tier,
             })
 
@@ -2146,6 +2186,8 @@ def load_external_values(base_dir: Optional[Path] = None) -> pd.DataFrame:
             if "name" not in df.columns:
                 continue
             df["norm_name"] = df["name"].astype(str).map(normalize_name)
+            if "team" in df.columns:
+                df["team"] = df["team"].map(fold_team)   # `#475a`
             df["source_name"] = source_dir.name
             df["source_file"] = f.name
             frames.append(df)

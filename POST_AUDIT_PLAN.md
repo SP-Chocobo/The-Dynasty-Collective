@@ -33571,3 +33571,84 @@ against hand-lists, is as clean a demonstration as this register is likely to ge
 The paragraph now states the division, says why the extras are not listed, and says **scan for
 the flag; do not read a list**. The register names them because the register is a LOG: a
 measurement with a date, which is exactly what `CLAUDE.md` must not carry.
+
+## #475a — ONE PLAYER WAS HIS OWN CLUB, AND THE FOLD HAD SIX HOMES AND MISSED BOTH THAT MATTERED
+
+`TEAM_ALIASES` is read in six places. **Every one of them is inside a PDF or FantasyPros
+parser**, and the two paths that read the COMMITTED files — `_normalize_columns`, which every
+rankings / free-agent / trade-value file passes through, and `load_external_values` — did not
+fold at all. That is `#126` with the copies in the places that did not need them.
+
+### THE MEASUREMENT
+
+| | before | after |
+|---|---|---|
+| rows in the engine's merged frame spelled `JAC` | **1** | 0 |
+| rows spelled `JAX` — the same club | 29 | **30** |
+| engine teams absent from `_bye_week_map` | **`['JAC']`** | none |
+| bye-map keys that are vendor aliases | none | none |
+| rows spelled `LVR` / `UNS` | 0 / 0 | 0 / 0 |
+
+The one row is **C Little** — Jacksonville's kicker — out of `sleeper_kicker_projections.csv`.
+`_bye_week_map` groups by `team`, so two spellings are two clubs to it: he was the only player
+in the league whose club had no bye week, and his club has one. Week 7, filed under the other
+spelling of his own team.
+
+**`#475`'s note said "fold the last alias row" and had the count wrong twice.** The remaining
+rows were **18**, not 1 — 17 in `data/baseline/external/dynastyprocess/players.csv` plus the
+kicker — because the earlier scan read `data/baseline/rankings/` and not
+`data/baseline/external/`. And the 17 are harmless *today*: `load_external_values` matches on
+`norm_name` alone, and nothing compares their team to anything.
+
+### WHY THE FOLD IS AT THE READ BOUNDARY AND NOT IN THE FILE
+
+`sleeper_kicker_projections.csv` is a transcription record —
+`sleeper_projection_provenance.json` calls it *"transcribed from Sleeper app screenshots"* — and
+a record should keep saying what was transcribed. **The real Sleeper capture spells the club
+`JAX`, 50 times, and `JAC` never**, so that file carries the VENDOR's spelling rather than the
+API's. That is a fact about the transcription, and editing it away would hide it. `#476` folded
+the nine ranking files in place because it was converting them anyway; `fold_team` makes that
+belt-and-braces rather than load-bearing, and covers every file nobody is converting.
+
+`fold_team` returns a non-string unchanged, because **`UNS` means the vendor said UNSIGNED and a
+null team means nobody said anything** — mapping the second to `FA` would be the invented value
+`#187` forbids. It also strips and upper-cases, which the six parser sites never needed: they
+were handed regex groups, and a CSV cell is not one.
+
+### WHAT THIS UNBLOCKS, AND WHAT IT DOES NOT
+
+`STATE_OF_AFFAIRS.md` had the exact-path club hole (`#474d`) *"blocked by the alias fold"*, and
+that was right for a reason worth stating: closing that hole means making the exact match path
+COMPARE club codes, and comparing codes that are not folded would reject legitimate matches —
+`JAC` against `JAX` reads as a disagreement. The fold is the prerequisite. **It is not the
+fix**, and `#474d`'s own arithmetic still stands: a blanket club rejection refuses 36 matches to
+repair 1.
+
+### VERIFICATION
+
+10 tests. The invariant is file-agnostic on purpose — *whatever a source spells, the merged
+frame spells one thing per club* — so a future export cannot reintroduce this by being added.
+`OneHomeTests` pins the COUNT, since the count is the repair.
+
+**Mutation 6/6, every arm with `-B`.** Two of them earned their place:
+
+- **Arm C — removing the fold from `load_external_values` — SURVIVED the first battery**, and
+  the gap was real rather than cosmetic. Those rows reach `external_values`, not `projections`,
+  and the one consumer that reads their team never saw a `JAC` key because DynastyProcess's 17
+  rows carry no bye week. **The defect was real and invisible at the same time.** A test now
+  asserts the external frame folds too, because "wrong and unread" is one consumer away from
+  "wrong and read".
+- **Arm F failed to APPLY first**, on an anchor whose indentation I had guessed rather than read
+  — the exact shape `#352` says looks identical to a survival.
+
+**AND THE DOCSTRING MADE ITSELF A SEVENTH CALL SITE.** The first draft quoted the
+`.get(team, team)` call it was replacing, so the patch that introduced `OneHomeTests` was failed
+by `OneHomeTests` — a guard that counts a string cannot tell code from a mention of code, which
+is the asymmetry `prose_names` exists for. The docstring now says why it does not quote it.
+
+**AND `skip_gates` CAUGHT THE TEST THAT CLOSED ARM C.** The new external-fold test first guarded
+itself with `self.skipTest("no external source carries a team column")`. Five tracked files under
+`data/baseline/external/` have one, so that skip **could never fire for its stated reason** — it
+could only ever hide a loader that had started returning nothing. It is three assertions now. A
+skip whose condition cannot occur is a test that passes for a reason other than the one it
+claims, which is the same family as the vacuous non-emptiness check `#480` had to strengthen.
