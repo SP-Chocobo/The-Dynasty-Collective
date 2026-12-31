@@ -33542,3 +33542,32 @@ surviving tail still carried history markers and the arm read as a clean surviva
 whole module, so the vacuity check failed for its own reason and masked what the arm was asking.
 `#352` says a mutation that does not apply looks identical to one that survives — these applied
 and still lied, which is the next layer of the same lesson.
+
+## #480b — THE PARAGRAPH TELLING YOU NOT TO READ A LIST FROM PROSE WAS A LIST IN PROSE
+
+`#480` was committed and the full suite returned **two failures**, both mine, both ratchets doing
+precisely the job they were built for. Recorded because the second one is funnier than it is
+serious and the lesson is exact.
+
+**1. `test_the_stated_module_count_is_the_live_one`.** `CLAUDE.md` said 213 fast-tier modules;
+`tier_census()` reported 214, because `#480` added one. This is the FOURTH time this ratchet has
+caught the stated count going wrong on the day it was written, by the session that wrote it —
+`#406`, `#411`, `#412`, and now this. The figure is a measurement with a date, and the ratchet is
+the argument for asking `tier_census()` instead of reading it.
+
+**2. `test_claude_md_does_not_spell_the_module_list`.** `#480` added a paragraph to `CLAUDE.md`
+explaining that its TWELVE gates are the quick subset of a larger set, and **named the four
+extras**. One of them, `baseline_manifest`, is in `retirement.STREAMLIT_ONLY` — the inventory
+classes it as reached only through `corpus_state` — so the guard that exists to stop a
+hand-written module list sitting beside a computed one fired on it.
+
+**And it was right for a better reason than the one it checks.** The paragraph's own argument is
+that the twelve are a WORKFLOW and the inventory is the tree; writing the other four out by hand
+contradicts the sentence they appear in. Worse, `#480`'s enumeration **was itself wrong** — the
+scan for the literal `"--check"` missed `prose_names` and `invariant_registry`, two gates that
+session had just run green. A hand-list that is already incorrect, inside a paragraph warning
+against hand-lists, is as clean a demonstration as this register is likely to get.
+
+The paragraph now states the division, says why the extras are not listed, and says **scan for
+the flag; do not read a list**. The register names them because the register is a LOG: a
+measurement with a date, which is exactly what `CLAUDE.md` must not carry.

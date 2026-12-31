@@ -142,7 +142,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 213 modules, ~5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 214 modules, ~5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -339,18 +339,24 @@ date, not a fact. If that date is older than your work, re-measure.
   `page_contract` and **`render_trace`**. Run each with `--check`; a bare run also checks,
   deliberately (`#355`).
 
-  **THE TREE HAS SIXTEEN, AND THIS LINE READ AS THE WHOLE SET UNTIL `#480`.** The other four --
-  `assertion_execution`, `baseline_manifest`, `engine_baseline`, `fact_exposure` -- call
-  themselves gates in their own docstrings and are covered by the FULL SUITE, each by its own
-  test module (`assertion_execution` by `test_instruments_check_rather_than_count`). Two cannot
-  go in a pre-commit list at all: `assertion_execution --check` must EXECUTE tests to see which
-  assertions run, and `engine_baseline --check` re-takes an engine capture. So the division is
-  correct and nothing is missing -- but a reader could take the twelve for the whole set, which
-  is **how `#402` happened in the other direction**. HANDOFF worked this out on 2026-12-13 and
-  said in as many words that this line does not state the division; `#480` is a session
-  re-deriving the whole thing from scratch eighteen days later, which is what a finding recorded
-  in one file and contradicted by another costs. **Do not count gates from this paragraph** --
-  the quick twelve are listed here because they are a WORKFLOW, and the inventory is the tree.
+  **THE TREE HOLDS MORE, AND THIS LINE READ AS THE WHOLE SET UNTIL `#480`.** The extras call
+  themselves gates in their own docstrings and are each covered by the FULL SUITE, which is why
+  they are not here; at least two could not go in a pre-commit list at all, because one must
+  EXECUTE tests to see which assertions run and another re-takes an engine capture. So the
+  division is correct and nothing is missing -- but a reader could take the twelve for the whole
+  set, which is **how `#402` happened in the other direction**. `HANDOFF.md` worked this out on
+  2026-12-13 and said in as many words that this line did not state the division; `#480` is a
+  session re-deriving the whole thing from scratch eighteen days later, which is what a finding
+  recorded in one file and contradicted by another costs.
+
+  **DO NOT COUNT GATES FROM THIS PARAGRAPH, AND DO NOT ADD THE OTHERS' NAMES TO IT.** The twelve
+  are here because they are a WORKFLOW -- what you can afford between edits. The INVENTORY is
+  the tree, and `#480` tried to settle the point by writing the extras out here and was failed
+  by `test_claude_md_does_not_spell_the_module_list`, correctly: a paragraph telling you not to
+  count names from prose, carrying a hand-written list of names. That session's own enumeration
+  was wrong as well -- grepping for the literal `"--check"` missed `prose_names` and
+  `invariant_registry`, two gates it had just run green. **Scan for the flag; do not read a
+  list.**
   This line said ELEVEN and omitted `render_trace` until `#402`, which is how a session runs all
   eleven green, gets a clean fast tier, and is then failed by a twelfth it had never heard of.
   `render_trace` is the one that catches a change to `app.py`'s RENDER PATH: it replays the
