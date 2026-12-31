@@ -33046,3 +33046,199 @@ composite.
 `norm_name`, so it matched almost nothing and reported Drue Tranquill alone. A plausible number
 about the wrong thing, the `#222` family, caught only because 1 contradicted the Stafford row I
 had already read. **Re-measured with the frame's own key: 58.** Its own item.
+
+## #478 — WHAT "DONE FOR MY USE" ACTUALLY REQUIRES, MEASURED BY OPENING THE PAGES
+
+The owner asked for a state-of-affairs document before any further repair: the road to finished
+for THEIR OWN use, with accounts, hosting and security explicitly deferred. `STATE_OF_AFFAIRS.md`
+is that document. What it found by rendering the real pages against the real snapshots is worth
+recording here, because two of the three findings contradict what the engineering log implies.
+
+### THE DRAFT ROOM PRICES NOTHING THE OWNER OWNS
+
+Six leagues on this machine, **zero priced boards**, three distinct and CORRECT refusals:
+
+| league | the page's own reason |
+|---|---|
+| Die-hards (16T, the new one) | pick order and round count not set on Sleeper's side yet |
+| Playbook (12T IDP) | this draft's 44 picks are all made |
+| Champions Series (12T) | your seat has no pick left in this 84-pick draft |
+| SYNTH12 / SYNTH16 / SYNTHOLE | no roster in this league belongs to the owner's id |
+
+**Every refusal is `#187` working.** The consequence is not: `#474` took priced defenders 114 ->
+295 and `#476` took priced quarterbacks 39 -> 53, and **the owner can see neither**, because the
+only surface that consumes a board refuses to render on every league they have. Two items of
+measured improvement landed behind a door that is correctly shut.
+
+**AND IT EXPLAINS A TIMING FIGURE THAT WOULD HAVE BEEN PUBLISHED AS A WIN.** The rooms time at
+0.19-0.41s against `CLAUDE.md`'s "4.1s warm" for the Draft Room. That is not a 17x speedup; it is
+a refusal measured instead of a board. **The `#222` family, caught by reading the page instead of
+the stopwatch** -- and `CLAUDE.md`'s own instruction to re-measure 4.1s before quoting it is
+still unsatisfied, because no board builds anywhere to measure.
+
+### "PRICED" NOW MEANS TWO DIFFERENT THINGS, AND THE ROSTER PAGES REPORT THE STRICTER ONE
+
+Playbook's Matchup footer reads **"31 of 48 priced"** and lists 17 rostered players as having "no
+price on file". Five of the seven checked DO carry a real point projection:
+
+| player | match | projection | trade_value |
+|---|---|---|---|
+| Jaquan Brisker | exact | **136** | absent |
+| Julian Love | exact | **126** | absent |
+| Xavier Hutchinson | exact | **123** | absent |
+| Derwin James Jr. | exact | 73 | absent |
+| Trey Hendrickson | exact | 51 | absent |
+| Jadeveon Clowney | NO MATCH | — | — |
+| Mason Rudolph | NO MATCH | — | — |
+
+**NOT A REGRESSION, AND I CHECKED BEFORE SAYING SO.** None of those players was in the pre-`#474`
+file at all, and `trade_value` coverage ROSE (75 of 417 -> 130 of 438). It is a divergence:
+`#474b`/`#476` withhold a dynasty `trade_value` below the vendor's zero and keep the row's points.
+**The board prices on points; the roster pages report on `trade_value`.** 307 IDP rows and ~150
+offensive rows per file now sit in that gap.
+
+A player projected for 123 points reads as "unmeasured" on the owner's roster. He is unmeasured
+**as an asset** and measured **as a producer**, and the page has one column for two questions.
+**That is `#438` again** -- "no depth badge" once meant both "rated, fine" and "could not be
+rated" -- and it is the highest-value repair open, because it is the figure the owner reads most
+and it understates their own squad.
+
+### THE REAL GATE IS NOT IN THE CODE
+
+`start.bat` and `update_and_run.ps1` are built and README's Setup points at them (`#467`). **The
+path has never been walked on the owner's Windows machine.** They once ran `dir /s /b
+%USERPROFILE%\start.bat` and got `File Not Found`, because the repository had never been cloned
+there -- they had only ever reached it through a session. No amount of further engineering is
+usable by them until that happens once, and it cannot be verified from here. It is Wave 0 and it
+gates every other wave.
+
+### TWO FIGURES IN MY OWN DRAFT WERE WRONG, CORRECTED BEFORE IT SHIPPED
+
+**The retirement inventory is 12 modules plus one inline feature, not 13 plus one.** I counted the
+inline `mock_draft_editing_index` twice -- `retirement.py` prints it under its own heading and my
+count swept both sections.
+
+**`HEALTH_DISCOUNT_RATE`'s gap is 290 players, not "99 of 149".** That older figure was carried
+forward from a task note. Measured on the current capture: the rate prices `IR` and `PUP` at 4
+games, `Out` at 1 and `Doubtful` at 0.5, and the universe carries **290 Questionable**, 46 `NA`,
+8 `Sus` and 2 `DNR` -- all priced as fully healthy. It is the largest single gap in the document
+and it has an owner ruling (2026-12-27) with no magnitude attached, which is `#56` exactly:
+Doubtful at 0.5 games is the only anchor, Questionable must sit below it, and how far below is a
+judgment about football.
+
+### WHAT THE DOCUMENT COMMITS TO, AND WHAT IT REFUSES TO
+
+Four waves with a checkable benchmark apiece, gated rather than ordered by preference: Wave 0 the
+launch, Wave 1 the numbers, Wave 2 the off-season question, Wave 3 the mock draft and trade
+calculator. **It refuses to pick the Draft Room's off-season behaviour** -- (a) leave it, (b) a
+labelled hypothetical board, (c) build the between-drafts question instead -- because that is a
+product decision with the owner in it, and building (b) or (c) on top of the `trade_value`
+divergence would mean doing it twice.
+
+**AND IT IS A DATED SNAPSHOT THAT SAYS SO IN ITS OWN SECOND PARAGRAPH**, because this repository
+has recorded a status document going stale six times. Every room list and count in it derives
+from the code; every figure carries the date it was measured on.
+
+## #477 — A WITHHELD PRICE IS BACKFILLED FROM ANOTHER FORMAT'S FILE (OPEN)
+
+Surfaced by `#476`, not caused by it, and written up here because `register_index` caught it
+being cited in `STATE_OF_AFFAIRS.md` with no entry behind it. **That is the gate doing exactly
+its job: an item referred to in the tree and absent from the record is how a finding becomes
+folklore.**
+
+The committed `te_premium_dynasty_rankings.csv` carries Matthew Stafford at `trade_value: ''` --
+the vendor prices him **-4.4** in that format -- and `merger.projections` reports **16.0**, which
+is his value in `dynasty_te_premium_superflex_rankings.csv`, while still labelling `source_file`
+as the 1QB file.
+
+**MEASURED: 58 of the 159 rows that file withholds get a number from elsewhere.** Overwhelmingly
+QBs and TEs -- Ty Simpson 17.3, Anthony Richardson 16.8, Shedeur Sanders 16.5, Stafford 16.0,
+Michael Penix Jr. 15.3, Mark Andrews 9.6, Travis Kelce 9.3 -- which is exactly the population the
+superflex and TE-premium toggles move. It contradicts the rankings directory's own record: *"rank
+and trade_value are format-dependent quantities, and DataMerger selects the file matching the
+active format."*
+
+**NOT CAUSED BY `#476`.** Before it those rows were absent from the 1QB file entirely, so the
+whole row came from another format and the value with it. What is NEW is that the file now makes
+a POSITIVE statement -- "no value in this format" -- and the merger overrides it. That is the
+`#187` shape one layer up: an absence carrying a reason replaced by an answer to a different
+question. In a 1QB league it overstates 58 players, through `_pct`'s `clip(0, 100)` into the
+composite.
+
+**AND I FIRST MEASURED IT AS ONE ROW.** The scan keyed on raw `name` where the frame keys on
+`norm_name`, so it matched almost nothing and reported Drue Tranquill alone -- the `#222` family,
+a plausible number about the wrong thing. It was caught only because 1 contradicted the Stafford
+row already read. **Re-measure anything of this shape with the frame's own key.**
+
+**THE OPEN QUESTION, which is why this is not closed here:** is a format-matched file's ABSENCE
+authoritative, or is a less-matched file's number better than nothing? Note that
+`_format_match_score` is already on the frame and reads **0.0** for Stafford's row -- the merger
+records that the match is not a format match and the value ignores the label it wrote.
+
+## #478b — THE BOOKKEEPING PASS: `main` IS 347 COMMITS BEHIND AND THE REGISTER'S OWN REMEDY DEPENDS ON A BRANCH IT SAID NOT TO RELY ON
+
+Asked for after a clean benchmark: where to merge, what to retire, and which documents need a
+forward arrow so the early rigor stays a valid claim. **Surveyed rather than assumed.**
+
+### THE BRANCHES, AND THE ONE-COMMAND CHECK THIS REGISTER ALREADY ESTABLISHED
+
+| branch | ahead / behind us | last touched | files it has that we do NOT |
+|---|---|---|---|
+| `claude/fantasy-football-control-center-ff6qlu` (HEAD) | — | 2026-12-30 | — |
+| `origin/main` | **0 / 347** | **2026-10-01** | **ZERO** |
+| `origin/ui-authority-pass` | 137 / 484 | 2026-09-09 | **exactly 1: `HANDOFF_216.md`** |
+
+**`main` IS A PURE SUBSET.** Nothing ahead, no unique file, three months stale. A fast-forward
+loses nothing and is the single largest bookkeeping item open: **for three months the default
+branch has not contained the work**, and a default branch is what a reader, a fresh clone and a
+future session reach FIRST. `close-register-item` already records a session pushing finished
+work to a branch nobody reads; this is the same failure with the arrow reversed.
+
+**NOT MERGED HERE.** The harness permits pushing to this branch and no other without explicit
+permission, so the merge is put to the owner rather than taken.
+
+### AND THE REGISTER'S PRESERVATION OF `HANDOFF_216.md` RESTS ON THE BRANCH IT RULED INSUFFICIENT
+
+`#...` preserved that file by reference -- *"`git show origin/ui-authority-pass:HANDOFF_216.md`,
+which is the whole point of the entry"* -- in the same entry that ruled:
+
+> **"Committed and pushed" is not the durability bar. "Reachable from the branch the next
+> session checks out" is.** A branch that is not an ancestor of `main` is a container with a
+> longer lifetime, not a different kind of thing.
+
+**The remedy is an instance of the thing the rule forbids.** `ui-authority-pass` is not an
+ancestor of anything, so deleting it would take the only copy of that file with it, and the
+entry preserving it would become a dangling instruction. **Retiring that branch therefore has a
+prerequisite**: inline whatever of `HANDOFF_216.md` is worth keeping into this register as
+dated history first. Not a defect in the file; a defect in how it was kept.
+
+### THE DOCUMENT ARROWS, AND THE ONE THAT WAS MISSING
+
+Nine historical documents at the repo root. Eight carry a forward pointer; `REPAIR_HANDOFF.md`
+carried **zero**, and it opens *"Repair execution — working state"* in the present tense with no
+date.
+
+**THAT IS THE `HANDOFF_216.md` SHAPE, ON THE LIVE BRANCH, WHERE A READER REACHES IT FIRST.** The
+reviewer who misreported this repository's state did so by reading a present-tense working
+document from an unmerged branch; this one sat where no branch switch was even needed. An arrow
+is added at its head -- HISTORICAL, dated, pointing to the register's tail, then `HANDOFF.md`,
+then `STATE_OF_AFFAIRS.md`, then `CLAUDE.md` -- and **nothing below it is deleted**, because the
+reasoning that led to past decisions is the record's whole value.
+
+### WHAT WAS CHECKED AND FOUND SOUND, recorded so it is not re-checked
+
+- `DOC_INDEX.md` regenerates clean and is derived, not curated (its SUPERSEDED labelling of the
+  live register remains the known classifier artifact `POST_AUDIT_PLAN.md:7` explains).
+- No document other than `CLAUDE.md`, `HANDOFF.md` and this register claims to be the current
+  baseline. There is no second source of truth competing for the title.
+- `FREEZE_CHECKLIST` (23 pointers), `REPAIR_MANDATE_V2` (6), `FREEZE_RECORD` (6), `V4` (5),
+  `OWNER_DECISIONS_PENDING` (3), `ROADMAP` (2), `FREEZE_RECORD_V2`/`V3` (2 each) all point
+  forward already.
+
+### THE RULE THIS YIELDS
+
+**A present-tense document with no date is a trap whatever branch it is on, and the repo root is
+the worst place for one.** The existing rule said evidence belongs on a merged line or nowhere.
+The sharper form: **a document that describes a MOMENT must say which moment, in its first
+screen, or it will be read as describing this one.** Every artifact this session added --
+`STATE_OF_AFFAIRS.md` included -- carries its commit and its clock in the header for that reason.

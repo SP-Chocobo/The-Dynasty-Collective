@@ -1,5 +1,26 @@
 # Repair execution — working state
 
+> ## ⚠ HISTORICAL — SUPERSEDED. Last current 2026-10 or earlier; arrow added 2026-12-31 at `#478b`.
+>
+> **This is a PRESENT-TENSE WORKING DOCUMENT and it is no longer current.** It was the only
+> historical document at this repo root carrying no forward pointer, which is exactly the shape
+> that caused a reader to report stale state as live: an outside reviewer read
+> `HANDOFF_216.md` — a 09-08 working document on an unmerged branch — and reported *"#216 blocks
+> the freeze"* and a non-existent `#217` as the repository's current position. The register had
+> already quarantined that file for precisely this reason. **This file was the same hazard,
+> sitting on the live branch where a reader would reach it first.**
+>
+> **Go instead to, in this order:**
+> 1. **`POST_AUDIT_PLAN.md`'s TAIL** — the append-only register, which WINS over every status
+>    line in every other document including this one (`#292`). Read the last two or three entries.
+> 2. **`HANDOFF.md`** — current state and next actions.
+> 3. **`STATE_OF_AFFAIRS.md`** — what stands between today and comfortable personal use, with
+>    each figure dated and each count derived.
+> 4. **`CLAUDE.md`** — orientation that does not change often.
+>
+> Nothing below is deleted, because the reasoning that led to past decisions is the record's
+> whole value. **Read it as history. Do not act on its "next steps".**
+
 **Branch:** `claude/fantasy-football-control-center-ff6qlu`. Written so this survives a context
 compaction or a container reclamation: everything here is either a decision already taken, a number
 already measured, or a next step with its ordering dependency stated.
