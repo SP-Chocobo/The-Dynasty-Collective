@@ -4866,6 +4866,69 @@ class TheSeatLinePlacesTheProducersWeekReason(unittest.TestCase):
         self.assertIn("on file", out)
 
 
+class OneLadderDecidesWhatAStampMeans(unittest.TestCase):
+    """`#487`. `stamp_kind` had TWO implementations and the page ran the copy.
+
+    `ui_explore/round5/build_dashboard.py` called the one home behind an attribute-presence
+    guard, with an inline copy of the ladder as the fallback -- and `front_page` did not carry
+    it, because the rule lived in `ui_explore/round3/build_front.py`, which a round5 module
+    cannot import. **So the guard could never be True and the copy was the only branch that ever
+    ran**, under a comment in `build_front` claiming the rule had one home.
+
+    AND THE COPY HAD ALREADY DRIFTED. The real ladder reads `(stamp or "").strip().upper()`;
+    the copy read `raw.startswith("ABSENT")` on the raw string. Measured on eight crafted
+    stamps, **five were read differently, every one of them in the same direction**: a
+    space-prefixed or lower-case `ABSENT`/`CONSTRUCTED` stamp parsed as **"measured"** in the
+    dashboard and correctly everywhere else.
+
+    LATENT, NOT LIVE, AND THE DISTINCTION IS THE POINT. Every `ABSENT --` and `CONSTRUCTED --`
+    literal any producer writes is upper case and unpadded, so no committed path reaches the
+    divergence. But `stamp_kind`'s own docstring names the threat it exists to stop -- *"the
+    page that claimed hand-editing could not promote a demo value into a measurement was itself
+    the proof that it could"* -- and a HAND-EDITED fixture carrying `" CONSTRUCTED -- ..."`
+    defeats the copy with one space. A second copy that agrees on today's inputs and fails on
+    exactly the input the function was written for is the `#126` failure at its purest.
+    """
+
+    def test_the_stamp_ladder_is_written_once(self):
+        import subprocess
+        tracked = subprocess.run(["git", "ls-files", "*.py"], capture_output=True, text=True,
+                                 check=True).stdout.split()
+        self.assertGreater(len(tracked), 100, "git listed almost nothing; vacuous")
+        ladders = []
+        for name in tracked:
+            if name.startswith("test_"):
+                continue            # a test may re-state a rule it is pinning
+            text = pathlib.Path(name).read_text(encoding="utf-8")
+            if 'startswith("CONSTRUCTED")' in text or "startswith('CONSTRUCTED')" in text:
+                ladders.append(name)
+        self.assertEqual(ladders, ["front_page.py"],
+                         f"the CONSTRUCTED/ABSENT ladder is written in {ladders}; `#487` "
+                         f"collapsed it to `front_page.stamp_kind`, and `build_front` "
+                         f"re-exports it so the prototypes keep resolving")
+
+    def test_no_consumer_guards_the_call_with_hasattr(self):
+        """The `hasattr` was not caution, it was the thing that hid the copy: it could never be
+        True, so it never fell back -- it only ever ran the fallback."""
+        import subprocess
+        tracked = subprocess.run(["git", "ls-files", "*.py"], capture_output=True, text=True,
+                                 check=True).stdout.split()
+        needle = "hasattr(fp, " + chr(34) + "stamp_kind" + chr(34) + ")"
+        guarded = [n for n in tracked if not n.startswith("test_")
+                   and needle in pathlib.Path(n).read_text(encoding="utf-8")]
+        self.assertEqual(guarded, [], f"{guarded} still guards the call with hasattr")
+
+    def test_the_one_home_strips_and_upcases(self):
+        """The exact difference the copy had drifted on, pinned on the survivor."""
+        import front_page as fp
+        for raw, expected in ((" ABSENT -- x", "absent"), ("absent -- x", "absent"),
+                              (" constructed -- x", "constructed"),
+                              ("  CONSTRUCTED -- x", "constructed"),
+                              ("MEASURED -- x", "measured"), ("", "measured"), (None, "measured")):
+            with self.subTest(stamp=raw):
+                self.assertEqual(fp.stamp_kind(raw), expected)
+
+
 class TheProvenanceBasisSpeaksTheGrammarPagesParse(unittest.TestCase):
     """`#469`. ONE KEY, TWO VOCABULARIES, AND THE PAGE ONLY SPOKE ONE.
 

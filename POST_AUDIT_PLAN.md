@@ -34153,3 +34153,82 @@ reading is the measurement rather than a sample — the opposite of `#482b`'s su
 the reason that entry's rule distinguishes the two. The probe's own per-position cross-check
 (`projected_points - bpa` must equal the replacement level the argument-tagged spy captured,
 `#222`) **agreed on all 7 positions** in the owner's league and all 4 in the control.
+
+## #487 — `stamp_kind` HAD TWO IMPLEMENTATIONS, THE PAGE RAN THE COPY, AND THE COPY HAD DRIFTED
+
+`#469` recorded this and did not fix it. `ui_explore/round5/build_dashboard.py` called the one
+home behind an attribute-presence guard with an inline copy of the ladder as its fallback, and
+`front_page` did not carry `stamp_kind` — the rule lived in `ui_explore/round3/build_front.py`,
+which a round5 module cannot import. **So the guard could never be True and the copy was the only
+branch that ever ran**, under a comment in `build_front` stating the rule had one home.
+
+### AND THE COPY HAD ALREADY DRIFTED, IN THE ONE DIRECTION THAT MATTERS
+
+The one home reads `(stamp or "").strip().upper()`. The copy tested the RAW string. Measured on
+eight crafted stamps:
+
+| stamp | one home | the copy |
+|---|---|---|
+| `"ABSENT -- x"` | absent | absent |
+| `" ABSENT -- x"` | absent | **measured** |
+| `"absent -- x"` | absent | **measured** |
+| `"CONSTRUCTED -- x"` | constructed | constructed |
+| `" constructed -- x"` | constructed | **measured** |
+| `"Constructed -- x"` | constructed | **measured** |
+| `"  CONSTRUCTED -- x"` | constructed | **measured** |
+| `"MEASURED -- x"` | measured | measured |
+
+**Five of eight read differently, and every divergence goes the same way: a stamp that says the
+value was NOT measured, or was CONSTRUCTED for a demo, renders as `measured`.** That is exactly
+the promotion `stamp_kind`'s own docstring exists to prevent — *"the page that claimed
+hand-editing could not promote a demo value into a measurement was itself the proof that it
+could."*
+
+### LATENT, NOT LIVE, AND THE DISTINCTION IS THE WHOLE SCOPE OF THE CLAIM
+
+Every `ABSENT --` and `CONSTRUCTED --` literal any producer writes is **upper case and
+unpadded** — checked across the tree — so no committed path reaches the divergence, and no page
+is wrong today. **This is not a live defect and must not be reported as one.**
+
+What makes it worth fixing anyway is the threat model the function names itself: **hand-editing a
+fixture.** `ui_explore/seats/*.json` carry `CONSTRUCTED -- ...` stamps by hand, and one leading
+space in one of them would have the dashboard call an invented value measured while every other
+page called it constructed. A second copy that agrees on today's inputs and fails on precisely
+the input the function was written for is `#126` at its purest.
+
+### THE REPAIR, FOLLOWING `#334`'s OWN PRECEDENT
+
+`stamp_kind` moves to `front_page`, beside `reason_of`, which `#334` lifted out of the same
+prototype for the same reason — *"`app.py` renders these stamps too, so the parse rule cannot
+live in a prototype."* `build_front` re-exports it, so `build_empty`'s import still resolves;
+`build_dashboard` calls it directly and the copy and the guard are gone. **A page PARSES a
+producer's stamp, so the rule for reading it belongs with the producer** (`#338`).
+
+The committed pages are **byte-identical** after the move — `test_round7_pages_say_only_what_they_can`
+is green on all 162 — which is the control saying this collapsed a duplicate and changed no output.
+
+### THE GUARD, AND MY OWN PROSE BECOMING A CALL SITE FOR THE SECOND TIME
+
+Three tests: the `CONSTRUCTED`/`ABSENT` ladder is written in exactly one non-test file; no
+consumer guards the call by attribute presence; and the survivor strips and upcases.
+
+**The first run failed on my own comment and my own docstring**, both of which quoted the guard's
+spelling verbatim and so counted as occurrences. That is the identical mistake `#475a`'s
+docstring made nine items ago, when it quoted the `.get(team, team)` call it replaced and became
+a seventh call site for `OneHomeTests`. **A guard that counts a string cannot tell code from a
+mention of code**, which is the asymmetry `prose_names` exists for; the needle is now assembled
+from `chr(34)` rather than written, the check skips `test_*` files, and the production comment
+says in words that it is deliberately not repeating the spelling.
+
+**Mutation 4/4**, every arm with `-B`: the inline ladder restored; the attribute guard restored;
+`.strip()` removed from the one home; `.upper()` removed from it. All four fire.
+
+**AND `state_vocabulary` CAUGHT THE MOVE, WHICH IS THE GATE BEING RIGHT TWICE.** Its `front_page`
+vocabulary is derived by reading the `stamp_kind` body at a declared path, and that path was
+`ui_explore/round3/build_front.py`. Moving the function made the gate raise with its own
+instruction attached — *"the vocabulary's own declaration is no longer at ... in the shape this
+file reads. Re-derive it rather than hand-listing the words here."* The spec now points at
+`front_page.py`, and a path left pointing at the prototype would find `stamp_kind = fp.stamp_kind`
+and **no words at all**, which is a vocabulary silently becoming empty rather than wrong. The
+gate reports three vocabularies and the two user-facing surfaces sharing `constructed` and
+`measured` against a floor of 2, unchanged by the move.

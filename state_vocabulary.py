@@ -54,7 +54,12 @@ VOCABULARIES: dict[str, dict[str, str]] = {
         "for": "what kind of thing a number in the engine's working is, as a reader sees it",
     },
     "front_page": {
-        "path": "ui_explore/round3/build_front.py",
+        # `#487`: `stamp_kind` moved from `ui_explore/round3/build_front.py` to `front_page.py`,
+        # its one home, because a round5 page could not import the prototype and had been
+        # running an inline copy. The prototype re-exports it, so a path pointing there would
+        # now find `stamp_kind = fp.stamp_kind` and no words at all -- which is exactly what
+        # this gate said when the move landed, and exactly what it is for.
+        "path": "front_page.py",
         "pattern": r"def stamp_kind\(stamp\):(.*?)\ndef ",
         "members": r"\"(measured|constructed|absent)\"",
         "for": "whether a figure on the front page was measured, fabricated, or is missing",

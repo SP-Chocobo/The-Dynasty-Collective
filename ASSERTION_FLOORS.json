@@ -13013,12 +13013,12 @@
       }
     },
     "test_live_source.py": {
-      "test_methods": 287,
+      "test_methods": 290,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 208,
+        "assertEqual": 211,
         "assertFalse": 12,
-        "assertGreater": 5,
+        "assertGreater": 6,
         "assertGreaterEqual": 11,
         "assertIn": 173,
         "assertIs": 9,
@@ -13519,6 +13519,16 @@
         "OneHomeForWhichManagerOwnsWhichRoster.test_the_streamlit_surface_still_fills_every_roster": {
           "assertEqual": 1,
           "assertIsNotNone": 1
+        },
+        "OneLadderDecidesWhatAStampMeans.test_no_consumer_guards_the_call_with_hasattr": {
+          "assertEqual": 1
+        },
+        "OneLadderDecidesWhatAStampMeans.test_the_one_home_strips_and_upcases": {
+          "assertEqual": 1
+        },
+        "OneLadderDecidesWhatAStampMeans.test_the_stamp_ladder_is_written_once": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
         "PricedClaimsNamesTheRightCauseAtItsOwnLevel.test_a_chart_with_rows_that_lacks_mine_IS_a_failed_join": {
           "assertEqual": 1,

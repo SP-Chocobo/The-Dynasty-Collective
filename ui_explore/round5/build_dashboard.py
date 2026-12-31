@@ -736,9 +736,15 @@ def basis_note(basis: dict, key: str) -> str:
     # defect was latent in every key and a new key is what walked into it.
     if not raw:
         return f'<span class="basis">{absent("nothing recorded how this was measured")}</span>'
-    kind = fp.stamp_kind(raw) if hasattr(fp, "stamp_kind") else (
-        "absent" if raw.startswith("ABSENT") else
-        "constructed" if raw.startswith("CONSTRUCTED") else "measured")
+    # `#487`: this called the one home behind an attribute-presence guard, with an inline copy
+    # of the ladder as the fallback -- and `front_page` did not carry it, so the guard could
+    # never be True and the copy was the only branch that ever ran, while `build_front` held a
+    # comment saying the rule had one home. The copy also tested the RAW string, without the
+    # `.strip().upper()` the real one does, so a stamp with a leading space or in lower case
+    # parsed as "measured" here and correctly everywhere else. They agreed on every stamp the
+    # fixtures happen to carry. The guard's own spelling is not repeated here: a test counts
+    # that string across the tree, and quoting it in prose makes the prose a call site.
+    kind = fp.stamp_kind(raw)
     body = raw.split("--", 1)[-1].strip() if "--" in raw else raw
     if kind == "absent":
         return f'<span class="basis">{absent(body or "not measured")}</span>'

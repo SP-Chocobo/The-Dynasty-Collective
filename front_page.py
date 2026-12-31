@@ -57,6 +57,33 @@ def split_reason(label):
     return name.strip(), reason.strip() or name.strip()
 
 
+def stamp_kind(stamp):
+    """measured / constructed / absent, from the stamp's own leading token.
+
+    THE BASIS HAS TO DECIDE THE RENDERING, which an earlier version of `build_front` claimed and
+    did not do. It read two of five stamps and only into `title=` tooltips, while the footer
+    asserted in hardcoded prose that three fields were measured -- so stamping all three
+    CONSTRUCTED changed nothing on the page, and the page that claimed hand-editing could not
+    promote a demo value into a measurement was itself the proof that it could. Dispatching on
+    the token is the whole repair: a field added later arrives with its basis honoured because
+    nothing here knows the field names.
+
+    IT LIVES HERE AND NOT IN A PROTOTYPE (`#487`, following `#334`'s precedent for `reason_of`).
+    It was defined in `ui_explore/round3/build_front.py`, which `build_empty` imports from and
+    `ui_explore/round5/build_dashboard.py` cannot reach -- so that module asked
+    `front_page.stamp_kind` through a `hasattr` guard that was ALWAYS FALSE and ran an inline
+    re-implementation of this ladder instead. Two copies that agreed, one of them the only one
+    ever executed, under a comment claiming a single home. A page PARSES a producer's stamp; the
+    rule for reading it belongs with the producer (`#338`).
+    """
+    t = (stamp or "").strip().upper()
+    if t.startswith("CONSTRUCTED"):
+        return "constructed"
+    if t.startswith("ABSENT"):
+        return "absent"
+    return "measured"
+
+
 def reason_of(stamp):
     """The half of a basis stamp a reader should see, with the engineering token stripped.
 

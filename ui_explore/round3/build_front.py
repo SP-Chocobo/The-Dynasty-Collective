@@ -51,22 +51,10 @@ def absent(reason):
     return f'<span class="absent" title="{esc(reason)}" tabindex="0">&mdash;</span>'
 
 
-def stamp_kind(stamp):
-    """measured / constructed / absent, from the stamp's own leading token.
-
-    THE BASIS HAS TO DECIDE THE RENDERING, which an earlier version of this file claimed and did
-    not do. It read two of five stamps and only into `title=` tooltips, while the footer asserted
-    in hardcoded prose that three fields were measured -- so stamping all three CONSTRUCTED
-    changed nothing on the page, and the page that claimed hand-editing could not promote a demo
-    value into a measurement was itself the proof that it could. Dispatching on the token is the
-    whole repair: a field added later arrives with its basis honoured because nothing here knows
-    the field names."""
-    t = (stamp or "").strip().upper()
-    if t.startswith("CONSTRUCTED"):
-        return "constructed"
-    if t.startswith("ABSENT"):
-        return "absent"
-    return "measured"
+#: Re-exported from its one home (`#487`), for the same reason `reason_of` is below: `app.py`
+#: and `build_dashboard` render these stamps too, so the parse rule cannot live in a prototype.
+#: `build_empty` imports it from here, which still resolves.
+stamp_kind = fp.stamp_kind
 
 
 #: Re-exported from its one home (`#334`): `app.py` renders these stamps too, so the parse rule
