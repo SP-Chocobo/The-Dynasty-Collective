@@ -749,6 +749,31 @@ attempted today.
 
 ## Project layout
 
+**WHAT YOU RUN, FIRST, BECAUSE THIS SECTION USED NOT TO NAME IT AT ALL (`#485`).**
+
+```
+start.bat            Double-click this on Windows. Pulls, installs, launches, opens a browser.
+update_and_run.sh    The same path on macOS/Linux.
+server.py        ->  THE APPLICATION. http://127.0.0.1:8765 -- the league list, each league's
+                     dashboard, and all seven in-league rooms. In use since 2026-11-09.
+app.py               The Streamlit interface, BEING RETIRED (the owner's decision, 2026-12-13).
+                     Run `python3 retirement.py` for what it still holds exclusively.
+```
+
+**AND THE REST OF THIS SECTION IS A PARTIAL, HAND-WRITTEN MAP.** It is accurate as far as it goes
+-- a test asserts every module it names still exists, and none is dead -- but it was written for
+the Streamlit era and it covers a minority of the tree. It named `app.py` and never named
+`server.py`, which is the one thing `CLAUDE.md` warns about this file in as many words:
+*"README.md predates it and still tells you to run Streamlit -- that cost a month once
+(`#372`)"*. `#467` repaired the Setup section and left this one, because Setup is what a reader
+follows and a layout is what a reader browses -- which is a reason to fix it second, not a reason
+to leave it wrong.
+
+**NO COUNT IS WRITTEN HERE, because a count in prose is the thing that rots** (`#445`). To see
+the whole tree, ask it: `git ls-files '*.py'`. To see what the server serves, read
+`server.SERVED_ROOMS`. To see what only Streamlit still holds, run `python3 retirement.py`.
+Those three derive. The list below does not.
+
 ```
 sleeper_client.py   Sleeper API wrapper: league discovery, rosters, scoring,
                      taxi, traded picks, cached player DB, snapshot caching.

@@ -8277,13 +8277,13 @@
       }
     },
     "test_doc_index.py": {
-      "test_methods": 22,
+      "test_methods": 24,
       "asserts": {
-        "assertEqual": 10,
-        "assertGreater": 3,
-        "assertIn": 11,
-        "assertIsNotNone": 1,
-        "assertLess": 1,
+        "assertEqual": 11,
+        "assertGreater": 4,
+        "assertIn": 12,
+        "assertIsNotNone": 2,
+        "assertLess": 2,
         "assertLessEqual": 1,
         "assertNotEqual": 2,
         "assertNotIn": 3,
@@ -8362,6 +8362,14 @@
         "TheREADMENamesTheProgramThatIsActuallyRun.test_the_current_app_is_named_before_the_older_one": {
           "assertLess": 1,
           "assertNotEqual": 2
+        },
+        "TheREADMENamesTheProgramThatIsActuallyRun.test_the_layout_names_no_module_that_does_not_exist": {
+          "assertEqual": 1,
+          "assertGreater": 1
+        },
+        "TheREADMENamesTheProgramThatIsActuallyRun.test_the_project_layout_names_the_program_too": {
+          "assertIn": 1,
+          "assertLess": 1
         },
         "TheREADMENamesTheProgramThatIsActuallyRun.test_the_start_block_is_near_the_top": {
           "assertIsNotNone": 1,

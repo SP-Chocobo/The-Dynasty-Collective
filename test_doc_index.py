@@ -155,6 +155,52 @@ class TheREADMENamesTheProgramThatIsActuallyRun(unittest.TestCase):
                              f"the start command is at line {line}; a reader who has to scroll "
                              f"for it will run whatever they find first")
 
+    def test_the_project_layout_names_the_program_too(self):
+        """`#485` — the START COMMAND was repaired at `#467` and the MAP was not.
+
+        The three tests above are about the start command: present, early, and ahead of the
+        older one. They all passed while the `## Project layout` section -- 134 lines of
+        hand-written module map -- named `app.py` and never named `server.py`, `start.bat`, or
+        any module the server is built from (`live_source`, `front_page`, `build_landing`).
+
+        A map is browsed rather than followed, so it is the second thing to fix and not the
+        first. But a reader who browses to "which file is the program?" and finds the retired
+        interface has been told the thing `#372` cost a month.
+        """
+        layout = self._layout()
+        for name in ("server.py", "start.bat"):
+            self.assertIn(name, layout,
+                          f"the Project layout does not name {name}; it is what you run")
+        self.assertLess(layout.find("server.py"), layout.find("app.py"),
+                        "the layout names app.py before server.py -- the same ordering defect "
+                        "as #372, one section further down")
+
+    def test_the_layout_names_no_module_that_does_not_exist(self):
+        """Currently true -- 0 ghosts of the 38 it names -- and locked in here, because the
+        OTHER way a hand-written map rots is by outliving the files in it. Its incompleteness
+        is stated in the section itself and is not asserted: a map that must name all 145
+        modules would be a second, worse copy of `git ls-files`, which is the `#126` failure
+        this project keeps paying for."""
+        import re
+        import subprocess
+        named = sorted(set(re.findall(r"^\s*([a-z_][a-z0-9_]*\.py)", self._layout(), re.M)))
+        self.assertGreater(len(named), 20,
+                           f"the layout names only {len(named)} modules; the section or the "
+                           f"pattern has drifted and this test would pass vacuously")
+        tracked = set(subprocess.run(["git", "ls-files", "*.py"], capture_output=True,
+                                     text=True, check=True).stdout.split())
+        ghosts = [n for n in named if n not in tracked]
+        self.assertEqual(ghosts, [], f"the Project layout names {ghosts}, which no longer exist")
+
+    def _layout(self) -> str:
+        """The `## Project layout` section alone. Scoped on purpose: a check against the WHOLE
+        README passes on a mention anywhere, which is `#388`'s lesson about presence versus
+        place."""
+        import re
+        m = re.search(r"^## Project layout\n(.*?)^## ", self.readme, re.S | re.M)
+        self.assertIsNotNone(m, "README has no `## Project layout` section to check")
+        return m.group(1)
+
     def test_it_agrees_with_CLAUDE_md_about_which_program_is_the_app(self):
         """Two documents, one claim. `#126` applies to prose that steers a person, too."""
         claude = (Path(__file__).resolve().parent / "CLAUDE.md").read_text()

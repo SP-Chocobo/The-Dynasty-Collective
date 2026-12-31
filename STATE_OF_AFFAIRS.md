@@ -256,9 +256,12 @@ whether *you* would notice:
 4341/276.1s, full suite measured **five** times at 1141.0s to 1552.4s on trees differing by at
 most two tests. That is a **36% spread per test with no code cause**, and `#467`'s figure sits
 inside it, so there is no trend to read — `#482` drew one from the slowest reading and `#482b`
-retracts it. Budget a timeout from the worst figure, never from a mean. README's `## Project layout` is still
-the old map; `#461`'s defensive-leverage figure needs re-running (already flagged in
-`HANDOFF.md`).
+retracts it. Budget a timeout from the worst figure, never from a mean. ~~README's `## Project layout` is still the old map~~ — **DONE**
+(`#485`): it named `app.py` and never named `server.py`, `start.bat` or any module the server is
+built from. It now opens with what you run, says in its own prose that the rest is partial, and
+points at three things that derive instead of carrying a count. `#461`'s defensive-leverage
+figure still needs re-running (already flagged in `HANDOFF.md`), and **`#484` added one that was
+not on this list at all**: 583 test methods were invisible to a direct run of their own module.
 
 ---
 

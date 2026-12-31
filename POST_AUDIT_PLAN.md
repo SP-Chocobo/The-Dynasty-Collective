@@ -34028,3 +34028,63 @@ module. All three fire; all three files restored by SHA-256.
 cluster at 1141.0 / 1153.2 / 1147.9s against the first four at 1362-1552s — a clean split, with
 no code change between them, which is what `#482b` retracted the trend over. Three adjacent
 agreeing readings are a quiet container, not a faster tree.
+
+## #485 — `#467` REPAIRED THE START COMMAND AND LEFT THE MAP NAMING THE RETIRED INTERFACE
+
+`README.md`'s `## Project layout` is a 134-line hand-written module map. Measured:
+
+| | |
+|---|---|
+| modules it names | 38 |
+| of those, no longer in the tree | **0** — it is not wrong, it is PARTIAL |
+| non-test modules in the tree | 145 |
+| does it name `app.py`? | **yes** |
+| does it name `server.py`? | **no** |
+| `start.bat`, `live_source.py`, `front_page.py`, `build_landing.py`? | **none of them** |
+
+**It is a map of the Streamlit-era program**, and the thing you actually run is absent from it.
+`CLAUDE.md` warns about this file in as many words — *"README.md predates it and still tells you
+to run Streamlit -- that cost a month once (`#372`)"* — and names *"README's Setup and
+Project-layout sections"* as the two not to trust. `#467` fixed Setup. This is the other one.
+
+### THE THREE EXISTING GUARDS ALL PASSED, AND THEY WERE RIGHT TO
+
+`test_doc_index.TheREADMENamesTheProgramThatIsActuallyRun` already asserts that
+`python3 server.py` appears in the README, that it appears within the first 20 lines, and that
+it appears BEFORE `streamlit run app.py` — its docstring says so explicitly: *"THE PROPERTY IS
+ORDER, NOT PRESENCE. A reader follows the FIRST instruction they meet."*
+
+All three are about the START COMMAND, and all three were green. **A start command is followed;
+a map is browsed.** A reader who scrolls to "which file is the program?" never meets the start
+command at all, and the guards had no opinion about what they would find. That is not a hole in
+the guards — it is a second surface asking the same question, which is the shape `#420` and
+`#480` each record about prose.
+
+### THE REPAIR
+
+An entry-point block at the head of the section, naming `start.bat`, `update_and_run.sh`,
+`server.py` (as THE APPLICATION) and `app.py` (as being retired, pointing at `retirement.py`),
+followed by a paragraph saying in the section itself that the rest is a partial hand-written map
+and why. **No count is written into it**, because a count in prose is the thing that rots
+(`#445`); it points at `git ls-files '*.py'`, `server.SERVED_ROOMS` and `retirement.py`, which
+derive.
+
+### THE RATCHET, AND THE ONE THING IT DELIBERATELY DOES NOT ASSERT
+
+Two new tests in the same class, scoped to the `## Project layout` SECTION rather than the whole
+file — because a check against the whole README passes on a mention anywhere, which is `#388`'s
+own lesson about presence versus place:
+
+- the layout names `server.py` and `start.bat`, and names `server.py` BEFORE `app.py`;
+- the layout names no module that no longer exists — currently true of all 38, locked in here
+  because the other way a hand-written map rots is by outliving the files in it.
+
+**It does NOT assert the map is complete.** A test requiring all 145 modules would force the
+README to become a second, worse copy of `git ls-files` — the `#126` failure this project keeps
+paying for. The incompleteness is stated in the section's own prose instead, where a reader
+meets it, and the gap between 38 and 145 is left as a fact a reader can check rather than a
+number a document has to maintain.
+
+**Mutation 4/4**, every arm with `-B`, each editing the README itself: the layout losing
+`server.py`; losing `start.bat`; listing `app.py` first; and naming a module that does not exist.
+All four fire, and the README was restored by SHA-256 each time.
