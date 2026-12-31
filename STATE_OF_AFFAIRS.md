@@ -213,11 +213,20 @@ the one open thing standing between Wave 1 and its own benchmark.**
 
 ### WAVE 2 — It tells you something between drafts *(gated by Wave 1)*
 
-| item | effort | note |
-|---|---|---|
-| The Draft Room off-season decision (§2) — **your call first** | — | do not build until you choose (a), (b) or (c) |
-| Re-time the Draft Room **with a board that actually builds** | small | CLAUDE.md says 4.1s warm; **that has never been re-measured since the baseline grew twice**, and today's 0.23s is a refusal, not a board |
-| Is the `trade_value` pricing branch dead? | small | fires on no measured arm; a live pricing path with no test is worse than a removed one |
+| item | effort | note | state |
+|---|---|---|---|
+| The Draft Room off-season decision (§2) — **your call first** | — | do not build until you choose (a), (b) or (c) | **waiting on you** |
+| Re-time the Draft Room **with a board that actually builds** | small | it had never been re-measured since the baseline grew twice | **DONE** (`#482`) |
+| Is the `trade_value` pricing branch dead? | small | fires on no measured arm; a live pricing path with no test is worse than a removed one | open |
+
+**WHAT `#482` FOUND, because it changes what Wave 2 is for.** On a board that actually builds:
+**4.5-4.9s warm, 29-33s COLD** against the 4.1s/~10s on record. The warm figure is the one that
+matters under a pick clock and it moved 12-19%; the COLD one tripled, and it is paid once per
+process — the first Draft Room you open after launching the app. Profiling named the mechanism:
+fuzzy name matching, 6.1 million string comparisons behind 8,320 `difflib` lookups.
+**No repair was made on purpose** — fuzzy matching decides WHICH PLAYER a row is, so it is
+valuation-adjacent and needs `#452`'s byte-identical harness before a line moves. That harness
+is the real Wave 2 engineering item, and it is bigger than the row above suggested.
 
 > **BENCHMARK 2:** on any day in February, opening the app tells you something true and useful
 > about a league of yours.
@@ -243,9 +252,13 @@ whether *you* would notice:
 
 ### WAVE 4 — Housekeeping that only matters to the next session
 
-Stale suite figures in CLAUDE.md (measured 5866/1342.5s, now **5968/1488.0s**); README's
-`## Project layout` is still the old map; `#461`'s defensive-leverage figure needs re-running
-(already flagged in `HANDOFF.md`).
+~~Stale suite figures in CLAUDE.md~~ — **DONE** (`#482`, corrected at `#482b`): fast tier
+4341/276.1s, full suite measured **five** times at 1141.0s to 1552.4s on trees differing by at
+most two tests. That is a **36% spread per test with no code cause**, and `#467`'s figure sits
+inside it, so there is no trend to read — `#482` drew one from the slowest reading and `#482b`
+retracts it. Budget a timeout from the worst figure, never from a mean. README's `## Project layout` is still
+the old map; `#461`'s defensive-leverage figure needs re-running (already flagged in
+`HANDOFF.md`).
 
 ---
 

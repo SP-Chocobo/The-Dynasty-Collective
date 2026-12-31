@@ -33815,3 +33815,66 @@ result for a reason nobody looks for. To rebuild: copy `SYNTH16_latest.json`, se
 that user to `users`, **and reassign the `draft_order` key for the slot that
 `slot_to_roster_id` maps to roster 1** -- that last step is the one whose omission produces a
 convincing 0.03s refusal.
+
+## #482b — A FIFTH SUITE READING RETRACTS `#482`'s "OPPOSITE DIRECTIONS", AND THE CAVEAT WAS ALREADY THERE
+
+`#482` reported the full suite at **258.0ms per test against `#467`'s 228.9ms**, called that
++12.7% SLOWER beside a fast tier that got 13.4% FASTER, and identified the pair as `#452b`'s
+opposite-direction signature — the shape this register treats as making a cause *attributable*.
+
+**The certifying run for `#482` itself then came back at 6017 tests in 1141.0s.** Same tree, same
+count as the 1552.4s reading.
+
+| run | tests | seconds | per test |
+|---|---|---|---|
+| 1 | 5982 | 1362.1 | 227.7ms |
+| 2 | 6001 | 1396.8 | 232.8ms (a probe of mine stole ~6 min of CPU; unusable) |
+| 3 | 6015 | 1445.1 | 240.2ms |
+| 4 | 6017 | 1552.4 | **258.0ms** <- the one `#482` quoted |
+| 5 | 6017 | **1141.0** | **189.6ms** <- same tree as run 4 |
+
+**189.6 to 258.0ms is a 36% spread with no code cause, and `#467`'s 228.9ms sits INSIDE it.**
+There is no measured movement to explain. The same arithmetic applied to run 5 would have
+produced **-17%** and an equally confident story about the tiers moving *together*.
+
+### THE PART THAT MATTERS: THE CAVEAT WAS ALREADY WRITTEN
+
+`#482`'s own entry says, in its own words:
+
+> The four full-suite figures span **1362s to 1552s on two tests' difference**, which is 14% of
+> spread with no code cause, so the slow tier's rise cannot be pinned to a magnitude from this
+> pair -- only its direction.
+
+It then **drew the direction anyway**, from the extreme of the four. A caveat that names the
+exact reason a figure cannot be trusted, followed by a conclusion drawn from that figure, is not
+a caveat — it is a disclaimer. This register has recorded the "plausible number about the wrong
+thing" family many times (`#222`, `#477`, `#478`, and `#482`'s own 127s profiler figure, which it
+correctly refused to publish as a timing). **This is a new member of it: the right number,
+correctly caveated, and then interpreted as if the caveat were not there.**
+
+Note what the discipline caught and what it did not. The 127s profiler reading WAS withheld,
+because the mechanism inflating it was understood. The 1552.4s reading was published, because
+variance has no mechanism to point at — which is exactly why a spread needs more readings rather
+than a better argument.
+
+### WHAT STANDS AND WHAT DOES NOT
+
+**STANDS** — every figure `#482` measured on the production route, because each was taken
+repeatedly and against a control:
+
+- Draft Room **4.49-4.90s warm** and **29-33s cold**, across two processes and ten requests;
+- the other six rooms at **0.025-0.031s**, matching their recorded 0.02-0.03s, which is the
+  control that says the container was not distorting the room timings;
+- warm-up **584ms** for 9,887 players, from the server's own status page;
+- the profile's SHAPE: 8,320 `difflib.get_close_matches` behind 6.1 million `quick_ratio` calls.
+
+**RETRACTED** — every comparison of this session's suite timings against `#467`'s, in either
+direction, and the claim that the slow tier rose. The fast tier's single 63.6ms reading is
+not safe either; one reading cannot be distinguished from the spread above.
+
+**THE RULE THIS LEAVES.** A room timing is repeatable in seconds and can be measured ten times
+with a control, so it earns an interpretation. A full-suite timing costs twenty minutes, so a
+session gets three or four and is tempted to read a trend off them. **It must not.** Budget a
+`timeout` from the WORST figure on record and treat per-test comparisons across sessions as
+unavailable unless a control was run in the same hour — which is what `#445` and `#452` did, and
+what makes those two the only entries in `CLAUDE.md`'s list with an attributable cause.

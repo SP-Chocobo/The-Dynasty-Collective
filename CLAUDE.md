@@ -171,28 +171,33 @@ still report green". The fast tier is derived, cannot rot, and **contains both m
 (`test_ui_source`, `test_quantity_readers`).
 
 Re-measured 2026-12-31 at `#482`, `__pycache__` cleared first: the fast tier is **4341 tests in
-276.1s**. The full suite was run FOUR times this session, on near-identical trees:
-**5982/1362.1s, 6001/1396.8s, 6015/1445.1s, 6017/1552.4s**.
+276.1s**. The full suite was run **FIVE** times this session, on trees differing by at most two
+tests: **5982/1362.1s, 6001/1396.8s, 6015/1445.1s, 6017/1552.4s and 6017/1141.0s**.
 
-**THE TIERS MOVED IN OPPOSITE DIRECTIONS AGAIN, WHICH IS `#452b`'s SIGNATURE.** Against `#467`:
+**THE FULL SUITE'S PER-TEST COST CANNOT BE COMPARED WITH `#467`'s AT ALL, AND `#482b` IS THE
+CORRECTION THAT SAYS SO.** Those five readings span **189.6ms to 258.0ms per test -- a 36%
+spread with no code cause between them** -- and `#467`'s 228.9ms sits INSIDE that span. There is
+no measured movement here to explain.
 
 | | tests | seconds | per test |
 |---|---|---|---|
-| fast tier at `#467` | 4220 | 309.7 | 73.4ms |
-| fast tier at `#482` | 4341 | **276.1** | **63.6ms** (-13.4%, FASTER) |
 | full suite at `#467` | 5866 | 1342.5 | 228.9ms |
-| full suite at `#482` | 6017 | **1552.4** | **258.0ms** (+12.7%, SLOWER) |
+| `#482`'s five readings | 5982-6017 | **1141.0 - 1552.4** | **189.6 - 258.0ms** |
+| fast tier at `#467` | 4220 | 309.7 | 73.4ms |
+| fast tier at `#482` | 4341 | 276.1 | 63.6ms (ONE reading) |
 
-Both tiers moving together is the machine; moving apart makes a cause attributable, and the slow
-tier is where the board-building tests live. `#465`'s bigger baseline is the standing candidate
-and **`#482`'s Draft Room profile now names a mechanism for it** -- more rows means more names to
-resolve, and resolution is `difflib`.
+**`#482` PUBLISHED "THE TIERS MOVED IN OPPOSITE DIRECTIONS" OFF THE 1552.4s READING AND THAT WAS
+WRONG.** It picked the slowest of four, derived +12.7% from it, and called the result `#452b`'s
+attributable-cause signature. A fifth run on the SAME TREE then came back at 1141.0s, which
+would have given -17% from the same arithmetic. **The entry even carried the caveat that said
+not to do this** -- "the four figures span 14%... nothing here pins the slow tier to a number" --
+and then drew a direction from them anyway. A caveat you write and then walk past is not a
+caveat.
 
-**TWO CAVEATS, BOTH LOAD-BEARING, AND THEY ARE WHY THIS IS A DIRECTION AND NOT A MAGNITUDE.**
-The four full-suite figures span **1362s to 1552s on two tests' difference** -- 14% of spread
-with no code cause between them -- so nothing here pins the slow tier to a number. And the
-1396.8s run had a probe of mine competing for CPU for about six minutes; it is listed for
-completeness and must not be used. **Re-measure before budgeting from any single figure.**
+**SO: the fast tier's single reading may be the same variance, and there is no slow-tier trend
+in this data.** If you need a `timeout`, budget from the WORST reading (1552.4s) and not from a
+mean of five that disagree by a third. One of them (1396.8s) also had a probe of mine competing
+for CPU; it is listed for completeness and must not be used at all.
 
 Previously, 2026-12-28 at `#467`: the fast tier was **4220 tests
 in 309.7s** and the full suite was **5866 in 1342.5s**.
