@@ -34232,3 +34232,77 @@ file reads. Re-derive it rather than hand-listing the words here."* The spec now
 and **no words at all**, which is a vocabulary silently becoming empty rather than wrong. The
 gate reports three vocabularies and the two user-facing surfaces sharing `constructed` and
 `measured` against a floor of 2, unchanged by the move.
+
+## #488 — THE COLD DRAFT ROOM IS 9,122 NAMES DISCOVERING THEY ARE NOT IN THE BASELINE
+
+`#482` measured the cold Draft Room at 29-33s and named the mechanism — `difflib`, 8,320
+`get_close_matches` behind 6.1 million `quick_ratio` calls — then refused to repair it, because
+fuzzy matching decides WHICH PLAYER a row is and that is valuation-adjacent. This is the
+measurement that was supposed to come first, and it changes what the repair should be.
+
+Measured on the production call, `live_source.draft_board_from`, against a 16-team IDP league
+built per `#482`'s recipe:
+
+| | |
+|---|---|
+| warm-up | 0.45s, 9,887 players |
+| FIRST `draft_board_from` | **25.24s** |
+| resolution memo afterwards | **10,051 entries** |
+| of those, **MISSES** — resolved to nothing | **9,122 (90.8%)** |
+| hits | 929 |
+| SECOND `draft_board_from` | **3.84s** (6.6x cheaper), memo **SATURATED** |
+
+**Nine tenths of the cold cost is spent discovering that a name is not in the baseline.** That is
+not a defect: Sleeper lists 9,887 players and the vendor baseline ranks about 1,865, so most of
+the league's universe legitimately has no row. Every one of those 8,746 distinct absent names
+pays a full fuzzy scan to learn it.
+
+### TWO CHEAPER REPAIRS MEASURED AND REJECTED
+
+**1. Cache the candidate list per NAME.** `get_close_matches(norm_name, choices, n=3, cutoff)` is
+a pure function of the name and the table, so caching it per name would be exactly
+behaviour-preserving — the memo is keyed `(name, position, team)` and the scan depends on the
+name alone. **Measured: 10,051 entries hold 9,601 DISTINCT names.** Only 419 names repeat across
+positions or teams, 869 entries in all, so this saves **4.5%** of the scans. The worst repeat is
+a fixture artifact (`Duplicate Player`, 10). **Not the win.**
+
+**2. Narrow the choices before the scan.** `_contradicted(row, position, team)` filters the
+survivors AFTER `get_close_matches` has returned its top 3. Filtering `choices` first would be
+cheaper and is **NOT behaviour-preserving**: removing candidates can promote a fourth-best name
+into the top 3 that the current code never sees. Rejected on correctness, not on cost.
+
+And the two filters difflib applies internally — `real_quick_ratio` on lengths and `quick_ratio`
+on the character multiset — are already the sound necessary conditions a hand-written pre-filter
+would reimplement. **The 732 comparisons per call is what survives them.** There is no cheap,
+provably match-preserving algorithmic win at this layer, and saying so is the finding.
+
+### WHAT IS LEFT IS A CACHE, AND IT IS NOT BEING BUILT TONIGHT
+
+The 10,051 entries are a pure function of three inputs: the merger's table, the players_db
+universe, and the league format. Persisting them across processes would make the 25s a
+**once-per-baseline-change** cost rather than once-per-process — which is the figure the owner
+actually meets, because `start.bat` launches a fresh process and the first Draft Room they open
+pays it.
+
+**It is also the highest-stakes cache in the system**, and that is why it stops here. Its entries
+are not timings; they are *which baseline row each Sleeper player resolved to*. A stale entry
+does not make a page slow, it hands one player another player's projection and trade value —
+which is `#474d`'s defect, by a different route, at scale. `#452`'s in-process memo keys on object
+identity plus length and states in its own docstring that an in-place row edit defeats it; a
+PERSISTED cache cannot use identity at all and needs a content fingerprint of every input.
+
+The design that would satisfy that, recorded so the next session starts from it rather than from
+scratch:
+
+- key on a content hash of the merger's table, the `players_db` key set, and the format dict —
+  any change to any input changes the key, and a miss recomputes rather than serving anything;
+- store in a **gitignored** runtime path, beside the other runtime stores `#394` enumerated;
+- **self-verify on load**: recompute N random entries and discard the whole cache on any
+  disagreement, which converts a correctness risk into a performance risk;
+- verify the boards **byte-identical field by field, NaN included**, against a baseline captured
+  before the change — `#452`'s harness, which is the precondition `#482` named and which still
+  has to be built.
+
+**The owner is asleep and this is a change that can mis-price a player.** The measurement, the
+two rejected alternatives and the design are worth more tonight than a cache I cannot have
+reviewed, and `#482` refused the same work for the same reason. Nothing in the engine moved here.
