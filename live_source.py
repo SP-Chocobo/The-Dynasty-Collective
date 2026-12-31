@@ -1943,6 +1943,19 @@ WHY_UNPRICED = ("no provider priced this player, so he has no trade value here. 
                 "a value of zero -- an unpriced player and a player measured at zero are "
                 "different facts and the page keeps them apart")
 
+#: AND "UNPRICED" IS NOT "UNMEASURED" ANY MORE, which is `#479`. `#474b` and `#476` withhold a
+#: dynasty `trade_value` wherever the vendor prices below its own zero and KEEP the row's point
+#: projection, so 307 IDP rows and ~150 offensive rows per file now carry production and no
+#: asset price. On the owner's own roster that reads as 17 players with "no price on file" --
+#: Jaquan Brisker at 136 projected points among them, Julian Love at 126, Xavier Hutchinson at
+#: 123. They are UNMEASURED AS ASSETS and MEASURED AS PRODUCERS, both at once, and a page with
+#: one column has to lie about one of them. That is `#438`'s shape exactly: a single label
+#: meaning both "rated, fine" and "could not be rated".
+WHY_UNPRICED_BUT_PROJECTED = (
+    "no provider priced this player as a dynasty asset, but the engine does have a point "
+    "projection for him -- he is unmeasured as an asset and measured as a producer, which are "
+    "different facts about different questions")
+
 
 def price_rows(rows: list[dict], merger, contested: set | None = None) -> list[dict]:
     """`#346`'s companion-field shape, applied to live rows. Returns NEW rows.
@@ -1961,11 +1974,23 @@ def price_rows(rows: list[dict], merger, contested: set | None = None) -> list[d
         got = merger.merge_player(row["name"], position=row.get("position"),
                                   team=row.get("team")) or {}
         tv = got.get("trade_value")
+        proj = got.get("projection")
         if got.get("match_canonical_key") in contested:
-            tv = None          # neither claimant may keep the one record's numbers
+            # `#196`: neither claimant may keep the one record's numbers -- and that has to
+            # cover BOTH of them. A contested identity whose asset price is refused while its
+            # projection is handed over is the same borrowed number wearing the other hat.
+            tv = proj = None
         out.append({**row,
                     "value": float(tv) if tv is not None else 0.0,
-                    "priced": tv is not None})
+                    "priced": tv is not None,
+                    # `#479`. The SAME companion shape one field over: the number keeps a
+                    # number because consumers do arithmetic on it, and the flag carries what
+                    # the number cannot. `is not None`, never truthiness -- a player genuinely
+                    # projected at 0.0 IS projected, and that is the distinction the owner
+                    # ruled on (2026-12-27: "if a projection says 0 even if they arent ruled
+                    # fully out yet, worth an eye").
+                    "projection": float(proj) if proj is not None else 0.0,
+                    "projected": proj is not None})
     return out
 
 

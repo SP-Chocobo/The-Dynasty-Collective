@@ -232,12 +232,47 @@ def options_block(fx) -> str:
             '<p class="onone">Every priced player on this roster is already starting, so there '
             'is no bench decision to make.</p>')
 
+    # `#479`. TWO POPULATIONS, PLACED APART. This said "Also on the bench, with no price on
+    # file: <17 names>. Not listed above because an unpriced player is unmeasured, not free."
+    # After `#474b`/`#476` that sentence was wrong about most of them: Jaquan Brisker is
+    # projected for 136 points, Julian Love 126, Xavier Hutchinson 123, and calling them
+    # unmeasured understates the owner's own roster. The producer makes the split
+    # (`bench_unmeasured_detail`); this places it and derives nothing (`#338`).
     extra = ""
-    if unmeasured:
-        named = ", ".join("<b>" + esc(name.get(i) or i) + "</b>" for i in unmeasured)
-        extra = ('<p class="ounmeasured">Also on the bench, with no price on file: ' + named +
-                 '. Not listed above because an unpriced player is <b>unmeasured</b>, not '
-                 'free.</p>')
+    # THREE CASES, NOT TWO, and the third is the one `#187` exists for: an ABSENT flag is not
+    # a known `False`. A producer that predates `#479` -- or any consumer handing this page
+    # rows it built itself -- carries no `projected` key at all, and saying "nothing on file"
+    # about a row whose production nobody asked about is a claim this page cannot support.
+    # Caught by `test_every_committed_page_matches_its_builder`: the committed fixture has no
+    # such key and the first version of this re-described all of its bench as blank.
+    detail = {d["player_id"]: d for d in (opts.get("bench_unmeasured_detail") or [])}
+    projected = [i for i in unmeasured if detail.get(i, {}).get("projected") is True]
+    nothing = [i for i in unmeasured if detail.get(i, {}).get("projected") is False]
+    unknown = [i for i in unmeasured
+               if i not in set(projected) and i not in set(nothing)]
+    if projected:
+        named = ", ".join(
+            "<b>" + esc(name.get(i) or i) + "</b> (" +
+            esc("{:.0f}".format(detail[i]["projection"])) + ")"
+            for i in projected)
+        extra += ('<p class="ounmeasured">Also on the bench, with a point projection but no '
+                  'dynasty price: ' + named + '. Not costed above because the cost of an '
+                  'option is struck in asset value, and theirs is withheld &mdash; they are '
+                  '<b>unmeasured as assets</b> and <b>measured as producers</b>, which are '
+                  'answers to different questions.</p>')
+    if nothing:
+        named = ", ".join("<b>" + esc(name.get(i) or i) + "</b>" for i in nothing)
+        extra += ('<p class="ounmeasured">And on the bench with nothing on file at all: ' +
+                  named + '. Not listed above because an unpriced player is <b>unmeasured</b>, '
+                  'not free.</p>')
+    if unknown:
+        # The pre-`#479` sentence, kept VERBATIM for rows whose production was never reported.
+        # It says only what such a row supports: no price. It does not say "unmeasured as a
+        # producer", because nobody asked.
+        named = ", ".join("<b>" + esc(name.get(i) or i) + "</b>" for i in unknown)
+        extra += ('<p class="ounmeasured">Also on the bench, with no price on file: ' + named +
+                  '. Not listed above because an unpriced player is <b>unmeasured</b>, not '
+                  'free.</p>')
 
     optimum = esc("{:.0f}".format(opts["optimum"]))
     return ('<section class="opts">'

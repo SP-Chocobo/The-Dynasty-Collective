@@ -33242,3 +33242,69 @@ the worst place for one.** The existing rule said evidence belongs on a merged l
 The sharper form: **a document that describes a MOMENT must say which moment, in its first
 screen, or it will be read as describing this one.** Every artifact this session added --
 `STATE_OF_AFFAIRS.md` included -- carries its commit and its clock in the header for that reason.
+
+## #479 — "UNPRICED" AND "UNMEASURED" STOPPED BEING THE SAME WORD, AND THREE SURFACES SAID THEY WERE
+
+`#478` identified this as the highest-value repair open and the owner picked Wave 1 in that
+order. It is the direct consequence of the previous two items: `#474b` and `#476` withhold a
+dynasty `trade_value` wherever the vendor prices below its own zero and KEEP the row's point
+projection, so **307 IDP rows and ~150 offensive rows per file now carry production with no
+asset price.**
+
+### WHAT THE OWNER'S OWN ROSTER SAID, BEFORE AND AFTER
+
+Playbook, rendered, not inferred. Seventeen bench players read as "no price on file" under one
+shared reason. **Eleven of them were measured all along:**
+
+| | before `#479` | after |
+|---|---|---|
+| Matchup bench note | "Also on the bench, with no price on file: *17 names*. Not listed above because an unpriced player is **unmeasured**, not free." | **two sentences.** 11 named "with a point projection but no dynasty price" — Brisker **(136)**, Love **(126)**, Hutchinson **(123)**, Hickman (106), Rodriguez Jr. (90), James Jr. (73), Wonnum (56), Hendrickson (51), Davis (31), Howard (28), Williams (23) — and 6 "with nothing on file at all" |
+| Roster footnotes | `a` — **17** of these share one reason | `a` — **6** of these … / `b` — **11** of these … "measured as a producer" |
+
+**THE VALUE COLUMN STILL SHOWS AN EM DASH FOR ALL ELEVEN, AND THAT IS CORRECT.** The column is
+asset value and they have none. The repair is the REASON beside the dash, not the number in it
+-- a test asserting a projection appears in that column would be asserting a defect, and the
+test module says so in its docstring so the next reader does not "fix" it.
+
+### THE SHAPE: ONE PRODUCER, ONE COMPANION FLAG, TWO CONSUMERS
+
+`live_source.price_rows` was already `#346`/`#190`'s shape -- a number that keeps a number
+because solvers negate it, beside a flag carrying what the number cannot. **The repair is the
+same shape one field over**, not a new mechanism:
+
+```
+"value": float(tv) if tv is not None else 0.0,   "priced":    tv   is not None
+"projection": float(proj) if ... else 0.0,       "projected": proj is not None
+```
+
+`is not None`, never truthiness. **A player genuinely projected at 0.0 IS projected**, which is
+the owner's own 2026-12-27 ruling -- *"if a projection says 0 even if they arent ruled fully out
+yet, worth an eye"* -- and the falsy-zero defect `#465d` closed one layer down.
+
+**AND `#196` NEEDED EXTENDING, WHICH IS THE PART THAT WOULD HAVE BEEN MISSED.** A contested
+identity has its PRICE refused, never the player. `#479` adds a second number to refuse, and
+handing that one over while withholding the other is the same borrowed record wearing the other
+hat. `tv = proj = None` now, and a mutation arm that half-applies it is caught.
+
+**THE SPLIT IS MADE IN THE PRODUCER** (`lineup_optimizer.slot_alternatives` gains
+`bench_unmeasured_detail`), not in a page (`#338`). The page places it; `#453`'s marker grouping
+then splits the roster footnote **by itself**, which is why that change was two lines.
+
+### MUTATION: 6 ARMS, 6 CAUGHT
+
+| arm | result |
+|---|---|
+| A `projected` read off truthiness instead of the flag | CAUGHT |
+| B a contested identity keeps its projection (`#196` half-applied) | CAUGHT |
+| C the reason ignores the flag and always says plain-unpriced | CAUGHT |
+| D the reason chosen off the NUMBER, so a measured zero misfiles | CAUGHT |
+| E the producer reports everyone as projected | CAUGHT |
+| F the two reasons collapse to one sentence (`#126`) | CAUGHT |
+
+### WHAT THIS DOES NOT DO
+
+It does not add a production column to the Roster room, and it does not change a single price.
+**Every number the engine computes is what it was**; what changed is that a page stops reporting
+"unmeasured" about eleven players it has a projection for. `#478`'s three-domain table called
+for exactly this and no more -- ASSET and PRODUCTION separated at the producer, DECISION left
+where it already lives, in the Matchup room's costed options.

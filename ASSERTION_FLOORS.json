@@ -24529,6 +24529,77 @@
         "early_returns": 0
       }
     },
+    "test_unpriced_is_not_unmeasured.py": {
+      "test_methods": 14,
+      "asserts": {
+        "assertAlmostEqual": 4,
+        "assertEqual": 7,
+        "assertFalse": 6,
+        "assertIn": 1,
+        "assertIs": 3,
+        "assertNotEqual": 2,
+        "assertTrue": 7
+      },
+      "by_method": {
+        "PriceRowsCarriesBothMeasurementsTests.test_a_contested_identity_loses_BOTH_numbers": {
+          "assertEqual": 2,
+          "assertFalse": 2
+        },
+        "PriceRowsCarriesBothMeasurementsTests.test_a_genuine_zero_projection_is_still_projected": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "PriceRowsCarriesBothMeasurementsTests.test_a_row_with_both_carries_both": {
+          "assertAlmostEqual": 2,
+          "assertTrue": 2
+        },
+        "PriceRowsCarriesBothMeasurementsTests.test_a_row_with_neither_carries_neither": {
+          "assertFalse": 2
+        },
+        "PriceRowsCarriesBothMeasurementsTests.test_the_population_this_item_exists_for": {
+          "assertAlmostEqual": 1,
+          "assertFalse": 1,
+          "assertNotEqual": 1,
+          "assertTrue": 1
+        },
+        "TheProducerSplitsTheTwoPopulationsTests.test_an_absent_flag_is_not_a_known_false": {
+          "assertIs": 1
+        },
+        "TheProducerSplitsTheTwoPopulationsTests.test_it_is_not_vacuous": {
+          "assertTrue": 2
+        },
+        "TheProducerSplitsTheTwoPopulationsTests.test_the_detail_names_every_unmeasured_row": {
+          "assertEqual": 1
+        },
+        "TheProducerSplitsTheTwoPopulationsTests.test_the_detail_separates_a_producer_from_a_blank": {
+          "assertAlmostEqual": 1,
+          "assertFalse": 1,
+          "assertTrue": 1
+        },
+        "TheReasonFollowsTheFlagNotTheNumberTests.test_a_bare_row_gets_the_plain_reason": {
+          "assertEqual": 1
+        },
+        "TheReasonFollowsTheFlagNotTheNumberTests.test_a_projected_row_gets_the_producer_reason": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheReasonFollowsTheFlagNotTheNumberTests.test_a_zero_projection_still_gets_the_producer_reason": {
+          "assertEqual": 1
+        },
+        "TheReasonFollowsTheFlagNotTheNumberTests.test_both_reasons_come_from_the_module_that_sets_the_flags": {
+          "assertIs": 2
+        },
+        "TheReasonFollowsTheFlagNotTheNumberTests.test_the_two_reasons_are_not_the_same_sentence": {
+          "assertNotEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_untrusted_fence.py": {
       "test_methods": 16,
       "asserts": {

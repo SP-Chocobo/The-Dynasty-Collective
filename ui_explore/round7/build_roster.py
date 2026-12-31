@@ -104,6 +104,21 @@ MARKS = (("starter tick", "status-ok"), ("thin flag", "tie-b"), ("bye stamp", "g
 #: `#453`: ONE HOME, with the code that sets `priced` -- see `build_matchup.UNPRICED_REASON`
 #: for the other copy this replaced.
 UNPRICED_REASON = LS.WHY_UNPRICED
+#: `#479`. The SAME one home, one field over. A row with no dynasty price but a real point
+#: projection gets THIS reason instead, so `#453`'s marker grouping splits the footnote by
+#: itself: the owner's own roster had 17 cells sharing one reason, and 11 of them were
+#: projected players reading as though the engine knew nothing about them.
+UNPRICED_BUT_PROJECTED_REASON = LS.WHY_UNPRICED_BUT_PROJECTED
+
+
+def value_absence_reason(row) -> str:
+    """WHICH absence this cell is, read off the producer's flags and never off the number.
+
+    `projected` is the companion flag `price_rows` sets with `is not None` semantics, so a
+    player genuinely projected at 0.0 still counts as projected (`#465d`). Reading the number
+    instead would put him back in the wrong group, which is the falsy-zero defect this
+    repository has now closed three times at three different layers."""
+    return UNPRICED_BUT_PROJECTED_REASON if row.get("projected") else UNPRICED_REASON
 NO_BYE_REASON = ("no bye week is on file for this player's team, so nothing here can say which "
                  "week he is out")
 NO_TEAM_REASON = "no NFL team is on file for this player"
@@ -249,13 +264,14 @@ def player_row(row, starters: frozenset, marks) -> str:
     team = row.get("team")
     bye = row.get("bye")
     priced = bool(row.get("priced"))
+    _why = value_absence_reason(row)
     return f"""
 <tr class="{'seated' if seated else 'bench'}">
   <td class="tick">{'<span class="seat" title="the optimizer seats this player in its best legal lineup">&#10003;</span>' if seated else ''}</td>
   <td class="pname">{esc(row.get('name') or '')}</td>
   <td class="team">{esc(team) if team else absent(NO_TEAM_REASON, marks.mark_for(NO_TEAM_REASON))}</td>
   <td class="pbye">{('<span class="byewk">' + esc(str(bye)) + '</span>') if bye is not None else absent(NO_BYE_REASON, marks.mark_for(NO_BYE_REASON))}</td>
-  <td class="val">{esc(f"{float(row.get('value') or 0.0):.0f}") if priced else absent(UNPRICED_REASON, marks.mark_for(UNPRICED_REASON))}</td>
+  <td class="val">{esc(f"{float(row.get('value') or 0.0):.0f}") if priced else absent(_why, marks.mark_for(_why))}</td>
 </tr>"""
 
 

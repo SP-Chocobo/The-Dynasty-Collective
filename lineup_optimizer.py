@@ -242,7 +242,8 @@ def slot_alternatives(roster_players: list[dict], roster_positions: list[str]) -
                                      ...],
                     "unmeasured": [player_id, ...]}, ...],
          "bench_options": [{"player_id","value","cost","lineup_value","slot_id","label"}, ...],
-         "bench_unmeasured": [player_id, ...]}
+         "bench_unmeasured": [player_id, ...],
+         "bench_unmeasured_detail": [{"player_id","projected","projection"}, ...]}
 
     `bench_options` is the DECISION VIEW: each benched priced player once, at his cheapest
     slot, cheapest first. See the comment at the bottom of this function for why collapsing it
@@ -339,8 +340,22 @@ def slot_alternatives(roster_players: list[dict], roster_positions: list[str]) -
     # Named once, unranked, for the same reason they are unranked per slot: an unpriced bench
     # player is unmeasured, not free.
     unmeasured = sorted({pid for slot in out for pid in slot["unmeasured"]}, key=str)
+    # `#479`. AND "UNPRICED" STOPPED MEANING "UNMEASURED" AT `#474b`/`#476`, which withhold a
+    # dynasty price wherever the vendor prices below its own zero and KEEP the row's point
+    # projection. So this list now mixes two populations a reader must not see merged: a
+    # defender projected for 136 points with no asset price, and a player the engine cannot
+    # reach at all. The SPLIT IS MADE HERE and not in a page (`#338`) -- the page places it.
+    #
+    # `projected` is read with `is not None` semantics via the flag `price_rows` sets, never
+    # off the number: a player genuinely projected at 0.0 IS projected, and collapsing that
+    # into "no projection" is the falsy-zero defect `#465d` closed one layer down.
+    detail = [{"player_id": pid,
+               "projected": bool(by_id.get(pid, {}).get("projected", False)),
+               "projection": float(by_id.get(pid, {}).get("projection") or 0.0)}
+              for pid in unmeasured]
     return {"optimum": optimum, "slots": out,
-            "bench_options": bench, "bench_unmeasured": unmeasured}
+            "bench_options": bench, "bench_unmeasured": unmeasured,
+            "bench_unmeasured_detail": detail}
 
 
 def eligibility_bonus(
