@@ -217,7 +217,7 @@ the one open thing standing between Wave 1 and its own benchmark.**
 |---|---|---|---|
 | The Draft Room off-season decision (§2) — **your call first** | — | do not build until you choose (a), (b) or (c) | **waiting on you** |
 | Re-time the Draft Room **with a board that actually builds** | small | it had never been re-measured since the baseline grew twice | **DONE** (`#482`) |
-| Is the `trade_value` pricing branch dead? | small | fires on no measured arm; a live pricing path with no test is worse than a removed one | open |
+| Is the `trade_value` pricing branch dead? | small | **it was never untested** — `test_replacement_anchor_boundary` exercises it on a deliberately blinded fixture with its own vacuity guard, and `test_absence_kind` already recorded the zero twice. I listed this as open without checking | **DONE** (`#483`) — and the real gap was the other end: **0 of 1,858** committed priced rows can reach it, which nobody had computed |
 
 **WHAT `#482` FOUND, because it changes what Wave 2 is for.** On a board that actually builds:
 **4.5-4.9s warm, 29-33s COLD** against the 4.1s/~10s on record. The warm figure is the one that

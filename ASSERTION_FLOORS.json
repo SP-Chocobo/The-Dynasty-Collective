@@ -3291,10 +3291,10 @@
       }
     },
     "test_absence_kind.py": {
-      "test_methods": 28,
+      "test_methods": 29,
       "asserts": {
-        "assertEqual": 14,
-        "assertGreater": 2,
+        "assertEqual": 15,
+        "assertGreater": 3,
         "assertGreaterEqual": 1,
         "assertIn": 5,
         "assertIs": 2,
@@ -3321,6 +3321,10 @@
         "TheBoardClassifiesOnlyWhatItActuallyKnows.test_the_unpriced_row_is_classified_as_the_coverage_gap": {
           "assertEqual": 2,
           "assertIsNone": 1
+        },
+        "TheDormantTradeValueBranchStaysDormantUntilAnExportWakesIt.test_no_committed_ranking_row_can_reach_the_trade_value_fallback": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
         "TheIFFHoldsWHEREITUSEDTOBEFALSE.test_a_level_declined_row_says_STRUCTURAL_and_not_coverage_gap": {
           "assertIsNone": 2,

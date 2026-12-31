@@ -172,7 +172,8 @@ still report green". The fast tier is derived, cannot rot, and **contains both m
 
 Re-measured 2026-12-31 at `#482`, `__pycache__` cleared first: the fast tier is **4341 tests in
 276.1s**. The full suite was run **FIVE** times this session, on trees differing by at most two
-tests: **5982/1362.1s, 6001/1396.8s, 6015/1445.1s, 6017/1552.4s and 6017/1141.0s**.
+tests: **5982/1362.1s, 6001/1396.8s, 6015/1445.1s, 6017/1552.4s, 6017/1141.0s and 6017/1153.2s**
+(a sixth was taken at `#483`).
 
 **THE FULL SUITE'S PER-TEST COST CANNOT BE COMPARED WITH `#467`'s AT ALL, AND `#482b` IS THE
 CORRECTION THAT SAYS SO.** Those five readings span **189.6ms to 258.0ms per test -- a 36%

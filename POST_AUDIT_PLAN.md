@@ -33878,3 +33878,76 @@ session gets three or four and is tempted to read a trend off them. **It must no
 `timeout` from the WORST figure on record and treat per-test comparisons across sessions as
 unavailable unless a control was run in the same hour — which is what `#445` and `#452` did, and
 what makes those two the only entries in `CLAUDE.md`'s list with an attributable cause.
+
+## #483 — WAVE 2's TRADE-VALUE QUESTION WAS ALREADY ANSWERED, AND NOBODY HAD LOOKED
+
+`STATE_OF_AFFAIRS.md` listed *"Is the `trade_value` pricing branch dead? — fires on no measured
+arm; a live pricing path with no test is worse than a removed one"* as open Wave 2 work. **It was
+not open.** The evidence was in the tree when the line was written:
+
+- **`test_absence_kind`'s own module docstring already records the zero**, and records it twice:
+  *"that branch has ZERO rows on every board measured (0 of 1,119 then, 0 of 970 re-measured on
+  HEAD)"*. It is there because an earlier implementation put an absence kind on those rows and
+  the reading of the branch — not a measurement of it — is what caught the contradiction.
+- **`test_replacement_anchor_boundary` exercises the path deliberately**, on a fixture that
+  BLINDS the IDP positions so their projections go absent, and it carries its own vacuity guard:
+  `test_the_fixture_actually_reaches_the_trade_value_branch`, which fails if no row took the
+  `~has_proj` path, with the reason spelled out — *"this class is testing the points branch a
+  second time under an IDP-shaped name"*.
+- **`test_kdst_integration` pins its confidence ordering** against the seeded K/DEF basis.
+
+So the branch is covered, correct, and asleep. **I wrote that Wave 2 row myself and listed it as
+outstanding without checking**, which is the same inventory rot `#458`, `#420` and `#480` each
+record: a list of what is missing, asserting something that is in fact handled.
+
+### WHAT WAS GENUINELY MISSING — AND IT IS THE OTHER END OF THE QUESTION
+
+Both existing measurements count rows on a BOARD, which is the end of a long chain:
+`players_db` joined to the merger, filtered, scored. A zero there says the branch did not fire;
+it says nothing about whether the INPUT that would fire it exists. Those are different questions,
+and the second one has a one-line answer nobody had computed.
+
+    no_points  = ~pool["_points"].notna()
+    _points    =  pool["projection"].astype(float)
+
+So **only a row carrying a `trade_value` and NO `projection` can ever reach
+`position_relative_trade_value_vor`.** Measured across all thirteen committed ranking files:
+
+| | |
+|---|---|
+| priced rows (a `trade_value` present) | **1,858** |
+| of those, carrying no projection | **0** |
+| files with no `projection` column at all | **0** |
+
+A **0.0 projection does not count and must not** — it is a measured zero, and `#187`'s whole
+point is that it states something different from an absence. Ty Simpson and Luke Musgrave both
+project 0.0 and are therefore priced on POINTS at zero, which is the distinction `#477` already
+had to correct once in this session's own probe.
+
+### THE BRANCH IS NOT DELETED, AND THAT IS A DECISION
+
+A trade-value-only export is an ordinary thing for a vendor to publish — KeepTradeCut's whole
+product is one — and the day one arrives this branch is the correct handler for it. Deleting a
+correct handler because today's data does not exercise it would mean rebuilding it later from
+the register. What `#483` adds is that the day gets **NOTICED**: a future export carrying prices
+without projections flips this guard from 0 and tells that session the dormant path just woke up,
+instead of leaving them to discover it from a board three rooms downstream.
+
+**Mutation 3/3**, every arm with `-B`, and the arms edit a COMMITTED DATA FILE because that is
+the exact change a vendor export would make:
+
+- **A** — one priced row loses its projection: **CAUGHT**.
+- **B** — one priced row's projection becomes `0`: **stays SILENT**, which is the pass. A
+  measured zero is not an absence, and a guard that fired here would be asserting the opposite
+  of `#187`.
+- **C** — the whole `projection` column is dropped: **CAUGHT**.
+
+The file was restored by bytes and the restore verified by SHA-256 and by `git status`, because
+an arm that edits tracked DATA leaves a dirty tree rather than a stale `__pycache__`, and the
+frozen-tree rule has no opinion about which of those is worse.
+
+**A SIXTH FULL-SUITE READING**, taken certifying `#482b`: **6017 tests in 1153.2s** (191.7ms per
+test). It sits beside the fifth (1141.0s / 189.6ms) and both are far below the first four
+(1362-1552s). That does not rescue a trend — it widens the spread `#482b` retracted the trend
+over, to **189.6-258.0ms across six readings of one tree**. Two adjacent readings agreeing is
+what a quiet container looks like, not what a code change looks like.

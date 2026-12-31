@@ -145,6 +145,60 @@ class WhatTheFieldMayNotBecome(unittest.TestCase):
         self.assertIn(dr.ABSENCE_NO_REPLACEMENT, dr.ABSENCE_KINDS)
 
 
+class TheDormantTradeValueBranchStaysDormantUntilAnExportWakesIt(unittest.TestCase):
+    """`#483`. This module's own docstring already records that the trade-value fallback has
+    **zero rows on every board measured** -- 0 of 1,119, then 0 of 970 on HEAD -- and
+    `test_replacement_anchor_boundary` exercises the path deliberately, on a fixture that
+    BLINDS the IDP positions, with its own vacuity guard. So the branch is covered and correct
+    and asleep, which is what `STATE_OF_AFFAIRS.md` was asking when it listed "is the
+    `trade_value` pricing branch dead?" as open. It was not open; nobody had looked.
+
+    WHAT WAS GENUINELY MISSING is the half those two measure from the other end. Both count
+    rows on a BOARD. A board is built from `players_db` joined to the merger, so a zero there
+    is the end of a long chain -- it says nothing about whether the INPUT that would wake the
+    branch exists. This asks the input question directly, of the committed baseline:
+
+        `no_points` is `~pool["_points"].notna()` and `_points` is
+        `pool["projection"].astype(float)`, so ONLY a row with a `trade_value` and NO
+        `projection` can ever reach `position_relative_trade_value_vor`.
+
+    Measured 2026-12-31 across all thirteen committed ranking files: **0 of 1,858 priced rows**
+    qualify. A 0.0 projection does not count and must not -- it is a measured zero, and
+    `#187`'s whole point is that it is a different statement from an absence.
+
+    SO THE BRANCH IS NOT DELETED, and that is a decision rather than an omission. A
+    trade-value-only export is a perfectly ordinary thing for a vendor to publish, and the day
+    one arrives the branch is the correct handler for it. What this test adds is that the day
+    is NOTICED: a future export carrying prices without projections flips this from 0 and tells
+    that session the dormant path just woke up, instead of leaving it to find out from a board.
+    """
+
+    def test_no_committed_ranking_row_can_reach_the_trade_value_fallback(self):
+        import csv
+        import glob
+        import os
+        priced_total, offenders = 0, []
+        for path in sorted(glob.glob("data/baseline/rankings/*.csv")):
+            with open(path, encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            if not rows or "trade_value" not in rows[0]:
+                continue
+            priced = [r for r in rows if (r.get("trade_value") or "").strip()]
+            priced_total += len(priced)
+            if "projection" not in rows[0]:
+                offenders.append(f"{os.path.basename(path)}: no projection column at all, so "
+                                 f"all {len(priced)} priced rows reach the branch")
+                continue
+            without = [r["name"] for r in priced if not (r.get("projection") or "").strip()]
+            if without:
+                offenders.append(f"{os.path.basename(path)}: {len(without)} priced rows carry "
+                                 f"no projection, e.g. {without[:3]}")
+        self.assertGreater(priced_total, 500,
+                           f"only {priced_total} priced rows found; the baseline did not load "
+                           f"and this test would pass vacuously")
+        self.assertEqual(offenders, [], "\n".join(["", *offenders]))
+
+
 class TheBoardClassifiesOnlyWhatItActuallyKnows(unittest.TestCase):
     """THE REGRESSION GUARD FOR MY OWN FIRST VERSION, which put an absence kind on priced rows.
 
