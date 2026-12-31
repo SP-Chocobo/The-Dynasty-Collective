@@ -419,7 +419,7 @@ class RankingsFormatSelectionOnRealBaselineTests(unittest.TestCase):
         self.assertEqual(pairs, 6, "a scoring or te_premium axis stopped being covered")
 
     def test_idp_rows_also_respond_to_the_superflex_axis(self):
-        # ppr_idp_rankings.corrected.csv vs superflex_idp_rankings.corrected.csv -- the only
+        # ppr_idp_rankings.csv vs superflex_idp_rankings.csv (was `.corrected.csv`) -- the only
         # two IDP-covering baseline files, disjoint from the offense files above (Draft
         # Sharks' offense and IDP exports never share a position), so this exercises the same
         # reordering mechanism on the other half of the baseline rankings pool.

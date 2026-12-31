@@ -184,7 +184,7 @@ I cannot verify this and will not claim it. It needs you at a keyboard, and it i
 | `#477` cross-format price backfill | medium | a withheld price in YOUR format was replaced by the same player's value in another one | **DONE** (`#477`) |
 | `#475a` the club-code fold | small | one home for it, at the read boundary | **DONE** (`#475a`) |
 | `#474d` the exact-path club hole — **1 player mispriced** (a Philadelphia DL carries a Ram's price) | small | **UNGATED NOW**: `#475a` folded the codes, which is what comparing them required. Still a judgement call — a blanket club rejection refuses 36 matches to repair 1 | open |
-| `.corrected` in two IDP filenames is now inaccurate | small | cosmetic, but it misleads the next reader; touches 5 places incl. 3 test modules | open |
+| `.corrected` in two IDP filenames was inaccurate | small | a clean import claiming a hand-repaired parse, in its filename | **DONE** (`#481`) |
 
 **WHAT THE FIRST TWO ACTUALLY MOVED, since both are numbers you will see.** `#479`: 11 of the 17
 players your Matchup room called unmeasured carry a point projection, and the page now says so
@@ -201,6 +201,15 @@ where the standing rule puts the cost, because a surface is what you read.
 
 > **BENCHMARK 1:** your Playbook roster page reports a coverage figure you agree with, and no
 > player on it carries another player's number.
+
+**WAVE 1 IS CLOSED AND THE BENCHMARK IS NOT FULLY MET — both halves of that are true.** The four
+items are done (`#479`, `#477`, `#475a`, `#481`) and the coverage figure is now one you can
+check. The second clause still has **exactly one exception**: `#474d`'s Philadelphia defensive
+lineman carries a Los Angeles Ram's price, because the exact-match path deliberately does not
+reject a club disagreement. It is pinned by its own test and it is a judgement call, not an
+oversight — refusing every club disagreement there would reject 36 good matches to repair that
+one. `#475a` removed what was BLOCKING that decision; it did not make it. **Your call, and it is
+the one open thing standing between Wave 1 and its own benchmark.**
 
 ### WAVE 2 — It tells you something between drafts *(gated by Wave 1)*
 

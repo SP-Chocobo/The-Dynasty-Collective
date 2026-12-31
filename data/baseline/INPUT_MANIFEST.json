@@ -6,7 +6,7 @@
     "data/fixtures"
   ],
   "files": {
-    "data/baseline/baseline_provenance.json": "f921a658cc31f9e9888aa253a4b8f205b64828b79cd8e05dc26c963664b8116e",
+    "data/baseline/baseline_provenance.json": "14023365071dbb4e2c6828ccb7cfd1e99b204c5d68c70c69b415478633af4e94",
     "data/baseline/external/dynastyprocess/picks.csv": "c601211633701b5d1e2eaf4086c46766ea7628f092e965d8bf1d124467161a3a",
     "data/baseline/external/dynastyprocess/players.csv": "91e423cd185c8db82c216164c6f3d09919f3fcc8bf26e77c8378edffdfe1cb67",
     "data/baseline/external/espn/idp_redraft_rankings.csv": "8078f213f203cbcb464572bba2eb3a1029f8b921276588c67abe33ec96e976b7",
@@ -30,11 +30,11 @@
     "data/baseline/rankings/dynasty_superflex_rankings.csv": "a528e66df34fb93c7ac8a57adb6c42e98a0d7b26305ad4426ef55a8c4163a446",
     "data/baseline/rankings/dynasty_te_premium_superflex_rankings.csv": "1d6fd5762e6a1822bfeef86399b8160ca26c7155b6c3ca7dc81cf5bfb2700202",
     "data/baseline/rankings/fantasy_football_dynasty_rankings.csv": "d6fd8b258e91356c7c771d003faab228e279170fc0edfe67563188aa0b2a6b15",
-    "data/baseline/rankings/ppr_idp_rankings.corrected.csv": "f6a04ca5babc6fb41a0087a1293f23c781503e8abd82d64e6c67506d7fccac19",
+    "data/baseline/rankings/ppr_idp_rankings.csv": "f6a04ca5babc6fb41a0087a1293f23c781503e8abd82d64e6c67506d7fccac19",
     "data/baseline/rankings/redraft_dst_rankings.csv": "3a8449df75b2d532343aba610f192b3a48218871bda260fbc5d5dad5769b9ed7",
     "data/baseline/rankings/sleeper_dst_projections.csv": "85b70a4a123502a1b7c5e7fed8d94c09bc4f78e12e219606dcffb5991d849627",
     "data/baseline/rankings/sleeper_kicker_projections.csv": "845e78f8b576dfd5fd2dd2fe1875065e9ab9c20f3308a7cf04a7236adef13847",
-    "data/baseline/rankings/superflex_idp_rankings.corrected.csv": "0bfba7f95e15cde1ea16336edd012a2c8a3857ba51ad526f4bf07c433915ce6e",
+    "data/baseline/rankings/superflex_idp_rankings.csv": "0bfba7f95e15cde1ea16336edd012a2c8a3857ba51ad526f4bf07c433915ce6e",
     "data/baseline/rankings/te_premium_dynasty_rankings.csv": "fca14dbb29d74386b4f647cfe334c9215f3a2d253c8ae6beaecd9e8baa1e2245",
     "data/baseline/sleeper_projection_provenance.json": "d2d1265b74aac160d5c78f5438e938a603e81550f1e984fea9d7aff9916d9949",
     "data/baseline/trade_value/dynasty_ppr_trade_value_chart.csv": "0bab30ee0b4e2c394a752158d5bfe704064b489bcb65719710ed7ff19b7e46c8",

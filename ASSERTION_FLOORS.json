@@ -4348,14 +4348,15 @@
       }
     },
     "test_baseline_provenance.py": {
-      "test_methods": 14,
+      "test_methods": 16,
       "asserts": {
-        "assertEqual": 11,
+        "assertEqual": 13,
         "assertGreater": 2,
         "assertGreaterEqual": 1,
         "assertIn": 8,
         "assertIs": 1,
-        "assertNotIn": 5
+        "assertNotIn": 5,
+        "assertTrue": 1
       },
       "by_method": {
         "CoverageIsCompleteAndDerivedTests.test_every_ranking_csv_is_covered_by_exactly_one_record": {
@@ -4363,6 +4364,13 @@
         },
         "CoverageIsCompleteAndDerivedTests.test_the_trade_value_chart_is_covered": {
           "assertIn": 1
+        },
+        "NoCommittedExportClaimsToBeHandRepairedTests.test_no_committed_baseline_file_wears_the_corrected_suffix": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "NoCommittedExportClaimsToBeHandRepairedTests.test_the_suffix_itself_is_still_live": {
+          "assertEqual": 1
         },
         "NoRankingsFileIsOrderedByPositionBlock.test_a_withheld_price_is_absent_and_never_a_flattened_zero": {
           "assertEqual": 1,

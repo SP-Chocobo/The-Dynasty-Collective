@@ -33652,3 +33652,58 @@ itself with `self.skipTest("no external source carries a team column")`. Five tr
 could only ever hide a loader that had started returning nothing. It is three assertions now. A
 skip whose condition cannot occur is a test that passes for a reason other than the one it
 claims, which is the same family as the vacuous non-emptiness check `#480` had to strengthen.
+
+## #481 — A CLEAN IMPORT WAS CLAIMING A HAND-REPAIRED PARSE, IN ITS FILENAME
+
+The last of Wave 1. `ppr_idp_rankings.corrected.csv` and
+`superflex_idp_rankings.corrected.csv` are now `ppr_idp_rankings.csv` and
+`superflex_idp_rankings.csv`.
+
+**THE SUFFIX IS NOT DEAD, AND THAT IS THE WHOLE SUBTLETY.**
+`upload_routing.CORRECTED_SUFFIX` is a LIVE mechanism: it names the file a Moderator writes when
+they repair a HELD upload, so `.corrected.csv` means *a human fixed this parse by hand*. These
+two files stopped qualifying for it at `#474`, when the clean CSV export replaced the
+hand-repaired PDF parse — they kept the name for a week, and the provenance record said so in as
+many words:
+
+> The '.corrected' suffix marks the old hand-repaired parse and is now inaccurate: these rows
+> are a clean CSV import. Renaming touches five places and is its own item.
+
+**A document correctly describing a defect it could not fix.** It touched five places, as
+predicted: the two provenance keys plus a cross-reference, `test_baseline_provenance.py` twice,
+`test_data_merger.py`, `test_draft_room.py`, and `INPUT_MANIFEST.json` (regenerated, not edited).
+
+A false provenance claim in a FILENAME is the strongest kind, because every log line, test
+fixture, manifest hash and conflict record repeats it. Nothing keys on the exact spelling —
+`measurement_basis` only checks membership in `TRANSCRIBED_SOURCE_FILES`, and
+`_detect_rankings_format` reads the `ppr` / `idp` / `superflex` tags, which the rename
+preserves — so this was cosmetic in its effect and not in what it asserted.
+
+### THE RATCHET, AND WHY IT HAS TWO HALVES
+
+`NoCommittedExportClaimsToBeHandRepairedTests`:
+
+- **no git-tracked file under `data/baseline/` ends in `.corrected.csv`.** Scoped to the
+  COMMITTED baseline on purpose, because a Moderator-corrected upload is written at RUNTIME into
+  the staging area and never committed. If one is ever promoted into the baseline it fails this,
+  which is the right conversation to have at the time: a hand-repaired baseline file needs its
+  own provenance note, not a suffix.
+- **`CORRECTED_SUFFIX` is still `".corrected.csv"`.** Without this the guard above is a rule
+  about a string nobody uses, which is how a ratchet becomes decoration. `#480`'s vacuity lesson
+  one item later: a guard needs its premise checked, not just its conclusion.
+
+**Mutation 2/2 with `-B`:** moving a file back to the name it wore an hour ago, and renaming the
+live suffix out from under the guard's scope. Both fire.
+
+### WAVE 1 IS CLOSED
+
+`STATE_OF_AFFAIRS.md`'s first wave — *"the numbers you look at are right"* — is done:
+`#479` (the two meanings of "priced"), `#477` (the cross-format backfill), `#475a` (the club
+fold) and `#481`. **Its benchmark is not fully met and should not be reported as met**: "no
+player on it carries another player's number" still has exactly one exception, `#474d`'s
+Philadelphia defensive lineman holding a Los Angeles Ram's price. That is pinned, measured, and
+a judgement call rather than an oversight — a blanket club rejection refuses 36 matches to
+repair 1 — and `#475a` removed the thing that was BLOCKING the decision rather than making it.
+
+**WAVE 0 STILL GATES EVERYTHING AND I CANNOT TOUCH IT.** None of this is usable until the
+clone-and-`start.bat` path is walked once, by the owner, on the owner's Windows machine.

@@ -89,7 +89,7 @@ class TheRecordStillMatchesTheFilesTests(unittest.TestCase):
         measured at 62 -> 0 rows. A header check alone would not catch a column present and
         empty, so the rows are counted."""
         import csv as _csv
-        for name in ("ppr_idp_rankings.corrected.csv", "superflex_idp_rankings.corrected.csv"):
+        for name in ("ppr_idp_rankings.csv", "superflex_idp_rankings.csv"):
             with self.subTest(file=name):
                 path = _BASELINE / "rankings" / name
                 with path.open(newline="", encoding="utf-8") as fh:
@@ -105,6 +105,44 @@ class TheRecordStillMatchesTheFilesTests(unittest.TestCase):
                 entry = _record()["data/baseline/rankings/"]["files"][name]
                 self.assertNotIn("columns_differ", entry,
                                  "the IDP files carry the full eight-column schema now")
+
+
+class NoCommittedExportClaimsToBeHandRepairedTests(unittest.TestCase):
+    """`#481`. `.corrected.csv` is a LIVE convention and that is the whole subtlety:
+    `upload_routing.CORRECTED_SUFFIX` names the file a Moderator writes when they repair a HELD
+    upload, so the suffix means "a human fixed this parse by hand". A clean CSV import wearing
+    it is a false provenance claim -- the strongest kind, because it is in the filename and
+    every log line, test and manifest repeats it.
+
+    Two files wore it for weeks after becoming clean imports, and the provenance record said so
+    in as many words -- *"the suffix marks the old hand-repaired parse and is now inaccurate ...
+    Renaming touches five places and is its own item"* -- which is a document correctly
+    describing a defect it could not fix. This is the guard that keeps the fix.
+
+    SCOPED TO THE COMMITTED BASELINE ON PURPOSE. A Moderator-corrected upload is written at
+    RUNTIME into the staging area, never committed here, so this cannot collide with the live
+    mechanism. If a corrected upload is ever promoted into the baseline it will fail this, and
+    that is the right conversation to have at the time: a hand-repaired file in the baseline
+    needs its own provenance note, not a suffix.
+    """
+
+    def test_no_committed_baseline_file_wears_the_corrected_suffix(self):
+        import subprocess
+        tracked = subprocess.run(["git", "ls-files", "data/baseline"],
+                                 capture_output=True, text=True, check=True).stdout.split()
+        self.assertTrue(tracked, "no baseline files are tracked; this would pass vacuously")
+        wearing = [name for name in tracked if name.endswith(".corrected.csv")]
+        self.assertEqual(wearing, [],
+                         f"{wearing} claim a hand-repaired parse by their filename; "
+                         f"`.corrected.csv` is `upload_routing`'s runtime convention for a "
+                         f"Moderator fix, not a name a clean import may wear")
+
+    def test_the_suffix_itself_is_still_live(self):
+        # The point is NOT that `.corrected` is retired. If this ever fails, the guard above
+        # stops meaning anything and becomes a rule about a string nobody uses.
+        import upload_routing
+        self.assertEqual(upload_routing.CORRECTED_SUFFIX, ".corrected.csv",
+                         "the suffix is the live convention the guard above is scoped against")
 
 
 class TheVendorStaysUnnamedTests(unittest.TestCase):
@@ -272,7 +310,7 @@ class NoRankingsFileIsOrderedByPositionBlock(unittest.TestCase):
         names = [p.name for p, _ in self._qualifying()]
         self.assertGreaterEqual(len(names), 11,
                                 f"only {len(names)} files qualified: {names}")
-        for expected in ("ppr_idp_rankings.corrected.csv", "dynasty_ppr_rankings.csv"):
+        for expected in ("ppr_idp_rankings.csv", "dynasty_ppr_rankings.csv"):
             self.assertIn(expected, names,
                           "a truncated vendor file stopped qualifying -- the shape rule has "
                           "regressed to a share rule")

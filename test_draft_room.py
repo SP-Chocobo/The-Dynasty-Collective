@@ -1105,7 +1105,7 @@ class HalfPprCoverageIsDerivedNotDeclaredTests(unittest.TestCase):
         class _OnlyIdpAndSleeper:
             league_format = {"scoring": "ppr", "superflex": False, "te_premium": False}
             projections = pd.DataFrame({"source_file": [
-                "ppr_idp_rankings.corrected.csv", "superflex_idp_rankings.corrected.csv",
+                "ppr_idp_rankings.csv", "superflex_idp_rankings.csv",
                 "sleeper_kicker_projections.csv", "sleeper_dst_projections.csv"]})
 
         cov = dm.DataMerger.scoring_source_coverage(_OnlyIdpAndSleeper())

@@ -122,7 +122,7 @@
         "scope": "dynasty, superflex, TE premium",
         "source_date": "2026-12-28"
       },
-      "ppr_idp_rankings.corrected.csv": {
+      "ppr_idp_rankings.csv": {
         "rows": 438,
         "scope": "dynasty, 1QB, PPR, IDP",
         "source_date": "2026-12-29",
@@ -140,16 +140,19 @@
           "ROW, which cost 308 rows carrying a real points projection. Measured: priced IDP on a",
           "HEAVY_IDP board 114 against 295, where the owner's league starts 160 defenders. Keeping",
           "the row costs the trade_value population NOTHING -- 131 rows carry one either way.",
-          "The '.corrected' suffix marks the old hand-repaired parse and is now inaccurate:",
-          "these rows are a clean CSV import. Renaming touches five places and is its own item."
+          "RENAMED AT #481. This file was `ppr_idp_rankings.corrected.csv`; the suffix marked",
+          "the old hand-repaired parse and had become inaccurate, because these rows are a clean",
+          "CSV import. The suffix itself is NOT retired -- `upload_routing.CORRECTED_SUFFIX` is",
+          "a live mechanism for a Moderator-corrected upload, and this file simply stopped",
+          "qualifying for it. This note predicted the rename would touch five places; it did."
         ]
       },
-      "superflex_idp_rankings.corrected.csv": {
+      "superflex_idp_rankings.csv": {
         "rows": 438,
         "scope": "dynasty, superflex, IDP",
         "source_date": "2026-12-28",
         "_note": [
-          "Same shape and same history as ppr_idp_rankings.corrected.csv -- read that note.",
+          "Same shape and same history as ppr_idp_rankings.csv -- read that note.",
           "ONE DAY OLDER DELIBERATELY: this is the superflex export the owner downloaded on",
           "2026-12-28 and the 1QB one arrived 2026-12-29. Each file carries the date ITS OWN",
           "export carried, which is what source_date means here. 363 of 438 rows differ between",
