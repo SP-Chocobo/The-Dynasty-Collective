@@ -34088,3 +34088,68 @@ number a document has to maintain.
 **Mutation 4/4**, every arm with `-B`, each editing the README itself: the layout losing
 `server.py`; losing `start.bat`; listing `app.py` first; and naming a module that does not exist.
 All four fire, and the README was restored by SHA-256 each time.
+
+## #486 — THE DEFENSIVE LEVERAGE FIGURE SURVIVED THE INPUT CHANGE; THE OFFENSIVE TOP IS WHAT MOVED
+
+`HANDOFF.md` has carried this instruction since `#474`: *"Re-run `run_falloff_probe.py` before
+quoting the defensive leverage figure to anyone -- the offensive half of the comparison is
+unaffected, so the ratio is the part that moved, and nobody has re-measured it."*
+
+**Re-run. The ratio is the part that barely moved.** The prediction was reasonable and wrong,
+and that is worth more than a confirmation would have been.
+
+| | `#461` (2026-12-27) | `#486` (2026-12-31) |
+|---|---|---|
+| **RB top surplus** | 316.6 | **316.6** (identical) |
+| **RB replacement level** | 96.7 | **96.7** (identical) |
+| best DL | 66.2 | **69.2** |
+| best DB | 60.4 | **54.1** |
+| best LB | not quoted | **78.2** |
+| **RB : best DL** | 4.78x | **4.58x** |
+| **RB : best DB** | 5.24x | **5.85x** |
+| top surplus, owner's league | 178 | **201.2** (+13%) |
+| top surplus, CONTROL | 116 | **116.5** (unchanged) |
+| round-2 retention, owner | 81.7% | **87.1%** |
+| round-2 retention, CONTROL | 62.8% | **62.8%** (unchanged) |
+| above replacement / starting slots | 315 / 320 | **317 / 320** |
+
+`#461`'s claim was *"Best DL +66.2, best DB +60.4, against RB's +316.6. One elite back is worth
+roughly five elite linemen."* At 4.58x it is still roughly five. **The claim stands**, which is
+not what the instruction to re-run expected, and the figures that move it are now on the record
+rather than inferred.
+
+### WHAT ACTUALLY MOVED, AND WHY THAT IS ATTRIBUTABLE
+
+The OFFENSIVE top: 178 -> **201.2**, +13%. And the falloff got SLOWER still: 81.7% -> **87.1%**
+of round-1 surplus surviving to round 2.
+
+**The control did neither.** 116 -> 116.5 on the top, 62.8% -> 62.8% on retention, to the decimal.
+One process, one universe, one code version, only `roster_positions` and `total_rosters`
+differing — so a change in the deep league that the shallow league does not share is about the
+deep league. `#476` is the candidate with a mechanism: it restored 147 projected offensive
+players the row-truncation had dropped, and a 16-team 10-offence league drains those rooms far
+deeper than a 12-team 7-starter one, so new depth shows up there first.
+
+### THE HONEST LIMIT: THE IDP HALF HAS NO CONTROL
+
+The control league is 12 teams, 7 starters, **QB/RB/WR/TE only**. It cannot say anything about
+DL, LB or DB. So the offensive movement above is a controlled measurement and the defensive
+stability is a reading against one previous reading — **different epistemic status, stated
+because the table puts them side by side and they do not deserve equal weight.**
+
+**AND I CANNOT EXPLAIN WHY DB FELL 10% WHILE DL ROSE 4.5%.** `#474` gave all three IDP groups a
+real points VOR in place of a 0-100 trade-scale fallback, which should move all three together.
+Candidates not separated here: the redistribution within the IDP pool that `#474` caused,
+`#477`'s format-dependent withholding (which bites offense harder), and the rulebook, which is
+**still ASSUMED** — `run_falloff_probe.py --scoring` exists for the day the real settings are
+known, and until then every figure in this table is a statement about an assumed rulebook.
+`#461` said that and it is still true.
+
+### PROVENANCE
+
+`run_falloff_probe.py`, unmodified, on the production path. Two consecutive runs are
+**byte-identical apart from the wall-clock line**, so this is a deterministic probe and a single
+reading is the measurement rather than a sample — the opposite of `#482b`'s suite timings, and
+the reason that entry's rule distinguishes the two. The probe's own per-position cross-check
+(`projected_points - bpa` must equal the replacement level the argument-tagged spy captured,
+`#222`) **agreed on all 7 positions** in the owner's league and all 4 in the control.
