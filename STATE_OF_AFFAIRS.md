@@ -178,12 +178,25 @@ I cannot verify this and will not claim it. It needs you at a keyboard, and it i
 
 ### WAVE 1 — The numbers you look at are right *(gates every surface decision)*
 
-| item | effort | why it is here |
-|---|---|---|
-| **The two meanings of "priced"** (§3) | medium | the number you read most, currently understating your roster |
-| `#477` cross-format price backfill — **58 players overstated in a 1QB league** | medium | a withheld 1QB price is replaced by that player's superflex value |
-| `#475` the exact-path club hole — **1 player mispriced** (a Philadelphia DL carries a Ram's price) | small, **gated** | blocked by the alias fold, 7/9 of which `#476` already did |
-| `.corrected` in two IDP filenames is now inaccurate | small | cosmetic, but it misleads the next reader; touches 5 places incl. 3 test modules |
+| item | effort | why it is here | state |
+|---|---|---|---|
+| **The two meanings of "priced"** (§3) | medium | the number you read most, and it was understating your roster | **DONE** (`#479`) |
+| `#477` cross-format price backfill | medium | a withheld price in YOUR format was replaced by the same player's value in another one | **DONE** (`#477`) |
+| `#475` the exact-path club hole — **1 player mispriced** (a Philadelphia DL carries a Ram's price) | small, **gated** | blocked by the alias fold, 7/9 of which `#476` already did | open |
+| `.corrected` in two IDP filenames is now inaccurate | small | cosmetic, but it misleads the next reader; touches 5 places incl. 3 test modules | open |
+
+**WHAT THE FIRST TWO ACTUALLY MOVED, since both are numbers you will see.** `#479`: 11 of the 17
+players your Matchup room called unmeasured carry a point projection, and the page now says so
+instead of reporting them as having nothing on file. `#477`: **59 / 58 / 46 / 45** players,
+across 1QB PPR / 1QB TE-premium / SF PPR / SF TE-premium respectively, carried a dynasty price
+copied out of a DIFFERENT format's file — Matthew Stafford read "263rd in your format" beside a
+price belonging to the 91st. They now read as unpriced-but-projected, which `#479` is what made
+honest. **The two were a hard dependency in that order**, which the ordering below guessed at for
+a different reason and got right by luck.
+
+**NEITHER MOVED A BOARD PRICE.** The vendor `trade_value` only prices a player with no points at
+all, and every affected player has a projection. Both were surface defects — which is exactly
+where the standing rule puts the cost, because a surface is what you read.
 
 > **BENCHMARK 1:** your Playbook roster page reports a coverage figure you agree with, and no
 > player on it carries another player's number.
@@ -304,7 +317,8 @@ to stop and ask rather than invent one.
 
 1. **Do Wave 0 first, this week, yourself.** Everything else is theoretical until you have
    launched it once. If it fails, that failure is the most valuable bug report available.
-2. **Then Wave 1, in the order listed.** The "priced" divergence first: it is the number you will
+2. **Wave 1 is half done.** `#479` and `#477` are in; `#475` and the `.corrected` rename remain,
+   and both are small. Originally: the "priced" divergence first, because it is the number you will
    look at most and it is currently wrong in the direction that makes your roster look worse.
 3. **Do not start Wave 2 or 3 until Wave 1 closes.** Both build surfaces on top of the numbers
    Wave 1 repairs. Building on them now means doing it twice.

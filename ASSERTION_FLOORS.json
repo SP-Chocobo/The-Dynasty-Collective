@@ -10523,6 +10523,88 @@
         "early_returns": 0
       }
     },
+    "test_format_matched_absence.py": {
+      "test_methods": 19,
+      "asserts": {
+        "assertEqual": 15,
+        "assertFalse": 1,
+        "assertGreater": 1,
+        "assertIn": 6,
+        "assertIsNone": 1,
+        "assertIsNotNone": 1,
+        "assertTrue": 5
+      },
+      "by_method": {
+        "AFormatMatchedAbsenceIsAVerdictTests.test_a_better_matched_candidate_may_supply_it": {
+          "assertEqual": 1
+        },
+        "AFormatMatchedAbsenceIsAVerdictTests.test_a_frame_carrying_no_format_claim_at_all_is_unaffected": {
+          "assertEqual": 1
+        },
+        "AFormatMatchedAbsenceIsAVerdictTests.test_a_less_matched_file_may_not_supply_a_withheld_price": {
+          "assertTrue": 1
+        },
+        "AFormatMatchedAbsenceIsAVerdictTests.test_a_projection_is_not_format_dependent_and_still_backfills": {
+          "assertEqual": 1
+        },
+        "AFormatMatchedAbsenceIsAVerdictTests.test_an_equally_matched_file_may_still_supply_a_value": {
+          "assertEqual": 1
+        },
+        "AFormatMatchedAbsenceIsAVerdictTests.test_rank_is_governed_too_so_the_row_cannot_contradict_itself": {
+          "assertEqual": 1
+        },
+        "TheOwnersFormatsTests.test_every_affected_row_carries_a_projection_so_no_BOARD_price_moves": {
+          "assertEqual": 1
+        },
+        "TheOwnersFormatsTests.test_no_row_is_priced_from_a_file_that_is_not_its_own": {
+          "assertEqual": 1
+        },
+        "TheOwnersFormatsTests.test_the_player_stays_in_the_frame_with_his_projection": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "ThePremiseIsComputableTests.test_every_offensive_file_ranks_the_identical_player_set": {
+          "assertEqual": 1
+        },
+        "ThePremiseIsComputableTests.test_every_row_in_every_offensive_file_carries_a_rank": {
+          "assertEqual": 1
+        },
+        "ThePremiseIsComputableTests.test_some_prices_really_are_withheld_so_the_rule_has_work": {
+          "assertGreater": 1
+        },
+        "ThePremiseIsComputableTests.test_the_provenance_record_states_the_withholding_and_its_reason": {
+          "assertIn": 2
+        },
+        "ThePremiseIsComputableTests.test_there_is_something_to_check": {
+          "assertEqual": 1
+        },
+        "TheRefusalIsRecordedTests.test_it_names_the_field_the_player_and_both_files": {
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheRefusalIsRecordedTests.test_only_the_withheld_field_is_refused": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "TheRefusalIsRecordedTests.test_rank_is_refused_too_when_the_matched_file_withholds_it": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheRefusalIsRecordedTests.test_the_note_says_why_rather_than_naming_the_rule": {
+          "assertIn": 2
+        },
+        "TheRefusalIsRecordedTests.test_the_refusal_is_recorded": {
+          "assertTrue": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_freshness.py": {
       "test_methods": 14,
       "asserts": {

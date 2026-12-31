@@ -33308,3 +33308,121 @@ It does not add a production column to the Roster room, and it does not change a
 "unmeasured" about eleven players it has a projection for. `#478`'s three-domain table called
 for exactly this and no more -- ASSET and PRODUCTION separated at the producer, DECISION left
 where it already lives, in the Matchup room's costed options.
+
+## #477 CLOSED — A FORMAT-MATCHED FILE'S ABSENCE IS A VERDICT, AND THE PREMISE IS COMPUTABLE
+
+`#477` left one question open: *is a format-matched file's ABSENCE authoritative, or is a
+less-matched file's number better than nothing?* On this baseline that is not a judgment call,
+because the premise can be computed and nobody had:
+
+- **All seven offensive ranking files rank the IDENTICAL 394 (name, position) pairs.**
+- **Every row in every one of them carries a rank** — 0 unranked, in all nine vendor files.
+
+So a blank `trade_value` is never "this file does not list him". It is the vendor ranking the
+player IN THIS FORMAT and pricing him at or below the zero floor — which the rankings
+provenance record already states in its own words: *"The vendor prices part of its own list
+BELOW ZERO -- 143 to 160 of 394 rows per offensive file ... Those prices are withheld rather
+than carried"*. The same record states the contract the merger was breaking: *"rank and
+trade_value are format-dependent quantities, and DataMerger selects the file matching the
+active format."* **The repair restores the record's own sentence**; it does not invent a policy.
+
+### THE FIGURE `#477` PUBLISHED WAS ONE FORMAT OF FOUR
+
+Measured with `set_league_format` called for each (`engine-measurement` rule 4), rows whose
+`trade_value` came from a file other than the one `source_file` names:
+
+| league format | labelled file | rows priced from elsewhere |
+|---|---|---|
+| 1QB PPR | `dynasty_ppr_rankings.csv` | **59** |
+| 1QB TE-premium | `te_premium_dynasty_rankings.csv` | **58** |
+| SF PPR | `dynasty_ppr_superflex_rankings.csv` | **46** |
+| SF TE-premium | `dynasty_te_premium_superflex_rankings.csv` | **45** |
+
+`#477` said "in a 1QB league it overstates 58 players", which read as a 1QB-only problem. It is
+every format. The 1QB harm is larger (QBs at 10–17.6) than the superflex harm (TEs at 2–3.3),
+which is why it surfaced there first.
+
+Every affected row was internally contradictory. Matthew Stafford carried `rank` **263** from
+the file that WON the format match beside `trade_value` **16.0** from the file that lost it —
+"the 263rd dynasty asset in your format, priced like the 91st".
+
+### TWO CORRECTIONS TO `#477` ITSELF
+
+**1. `_format_match_score` reads 6.0, not 0.0.** `#477` reported 0.0 for Stafford's row and
+took that as the merger recording its own doubt. Re-measured: 0.0 is what a merger reports when
+`set_league_format` was never called — the failure `engine-measurement` calls THE BIG ONE. With
+the format set, the winner scores **6.0**. That is worse, not better: the merger knows the
+matched file won on format and then takes the number from the file that lost on exactly that
+criterion.
+
+**2. IT DOES NOT REACH THE COMPOSITE, AND THAT CLAIM WAS NOT TRACED.** `#477` said the
+overstatement flows "through `_pct`'s `clip(0, 100)` into the composite". It does not. `_pct`
+and `_EXTERNAL_PERCENTILE_RULES` govern the EXTERNAL sources — DynastyProcess, FantasyPros,
+KTC, bot_research — not the vendor baseline's `trade_value`. That column reaches valuation at
+exactly one place:
+
+    no_points = ~pool["_points"].notna()
+    pool.loc[no_points & pool["trade_value"].notna(), "bpa_source"] = "position_relative_trade_value_vor"
+
+and `_points` is `pool["projection"].astype(float)`. **Every affected row carries a projection,
+so `_points` is non-NaN and the trade-value fallback never fires for any of them.** The reach
+is the DISPLAY — `live_source.price_rows`' `value`/`priced`, hence the Roster room's Value
+column and the Matchup bench note — plus `draft_room`'s roster path at `match.get("trade_value")`.
+No board price moves. A test pins that premise rather than timing a board for it.
+
+**AND I FIRST REPORTED THAT AS "2 OF 58".** The probe asked whether `projection` was null *or
+0.0*; `no_points` asks only whether `_points` is NaN, and `0.0` is not NaN. Ty Simpson and Luke
+Musgrave both project 0.0 and are therefore priced on POINTS at zero, not on trade value. Same
+family as `#477`'s own one-row miss and `#222`'s whole chapter: **a plausible number about the
+wrong thing, produced by an instrument using its own definition instead of production's.** It
+was caught by reading the line rather than trusting the probe.
+
+### THE REPAIR, AND WHY IT IS SCOPED TO TWO FIELDS
+
+`FORMAT_DEPENDENT_FIELDS = {"rank", "trade_value"}` — the two the provenance record itself names.
+In the field-level merge, a candidate whose `_format_match_score` is **strictly lower** than the
+winner's may not supply one of those fields, and the refusal is recorded in the conflict ledger
+with its own reason, `format_dependent_absence`. Three properties, each with an arm:
+
+- an **equally** matched file may still supply the value — nothing authoritative is overridden;
+- a **better** matched file may supply it, which happens when provenance tier or basis
+  confidence wins the row (precedence puts both ABOVE format match, deliberately);
+- a frame carrying **no format claim at all** is untouched, which is why
+  `test_reconciliation_boundary`'s backfill tests still pass unchanged.
+
+**`projection` and `proj_3yr` are deliberately NOT governed.** Stafford reads 262/688 in all
+seven files; withholding those would re-break `#476`, which exists because `#465c` dropped 147
+projected offensive players. A wider rule would have been easier to write and would have cost
+the thing `#476` just repaired.
+
+`_format_score_of` collapses what was about to become a THIRD copy of the score read
+(`_precedence_sort_key` and `_conflict_reason` each had one) — `#126`.
+
+### WHAT MADE THIS SAFE TO LAND TODAY
+
+`#479`, three hours earlier. Before it, moving 58 players per format from "priced" to "unpriced"
+would have had the Matchup room announce they had **nothing on file at all**, which is false —
+every one of them carries a point projection. `#479` built the vocabulary that makes this
+honest: they now read as *"with a point projection but no dynasty price"*. The Wave 1 ordering
+in `STATE_OF_AFFAIRS.md` put the "priced" divergence first on a different argument and it turned
+out to be a hard dependency.
+
+### VERIFICATION
+
+19 tests in `test_format_matched_absence.py`, four classes: the mechanism on frames built for it
+(including the tie and better-matched arms, which **do not occur in the committed baseline** and
+so cannot be reached by blinding a real file — `#466`), the refusal ledger, the computable
+premise, and the real merger across all four of the owner's formats.
+
+**Mutation 7/7, every arm with `-B`:** the guard never firing; `<` as `<=`; `<` inverted to `>`;
+`projection` added to the governed set; `rank` removed from it; the refusal not recorded;
+`_format_score_of` pinned to 0.0. Arm A fails 10 tests, which is also what proves the
+real-baseline arm is not vacuous.
+
+**TWO OF MY OWN TESTS WERE WRONG AND THE FIRST RUN SAID SO.** One asserted `assertIsNone` on a
+value the frame spells `NaN` — the dtype of the fixture, not the value, which is why `_absent`
+now asks what every `draft_room` consumer asks. The other asserted that **both** governed fields
+are refused; only `trade_value` is, because the matched file HAS a rank and ordinary precedence
+keeps it — the guard governs absences. `rank`'s membership is now defended on the arm where it
+can be: a winner whose rank is absent too, built deliberately because the baseline has no such
+row.

@@ -1740,6 +1740,22 @@ def _stamped(frame: "pd.DataFrame", tier: int) -> "pd.DataFrame":
     return frame.assign(**{PROVENANCE_TIER_COLUMN: tier})
 
 
+def _format_score_of(row) -> float:
+    """How well this row's own file fits the ACTIVE league format
+    (`_rankings_format_match_score`; higher is better, 0.0 when nothing matched).
+
+    One home. `_precedence_sort_key`, `_conflict_reason` and `#477`'s backfill guard all read
+    it, and writing the third copy is what prompted the collapse (`#126`). The try/except is
+    not decoration: the column is absent entirely on frames that never went through the
+    rankings loader, and `None or 0.0` is not the same as a measured 0.0 -- both mean "no
+    format claim", which is why they may share a return here and nowhere else.
+    """
+    try:
+        return float(row.get("_format_match_score") or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _precedence_sort_key(row) -> tuple:
     """Stated precedence, most significant first:
 
@@ -1764,10 +1780,7 @@ def _precedence_sort_key(row) -> tuple:
         tier = float(row.get(PROVENANCE_TIER_COLUMN) or PROVENANCE_BASELINE)
     except (TypeError, ValueError):
         tier = PROVENANCE_BASELINE
-    try:
-        format_score = float(row.get("_format_match_score") or 0.0)
-    except (TypeError, ValueError):
-        format_score = 0.0
+    format_score = _format_score_of(row)
     date = str(row.get("source_date") or "")
     return (-confidence, -tier, -format_score, _negated_date(date))
 
@@ -1795,6 +1808,10 @@ def _negated_date(date: str) -> str:
 _CONFLICT_NOTES = {
     "measurement_basis": "a higher-confidence measurement basis wins",
     "format_match": "the file whose format assumptions fit this league wins",
+    "format_dependent_absence": (
+        "the format-matched file RANKS this player and withholds this format-dependent "
+        "value, which is a verdict rather than ignorance -- a less-matched file's number "
+        "answers a different question and may not stand in for it"),
     "source_date": "the newer source_date wins",
     "filename": ("decided by an ARBITRARY filename comparison -- nothing semantic separated "
                  "these sources"),
@@ -1808,7 +1825,7 @@ def _conflict_reason(winner, loser) -> str:
     if BASIS_CONFIDENCE.get(winner.get("measurement_basis"), 0.0) != \
             BASIS_CONFIDENCE.get(loser.get("measurement_basis"), 0.0):
         return "measurement_basis"
-    if (winner.get("_format_match_score") or 0.0) != (loser.get("_format_match_score") or 0.0):
+    if _format_score_of(winner) != _format_score_of(loser):
         return "format_match"
     if str(winner.get("source_date")) != str(loser.get("source_date")):
         return "source_date"
@@ -1820,6 +1837,13 @@ _RECONCILED_IDENTITY_COLUMNS = {"norm_name", "_name_key", "_dedup_key", "_identi
 #: winning value came from -- the same mistake the identity hint taught in phase 1.1.
 # The fields worth recording a disagreement about -- the numbers that become a valuation.
 _CONFLICT_TRACKED_FIELDS = {"projection", "proj_3yr", "trade_value", "rank"}
+#: The FORMAT-DEPENDENT fields -- the two the rankings provenance record names when it says
+#: "rank and trade_value are format-dependent quantities, and DataMerger selects the file
+#: matching the active format". `projection` and `proj_3yr` are NOT: Matthew Stafford reads
+#: 262/688 in all seven offensive files, so those backfill across formats harmlessly and must
+#: keep doing so. `#477` is entirely about scoping the backfill to the fields the contract
+#: itself calls format-dependent -- a wider rule would withhold projections nothing disputes.
+FORMAT_DEPENDENT_FIELDS = {"rank", "trade_value"}
 
 
 def _identity_hint_of(frame: "pd.DataFrame") -> "pd.Series":
@@ -1927,6 +1951,24 @@ def _reconcile_rows(frames: list[pd.DataFrame], conflicts: Optional[list] = None
                 if value is None or (isinstance(value, float) and value != value):
                     continue
                 if chosen_value is None:
+                    if (column in FORMAT_DEPENDENT_FIELDS
+                            and _format_score_of(candidate) < _format_score_of(winner)):
+                        # `#477`. The winner's file is the one that FITS this league, and it
+                        # withholds this value. Every offensive ranking file ranks the same
+                        # 394 players and every row carries a rank, so a blank trade_value is
+                        # never "this file does not list him" -- it is the vendor pricing him
+                        # at or below the zero floor IN THIS FORMAT. Backfilling it from a
+                        # file that lost on format match replaces a measurement with an answer
+                        # to a different question (`#187`, one layer up from the page).
+                        conflicts.append({
+                            "player": str(winner.get("name")), "field": column,
+                            "chosen_source": winner.get("source_file"), "chosen_value": None,
+                            "discarded_source": candidate.get("source_file"),
+                            "discarded_value": value,
+                            "reason": "format_dependent_absence",
+                            "note": _CONFLICT_NOTES["format_dependent_absence"],
+                        })
+                        continue
                     chosen_value, chosen_source = value, candidate.get("source_file")
                     continue
                 if column in _CONFLICT_TRACKED_FIELDS and value != chosen_value:
