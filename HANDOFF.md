@@ -6,7 +6,20 @@ summary loses.
 
 Derive the branch (`git rev-parse --abbrev-ref HEAD`); never read it out of a document.
 
-## WHERE THINGS STAND — as of `#469b`, 2026-12-28 (everything through `#469b` pushed)
+## WHERE THINGS STAND — as of `#480`, 2026-12-31 (everything through `#480` pushed)
+
+**READ `STATE_OF_AFFAIRS.md` FIRST IF YOU WANT THE PLAN.** It is the measured, waved answer to
+"what is left before this is usable", written 2026-12-31, and it is where the ORDER of work now
+lives. This file holds what that one deliberately does not: the standing failures, the traps,
+the owner's settled rulings, and whatever a session left in flight. Where the two disagree about
+what to do next, that one wins; where they disagree about a measurement, the register wins over
+both (`#292`).
+
+Since it was written: **`#479`** split "unpriced" from "unmeasured" at three surfaces, and
+**`#477`** stopped a format-matched file's withheld price being overwritten from a file that
+lost the format match (59 / 58 / 46 / 45 rows across the owner's four offensive formats). Both
+were Wave 1 and both are pushed. **Wave 1 has two items left**, `#475` and the `.corrected`
+rename, both small.
 
 The web app works end to end: the triage page names each league, each row opens that league's
 dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
@@ -29,7 +42,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#374` the bye ledger rendered broken (six dead CSS rules) | **DONE** `3e27e1f` |
 | `#375` worst-week detail — the first service of "at what cost" | **DONE** `3e27e1f` |
 | `#376` **the eleventh ratchet**, `page_contract.py` | **DONE** `c6b8a3e`, 0 dead reads |
-| `#377` a planted-claim weight test | **STANDING FAILURE**, cause corrected at `#415` — see below |
+| `#377` a planted-claim weight test | **GREEN** at `#473` — it was the standing failure for this repo's whole recorded history; cause corrected at `#415`, deadline computed at `#441`, cleared by `#472` + `#473` refreshing the two weakest sources. This cell read "STANDING FAILURE" for three days after it went green (`#480`) |
 | `#378` the landing page printed two panels twice | **DONE** `9da9f3a` |
 | `#379` every claim row named its position twice | **DONE** `6af76cd` |
 | `#380` the legibility instrument measured pills on the wrong ground | **DONE** `1d2d7e7` |
@@ -101,7 +114,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#438` a room nothing can rate is not a room that is fine | **PARTLY BUILT** — the `None` branch now carries its reason and the capture's third copy of the walk is gone; measuring it corrected my reading, and the REAL finding (a room rated on headcount with nothing priced looks identical to a fully-priced one) is recorded, not built |
 | `#439` a verdict arrived without what it was made on | **FIXED** — a rating made on headcount says so, with how much of the room is priced; and a refactor of mine that had quietly blinded `page_contract` to three reads is undone and ratcheted |
 | `#440` the sixth room — the Decision Log, served | **BUILT** — the column list and newest-first lifted out of `app.py` (two homes for the ordering, in one expander); `dissent` reaches a live surface for the first time |
-| `#441` the standing failure has a deadline nobody had computed | **MEASURED** — `#377` is genuinely owner-gated (fresh exports clear it, verified), binds at **89.1 days** on KeepTradeCut, and the exports are 123–129 days old; the failure now says so |
+| `#441` the standing failure had a deadline nobody had computed | **MEASURED**, and `#473` then cleared it — `#377` was genuinely owner-gated (fresh exports clear it, verified), binds at **89.1 days** on KeepTradeCut, and the exports are 123–129 days old; the failure now says so |
 | `#450` a slot that is not a position — the placeholder override | **BUILT** — and its headline figure was **CORRECTED by `#451b`**: "18 kickers in the top 40" was this item's own probe passing season projections on the WEEKLY basis (17x at every position Draft Sharks does not project). On production inputs no kicker is in the top 40 and the best is row 46 of 1912. The defect was real; the magnitude was not |
 | `#451` / `#451a2` the rookie-pick queue as a priced asset | **BUILT** — `rookie_picks`: the Nth placeholder taken IS the Nth pick, priced at its own slot, every price naming its bank and date, the draft class stated as an inference because the chart names none |
 | `#451b` the placeholder names a POSITION, and the queue reaches a surface | **BUILT** — the override picks from the league's own `roster_positions`; `placeholder_queue` joins slot + count + price + where it sits among named players; the League room places it. **Putting the pick on the draft board was built, measured and REFUSED** — see the entry |
@@ -130,11 +143,26 @@ server. `#411` is the first one and the pattern for the rest.
 | `#468` the pre-draft false alarm on the owner's own league | **DONE** — five false claims, one cause: `starters: ['0'] * 20` read as a submitted lineup |
 | `#469` + `#469b` one key, two vocabularies | **DONE** — every rung of every room printed `measured · measured`; and I hand-picked a CLASS to certify it |
 
-### `#377` IS A STANDING FAILURE — report it, never call a suite green
+### `#377` IS GREEN (`#473`) — AND THIS SECTION SAID THE OPPOSITE FOR THREE DAYS
 
-`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` fails on every run.
-**PRE-EXISTING**, proven by checking out `14395e4` — the commit before any of this session's
-work — where it fails identically. It is DELIBERATELY NOT FIXED.
+> **CORRECTED 2026-12-31 (`#480`).** This heading read `#377` IS A STANDING FAILURE (`#473`) —
+> "report it, never call a suite green" — and `#473` had already taken it green on 2026-12-28. Three full-green
+> suites were certified against it in between while this file still told a reader a green suite
+> was impossible. **That is the dangerous direction of a stale document**: every other rot
+> recorded in this repo has a surface claiming something it cannot support, and this one trained
+> the reader to DISMISS a real failure as the expected one. A suite that ends `OK` now means OK.
+> The current tail reads `OK (skipped=3, expected failures=1)`, and that one expected failure is
+> a `test_downstream_contracts` marker, not this.
+
+What follows is the history, kept because the mechanism is worth having and because `#415`'s
+correction of `#377`'s own diagnosis is the reasoning `#441` and `#473` were built on. **Read it
+as closed.**
+
+`test_a_planted_claim_carries_far_less_weight_than_any_structured_source` failed on every run
+for this repo's entire recorded history. **PRE-EXISTING**, proven by checking out `14395e4` —
+the commit before that session's work — where it failed identically. It was DELIBERATELY NOT
+FIXED, and what eventually fixed it was the data, not the test: `#472`'s KeepTradeCut refresh
+and then `#473`'s, because refreshing the weakest source promoted a different one to weakest.
 
 **THE NUMBER IN THE FAILURE MESSAGE MOVES, AND THAT IS THE DIAGNOSIS (`#415`).** It printed
 `0.25 not less than 0.19643085845414027` on 2026-12-08 and
@@ -157,18 +185,38 @@ should decay is a valuation change and the owner's call. In particular, do NOT d
 claim to the baseline's era — recency would cancel from both sides and the test would pass
 everywhere by hiding exactly the property at issue.
 
-So the honest reading of a suite result here is **"one failure, and it is `#377`"**. A run with
-two failures is a regression; a run with none means either someone fixed it and owes an entry,
-**or the baseline was refreshed** — which is a legitimate green and worth saying out loud.
+So the honest reading of a suite result here WAS **"one failure, and it is `#377`"**; `#473`
+ended that, and **a run with no failures is now simply a green run.**
+
+**THIS PARAGRAPH PREDICTED ITS OWN RESOLUTION AND NOBODY CAME BACK TO IT.** It said a run with
+none means "either someone fixed it and owes an entry, **or the baseline was refreshed** — which
+is a legitimate green and worth saying out loud". The baseline WAS refreshed, at `#472` and
+`#473`, by sessions that wrote the register entry and left this line standing. A document that
+names the condition under which it expires, and then outlives it by three days, is the clearest
+possible case for deriving a claim instead of writing it (`#420`) — and three sessions in
+between certified a full green suite against a file telling them a green suite was impossible.
 
 ### A FRESH CONTAINER IS UNDER-PROVISIONED
 
 `pip install -r requirements.txt` before trusting any suite result on a new machine — without
 it, 2 tests fail on missing `streamlit` and 20 browser tests skip.
 
-## THE NEXT ACTIONS, IN THIS ORDER — the order is load-bearing
+## THE NEXT ACTIONS — THE ORDER LIVES IN `STATE_OF_AFFAIRS.md` NOW (`#480`)
 
-Items 1–5 of the previous list are all done; what follows is what they unlocked.
+**THIS SECTION WAS A SECOND HOME FOR THE PLAN AND IT WENT STALE, WHICH IS THE WHOLE ARGUMENT.**
+It is headed "in this order — the order is load-bearing", and on 2026-12-31 its first five
+numbered items were all CLOSED: the fifth room (`#409`), the second room (`#383`), `#382`
+(`#405`), `#348` (`#407`). A list of next actions whose first five entries are finished is not
+a plan, it is an archive wearing a plan's heading, and a session following it literally would
+have started by building a room that has been served for eighteen days.
+
+`STATE_OF_AFFAIRS.md`'s waves are the plan. They are measured, they carry benchmarks, and they
+were written for the owner rather than for a session. **Go there for what to do next.**
+
+What follows is kept because each entry carries a REASON somebody earned, not because it is
+outstanding. Read it as the pattern library it became -- `#381`'s gates, `page_contract` before
+the render, the chain `#404` -> `#405` -> `#382` -- and check each claim's state against the
+register before acting on it.
 
 1. ~~**THE FIFTH ROOM — IMPORT AUDIT.**~~ **BUILT AND SERVED** (`#409`), which is when
    `UNBUILT_ROOMS` went empty for the first time. It asks a DIFFERENT question from
@@ -230,13 +278,16 @@ Items 1–5 of the previous list are all done; what follows is what they unlocke
    **WHAT IT NOW SHOWS, and why it mattered:** DynastyProcess 121d, FantasyPros 115d,
    KeepTradeCut 115d — all OLDER than the Draft Sharks row that was the only one visible.
    `worst_days` moved 115 → 121. **`#415` is the reason this was urgent**: that staleness is what
-   fails `#377`, and refreshing Draft Sharks alone will no longer make the page read fresh.
+   WAS failing `#377`, and refreshing Draft Sharks alone would not have made the page read fresh.
+   `#472` and `#473` refreshed KeepTradeCut and FantasyPros, which is what took it green.
 
    **THE REMEDY IS STILL THE OWNER'S.** Nothing here refreshes a source. The three exports are
    committed baselines dated 2026-08-14 and 2026-08-20, and `/external-source` (`#412`) is the
-   route that replaces one — but the fresher CSV has to come from the owner's own accounts. Until
-   then `#377` keeps failing and the separation keeps eroding; that is now VISIBLE on the page
-   rather than only in a suite result.
+   route that replaces one — but the fresher CSV has to come from the owner's own accounts.
+   **That happened: `#472` and `#473` refreshed KeepTradeCut and FantasyPros from the sites' own
+   CSV downloads, and `#473` took `#377` green.** This paragraph said "until then `#377` keeps
+   failing" and outlived `#473` by three days (`#480`). The erosion is real and will return as the new
+   files age — the remedy is a refresh, and the page shows the age — but it is not failing now.
 
 8. ~~**`#414` A FROZEN PAGE STATES AN AGE AND NEVER SAYS WHEN IT MEASURED IT.**~~ **FIXED**.
    `ui_explore/round3/front_empty.html` said 71d/76d/"Aging"; the same code over the same

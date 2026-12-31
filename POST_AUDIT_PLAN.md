@@ -33426,3 +33426,119 @@ are refused; only `trade_value` is, because the matched file HAS a rank and ordi
 keeps it — the guard governs absences. `rank`'s membership is now defended on the arm where it
 can be: a winner whose rank is absent too, built deliberately because the baseline has no such
 row.
+
+## #480 — THE BOOKKEEPING PASS: A DOCUMENT TOLD THREE SESSIONS A GREEN SUITE WAS IMPOSSIBLE
+
+The owner asked for a re-grounding after each cleared group: *"re-read the roadmap, update it as
+needed, reground your path, and proceed."* This is that pass. It found one defect worth the name,
+one prediction that came true on the session making it, and one instrument that had to be written
+three times before it caught anything.
+
+### `#377` WENT GREEN AT `#473` AND `HANDOFF.md` SAID OTHERWISE IN FOUR PLACES
+
+One of them was a section heading: **"`#377` IS A STANDING FAILURE — report it, never call a
+suite green."** The others were a state-table row (`**STANDING FAILURE**`), the `#441` row
+(`#377` *is* genuinely owner-gated), and a line instructing the reader outright:
+
+> So the honest reading of a suite result here is **"one failure, and it is `#377`"**. A run with
+> two failures is a regression; a run with none means either someone fixed it and owes an entry,
+> **or the baseline was refreshed** — which is a legitimate green and worth saying out loud.
+
+**THAT PARAGRAPH NAMED THE CONDITION UNDER WHICH IT EXPIRED AND NOBODY CAME BACK TO IT.** The
+baseline *was* refreshed — at `#472` and `#473`, by sessions that wrote the register entry and
+left the line standing. Three sessions then certified a full green suite against a file telling
+each of them that a green suite was impossible.
+
+**THIS IS THE DANGEROUS DIRECTION OF STALE PROSE, and it is the first of its kind recorded here.**
+Every other rot in this register is a surface claiming something it cannot support, which a reader
+discovers by looking. This one trains the reader to DISMISS a real failure as the expected one. A
+session that hit a genuine regression would have read "one failure, and it is `#377`" and moved
+on. The register itself is exempt and must stay that way: `#452b`'s "one failure, and it is
+`#377`" was true when `#452b` ran, and rewriting a log to match the present destroys the thing
+this repo is for.
+
+### THE "NEXT ACTIONS" LIST WAS AN ARCHIVE WEARING A PLAN'S HEADING
+
+`HANDOFF.md`'s section is headed *"THE NEXT ACTIONS, IN THIS ORDER — the order is load-bearing"*,
+and on 2026-12-31 its first five numbered items were all CLOSED: the fifth room (`#409`), the
+second room (`#383`), `#382` (`#405`), `#348` (`#407`). A session following it literally would
+have opened by building a room that has been served for eighteen days. It is now a pointer to
+`STATE_OF_AFFAIRS.md`'s waves, which is where the order lives, with the entries kept as the
+pattern library they became. **Two homes for one plan, and the stale one had the imperative
+heading.**
+
+### THE GATE COUNT: HANDOFF PREDICTED THIS SESSION AND WAS RIGHT
+
+`CLAUDE.md` says **TWELVE** gates. The tree has **SIXTEEN** modules that call themselves gates.
+This was investigated at length on 2026-12-13 and correctly ruled NOT a repeat of `#402`: the
+four extras (`assertion_execution`, `baseline_manifest`, `engine_baseline`, `fact_exposure`) are
+each covered by the full suite, and two cannot go in a pre-commit list at all —
+`assertion_execution --check` must EXECUTE tests to see which assertions run, and
+`engine_baseline --check` re-takes an engine capture. That record ends:
+
+> `CLAUDE.md` does not currently SAY the twelve are the quick subset — a reader can reasonably
+> take them for the whole set, which is how `#402` happened in the other direction.
+
+**Eighteen days later a session did exactly that.** This one enumerated every `--check` module
+from scratch, found sixteen, and was drafting a `#402`-repeat finding before reading the section
+that had already settled it. A finding recorded in one file and contradicted by another costs its
+re-derivation every time. `CLAUDE.md` now states the division and says not to count gates from
+the paragraph.
+
+**AND THE ENUMERATION ITSELF WAS WRONG, which is worth recording.** Grepping for the literal
+`"--check"` returned sixteen names and MISSED `prose_names` and `invariant_registry` — two gates
+this session had just run green. They take the flag without spelling it that way. A plausible
+inventory about the wrong criterion, the same family as everything else in this pair of sessions.
+
+### THE GUARD, AND THE THREE FAULTS MUTATION FOUND IN IT
+
+`test_no_state_document_contradicts_a_green_register.py`: a STATE document may not describe a
+register item as a current failure once the register's own heading declares it settled, unless
+the line **cites the entry that settled it**. The register's tail wins (`#292`), so that is the
+only question it needs to ask — no test execution, no tense detection.
+
+**THE FIRST VERSION PASSED ALL FOUR OF ITS OWN TESTS AND CAUGHT NOTHING. 0/3 arms.** Three
+faults, found only because the arms existed:
+
+1. **It captured one item number per heading and it was the wrong one.** `## #473 — `#377` IS
+   GREEN` means entry 473 took item 377 green; a single non-greedy group reads **473**. So
+   `#377` — the one item the module was written for — was never in the settled set.
+   `#405 #382 CLOSED` and `#407 #348 CLOSED` are the same shape, and the vacuity test passed
+   because it only asked whether the set was NON-EMPTY. **A non-emptiness check cannot tell a
+   right set from a wrong one.** It now names three items the register visibly settles, each of
+   them the SECOND number in its heading.
+
+2. **`FIXED` matched `## `#377` — A STANDING SUITE FAILURE, DIAGNOSED AND DELIBERATELY NOT
+   FIXED`** — a heading declaring the exact opposite. That alone kept `#377` settled after the
+   real green heading was removed, which made the derivation probe report the gate as hardcoded
+   when it was not. A keyword is not a claim; the negation has to be excluded.
+
+3. **The escape was a history-marker word list borrowed from `prose_names`, and it swallowed
+   exactly the rot.** *"Until then `#377` keeps failing"* is as stale as prose gets and carries
+   "until"; the stale table row carried "corrected". That idiom works for a NAME, which is either
+   dead or not. **A STATE is described in the same words whether the description is current or
+   historical**, so no word list can separate them. The escape is now a CITATION: it cannot be
+   satisfied by accident, it derives from the register rather than being declared, and it makes
+   the prose better — a correction that names what settled the item sends its reader somewhere.
+
+The citation rule then flagged **four more of this session's own lines**, including the `#441`
+row, which had kept its present tense through every edit above. All four now cite `#473`.
+
+**A `0.3` RATIO WAS ALSO WRITTEN AND REMOVED ON `#56` GROUNDS.** A coverage test asserted the
+corpus held more than 30% of the tree's markdown and failed at 22 of 291 — correctly, since 266
+of those live under `evidence/` and `ui_explore/` and are design records, not state. The 30% was
+a magnitude nobody had argued for. It is replaced by naming the four documents a reader opens to
+learn what is true now (`CLAUDE.md`, `HANDOFF.md`, `STATE_OF_AFFAIRS.md`, `README.md`) and
+asserting the register is NOT among them.
+
+**Mutation 4/4 with `-B`**, each arm restoring a line that really stood three days ago: the
+section heading, the state-table row, the honest-reading line, item 7's erosion claim. Plus a
+fifth arm that is a designed NON-catch and is reported as such: strip the register's green
+heading and restore the stale one, and the gate goes **silent**, which is what proves it derives
+from the record rather than hardcoding `#377`.
+
+**TWO OF THE ARMS WERE THEMSELVES FAULTY FIRST.** One replaced a PREFIX of its line, so the
+surviving tail still carried history markers and the arm read as a clean survival; one ran the
+whole module, so the vacuity check failed for its own reason and masked what the arm was asking.
+`#352` says a mutation that does not apply looks identical to one that survives — these applied
+and still lied, which is the next layer of the same lesson.
