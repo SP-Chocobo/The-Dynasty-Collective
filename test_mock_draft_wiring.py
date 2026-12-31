@@ -102,8 +102,6 @@ class MockDraftBoardComponentTests(unittest.TestCase):
         self.assertIn('render_debate_chip(screen_context.build_draft_room_context(edit_snap), key="mock_draft_edit")', block)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class StalenessAnnotationReachesBothDebateSurfaces(unittest.TestCase):
@@ -132,3 +130,7 @@ class StalenessAnnotationReachesBothDebateSurfaces(unittest.TestCase):
             self.assertIn(guard, _APP_SOURCE)
         self.assertIn("st.warning(mock_stale)", _APP_SOURCE)
         self.assertIn("st.warning(debate_stale)", _APP_SOURCE)
+
+
+if __name__ == "__main__":
+    unittest.main()

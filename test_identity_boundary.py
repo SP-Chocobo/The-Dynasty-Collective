@@ -382,8 +382,6 @@ class ManualAliasBranchContractTests(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class KeyPathIdentityNamespaceTests(unittest.TestCase):
@@ -417,3 +415,7 @@ class KeyPathIdentityNamespaceTests(unittest.TestCase):
     def test_a_kicker_does_not_resolve_onto_an_offensive_skill_row(self):
         merger = self._merger([{"name": "J Sanders", "position": "TE", "team": "CAR"}])
         self.assertIsNone(merger._find_match("Jason Sanders", position="K", team="CAR"))
+
+
+if __name__ == "__main__":
+    unittest.main()

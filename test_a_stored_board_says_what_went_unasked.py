@@ -406,8 +406,6 @@ class TheHistoryIsReadFromDiskNotFabricated(unittest.TestCase):
         self.assertEqual([r["snapshot_id"] for r in history["rows"]], ["new", "old"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class OneStoredBoardOpensOnItsOwnPage(unittest.TestCase):
@@ -593,3 +591,7 @@ class NoModifierSharesANameWithTheSharedSheet(unittest.TestCase):
                 mine |= set(_re.findall(r"\.([a-z0-9-]+)", selector))
             with self.subTest(room=name):
                 self.assertEqual(mine & shared, set())
+
+
+if __name__ == "__main__":
+    unittest.main()

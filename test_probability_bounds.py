@@ -97,8 +97,6 @@ class APerPickTakeProbabilityIsAProbability(unittest.TestCase):
                                  "player with more than certainty")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheTierDetectorDetectsRatherThanGreps(unittest.TestCase):
@@ -294,3 +292,7 @@ class TheCapsTupleBoundsWhatItActuallyBounds(unittest.TestCase):
                          "CONTEXT_ELEVATED_THRESHOLD is back -- #25 retired it with its flag, "
                          "and a bound left in place with nothing reading it is the #56 companion "
                          "problem: the next reader takes it for a live threshold")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -358,8 +358,6 @@ class RealBaselineTests(unittest.TestCase):
                 self.assertNotIn(literal, src, f"{fn.__name__} names a position directly")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class BenchAppetiteSaysWhichKindOfNumberItGave(unittest.TestCase):
@@ -430,3 +428,7 @@ class BenchAppetiteSaysWhichKindOfNumberItGave(unittest.TestCase):
                                  f"{position} is labelled {label} but has no number")
         self.assertIn(dr.APPETITE_MEASURED, seen)
         self.assertIn(dr.APPETITE_IMPUTED, seen)
+
+
+if __name__ == "__main__":
+    unittest.main()

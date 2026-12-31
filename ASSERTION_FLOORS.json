@@ -3874,9 +3874,10 @@
       }
     },
     "test_assertion_floors.py": {
-      "test_methods": 23,
+      "test_methods": 24,
       "asserts": {
-        "assertEqual": 18,
+        "assertEqual": 19,
+        "assertGreater": 1,
         "assertIn": 8,
         "assertTrue": 5
       },
@@ -3908,6 +3909,10 @@
         },
         "LegitimateChangesDoNotDemandARegenerationTests.test_adding_assertions_passes": {
           "assertEqual": 1
+        },
+        "NoTestModuleHidesClassesBehindItsOwnMainBlock.test_no_class_is_defined_after_the_main_block": {
+          "assertEqual": 1,
+          "assertGreater": 1
         },
         "TheFixtureThatSixtySKIPSDependOnIsPresent.test_modules_gate_on_the_harness_constant_rather_than_a_literal_path": {
           "assertEqual": 1

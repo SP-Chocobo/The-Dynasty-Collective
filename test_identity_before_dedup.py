@@ -134,8 +134,6 @@ class OnePersonDoesNotBecomeTwo(unittest.TestCase):
                          "firing where no single source claimed two people")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class RookieStatusCannotBeInherited(unittest.TestCase):
@@ -432,3 +430,7 @@ class TheMatrixCoversTheLeagueTheSystemIsUsedOn(unittest.TestCase):
         if len(report["axes"]["has_defense"]) == 1:
             self.assertIn("has_defense", report["constant_axes"],
                           "an axis with one observed value is not being reported as constant")
+
+
+if __name__ == "__main__":
+    unittest.main()

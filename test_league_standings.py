@@ -100,8 +100,6 @@ class TeamStandingsTests(unittest.TestCase):
         self.assertEqual(team_standings([], {}), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class StandingsRanksOrderTwoFieldsAndInventNothing(unittest.TestCase):
@@ -226,3 +224,7 @@ class TwoQuestionsAboutARecordNotOne(unittest.TestCase):
         must not trade one fabrication for another."""
         self.assertIsNone(self._row(wins=8, losses=5, fpts=1000)["ties"])
         self.assertEqual(0, self._row(wins=8, losses=5, ties=0, fpts=1000)["ties"])
+
+
+if __name__ == "__main__":
+    unittest.main()

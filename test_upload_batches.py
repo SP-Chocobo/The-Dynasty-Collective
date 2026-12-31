@@ -190,8 +190,6 @@ class ProseGatesNothingTests(unittest.TestCase):
         self.assertNotIn("format", inspect.signature(ub.record).parameters)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class AMalformedDateMustNotOUTRANKARealOneTests(unittest.TestCase):
@@ -396,3 +394,7 @@ class TheReviewSectionGroupsByBatchTests(unittest.TestCase):
                          "a second copy of the path spelling reappeared in data_merger")
         self.assertNotIn("relative_to(Path.cwd().resolve()).as_posix()", ui_source.text(),
                          "the UI surface grew its own copy of the path spelling again")
+
+
+if __name__ == "__main__":
+    unittest.main()

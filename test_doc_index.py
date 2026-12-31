@@ -164,8 +164,6 @@ class TheREADMENamesTheProgramThatIsActuallyRun(unittest.TestCase):
                               f"{name} does not name the program that is actually run")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheFastTierFigureAgreesWithTheLiveCensus(unittest.TestCase):
@@ -479,3 +477,7 @@ class NoLauncherPromisesADurationItCannotKeep(unittest.TestCase):
             self.assertIn("not frozen", said,
                           f"{rel} no longer says the silence is not a hang -- which is the "
                           f"whole repair; the number was never the point")
+
+
+if __name__ == "__main__":
+    unittest.main()

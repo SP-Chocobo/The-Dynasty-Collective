@@ -2032,8 +2032,6 @@ class TheImportAuditSaysWhatArrivedAndWhatDidNot(unittest.TestCase):
         audit, _ = ls.import_audit_from(self._snap(synced_at=ls.time.time() - 300))
         self.assertAlmostEqual(300, audit["age_seconds"], delta=5)
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheOpponentIsResolvedOrRefusedNeverGuessed(unittest.TestCase):
@@ -4963,3 +4961,7 @@ class TheProvenanceBasisSpeaksTheGrammarPagesParse(unittest.TestCase):
                     expected = "measured" if by_name[name].state == ls.MEASURED else "absent"
                     self.assertEqual(kind(raw), expected,
                                      f"{name} is {by_name[name].state} and stamps {raw!r}")
+
+
+if __name__ == "__main__":
+    unittest.main()

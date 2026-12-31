@@ -634,8 +634,6 @@ class TheAuditRoomSaysWhyAndNotJustWhether(unittest.TestCase):
         self.assertEqual(page.count('class="apip'), page.count('class="arow"'),
                          "every row must carry exactly one state pill")
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ACommandPointsAtAPanelRatherThanReprintingIt(unittest.TestCase):
@@ -2984,3 +2982,7 @@ class THESIXTHROOMPlacesAVerdictAndJudgesNone(unittest.TestCase):
                               f"{room} is a room and nothing was drawn for its tab")
         self.assertEqual(set(landing.ROOMS), set(glyphs.GLYPHS),
                          "the glyph set and the room list have drifted apart")
+
+
+if __name__ == "__main__":
+    unittest.main()

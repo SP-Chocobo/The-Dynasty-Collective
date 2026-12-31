@@ -205,8 +205,6 @@ class TheRunRecordsWhichUniverseItUsedTests(unittest.TestCase):
 #           and #222 argue for
 #   9. recorded_universe=True dropped from run_demand_reach_audit.py's call
 #        -> ...test_the_recorded_consumer_declares_itself FAILED
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheLiveUniverseIsPreferredAndTheFallbackSaysSo(unittest.TestCase):
@@ -281,3 +279,7 @@ class TheLiveUniverseIsPreferredAndTheFallbackSaysSo(unittest.TestCase):
         self.assertTrue(reason, "it fell back to the capture and said nothing about why")
         self.assertIn("no network here", reason,
                       "the reason does not name what actually went wrong")
+
+
+if __name__ == "__main__":
+    unittest.main()

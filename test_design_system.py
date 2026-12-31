@@ -485,8 +485,6 @@ class RgbaMarkerTests(unittest.TestCase):
             ds.expand_rgba_markers("__RGBA_nosuchtoken_18__")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheStreamlitThemeIsTheSamePaletteTests(unittest.TestCase):
@@ -568,8 +566,6 @@ class SharedTreatmentsAreActuallyInjectedTests(unittest.TestCase):
         self.assertIn("design_system.FONT_MONO_ATTR", self.ui)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class APillIsMeasuredOnTheGroundItsTextActuallySitsOn(unittest.TestCase):
@@ -653,3 +649,7 @@ class APillIsMeasuredOnTheGroundItsTextActuallySitsOn(unittest.TestCase):
         self.assertEqual(ds._composite_hex("rgba(255,255,255,1.0)", "#000000"), "#ffffff")
         self.assertEqual(ds._composite_hex("rgba(255,255,255,0.0)", "#123456"), "#123456")
         self.assertEqual(ds._composite_hex("rgba(0,0,0,0.5)", "#ffffff"), "#808080")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -175,8 +175,6 @@ class EveryRatchetsBareInvocationRunsItsCheck(unittest.TestCase):
                          "a ratchet exists that this list does not hold to the rule")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ThePageContractFiresOnAKeyNoProducerWrites(unittest.TestCase):
@@ -336,3 +334,7 @@ class ATOLERATEDENTRYHasToSayWhyItIsTolerated(unittest.TestCase):
 def page_contract_NEEDS_REASON() -> str:
     import page_contract
     return page_contract.NEEDS_REASON
+
+
+if __name__ == "__main__":
+    unittest.main()

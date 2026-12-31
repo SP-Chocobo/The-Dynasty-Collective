@@ -152,8 +152,6 @@ class TheClosedFormIsTheWrongNull(unittest.TestCase):
                             f"the closed form should track the PLAIN median closely")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheCliffTierCannotSeeTheReplacementLevel(unittest.TestCase):
@@ -232,3 +230,7 @@ class TheCliffTierCannotSeeTheReplacementLevel(unittest.TestCase):
 # above recompute the boundary FROM ps.CLIFF_HIGH_RATIO rather than from a literal. What this
 # file guards is the ESTIMATOR and its null, which are true whatever value the constant takes.
 # ---------------------------------------------------------------------------------------
+
+
+if __name__ == "__main__":
+    unittest.main()

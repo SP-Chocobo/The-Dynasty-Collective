@@ -517,8 +517,6 @@ class TheEvidenceLineTellsTheTruthAboutTheSumTests(unittest.TestCase):
                 self.assertIn(word, definition)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ATruncatedChairReachesTheHuman(unittest.TestCase):
@@ -638,3 +636,7 @@ class AStaleDebateIsAnnotatedNotHidden(unittest.TestCase):
                      pd.staleness_note(self._result(None, None), [{}] * 7, self._Merger())):
             self.assertIsInstance(note, str)
             self.assertIn("kept", note)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -164,8 +164,6 @@ class TheGateDoesNotAssumeADeploymentTests(unittest.TestCase):
                     self.assertNotIn(forbidden, body, f"{fn.__name__}: {forbidden}")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class RetractionIsNotDeletionTests(_Store):
@@ -295,3 +293,7 @@ class RetractionReachesTheScreenTests(unittest.TestCase):
         reason for retracting instead of deleting."""
         app = ui_source.text()
         self.assertIn("Retracted (", app)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -458,8 +458,6 @@ class TheCommittedPageShowsIt(unittest.TestCase):
         self.assertIn("ls.SECOND_RANKING_ROWS", src)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheLiveRefreshControlOnlyAppearsWhereItCanPost(unittest.TestCase):
@@ -526,3 +524,7 @@ class TheLiveRefreshControlOnlyAppearsWhereItCanPost(unittest.TestCase):
         for word in ("pulled", "ago", "picks made"):
             with self.subTest(word=word):
                 self.assertNotIn(word, control)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -904,8 +904,6 @@ class TakeProbabilityTableStructureTests(unittest.TestCase):
         self.assertGreater(crossover, 1, "the floor alone outweighs the whole named table")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class OnePlaceDecidesWhoseTurnItIs(unittest.TestCase):
@@ -1036,3 +1034,7 @@ class OnePlaceDecidesWhoseTurnItIs(unittest.TestCase):
         self.assertIn("draft_type_of", called,
                       "the UI surface resolves the draft type itself again; 3RR read off the "
                       "raw `type` string is the single largest error in the survival model")
+
+
+if __name__ == "__main__":
+    unittest.main()

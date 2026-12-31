@@ -96,8 +96,6 @@ class WhatTheHarnessMeasuresTests(unittest.TestCase):
         self.assertEqual(out["best"], "RB1", "the excluded player must not be ranked first")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheRatioReportsItsOwnResolutionTests(unittest.TestCase):
@@ -197,3 +195,7 @@ class TheModuleDoesNotClaimALineageItHasNotCheckedTests(unittest.TestCase):
 
     def test_it_names_what_would_settle_the_lineage(self):
         self.assertIn("2026", self._doc())
+
+
+if __name__ == "__main__":
+    unittest.main()

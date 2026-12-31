@@ -435,8 +435,6 @@ class SourcesSinceTests(unittest.TestCase):
         self.assertEqual(pm.sources_since(pm.mark()), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TruncationIsAnnotatedNeverDiscarded(unittest.TestCase):
@@ -503,3 +501,7 @@ class TruncationIsAnnotatedNeverDiscarded(unittest.TestCase):
         pm.record("gemini", "skeptic", response=_Gemini(finish="MAX_TOKENS"))
         cut = {r.role for r in pm.since(marker) if r.completion_state == pm.TRUNCATED}
         self.assertEqual(cut, {"skeptic"})
+
+
+if __name__ == "__main__":
+    unittest.main()

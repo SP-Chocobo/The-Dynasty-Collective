@@ -917,8 +917,6 @@ class NoPositionalSpecialCasingTests(unittest.TestCase):
                 )
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ProjectionOnlyRosterVisibilityTests(unittest.TestCase):
@@ -1055,3 +1053,7 @@ class ProjectionOnlyRosterVisibilityTests(unittest.TestCase):
         self.assertEqual(flattened, {1},
                          "fixture is single-position by construction -- so it can never "
                          "demonstrate the absence of dual-eligible projection-only players")
+
+
+if __name__ == "__main__":
+    unittest.main()

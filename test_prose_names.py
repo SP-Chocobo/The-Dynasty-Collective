@@ -417,8 +417,6 @@ class AModuleIsANameEvenWhenNothingImportsIt(unittest.TestCase):
         self.assertNotIn("prose_names_that_never_existed", universe)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheHistoryShieldsReachIsMeasuredNotAssumed(unittest.TestCase):
@@ -529,3 +527,7 @@ class TheHistoryShieldsReachIsMeasuredNotAssumed(unittest.TestCase):
             reached, 1,
             "no weak-exempt prose quotation reaches the value comparison, so the check above "
             "passes while examining nothing -- which is how it came to be 18 tautologies out of 19")
+
+
+if __name__ == "__main__":
+    unittest.main()

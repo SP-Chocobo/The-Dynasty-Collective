@@ -211,8 +211,6 @@ class TheVolatileRegistersStateReasonsTests(unittest.TestCase):
         self.assertEqual({}, eb.VOLATILE_CANDIDATE_FIELDS)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheVerdictBranchesOnWHATITISABOUTTests(unittest.TestCase):
@@ -249,3 +247,7 @@ class TheVerdictBranchesOnWHATITISABOUTTests(unittest.TestCase):
         behavioural = [d for d in found if not (d.endswith("seconds") or ".seconds:" in d)]
         self.assertEqual(1, len(behavioural), f"expected the x change to survive: {found}")
         self.assertIn("snapshot", behavioural[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

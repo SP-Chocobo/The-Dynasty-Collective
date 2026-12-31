@@ -187,8 +187,6 @@ class TheRepositorysOwnFloorsAreCurrentTests(unittest.TestCase):
         self.assertIn("test_assertion_floors.py", assertion_floors.load())
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ThePromisedGuaranteeIsActuallyKept(unittest.TestCase):
@@ -260,6 +258,68 @@ class ThePromisedGuaranteeIsActuallyKept(unittest.TestCase):
             "        self.assertEqual(1, 1)\n")
         assertion_floors.write(root=self.temp, path=self.floors)
         self.assertEqual([], assertion_floors.drops(root=self.temp, path=self.floors))
+
+
+class NoTestModuleHidesClassesBehindItsOwnMainBlock(unittest.TestCase):
+    """`#484` — A FIFTH DISABLE VECTOR, AND IT HIDES TESTS FROM A DIFFERENT INVOCATION.
+
+    `DISABLERS` counts four ways a test stops running without losing an assertion. All four hide
+    a test from the SUITE. This one does not: `unittest discover` imports a module and collects
+    every class in it, so a `if __name__ == "__main__": unittest.main()` sitting in the MIDDLE of
+    a file costs the suite nothing.
+
+    **It costs a direct run everything below it.** `python3 test_x.py` executes the module
+    top-to-bottom, reaches that block, runs `unittest.main()` on the classes defined so far, and
+    exits with `OK` — the classes after it were never defined, so nothing reports them missing.
+
+    MEASURED 2026-12-31, before the repair, across 284 committed test modules:
+
+        36 modules had at least one class after their `__main__` block
+        575 test methods were invisible to a direct run of their own module
+        a direct run of an affected module printed OK on 90.4% of its tests
+
+    The two worst were the two that matter most. `test_live_source.py` dropped **26 of 56**
+    classes. `test_round7_pages_say_only_what_they_can.py` dropped **22 of 32**, and that module
+    holds `NoPageCLIPSAFactItChoseToShow`, `ThePagesANSWERIsOnTheFirstPhoneScreen` and
+    `NoPageSCROLLSSidewaysOnAPhone` — the rendering gates `CLAUDE.md` calls the only things that
+    have caught a real defect since `#362`. `test_doc_index.py` dropped the module-count ratchet
+    that has caught drift four separate times.
+
+    WHY THIS IS WORSE THAN IT SOUNDS, given the suite covers it. `CLAUDE.md` says to run the
+    fast tier while iterating and never to hand-pick modules, and the fast tier runs through
+    `unittest`, so a session following the rule is safe. But a session that has just edited ONE
+    module and runs that file to check its work is doing the most natural thing there is, and
+    gets a green that means 90% of what it looks like. A false green during iteration is cheaper
+    to produce and more expensive to believe than one in the suite.
+    """
+
+    def test_no_class_is_defined_after_the_main_block(self):
+        import ast
+        import subprocess
+        files = subprocess.run(["git", "ls-files", "test_*.py"],
+                               capture_output=True, text=True, check=True).stdout.split()
+        self.assertGreater(len(files), 100,
+                           "git listed almost no test modules; this would pass vacuously")
+        offenders = []
+        for name in files:
+            tree = ast.parse(Path(name).read_text(encoding="utf-8"))
+            blocks = [n for n in tree.body
+                      if isinstance(n, ast.If) and isinstance(n.test, ast.Compare)
+                      and isinstance(n.test.left, ast.Name) and n.test.left.id == "__name__"]
+            if not blocks:
+                continue
+            # THE FIRST BLOCK, NOT THE LAST. `unittest.main()` calls `sys.exit()`, so execution
+            # stops at the first one it reaches; a module carrying a block mid-file AND the
+            # ordinary one at the end is still truncated by the earlier of the two. The first
+            # version of this test took `max` and all three mutation arms SURVIVED, because each
+            # injected a block BEFORE the real one and `max` then pointed past every class.
+            line = min(b.lineno for b in blocks)
+            after = [n.name for n in tree.body
+                     if isinstance(n, ast.ClassDef) and n.lineno > line]
+            if after:
+                offenders.append(f"{name}:{line} -- {len(after)} classes are invisible to a "
+                                 f"direct run: {after[:3]}")
+        self.assertEqual(offenders, [], "\n".join(["", *offenders]))
 
 
 class TheSilentDisableVectorsAreCountedAndRatcheted(unittest.TestCase):
@@ -404,3 +464,7 @@ class TheFixtureThatSixtySKIPSDependOnIsPresent(unittest.TestCase):
         self.assertEqual([], offenders,
                          f"these modules spell the capture path by hand: {offenders}. Use "
                          f"rdb.CAPTURE_PATH so a moved fixture is an error, not a mass skip.")
+
+
+if __name__ == "__main__":
+    unittest.main()

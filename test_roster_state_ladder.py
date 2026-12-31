@@ -176,8 +176,6 @@ class TheLadderComesFromLeagueStructureTests(_Rosters):
                                      dr.NEED_BONUS_MAX)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheFlexShareTermIsLoadBearingAndWasUnnamedTests(_Rosters):
@@ -260,3 +258,7 @@ class TheFlexShareTermIsLoadBearingAndWasUnnamedTests(_Rosters):
                     and r.get("need_bonus") is not None), None)
         self.assertIsNotNone(row, f"no {position} row carrying a need_bonus")
         return row["need_bonus"]
+
+
+if __name__ == "__main__":
+    unittest.main()

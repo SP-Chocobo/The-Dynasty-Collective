@@ -207,8 +207,6 @@ class NoCrossBasisHorizonTests(unittest.TestCase):
         self.assertTrue(kickers["proj_3yr"].isna().all())
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ReconciliationIsScopedToRankingsTests(unittest.TestCase):
@@ -310,3 +308,7 @@ class APositionlessRowIsNotADuplicateOfEveryOtherOneTests(unittest.TestCase):
         for kind, expected in raw["asset_type"].value_counts().items():
             with self.subTest(asset_type=kind):
                 self.assertEqual(int((loaded["asset_type"] == kind).sum()), int(expected))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -136,8 +136,6 @@ class ProvenanceTests(unittest.TestCase):
         self.assertIn("not points", self.record["_comment"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class OneReaderForEveryCaptureShapeTests(unittest.TestCase):
@@ -194,3 +192,7 @@ class OneReaderForEveryCaptureShapeTests(unittest.TestCase):
         legacy.write_text(json.dumps({"1": [{"player_id": "4034", "stats": {"rush_yd": 88.0}}]}))
         with mock.patch.object(cwl, "LEGACY_ACTUALS", str(legacy)):
             self.assertEqual(cwl.load_season("2031", "stats", self.root), {"1": {"9": {"rec": 1.0}}})
+
+
+if __name__ == "__main__":
+    unittest.main()

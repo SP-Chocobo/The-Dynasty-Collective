@@ -137,8 +137,6 @@ class TheDocstringDoesNotOverclaimItsCoverage(unittest.TestCase):
         self.assertIn("board order", names)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class AVerdictIsOnlyAFactAboutTheSuiteWhenTheMutantRanAndChangedSomething(unittest.TestCase):
@@ -303,3 +301,7 @@ class AVerdictIsOnlyAFactAboutTheSuiteWhenTheMutantRanAndChangedSomething(unitte
         self.assertFalse(ok)
         self.assertEqual(fingerprint, "")
         self.assertIn("Length of ascending", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

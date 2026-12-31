@@ -584,8 +584,6 @@ class TheCompositeWeightFormulaIsWhatItSaysItIsTests(unittest.TestCase):
                         "and `#377`'s diagnosis would need re-deriving")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class THESTANDINGFAILURESaysWhatToDoAboutIt(unittest.TestCase):
@@ -672,3 +670,7 @@ class THESTANDINGFAILURESaysWhatToDoAboutIt(unittest.TestCase):
         text = self.REPORT(0.25, self._weakest(weight=0.1))
         self.assertIn("under 0.0 days old", text,
                       "a bar nothing can clear is reported as if some age would")
+
+
+if __name__ == "__main__":
+    unittest.main()

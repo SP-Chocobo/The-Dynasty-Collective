@@ -223,8 +223,6 @@ class ForcesListOmitsWithoutAssertingTests(unittest.TestCase):
         self.assertNotIn("nearTie", payload)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class BoardViewOptionsTests(unittest.TestCase):
@@ -528,3 +526,7 @@ globalThis.document = {
         tick_rule = css[css.index(".tick {"):css.index("}", css.index(".tick {"))]
         self.assertNotIn("opacity", tick_rule)
         self.assertNotIn("grayscale", tick_rule)
+
+
+if __name__ == "__main__":
+    unittest.main()

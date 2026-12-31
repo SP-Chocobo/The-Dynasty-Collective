@@ -33951,3 +33951,80 @@ test). It sits beside the fifth (1141.0s / 189.6ms) and both are far below the f
 (1362-1552s). That does not rescue a trend — it widens the spread `#482b` retracted the trend
 over, to **189.6-258.0ms across six readings of one tree**. Two adjacent readings agreeing is
 what a quiet container looks like, not what a code change looks like.
+
+## #484 — 583 TEST METHODS WERE INVISIBLE TO A DIRECT RUN OF THEIR OWN MODULE
+
+`python3 test_x.py` executes a module top to bottom. When it reaches
+`if __name__ == "__main__": unittest.main()` it runs the classes defined SO FAR and
+`sys.exit()`s. **Anything below that block was never defined, so nothing reports it missing — the
+run prints `OK`.**
+
+Found by reading `test_doc_index.py` for an unrelated reason and noticing a `unittest.main()`
+with three more classes under it. Measured across all 284 committed test modules, counting from
+each module's FIRST such block:
+
+| | |
+|---|---|
+| modules with at least one class after their `__main__` block | **36** |
+| classes invisible to a direct run | **117** |
+| test methods invisible to a direct run | **583** |
+
+`test_doc_index.py` itself ran **13 of its 22 tests** and said `OK`. The two worst were the two
+that matter most:
+
+- **`test_live_source.py`: 26 of 56 classes, 143 tests.**
+- **`test_round7_pages_say_only_what_they_can.py`: 22 of 32 classes, 127 tests** — and that
+  module holds `NoPageCLIPSAFactItChoseToShow`, `ThePagesANSWERIsOnTheFirstPhoneScreen` and
+  `NoPageSCROLLSSidewaysOnAPhone`, the rendering gates `CLAUDE.md` calls the only things that
+  have caught a real defect since `#362`.
+- `test_doc_index.py` dropped `TheFastTierFigureAgreesWithTheLiveCensus`, the ratchet that has
+  caught the stated module count going stale **four separate times**.
+
+### A FIFTH DISABLE VECTOR, AT A DIFFERENT INVOCATION PATH
+
+`assertion_floors.DISABLERS` counts four ways a test stops running without losing an assertion —
+`@unittest.skip`, `@unittest.expectedFailure`, a leading `self.skipTest()`, a leading `return`.
+All four hide a test from the SUITE. **This one does not**: `unittest discover` imports the
+module and collects every class in it, so the suite was always complete and every green suite in
+this register stands.
+
+It hides tests from a DIRECT RUN, which is worse than it sounds precisely because the suite
+covers it. `CLAUDE.md` says to run the fast tier while iterating and never to hand-pick modules,
+so a session following the rule is safe. But a session that has just edited ONE module and runs
+that file to check its work is doing the most natural thing there is. **A false green during
+iteration is cheaper to produce and more expensive to believe than one in the suite.**
+
+### THE REPAIR
+
+Mechanical and logic-free: each block's own source lines lifted verbatim and re-appended at the
+end of its file. Every module re-parsed and its class-by-class test-method census compared before
+and after, so a move that lost anything would fail loudly rather than quietly. 117 classes and
+583 methods came back; the suite's own count moved by exactly **zero**, which is the control that
+says the repair changed an invocation path and not a test.
+
+### TWO MISTAKES OF MINE, BOTH THE SAME MISTAKE, AND MUTATION FOUND THE SECOND
+
+**The ratchet took `max(block.lineno)` and all three mutation arms SURVIVED.** Each arm injects a
+block BEFORE the one now at the end of a file, which is exactly what the defect looked like — and
+`max` then points past every class, so nothing is ever "after" it. `unittest.main()` calls
+`sys.exit()`, so **execution stops at the FIRST block**, and the test had to read `min`.
+
+**And the repair script had the identical bug**, which is how the ratchet caught the repair: it
+took `found[-1]`, moved the LAST block, and left an earlier one in place. Exactly one module has
+two — `test_design_system.py`, at lines 488 and 656 — so moving the second left 3 classes and 4
+tests still invisible, and the ratchet failed on the clean tree. The two blocks were verified
+token-identical before being collapsed to one.
+
+**The first scan carried the same error and so UNDERCOUNTED ITSELF**: it reported 36 / 115 / 575,
+and the figures above — 36 / **117** / **583** — are the recount from the first block. A
+measurement built on the same misreading as the code it measures will agree with it, which is why
+the count here was taken against `HEAD` rather than trusted from the scan that motivated the work.
+
+**Mutation 3/3** after the fix, every arm with `-B`: a block put back mid-file in
+`test_live_source.py`, in the module holding the rendering gates, and in the ratchet's own
+module. All three fire; all three files restored by SHA-256.
+
+**A SEVENTH FULL-SUITE READING**, certifying `#483`: **6018 in 1147.9s**. The last three now
+cluster at 1141.0 / 1153.2 / 1147.9s against the first four at 1362-1552s — a clean split, with
+no code change between them, which is what `#482b` retracted the trend over. Three adjacent
+agreeing readings are a quiet container, not a faster tree.

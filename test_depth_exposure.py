@@ -367,8 +367,6 @@ class NoInventedProbabilityTests(unittest.TestCase):
                 self.assertNotIn(banned, source)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class WiredIntoTeamAcquisitionValueTests(unittest.TestCase):
@@ -482,3 +480,7 @@ class WiredIntoTeamAcquisitionValueTests(unittest.TestCase):
                                              my_roster_id="1", league=self.league, mode="upside")
         self.assertNotIn("depth_exposure", upside[0])
         self.assertNotIn("depth_basis", upside[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

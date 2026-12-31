@@ -323,8 +323,6 @@ class TheCensusWasAskedAboutThisAndSaidNo(unittest.TestCase):
         self.assertEqual(boundary_census.HULL.name, "app.py")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ARedirectOfOneStoreReachesTheOther(unittest.TestCase):
@@ -372,3 +370,7 @@ class ARedirectOfOneStoreReachesTheOther(unittest.TestCase):
         src = inspect.getsource(ls.save_archived) + inspect.getsource(ls.load_archived)
         self.assertIn("league_prefs", src)
         self.assertIn("legacy_archived", inspect.getsource(ls.load_archived))
+
+
+if __name__ == "__main__":
+    unittest.main()

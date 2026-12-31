@@ -200,8 +200,6 @@ class TheRecordIsDocumentationNotAnInputTests(unittest.TestCase):
                 self.assertNotIn("baseline_provenance", code_text(path))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class NoRankingsFileIsOrderedByPositionBlock(unittest.TestCase):
@@ -388,3 +386,7 @@ class NoRankingsFileIsOrderedByPositionBlock(unittest.TestCase):
                          "a rankings file's rank column disagrees with its own values, which "
                          "is what a POSITIONAL BLOCK ordering looks like:\n  "
                          + "\n  ".join(offenders))
+
+
+if __name__ == "__main__":
+    unittest.main()

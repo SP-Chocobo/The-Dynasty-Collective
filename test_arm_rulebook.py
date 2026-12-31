@@ -148,8 +148,6 @@ class TheDriverRefusesTests(unittest.TestCase):
         self.assertIn("pricing_census", src)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class EveryArmThatCanReachTheUpsideSwitchHasABalancedSibling(unittest.TestCase):
@@ -261,3 +259,7 @@ class TheOwnerLeagueArmDoesNotInventItsDynastyStatus(unittest.TestCase):
                          "the arm's stated flag presence and the league object it hands the engine "
                          "disagree -- either the capture gained the flag and this arm drops it, or "
                          "somebody hardcoded the owner league's dynasty status")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -455,8 +455,6 @@ class ThePlayersSummaryIsRecordedAndMeansWhatItSays(unittest.TestCase):
                       "sync_league does not write players_summary, so the Import Audit room "
                       "goes back to saying the payload was thrown away")
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TheTwoWeeklyEndpointsShareOneImplementationTests(unittest.TestCase):
@@ -812,3 +810,7 @@ class TheLiveDraftRefreshCannotTouchValuation(unittest.TestCase):
         self.assertEqual(seen, ["L"],
                          "refresh_draft_state does not route through the shared draft fetch")
         self.assertEqual(self._on_disk()["draft_error"], "spied")
+
+
+if __name__ == "__main__":
+    unittest.main()
