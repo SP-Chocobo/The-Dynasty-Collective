@@ -33707,3 +33707,111 @@ repair 1 — and `#475a` removed the thing that was BLOCKING the decision rather
 
 **WAVE 0 STILL GATES EVERYTHING AND I CANNOT TOUCH IT.** None of this is usable until the
 clone-and-`start.bat` path is walked once, by the owner, on the owner's Windows machine.
+
+## #482 — THE DRAFT ROOM, RE-TIMED ON A BOARD THAT ACTUALLY BUILDS: COLD IS 3x WHAT IS WRITTEN DOWN
+
+`CLAUDE.md` asked for this in as many words — *"treat 4.1s as a floor that has probably risen,
+and re-measure before quoting it to anyone"* — and `#478` is why it had to be done properly: its
+own room survey timed all seven rooms at 0.19-0.41s and nearly published a 17x speedup, when
+what it had measured was six leagues **refusing** to price a board.
+
+### BUILDING A STATE THAT PRICES ONE (`#466`)
+
+All six of the owner's leagues refuse, each for its own good reason. The three synthetic ones
+refuse because *"no roster in this league belongs to"* the configured identity. `SYNTH16` already
+carries a 23-round snake draft with `draft_order`, `slot_to_roster_id` and 64 of 368 picks made,
+so only the SEAT was missing — and it took **two** links, not one:
+
+1. `rosters[0].owner_id` set to the configured user — the seat resolves, and the room still
+   refused with *"your seat has no pick left"*;
+2. `draft_order` is keyed by USER, not roster, so slot 1 had to be reassigned too.
+
+The first fix alone looked complete and produced a refusal in 0.03s. **A room that answers
+instantly is the signature of a refusal, not of a fast board** — which is exactly `#478`'s
+mistake reproduced one step further in.
+
+The page then rendered a real board: pick **5.01**, *"it is your pick"*, the engine's pick
+**Jahmyr Gibbs (RB, DET) MUST TAKE**, with *Jaxon Smith-Njigba 12.8 / Ja'Marr Chase 23.8 /
+Christian McCaffrey 40.8* under "Other valid options, and what each costs". Verified by reading
+the page, not by grepping it for tokens.
+
+### THE MEASUREMENT, on the real server and the production route
+
+| | `CLAUDE.md` (`#452`) | measured now |
+|---|---|---|
+| Draft Room, **warm** | 4.1s | **4.49 - 4.90s** (10 requests, two processes) |
+| Draft Room, **cold** | ~10s | **29.2s and 33.1s** (two clean processes) |
+| every other room | 0.02-0.03s | 0.025 - 0.031s |
+| engine warm-up | — | **584ms**, 9,887 players from the LIVE list |
+
+**Warm is up 12-19%. COLD IS UP 3x, AND THAT IS THE FINDING.** The other rooms match their
+recorded figure exactly, which is the control saying the container is not the cause.
+
+**The warm-up is not where the cold cost is.** The server reports its own warm-up at 584ms, so
+~28 of the ~30 cold seconds are in the FIRST BOARD BUILD.
+
+### WHERE THE FIRST BUILD GOES — AND A NUMBER I AM NOT REPORTING AS THE COLD COST
+
+cProfile on the first `draft_board_from`, which is the call the route makes:
+
+```
+draft_board_from                               1 call
+  build_snapshot
+    compute_draft_board                       17 calls    (one per intervening roster)
+      build_available_pool                    18 calls
+        _merge_across_eligibility         178,546 calls
+          merge_player                    184,036 calls
+            _resolve                       10,051 calls
+              difflib.get_close_matches     8,320 calls    <- 58% of the profiled run
+                difflib.quick_ratio     6,088,295 calls
+```
+
+**FUZZY NAME MATCHING IS THE COLD DRAFT ROOM.** Six million string-similarity comparisons behind
+8,320 `get_close_matches` calls. It is a FIRST-build cost because `_resolve`'s results are reused
+after, which is the whole of the 30s-to-4.6s gap.
+
+**THE PROFILED RUN TOOK 127 SECONDS AND THAT IS NOT THE COLD FIGURE.** cProfile charges per call,
+and six million calls is where a profiler's own overhead goes. The cold figure is the
+curl-measured 29-33s on an unprofiled process; the profile is evidence about SHAPE, not about
+duration. Recording the 127s here only so nobody later finds it in a scrollback and quotes it —
+it is the same class of mistake as `#478`'s 0.19s, a real number measured about the wrong thing.
+
+**The 17 boards are still not waste** (`#452` settled that: survival over the intervening picks
+genuinely needs them) and were not touched. **No repair is attempted here.** Fuzzy matching
+decides WHICH PLAYER a row is, so changing it is valuation-adjacent and needs `#452`'s
+byte-identical harness before a single line moves. That is the next item, not this one.
+
+### THE SUITE, RE-MEASURED — AND THE TIERS MOVED IN OPPOSITE DIRECTIONS AGAIN
+
+`__pycache__` cleared first (`#240`). Fast tier **4341 tests in 276.1s**; full suite, across four
+runs this session, **5982/1362.1s, 6001/1396.8s, 6015/1445.1s and 6017/1552.4s**.
+
+| | tests | seconds | per test |
+|---|---|---|---|
+| fast tier at `#467` | 4220 | 309.7 | 73.4ms |
+| fast tier now | 4341 | **276.1** | **63.6ms** (-13.4%, FASTER) |
+| full suite at `#467` | 5866 | 1342.5 | 228.9ms |
+| full suite now | 6017 | **1552.4** | **258.0ms** (+12.7%, SLOWER) |
+
+**That is `#452b`'s signature: one tier faster, the other slower, on the same tree.** Both moving
+together is the machine; moving apart makes a cause attributable, and the slow tier is where the
+board-building tests live. `#465`'s bigger baseline is the standing candidate and `#482`'s
+profile now names a mechanism for it — more rows means more names to resolve, and resolution is
+`difflib`.
+
+**TWO CAVEATS, BOTH LOAD-BEARING.** The four full-suite figures span **1362s to 1552s on two
+tests' difference**, which is 14% of spread with no code cause, so the slow tier's rise cannot be
+pinned to a magnitude from this pair — only its direction. And one of the four (1396.8s) had a
+`engine_baseline --check` probe of mine competing for CPU for about six minutes of it; it is
+listed for completeness and should not be used. **Re-measure before treating the slow tier's
+figure as a trend.**
+
+**THE TIMING LEAGUE IS NOT LEFT BEHIND, AND HERE IS HOW TO REBUILD IT.** `TIMING16_latest.json`
+was deleted after measuring: `data/sleeper_snapshots/` is gitignored so it would not survive the
+container anyway, and `#452b` is the item that found a guard green only because that directory
+was EMPTY -- a seventh league sitting in it is exactly the kind of thing that changes a suite
+result for a reason nobody looks for. To rebuild: copy `SYNTH16_latest.json`, set
+`league.league_id`, point `rosters[0].owner_id` at `data/sleeper_identity.json`'s `user_id`, add
+that user to `users`, **and reassign the `draft_order` key for the slot that
+`slot_to_roster_id` maps to roster 1** -- that last step is the one whose omission produces a
+convincing 0.03s refusal.

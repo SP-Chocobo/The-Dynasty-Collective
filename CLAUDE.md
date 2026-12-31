@@ -89,16 +89,29 @@ its reason. `#408` measured why: four of those six probes ask about things `sync
 already writes down, and the other two need no network call -- only that sync stop discarding
 the players payload it is handed.
 
-**THE DRAFT ROOM IS THE ONE ROUTE THAT PRICES A BOARD.** Measured 2026-12-26 at `#452`, on the
-production route: **4.1s warm** for a 16-team IDP league, ~10s cold. `from_snapshot` writes
-`draft_board: None` with a reason and does NOT build one -- every room shares that call and the
-other six make no draft claim, which is why they serve in 0.02-0.03s.
+**THE DRAFT ROOM IS THE ONE ROUTE THAT PRICES A BOARD.** Re-measured 2026-12-31 at `#482`, on
+the production route, on a board that ACTUALLY BUILDS: **4.49-4.90s warm** for a 16-team IDP
+league and **29-33s COLD**. `from_snapshot` writes `draft_board: None` with a reason and does NOT
+build one -- every room shares that call and the other six make no draft claim, which is why they
+serve in 0.02-0.03s (measured again at 0.025-0.031s, the control that says the container is not
+the cause).
 
-**AND THAT 4.1s PREDATES `#465`'s BASELINE.** The refreshed exports carry 783 projection rows
-and every board build reads all of them; the slow test tier got 16.4% more expensive per test
-over the same interval with a board-building cause as the leading candidate (see Tests, above).
-Nobody has re-timed the production route since. **So treat 4.1s as a floor that has probably
-risen, and re-measure before quoting it to anyone** -- it is the figure the owner will feel.
+**COLD IS 3x WHAT THIS LINE USED TO SAY, AND THE WARM-UP IS NOT WHERE IT GOES.** The engine
+reports its own warm-up at 584ms for 9,887 players, so ~28 of the ~30 cold seconds are the FIRST
+BOARD BUILD. `#482` profiled it: `build_available_pool` -> `merge_player` -> `_resolve` ->
+**`difflib.get_close_matches`**, 8,320 calls behind **6.1 million** `quick_ratio` comparisons.
+Fuzzy name matching IS the cold Draft Room, and it is a first-build cost because `_resolve`'s
+results are reused after -- which is the whole of the 30s-to-4.6s gap. **No repair is made:
+fuzzy matching decides WHICH PLAYER a row is, so it is valuation-adjacent and needs `#452`'s
+byte-identical harness first.**
+
+**A ROOM THAT ANSWERS INSTANTLY IS THE SIGNATURE OF A REFUSAL, NOT OF A FAST BOARD.** All six of
+the owner's leagues decline to price one, each for its own good reason, and `#478` timed those
+refusals at 0.19-0.41s and nearly published a 17x speedup. `#482` had to BUILD a seat to get a
+board, and needed **two** links to do it -- a roster's `owner_id` AND `draft_order`, which is
+keyed by user rather than by roster. Fixing only the first produced a refusal in 0.03s that
+looked exactly like success. **Before quoting any Draft Room timing, confirm the page priced a
+board by READING it.**
 
 **THIS LINE SAID "~2s warm, ~10s on the first request" AND WAS WRONG BY 4x.** `#452` measured
 the real route at 9.3-10.6s warm before its repair: the stated "first request" figure was in
@@ -157,8 +170,32 @@ why such a map must not be built: it "rots SILENTLY: it would skip the test that
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
 
-Re-measured 2026-12-28 at `#467`, `__pycache__` cleared first: the fast tier is **4220 tests
-in 309.7s** and the full suite is **5866 in 1342.5s**.
+Re-measured 2026-12-31 at `#482`, `__pycache__` cleared first: the fast tier is **4341 tests in
+276.1s**. The full suite was run FOUR times this session, on near-identical trees:
+**5982/1362.1s, 6001/1396.8s, 6015/1445.1s, 6017/1552.4s**.
+
+**THE TIERS MOVED IN OPPOSITE DIRECTIONS AGAIN, WHICH IS `#452b`'s SIGNATURE.** Against `#467`:
+
+| | tests | seconds | per test |
+|---|---|---|---|
+| fast tier at `#467` | 4220 | 309.7 | 73.4ms |
+| fast tier at `#482` | 4341 | **276.1** | **63.6ms** (-13.4%, FASTER) |
+| full suite at `#467` | 5866 | 1342.5 | 228.9ms |
+| full suite at `#482` | 6017 | **1552.4** | **258.0ms** (+12.7%, SLOWER) |
+
+Both tiers moving together is the machine; moving apart makes a cause attributable, and the slow
+tier is where the board-building tests live. `#465`'s bigger baseline is the standing candidate
+and **`#482`'s Draft Room profile now names a mechanism for it** -- more rows means more names to
+resolve, and resolution is `difflib`.
+
+**TWO CAVEATS, BOTH LOAD-BEARING, AND THEY ARE WHY THIS IS A DIRECTION AND NOT A MAGNITUDE.**
+The four full-suite figures span **1362s to 1552s on two tests' difference** -- 14% of spread
+with no code cause between them -- so nothing here pins the slow tier to a number. And the
+1396.8s run had a probe of mine competing for CPU for about six minutes; it is listed for
+completeness and must not be used. **Re-measure before budgeting from any single figure.**
+
+Previously, 2026-12-28 at `#467`: the fast tier was **4220 tests
+in 309.7s** and the full suite was **5866 in 1342.5s**.
 
 **BOTH TIERS MOVED TOGETHER AGAIN, WHICH IS THE MACHINE'S SIGNATURE -- EXCEPT THE SLOW TIER
 MOVED MOST, AND THERE IS A CODE-SHAPED CANDIDATE FOR WHY.** Against `#452b`: fast tier per-test
@@ -181,9 +218,11 @@ tier by 22.9%.
 container, and the fast tier builds boards too, which is why it rose as well. **Re-measure
 before treating either figure as a trend.** The honest version is useful and a guess is not.
 
-The fast tier is **71.9% of the tests for 23.1% of the time**, in line with `#452b`'s 23.6% and
-no longer the 18% that every pair before `#452` held -- that ratio moved when `#452` made boards
-cheaper, not now.
+**AND THE RATIO WENT BACK.** At `#482` the fast tier is **72.1% of the tests for 17.8% of the
+time**. `#467` read 71.9% / 23.1% and said the 23% was `#452`'s doing and was the new normal --
+two measurements later it is 17.8%, which is the 18% every pair BEFORE `#452` held. So the share
+of time is not a property of the tree; it tracks whichever tier the machine or the baseline is
+currently punishing, and a ratio quoted from one pair is a reading rather than a fact.
 
 Previously, 2026-12-26 at `#452b`: the fast tier was **4039 tests in 271.7s** and the full suite
 **5670 in 1151.3s**.

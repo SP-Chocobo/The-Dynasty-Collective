@@ -864,9 +864,15 @@ async def draft_room(request):
 
     THE BOARD IS BUILT HERE AND NOWHERE ELSE. `from_snapshot` writes `draft_board: None` with
     a reason beside it, so every room's reads are answered and `page_contract` has a producer
-    to check against -- but it does not PRICE one, because a board build is about two seconds
-    warm and the Roster, Matchup and League rooms make no draft claim. This route fills the
-    key it was handed empty.
+    to check against -- but it does not PRICE one, because a board build is **4.5-4.9s warm and
+    29-33s cold** (`#482`, re-measured on the production route) and the Roster, Matchup and
+    League rooms make no draft claim. This route fills the key it was handed empty.
+
+    THIS DOCSTRING SAID "about two seconds warm" UNTIL `#482`, which was `#452`'s own corrected
+    figure one revision stale and then another 12-19% out of date. The number here exists to
+    justify NOT pricing a board in `from_snapshot`, and at 30 seconds cold that argument is
+    stronger than when it was written -- but a figure in prose is a figure with a date, so
+    re-measure rather than quoting this one.
 
     UNDER THE SAME LOCK, for the same reason `_fx_for_league` takes it: `set_league_format`
     mutates the shared merger, and `draft_board_from` calls it.
