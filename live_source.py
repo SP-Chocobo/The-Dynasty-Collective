@@ -244,6 +244,7 @@ def _week_for_league(league: dict, nfl: dict | None):
 #: Fields NOT listed came straight off the snapshot and say so; inventing a call name for them
 #: would be worse than the generic sentence.
 BASIS_CALL = {
+    "roster_census": "live_source.roster_census",
     "structural_holes": "live_source.holes_from",
     "bye_profile": "live_source.bye_profile_from",
     "thin_positions": "depth_chart.positional_depth",
@@ -1162,9 +1163,16 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # CHEAP: `draft_from` reads the capture and prices nothing. When a draft IS there, the
     # reason says why no board came with it rather than leaving the key bare (`#187`).
     draft_board_why = draft_why or (
-        "this snapshot carries a draft and this read did not price it \u2014 a board build "
-        "costs about two seconds and the three rooms that share this call make no draft "
-        "claim. The Draft Room prices it on request")
+        "this snapshot carries a draft and this read did not price it \u2014 a board build is "
+        "by far the most expensive thing this app does, and the rooms that share this call "
+        "make no draft claim. The Draft Room prices it on request")
+    # `#490`: THIS SENTENCE SAID "costs about two seconds" AND THE OWNER READS IT. `#452`
+    # measured 4.14s and `#482` re-measured the real route at 4.5-4.9s warm and 29-33s COLD --
+    # so the figure was 2x out warm and 15x out cold, on a page rather than in a docstring.
+    # `#482` corrected `server.py`'s copy of it and left this one, which is the second home it
+    # had (`#126`). It now states the SHAPE and no magnitude at all, because `#482b` is the
+    # entry about a figure in prose being read past its own caveat: a sentence with no number
+    # in it cannot go 15x stale.
     #: `#385`. None until a merger prices the roster: an unpriced roster would make every
     #: option cost 0.0 against an optimum of 0.0, which is not a cheap decision, it is no
     #: measurement at all (`#187`).
@@ -1241,9 +1249,14 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     placeholders = league_format.placeholder_slots(_holes_lid or None)
     if owner_unresolved or roster_unfilled:
         holes, profile, refusal = None, None, ""
+        # `#468` again: an unresolved owner is a READ failure and an undrafted roster is a
+        # legitimate state, so the census reuses whichever sentence already describes the
+        # cause rather than composing a third one (`#126`).
+        census, census_why = None, (owner_unresolved or roster_unfilled)
     else:
         holes = holes_from(rows, positions, placeholders)
         profile, refusal = bye_profile_from(rows, positions)
+        census, census_why = roster_census(rows, positions)
 
     # `#459`: THE OWNER'S SUBMITTED LINEUP, not the one `optimize_lineup` would recommend.
     # `lineup_cautions` returns None when no lineup was submitted, which is the state
@@ -1298,6 +1311,9 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # `#468`: THE EMPTY-ROSTER CASE IS NOT_COMPUTED, NOT READ_FAILED. An unresolved owner
         # is a real read failure and keeps READ_FAILED; a roster nobody has drafted into is a
         # legitimate state, and painting it as a fault is what `#422` and `#424` are about.
+        (Field("roster_census", census, MEASURED) if census is not None
+         else Field("roster_census", None,
+                    READ_FAILED if owner_unresolved else NOT_COMPUTED, census_why)),
         (Field("structural_holes", holes, MEASURED) if not (owner_unresolved or roster_unfilled)
          else Field("structural_holes", None,
                     READ_FAILED if owner_unresolved else NOT_COMPUTED,
@@ -1416,6 +1432,12 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         # renders an absence rather than a table of free swaps.
         "lineup_options": options,
         "roster": jsonable_rows(rows),
+        # `#490`. CHEAP and shared: a census walks the roster once and reads no baseline, so
+        # every room gets it for microseconds -- unlike the board, which is why that one is
+        # `None` with a reason two keys up. The Draft Room places it on its EMPTY state, where
+        # the owner has no next pick and the room has nothing else true to say.
+        "roster_census": census,
+        "roster_census_why": census_why,
         "structural_holes": holes,
         "lineup_cautions": cautions,
         "_provenance": {
@@ -1992,6 +2014,134 @@ def price_rows(rows: list[dict], merger, contested: set | None = None) -> list[d
                     "projection": float(proj) if proj is not None else 0.0,
                     "projected": proj is not None})
     return out
+
+
+#: Why a roster census could not be taken, by cause. One home, because the page places a
+#: reason and never composes one (`#338`), and an absence without its reason is the defect
+#: `#187` exists to forbid.
+WHY_NO_CENSUS = {
+    "no_roster": ("this capture carries no roster for your seat, so there is nothing to take "
+                  "a census of -- that is a gap in the import, not an empty team"),
+    "no_slots": ("this league's roster_positions did not arrive, so there is no starting "
+                 "requirement to measure a roster against"),
+}
+
+#: Slots that hold no player and must never be counted as a starting requirement for one.
+#: `#450` is why this is a named set rather than a guess: the owner's 16-team league uses K as
+#: a PLACEHOLDER for 2027 rookie picks, so a K slot there is not a demand for a kicker.
+NON_PLAYER_SLOTS = frozenset({"BN", "TAXI", "IR"})
+
+
+def roster_census(roster: list[dict] | None, roster_positions: list[str] | None
+                   ) -> tuple[dict | None, str]:
+    """What this roster HOLDS against what the league REQUIRES, split by what is known.
+
+    `#490`, and it exists because the owner has no next pick in any league he owns -- so the
+    one room that prices a board correctly refuses on all six, and the question he actually has
+    between drafts ("what is my roster worth and where is it thin") had no surface at all.
+
+    FOUR STATES PER PLAYER, NOT TWO. `#479` split "unpriced" from "unmeasured" at the player
+    level; this is the same split counted at the roster level, which is what makes the census
+    worth more than the `priced` flag it replaces:
+
+        priced          a provider priced him as a dynasty asset
+        projected_only  no price, but the engine holds a point projection -- measured as a
+                        PRODUCER, unmeasured as an ASSET, which are different questions
+        nothing         neither, and the row says so
+        unknown         the row carries no `projected` flag AT ALL, which is not the same as
+                        carrying False (`#187`). Rows captured before `#479` are in this state
+                        and the page must not call them "nothing on file".
+
+    FLEX SLOTS ARE NAMED, NEVER DISTRIBUTED. `dedicated_slots` counts only the slots that one
+    position alone can fill. A FLEX slot admits several, and splitting it across them -- "0.33
+    of a FLEX belongs to RB" -- would invent a requirement the league never stated (`#56`: a
+    bound is not a threshold, and this would be a magnitude nobody argued for). They come back
+    in `flex` with what each admits, taken from `player_universe.FLEX_SLOT_POSITIONS`, which is
+    the one home `lineup_optimizer` already reads for exactly this.
+
+    THE POSITIONS COME BACK IN THE LEAGUE'S OWN ORDER -- the sequence `roster_positions` lists
+    them in, which Sleeper writes in football order -- and anything held at a position the
+    league names no dedicated slot for is appended after it. A page places them as given and
+    must not re-sort them, which is `#437`'s rule: the producer ordered this family.
+
+    `value` sums the PRICED rows only and `value_covers` says how many of how many, because a
+    total over some of them is the defect `total_row` already records for held picks. A roster
+    with no priced row at all returns `value: None` with a reason rather than `0.0`.
+    """
+    if not roster:
+        return None, WHY_NO_CENSUS["no_roster"]
+    if not roster_positions:
+        return None, WHY_NO_CENSUS["no_slots"]
+
+    import player_universe as pu
+
+    # DICT INSERTION ORDER IS THE LEAGUE'S OWN ORDER, and that is the whole ordering decision
+    # (`#338`). Sleeper lists `roster_positions` in football order -- QB, RB, RB, WR, WR, TE,
+    # FLEX -- so reading it in sequence gives a reader the order they expect without this
+    # module inventing a rank or borrowing one from a UI module. Sorting alphabetically instead
+    # put DB and DL at the top of an IDP roster; hard-coding QB-first would have been a second
+    # copy of an order `data_merger.POSITION_CODES` and `draft_board_ui` already spell, and a
+    # producer that imports a UI module to borrow one is worse than either.
+    dedicated: dict[str, int] = {}
+    flex: dict[str, int] = {}
+    for slot in roster_positions:
+        raw = str(slot).strip().upper()
+        if raw in NON_PLAYER_SLOTS:
+            continue
+        if raw in pu.FLEX_SLOT_POSITIONS:
+            flex[raw] = flex.get(raw, 0) + 1
+        else:
+            dedicated[raw] = dedicated.get(raw, 0) + 1
+
+    def state_of(row: dict) -> str:
+        if row.get("priced"):
+            return "priced"
+        flag = row.get("projected")
+        if flag is True:
+            return "projected_only"
+        if flag is False:
+            return "nothing"
+        return "unknown"          # absent is not False (`#187`)
+
+    held: dict[str, list[dict]] = {}
+    for row in roster:
+        held.setdefault(str(row.get("position") or "").strip().upper(), []).append(row)
+
+    def block(position: str, rows: list[dict]) -> dict:
+        counts = {"priced": 0, "projected_only": 0, "nothing": 0, "unknown": 0}
+        total = 0.0
+        for row in rows:
+            counts[state_of(row)] += 1
+            if row.get("priced"):
+                total += float(row.get("value") or 0.0)
+        out = {"position": position, "dedicated_slots": dedicated.get(position, 0),
+               "held": len(rows), **counts,
+               "value_covers": {"priced": counts["priced"], "of": len(rows)}}
+        out["value"] = round(total, 1) if counts["priced"] else None
+        if out["value"] is None:
+            out["no_value_why"] = ("no player at this position carries a dynasty price, so "
+                                   "there is no total to take -- not a total of zero")
+        return out
+
+    # The league's slots first, in the league's order; then whatever the roster holds that the
+    # league named no dedicated slot for -- a K in a league with no K slot is a real holding and
+    # a real 0 of demand, so it is a row, not a silence.
+    order = list(dedicated) + sorted(set(held) - set(dedicated))
+    positions = [block(pos, held.get(pos, [])) for pos in order]
+    grand = {k: sum(p[k] for p in positions)
+             for k in ("held", "priced", "projected_only", "nothing", "unknown")}
+    priced_value = [p["value"] for p in positions if p["value"] is not None]
+    grand["dedicated_slots"] = sum(p["dedicated_slots"] for p in positions)
+    grand["value"] = round(sum(priced_value), 1) if priced_value else None
+    grand["value_covers"] = {"priced": grand["priced"], "of": grand["held"]}
+    if grand["value"] is None:
+        grand["no_value_why"] = ("not one player on this roster carries a dynasty price, so "
+                                 "there is no total to take -- not a total of zero")
+    return {"positions": positions,
+            "flex": [{"slot": s, "count": n,
+                      "admits": sorted(pu.FLEX_SLOT_POSITIONS[s])}
+                     for s, n in sorted(flex.items())],
+            "total": grand}, ""
 
 
 def thin_from_depth(depth: dict, my_key: str) -> list[dict]:

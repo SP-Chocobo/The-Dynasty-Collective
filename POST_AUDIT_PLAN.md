@@ -34335,3 +34335,241 @@ keyboard. Six `#56` decisions need magnitudes nobody should invent. Wave 3's thr
 builds, and the Draft Room's off-season shape is a decision before it is one. That is a
 different shape of remaining work from the one this document opened with, and saying so is the
 regrounding.
+
+## #490 — THE ROOM THAT PRICES A BOARD ANSWERS NOTHING WHEN NO BOARD WILL BUILD
+
+The owner chose option (c): build the roster-intelligence surface. This is it, and the first
+half of the work was finding out what it may honestly contain.
+
+**THE STATE IT IS FOR.** `#478` timed all six of the owner's leagues declining to price a
+board — 0.19–0.41s apiece, each refusal for its own good reason — and `#482` had to BUILD a
+seat, with two links rather than one, to get a board at all. So for most of the year the one
+room in this app that answers "who should I take" opens on a single sentence saying it cannot.
+That is correct behaviour (`#187`: the absence carries its reason) and it is also the whole
+page.
+
+**WHAT THE PANEL MAY NOT CONTAIN, AND WHY THAT WAS THE DESIGN.** The obvious thing to put
+there is leverage — *which position should I buy* — and there are exactly two ways to compute
+one, both shut:
+
+| route | why it is shut |
+|---|---|
+| read it off a stored board | `draft_history`'s own contract: "this store is OBSERVATIONAL HISTORY, never an engine input… must never be read back into valuation, candidate selection or scarcity". `test_cdme_ingestion_boundary` lists it among modules CDME may never import |
+| price a fresh board | `#488` measured the cold build at **25.2s**, `#482` at **29–33s** end to end. A second route that priced one would double the most expensive thing this app does, to answer the question the Draft Room already answers whenever it can |
+
+So the panel stops at what the roster HOLDS, leverage stays with the board, and the refusal
+stays first and un-softened. A gate holds that last part, because all three of the things it
+holds would look like improvements to a later editor.
+
+**THE PRODUCER.** `live_source.roster_census(roster, roster_positions)` — beside `price_rows`,
+which is where the fact is decided (`#126`). Four states per player, not two, because `#479`
+split "unpriced" from "unmeasured" and `#474b`/`#476` make that split real: a vendor that
+prices below its own zero has its price withheld and its projection kept.
+
+    priced          a provider prices him as a dynasty asset
+    projected_only  no price, a point projection — unmeasured as an ASSET, measured as a
+                    PRODUCER, which are different questions about different things
+    nothing         neither
+    unknown         the row carries no `projected` key AT ALL. Not False (`#187`)
+
+Three decisions inside it are worth the record:
+
+- **Flex slots are NAMED, never distributed.** "0.33 of a FLEX belongs to RB" is a magnitude
+  nobody argued for (`#56`). They come back with what each admits, read from
+  `player_universe.FLEX_SLOT_POSITIONS` — the one home `lineup_optimizer` already uses.
+- **The positions come back in the LEAGUE's own order**, by reading `roster_positions` in
+  sequence. Sorting alphabetically put DB and DL above QB on an IDP roster; hard-coding
+  QB-first would have been a third copy of an order `data_merger.POSITION_CODES` and
+  `draft_board_ui` already spell, and a producer that imports a UI module to borrow one is
+  worse than either. A page places the order and may not re-sort it (`#437`).
+- **The total covers the priced rows only and says how many of how many**, and a roster with
+  nothing priced returns `value: None` with a reason rather than `0.0` — the same shape
+  `total_row` already uses for held picks.
+
+**THE COMMITTED FIXTURE HAD TO CHANGE, AND THAT IS THE `#445` LESSON AGAIN.** Both arms of
+`make_draft_fixture` gave every seat an EMPTY roster — right for a draft in progress, wrong
+for the state the quiet arm is named after, since a league whose draft Sleeper no longer lists
+is a league whose rosters are full. With it unchanged the census returned `None`, the
+committed page rendered a refusal under a refusal, and no rendering gate would ever have seen
+the panel. The no-draft arm now seats nine real capture ids chosen so that all three reachable
+states are on one roster:
+
+| | | |
+|---|---|---|
+| priced | 6 | Josh Allen, Jahmyr Gibbs, Kenneth Walker, Ja'Marr Chase, Malik Nabers, Brock Bowers |
+| projected_only | 2 | Alvin Kamara, Xavier Hutchinson — the player `WHY_UNPRICED_BUT_PROJECTED` names |
+| nothing | 1 | Will Mallory |
+
+against `QB, RB, RB, WR, WR, TE, FLEX, BN, BN, BN`: 3 RB on 2 slots, 3 WR on 2, 2 TE on 1,
+**498.4 over 6 of 9**. The fourth state, `unknown`, is NOT reachable from a live producer and
+the fixture must not fake it; a crafted row in `test_roster_census` exercises it instead.
+
+**TWO DEFECTS THE GATES WERE GREEN ON AND READING THE PAGE FOUND** (`#362`, for the nth time):
+
+1. The coverage note read **"1 carry neither"**. No assertion in 42 could have caught a verb.
+2. At 360px the headers rendered **"STARTSHELD PRICED"** — the first two words touching.
+   Nothing overflowed, so the clipping gate passed it. Copied from `otbl`, which has three
+   columns and needs no header gutter; five do.
+
+A third was a stale magnitude on the way past: `draft_board_why`'s page-visible sentence said
+a board build "costs about two seconds", which `#482` had already made 2x wrong warm and 15x
+wrong cold. It states no magnitude now.
+
+**MUTATION: 13/13 caught, 13/13 applied**, every arm under `-B` (`#443`) with each restore
+verified by SHA-256. Two survived the first battery and both were real holes:
+
+- **E, the priced-only sum, SURVIVED.** The test gave its unpriced row `value=0.0`, so
+  deleting the guard changed nothing. `price_rows` does write 0.0 there today — which is
+  exactly why a test built from today's data cannot defend the guard. What the guard defends
+  is `#346`'s companion-field shape: the number is neutral, the FLAG is the fact. The test
+  now hands an unpriced row a 99.0 it must not reach the total.
+- **K, dropping a player from the fixture, SURVIVED** because the script's check compared the
+  census against a dict derived from the same tuple — delete a player and both sides move
+  together. A verification that cannot fail is not one (`#352`). It now asserts absolutely
+  that all three reachable states OCCUR, which is a fact about the rendering rather than
+  about the tuple, and three separate arms catch it.
+
+**AND THE BATTERY CONTAMINATED THE TREE, WHICH IS WORTH MORE THAN THE ARM THAT DID IT.** The
+arm that survived did so by SUCCEEDING: `make_draft_fixture.py` ran to completion with a
+player removed and wrote the committed fixture with eight rows. The harness restored the
+SCRIPT and not the files the script emits, so the next arms ran against a contaminated tree
+and two were scored against a test failing for that reason. `engine-measurement` records this
+hazard about `--out` on a tracked path; this is the same hazard one layer up, and the harness
+now SHA-checks every file an arm can emit and says so in its own output.
+
+**Not built, deliberately:** the leverage claim above; a census on any page that prices a
+board; any per-player detail, which the Roster room already places and this panel points at
+rather than copying (`#126`).
+
+**THREE MORE DEFECTS THE CERTIFYING SUITE FOUND IN MY OWN WORK**, which is the argument for
+running it rather than the thirteen gates alone — all thirteen were green on every one:
+
+1. **The panel stated a unit it never priced in.** `unit_note` is not a sentence, it is the
+   second half of `#453`'s lifted-reason machinery: it exists to REPLACE the caveat that
+   `currency_stamp` would otherwise hang in each cell's `title`. I printed bare numbers and
+   called the note anyway, so two gates fired together — "draft_none.html states a unit it
+   never prices in" and "typesets a note covering nothing". Both were right. The worth cells
+   wear `currency_stamp(value, "")` now, which is the lifted form, and the note covers them.
+2. **The regenerated fixture grew a live POST button.** These fixtures had not been
+   regenerated since before `#470` added `league_id`, so the first regeneration in months put
+   a refresh form on a committed page with no server behind it — `#365`'s rule for links,
+   broken by a form. `test_the_committed_fixtures_carry_no_league_so_no_page_can_grow_one`
+   caught it, and its own docstring says the decision is the author's to make deliberately:
+   *"If a fixture ever gains a `league_id`, this fails and whoever added it has to decide
+   deliberately whether that page should carry a live control."* It should not.
+   `make_draft_fixture` drops the key, with that reasoning written at the line that does it.
+3. **`roster_census` joined the one-cause collapse and a pin had to grow.** An unresolvable
+   owner means no roster, so no census: seven fields became eight. That is the pin working as
+   `#459` designed it, and the docstring records the growth the way `#459` did.
+
+4. **A comment that quoted a CSS selector counted as that selector.** After
+   `assert_no_class_is_already_claimed` refused a rule restyling `.currency` from this page's
+   sheet — correctly; a page sheet may not restyle a class the shared sheet owns — I removed
+   the rule and wrote the refused selector into the comment explaining why.
+   `NoModifierSharesANameWithTheSharedSheet` then failed on it: that gate does not strip
+   comments, where the builder's own does. **This is the third time in one session.** `#475a`
+   was a docstring that quoted the call it replaced and thereby became a seventh call site;
+   `#487` was a comment that quoted the guard it described. The rule is: describe, never
+   quote. It is now written at the site, without the quotation.
+
+**AND I ALMOST SHIPPED A SECOND, UNRELATED CHANGE INSIDE THIS ONE** — see `#490b`. Regenerating
+the fixtures rewrote the LOUD arm too, and that arm is months stale: its board's #1 moved from
+Jayden Higgins to Josh Allen. That is a real and overdue correction and it is NOT this item, so
+`ui_explore/draft_fixture.json` was restored to its committed content and the finding written
+up separately. One commit, one change.
+
+`test_roster_census.py` — 42 tests. Fast tier 214 → 215 modules, and the ratchet caught the
+stated count in `CLAUDE.md` on the day it was written, for the fifth time.
+
+## #490b — THE COMMITTED DRAFT FIXTURE PREDATES THREE ITEMS, AND NOTHING SAYS SO
+
+Found by regenerating it for `#490` and diffing. `ui_explore/draft_fixture.json` has not been
+rebuilt since before `#465`, `#468` and `#470`, and the drift is not cosmetic:
+
+| key | committed | what `make_draft_fixture` produces today | the item it predates |
+|---|---|---|---|
+| `draft_board.candidates[0]` | Jayden Higgins (WR) | **Josh Allen (QB)** | the baseline refreshes at `#465`/`#474`/`#476` |
+| `structural_holes` | `['FLEX','QB','RB','TE','WR']` | **`None`** + a reason | `#468` — an empty roster is a legitimate state, not five holes |
+| `league_id` | `None` | `'FIX'` | `#470`, which added the key |
+| `current_week_why`, `special_format`, `format_removes`, `placeholder_slots` | absent | present | `from_snapshot` grew them |
+
+**WHY THIS IS NOT A ONE-LINE FIX.** `test_it_shows_the_UNPLACED_row_which_is_the_boards_own_leader`
+passes today because the committed board's #1 is a rookie the rookie chart cannot price, which
+is what exercises the unplaced-row rendering. On the current baseline board #1 is Josh Allen,
+every candidate is on the chart, and that rendering goes unexercised — `#445`'s failure mode
+exactly, arriving as a side effect of a correct refresh. Regenerating therefore requires
+re-establishing that case deliberately, plus a fresh look at `draft.html` and
+`draft_placeholders.html`, which is an item and not a step.
+
+**NO TEST REGENERATES THESE AND COMPARES**, which is why the drift was silent through three
+items and a green suite each time. `#332` pins committed PAGES against their builders; nothing
+pins a committed FIXTURE against its generator. That is the repair worth making, and it is the
+half that stops this recurring.
+
+## #490c — THE OWNER RULED OUT THE QUESTIONABLE DISCOUNT, AND THE CAUSE IS IN THE PULL AFTER ALL
+
+2027-01-01, in his own words:
+
+> "idk if questionable should dock value. just a note about the nature of the cause if
+> possible, but thats more beat territory, not sleeper pull data."
+
+**THIS CLOSES THE LARGEST OPEN `#56` ITEM, AND IT CLOSES IT AS "THE CODE IS ALREADY RIGHT".**
+`STATE_OF_AFFAIRS.md` §5.1 called a missing `Questionable` key in `HEALTH_DISCOUNT_RATE` "the
+largest single gap in this document" and asked for a magnitude. There is no magnitude: the
+ruling is that the designation does not dock value. `GAMES_MISSED_PRICED` stays as it is —
+`IR` 4, `PUP` 4, `Out` 1, `Doubtful` 0.5 — and `Questionable` stays in
+`GAME_TIME_CALL_DESIGNATIONS`, recognised and unpriced, which is now a DECISION rather than an
+absence. Nothing is built for this item; what changes is that a document stops asking.
+
+**THE SECOND HALF OF THE RULING IS BUILDABLE AND HIS OWN CAVEAT IS WRONG, USEFULLY.** Measured
+on `data/sleeper_snapshots/players_nfl.json`, 12,229 rows, today:
+
+```
+injury_status across the whole pull   (none) 11365   IR 361   Questionable 329
+                                      NA 93   Out 50   PUP 19   Sus 5   Doubtful 5   COV 2
+
+injury_body_part on the 329 Questionable rows
+  Undisclosed 91   Knee 49   Ankle 25   Concussion 19   Shoulder 17   Hamstring 16
+  Foot 12   Back 11   Illness 7   Groin 7   Elbow 6   Head 6   (and a tail)
+```
+
+So the coarse cause IS in the Sleeper pull — `injury_body_part` on **238 of 329**, plus
+`injury_start_date` on the row and a terse `injury_notes` on 22 of them ("Fracture",
+"Surgery"). What is NOT there is the beat reporting: no practice participation, no expected
+return, no tone. **And the 91 "Undisclosed" are themselves a fact worth placing rather than a
+blank** — Sleeper states the absence as a literal, which is `#187`'s shape handed over for
+free.
+
+`STATE_OF_AFFAIRS.md` §5.1 cites **290** Questionable players and that figure is not wrong: it
+was measured on the engine's capture-backed universe (9,887 rows), and this one is the full
+Sleeper dump (12,229). Two populations, two true counts, and naming which is the whole of the
+difference.
+
+**NOT BUILT HERE.** Carrying `injury_body_part` through `roster_rows` to a room is a producer
+change, a page change and a fixture, and `#490` was finished. It is the next item, and it is
+cheap now that the measurement exists.
+
+## #490d — THE ROOKIE BASELINE'S "FUTURE" PICK ROWS AGED INTO THE PRESENT AT MIDNIGHT
+
+`test_rookie_draft.ReachabilityAndKnownDefectsTests.test_the_existing_suite_only_exercises_distances_production_cannot_reach`
+fails on the **unmodified tree at `772828b`** — verified in a detached worktree, so it is not
+`#490`'s doing. Its premise:
+
+```python
+year = datetime.date.today().year
+... self.assertNotIn(0, reachable,
+      "distance 0 now has a flat row; the current-year draft used to be priced by exact slot")
+```
+
+The date is now 2027-01-01, so `year + 0` is **2027**, and the baseline carries a flat
+`2027 Random Rd 1` row because it was built when 2027 was a future season. `reachable` is
+`[0, 1]` where the test requires `0` to be absent.
+
+**THIS IS A DATA FINDING WEARING A TEST FAILURE, AND IT MATTERS TO THE OWNER DIRECTLY.** His
+16-team league uses K slots as placeholders for **2027 rookie picks** (`#450`), and the
+baseline still prices that class as a future one rather than slot by slot. The remedy is a
+baseline refresh or a ruling about what the current class year means, neither of which may be
+guessed here (`#56`).
+
+**Recorded as the standing failure for this push**, the way `#377` was: suite green but for
+this one, with its cause measured and its fix named.

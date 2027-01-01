@@ -19,6 +19,13 @@ same sentence. If the date above is older than your question, re-measure before 
 
 ## WHAT CHANGED SINCE THIS WAS WRITTEN — read this before the verdict below
 
+**2027-01-01, `#490`/`#490c`.** Two things in this document are now out of date in the
+reader's favour. §2's finding — "the Draft Room prices nothing you own" — is still true, and
+the room is no longer EMPTY because of it: it now shows what the roster holds against what the
+league makes you field, and how much of that the engine has actually priced. And §5.1, called
+"the largest single gap in this document", is **closed by your own ruling** rather than by a
+number: Questionable does not dock value.
+
 **Updated 2026-12-31, later the same day (UTC). Ten register items landed, `#479` through `#488`,
 each one certified by a full green suite before it was pushed.** The verdict paragraph below is
 kept word for word, because a status document that silently rewrites its own history is the
@@ -307,8 +314,20 @@ not on this list at all**: 583 test methods were invisible to a direct run of th
 These are `#56` cases — a repair needs a magnitude nobody has argued for, so the honest move is
 to stop and ask rather than invent one.
 
-1. **`HEALTH_DISCOUNT_RATE` has no `Questionable` key, and this is the largest single gap in
-   this document.** It prices four designations — `IR` and `PUP` at 4 games missed, `Out` at 1,
+1. ~~**`HEALTH_DISCOUNT_RATE` has no `Questionable` key, and this is the largest single gap in
+   this document.**~~ **RULED 2027-01-01 — CLOSED, see `#490c`.** The owner:
+   *"idk if questionable should dock value. just a note about the nature of the cause if
+   possible, but thats more beat territory, not sleeper pull data."* There is no magnitude to
+   find: **Questionable does not dock value**, the current code is already right, and a
+   recognised-but-unpriced designation is now a decision rather than an absence. What he asked
+   for instead is a note about the CAUSE, and his caveat about the pull is wrong in a useful
+   direction — `injury_body_part` is populated on **238 of the 329** Questionable rows in
+   `players_nfl.json` (Knee 49, Ankle 25, Concussion 19, Shoulder 17, Hamstring 16, …) with 91
+   stating "Undisclosed", which is an absence Sleeper names for us. Carrying it to a room is
+   the next item. **The original text is kept below because the reasoning about why a number
+   could not be invented is still the right reasoning; only its subject is settled.**
+
+   It prices four designations — `IR` and `PUP` at 4 games missed, `Out` at 1,
    `Doubtful` at 0.5 — and the current capture carries **290 Questionable players**, every one of
    whom prices as fully healthy. `Sus` (8), `DNR` (2) and `NA` (46) are unpriced too. You already
    ruled (2026-12-27) that *"doubtful and questionable tags should hold appropriate levels of

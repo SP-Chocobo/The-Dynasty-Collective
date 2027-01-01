@@ -113,6 +113,64 @@ def assert_sheet_ships(page: str, sheet: str):
                          f"the stylesheet was gated but never shipped: {missing[:4]}")
 
 
+#: The sections only a PRICED BOARD puts on this page, by the class each one wears. Read by
+#: `assert_the_census_never_stands_in_for_a_board`, and checked against a real board page by
+#: `assert_the_board_marks_are_real` -- a gate searching for a class nothing emits passes for
+#: the wrong reason, which is `#352`'s whole subject.
+BOARD_MARKS = ('class="clock"', 'class="lead"', 'class="opts"', 'class="otbl"')
+CENSUS_MARK = 'class="rcen"'
+
+
+def assert_the_board_marks_are_real(page: str):
+    """Every `BOARD_MARKS` entry must actually be on a page that priced a board."""
+    missing = [m for m in BOARD_MARKS if m not in page]
+    if missing:
+        raise SystemExit(f"BOARD_MARKS names sections this board page does not contain: "
+                         f"{missing}. The census placement gate would search for them, find "
+                         f"nothing, and pass")
+
+
+def assert_the_census_never_stands_in_for_a_board(page: str):
+    """`#490`: the roster census may appear only BELOW a refusal, never beside a board.
+
+    THREE THINGS THIS HOLDS, and each one would look like an improvement to a later editor:
+
+      1. **The census never renders on a page that has a board.** It answers a smaller question
+         than the board does -- what the roster holds, not what to take -- and a reader who
+         meets both will read the smaller one as the board's summary.
+      2. **It never comes FIRST.** `no_board(why)` owns the top of the page. A panel placed
+         above a refusal softens it into a preamble, which is `#187` inverted: the absence
+         stops carrying its reason because the reason stops being the first thing read.
+      3. **The unit note is then true of the PAGE.** `unit_note` says "every value on this
+         page", which holds only because the board -- whose figures are universal-value points,
+         a different unit entirely -- is not on it. That is checks 1 and 2 earning their keep
+         rather than a separate claim.
+
+    It reads the RENDERED PAGE rather than the builder, because the defect it guards is an
+    ordering, and an ordering is a property of the output (`#381`: four defects passed every
+    green gate and were found only by rendering). `BOARD_MARKS` is the half that could rot
+    silently -- a renamed section would leave this gate searching for a class no page emits and
+    passing for that reason -- so `assert_the_board_marks_are_real` checks every one of them
+    against the page that DOES carry a board, which is the same shape as `MARKS` above.
+    """
+    census = page.find(CENSUS_MARK)
+    if census < 0:
+        return                      # no panel on this page; nothing to order
+    board_marks = [m for m in BOARD_MARKS if m in page]
+    if board_marks:
+        raise SystemExit(f"the roster census is on a page that also prices a board "
+                         f"({board_marks}); it answers a smaller question and will be read as "
+                         f"the board's summary")
+    refusal = page.find('class="noboard"')
+    if refusal < 0:
+        raise SystemExit("the roster census is on a page carrying neither a board nor a "
+                         "refusal -- one of the two has to be there, and the panel is not a "
+                         "substitute for either")
+    if refusal > census:
+        raise SystemExit("the roster census renders ABOVE the refusal it follows; the reason a "
+                         "board could not be built has to be the first thing on the page")
+
+
 def assert_no_withheld_quantity_is_on_the_page(page: str, board: dict):
     """THE PROPAGATION RULE, AS A BUILD GATE (`#52` phase 7.1, `pick_synthesis.withheld_fields`).
 
@@ -344,6 +402,157 @@ def no_board(why) -> str:
             '</section>')
 
 
+def agree(n: int, singular: str, plural: str) -> str:
+    """`1 carries`, `2 carry`. FORMATTING, not derivation -- the same standing as `ordinal`.
+
+    It exists because the first rendering of the census read "**1 carry neither**", which no
+    test could have caught and one glance did (`#362`: every defect found since then was found
+    by looking at a rendered page). The count is the producer's; this chooses the letter.
+    """
+    return f"{n} {singular if n == 1 else plural}"
+
+
+def census_coverage_note(total) -> str:
+    """WHAT THE ENGINE DOES NOT KNOW ABOUT THIS ROSTER, state by state, once for the set.
+
+    `#479` split "unpriced" from "unmeasured" at the player level, because `#474b`/`#476`
+    withhold a dynasty price wherever the vendor prices below its own zero and KEEP the point
+    projection -- so a roster now carries players who are unmeasured as ASSETS and measured as
+    PRODUCERS at the same time. A worth column that covered some of them without saying which
+    is exactly the partial total `#187` forbids.
+
+    A STATE AT ZERO GETS NO CLAUSE. "0 carry neither" spends a line saying nothing happened,
+    which is the reassuring blank pointed the other way.
+
+    IT NAMES THE COUNT AND NOT THE REASON, and that is `#126` rather than brevity.
+    `live_source.WHY_UNPRICED_BUT_PROJECTED` is the one home for why such a player is in that
+    state, it is phrased about one player, and the Roster room already places it per row. A
+    second copy reworded to the plural here is the drift this repo keeps finding; a pointer to
+    the room that says which players is not.
+    """
+    covers = (total or {}).get("value_covers") or {}
+    if not covers.get("of"):
+        return ""
+    clauses = []
+    if total.get("projected_only"):
+        clauses.append(f'{agree(total["projected_only"], "carries", "carry")} a point '
+                       f'projection and no dynasty price')
+    if total.get("nothing"):
+        clauses.append(f'{agree(total["nothing"], "carries", "carry")} neither')
+    if total.get("unknown"):
+        clauses.append(f'{agree(total["unknown"], "comes", "come")} from a capture taken '
+                       f'before this app recorded whether a projection exists, so nothing '
+                       f'here can say which of the two it is')
+    if not clauses:
+        return ('<p class="rccov">Every player here carries a dynasty price, so the worth '
+                'column covers all of them.</p>')
+    return (f'<p class="rccov">The worth column covers <b>{covers["priced"]} of '
+            f'{covers["of"]}</b> &mdash; {"; ".join(clauses)}. The Roster room says which, '
+            f'player by player.</p>')
+
+
+def census_flex_note(flex) -> str:
+    """The flex slots, NAMED rather than divided among the positions they admit.
+
+    The producer refuses to distribute them and says why in its own docstring; this places the
+    refusal instead of hiding it, because a reader who counts 6 dedicated slots on a 10-slot
+    roster will otherwise think the page lost four.
+    """
+    if not flex:
+        return ""
+    # THE LEAGUE'S OWN SPELLING, underscores opened out and nothing else. `.title()` rendered
+    # `FLEX` as "Flex", which is a word this app uses nowhere: every other committed page
+    # spells a slot the way `roster_positions` does, and a page that renames a slot makes the
+    # reader match it to the league's settings by guesswork.
+    parts = [f'<b>{f["count"]} {esc(f["slot"].replace("_", " "))}</b> '
+             f'({", ".join(esc(a) for a in f["admits"])})' for f in flex]
+    return (f'<p class="rcflex">It also starts {", ".join(parts)}. A flex slot is not divided '
+            f'among the positions above: the league says what each admits, never how much of '
+            f'one belongs to which.</p>')
+
+
+def money(value) -> str:
+    """A trade-value figure, wearing the stamp whose caveat `unit_note` lifts (`#453`/`#455`).
+
+    `mark=""` is the LIFTED form: no tooltip, no marker, the reason stated once as prose for
+    the whole panel. The first rendering printed bare numbers and called `unit_note` anyway,
+    and two gates caught it together -- `draft_none.html` "states a unit it never prices in"
+    and "typesets a note covering nothing". They were right: the note exists to REPLACE the
+    per-cell caveat these stamps would otherwise carry, so a note with no stamps under it is a
+    sentence attached to nothing. Using `currency_stamp` rather than restating the caveat is
+    the same `#126` choice `unit_note` itself is.
+    """
+    return _R5_DASH.currency_stamp(str(value), "")
+
+
+def roster_census_block(census, why) -> str:
+    """WHAT THE SEAT HOLDS, for the months when no board will build.
+
+    `#490`. The Draft Room is the one route that prices a board, and every league the owner
+    actually owns declines to price one -- each for its own good reason (`#478` timed six such
+    refusals). So the room he opens between drafts answered nothing at all, while the two
+    questions he has in that state are cheap: what does this roster hold against what the
+    league makes it field, and how much of it has the engine actually measured.
+
+    WHAT IS DELIBERATELY NOT HERE IS LEVERAGE. "Which position should I buy" is a scarcity
+    claim, and there are two ways to make one and both are shut. Reading it off a stored board
+    is forbidden by `draft_history`'s own contract -- "this store is OBSERVATIONAL HISTORY,
+    never an engine input... must never be read back into valuation, candidate selection or
+    scarcity" -- and pricing a fresh board is the most expensive thing this app does (`#488`:
+    25.2s cold, and `#482` found fuzzy name matching is where it goes). A second route that
+    priced one would double that cost to answer the question the Draft Room already answers
+    whenever it CAN answer it. So this panel stops at the holding, and leverage stays with the
+    board.
+
+    IT RENDERS BELOW THE REFUSAL, NEVER INSTEAD OF IT. `no_board(why)` stays the first thing
+    on the page and keeps its whole reason; a panel that softened it into "no board, but here
+    is something else" would be the reassuring default `#187` exists to forbid.
+    `assert_the_census_never_stands_in_for_a_board` is the gate that holds that, because a
+    later edit that moved this above the refusal, or placed it beside a board, would look
+    exactly like an improvement.
+    """
+    if not census:
+        # TWO ABSENCES, TWO REASONS, AND THE SECOND IS NOT THE FIRST (`#187`). The board's
+        # reason is about the draft; this one is about the roster, and they differ -- "Sleeper
+        # lists no draft for this league" says nothing about whether a roster arrived. A line,
+        # not a framed panel: a second box would claim a finding where there is only a gap.
+        return (f'<p class="rcgone">Nor what the roster holds {absent(str(why))}</p>'
+                if why else "")
+    total = census["total"]
+    rows = ""
+    for b in census["positions"]:
+        worth = (money(b["value"]) if b["value"] is not None
+                 else absent(str(b.get("no_value_why") or "")))
+        rows += (f'<tr><th scope="row">{esc(b["position"])}</th>'
+                 f'<td>{b["dedicated_slots"]}</td><td>{b["held"]}</td>'
+                 f'<td>{b["priced"]}</td><td class="rcw">{worth}</td></tr>')
+    grand = (money(total["value"]) if total["value"] is not None
+             else absent(str(total.get("no_value_why") or "")))
+    return ('<section class="rcen">'
+            '<p class="rchead">What this roster holds</p>'
+            '<table class="rctbl">'
+            '<caption class="rccap">Starts is what the league makes you field at that '
+            'position. Priced is how many of the players you hold carry a dynasty price, and '
+            'worth is their total &mdash; never the others\' zero.</caption>'
+            '<thead><tr><th scope="col">Position</th><th scope="col">Starts</th>'
+            '<th scope="col">Held</th><th scope="col">Priced</th>'
+            '<th scope="col">Worth</th></tr></thead>'
+            f'<tbody>{rows}</tbody>'
+            f'<tfoot><tr class="rctot"><th scope="row">Together</th>'
+            f'<td>{total["dedicated_slots"]}</td><td>{total["held"]}</td>'
+            f'<td>{total["priced"]}</td><td class="rcw">{grand}</td></tr></tfoot>'
+            '</table>'
+            + census_flex_note(census.get("flex"))
+            + census_coverage_note(total)
+            # THE ONE HOME FOR THE UNIT, CALLED THE WAY THE DASHBOARD CALLS IT (`#126`, `#455`).
+            # "dynasty trade value" as the unit renders "in dynasty trade value -- dynasty trade
+            # value, not this league's points", because `CURRENCY_TRADE_VALUE` opens with its
+            # own name. The note is true of the page and not merely of this panel only because
+            # the panel renders in the branch where no board does; the gate below holds that.
+            + _R5_DASH.unit_note("trade value", _R5_DASH.CURRENCY_TRADE_VALUE)
+            + '</section>')
+
+
 def css() -> str:
     """Draft-only rules, EVERY ONE scoped under `.drf`, with names the shared sheet does not
     already claim (`#381` -- scoping alone does not protect against an unscoped shared rule)."""
@@ -447,7 +656,64 @@ def css() -> str:
 .drf .nwy{margin:8px 0 0;color:var(--muted);font-size:.9rem;max-width:44rem}
 .drf .dfoot{margin:28px 0 0;color:var(--dim);font-size:.82rem;max-width:50rem}
 .drf .short{margin:0 0 20px;color:var(--amber);font-size:.85rem;max-width:50rem}
-@media (max-width:620px){.drf td.overdict{padding-left:10px}}
+/* `#490`: the roster census, BELOW the refusal. The top margin is what keeps it from reading
+   as part of the refusal box -- `.noboard` has its own border and this has none, so without
+   the gap the two run together and the panel looks like the refusal's footer. */
+.drf .rcen{margin:26px 0 0}
+.drf .rchead{margin:0 0 3px;font:400 1.05rem/1.2 var(--display);color:var(--gold-b);
+  letter-spacing:.04em}
+.drf .rccap{caption-side:top;text-align:left;margin:0 0 10px;color:var(--dim);
+  font:400 .82rem/1.55 var(--sans);max-width:62ch}
+/* NARROWER THAN THE PAGE ON PURPOSE. At the column's full 54rem the five columns spread
+   right across it and a reader scanned "QB" over an inch of empty ground to reach "1" --
+   four short numbers do not need 54rem, and the caption beside them wraps at 62ch anyway. */
+.drf table.rctbl{width:100%;max-width:38rem;border-collapse:collapse;font-size:.92rem}
+/* THE HEADERS NEED THE SAME GUTTER THE CELLS HAVE. Copied from `otbl`, which has three
+   columns and no horizontal padding on its headers and does not need any; at five columns on
+   a 360px screen that rendered "STARTSHELD PRICED" with the first two words touching. Nothing
+   overflowed, so the clipping gate was green on it -- it was found by looking (`#362`). */
+.drf table.rctbl thead th{text-align:right;padding:0 0 7px 14px;
+  font:400 .75rem/1 var(--display);
+  letter-spacing:.11em;text-transform:uppercase;color:var(--dim);
+  border-bottom:1px solid var(--line-2);white-space:nowrap}
+.drf table.rctbl thead th:first-child{text-align:left;padding-left:0}
+.drf table.rctbl tbody th,.drf table.rctbl tfoot th{text-align:left;
+  font:400 .95rem/1.3 var(--sans);color:var(--ink);padding:8px 14px 8px 0;
+  border-bottom:1px solid var(--line)}
+.drf table.rctbl tbody td,.drf table.rctbl tfoot td{text-align:right;padding:8px 0;
+  border-bottom:1px solid var(--line);white-space:nowrap;
+  font-variant-numeric:tabular-nums;padding-left:12px}
+.drf table.rctbl td.rcw{font-family:var(--mono);color:var(--gold);min-width:4rem}
+/* `td.rcw` SETS A COLOUR THE LIFTED STAMP INSIDE IT OVERRIDES, and that is left alone
+   deliberately. A rule was added here to win the column's gold back on the stamp itself, and
+   `assert_no_class_is_already_claimed` refused the build over it: a page sheet may not
+   restyle a class the shared sheet owns. The gate is right -- muted is what a currency stamp
+   looks like everywhere in this app, and a second look for one stamp is the drift the gate
+   exists to stop. The gold stays on the absence cells, which wear no stamp.
+
+   THIS COMMENT NAMES NO SELECTOR, AND THAT IS THE SECOND LESSON. It first quoted the refused
+   rule in full, and `NoModifierSharesANameWithTheSharedSheet` read the quotation as a live
+   selector and failed -- it does not strip comments, where the builder's own gate does. Same
+   shape as `#475a` (a docstring that quoted a call and became a seventh call site) and `#487`
+   (a comment that quoted the guard it described). Third time; describe, never quote. */
+.drf tr.rctot th,.drf tr.rctot td{border-bottom:none;border-top:1px solid var(--line-2);
+  color:var(--ink)}
+.drf .rcflex,.drf .rccov{margin:10px 0 0;font:400 .84rem/1.6 var(--sans);color:var(--muted);
+  max-width:62ch}
+.drf .rcflex b,.drf .rccov b{color:var(--ink);font-weight:600}
+.drf .rcgone{margin:14px 0 0;font:400 .88rem/1.6 var(--sans);color:var(--muted);max-width:44rem}
+@media (max-width:620px){.drf td.overdict{padding-left:10px}
+  .drf table.rctbl{font-size:.88rem}
+  .drf table.rctbl tbody td,.drf table.rctbl tfoot td{padding-left:5px}
+  .drf table.rctbl tbody th,.drf table.rctbl tfoot th{padding-right:5px}
+  /* LETTER-SPACING COMES OFF, THE SIZE DOES NOT. `assert_type_floor` refuses anything under
+     0.75rem and is right to: five uppercase headers that fit only by shrinking below the
+     legibility floor are five headers that should have been four words shorter. */
+  /* LETTER-SPACING IS WHAT COMES OFF, NOT THE SIZE. Five uppercase labels carry 31 letters,
+     so .11em of tracking is ~17px of the 272px a phone gives this panel -- more than the two
+     it was over by. `assert_type_floor` refuses anything under 0.75rem and the labels keep
+     theirs. */
+  .drf table.rctbl thead th{letter-spacing:normal;padding-left:6px}}
 """
 
 
@@ -516,7 +782,11 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
                 + options_block(leader, rest) + second_ranking_block(board)
                 + withheld_block() + footer(board))
     else:
-        body = no_board(why)
+        # `#490`: THE REFUSAL FIRST, THEN WHAT CAN STILL BE SAID. Order is the whole of it --
+        # `no_board(why)` keeps its full reason and keeps the top of the page, and the census
+        # follows it rather than replacing it.
+        body = no_board(why) + roster_census_block(fx.get("roster_census"),
+                                                   fx.get("roster_census_why"))
     arm = (fx.get("_provenance") or {}).get("format")
     return f"""{LAND.head('Draft Room', css())}
 {LAND.topbar(None, None, home=bool(home), active='Draft Room', home_href=home,
@@ -564,6 +834,9 @@ def main(argv=None):
         page = build(fx)
         assert_sheet_ships(page, css())
         assert_no_withheld_quantity_is_on_the_page(page, fx.get("draft_board"))
+        assert_the_census_never_stands_in_for_a_board(page)
+        if fx.get("draft_board"):
+            assert_the_board_marks_are_real(page)
         path.write_text(page)
         print(f"{path}  {len(page):,} bytes")
     return 0

@@ -19299,6 +19299,156 @@
         "early_returns": 0
       }
     },
+    "test_roster_census.py": {
+      "test_methods": 42,
+      "asserts": {
+        "assertEqual": 29,
+        "assertGreater": 1,
+        "assertIn": 10,
+        "assertIsNone": 5,
+        "assertIsNotNone": 1,
+        "assertLess": 1,
+        "assertNotEqual": 1,
+        "assertNotIn": 7,
+        "assertRaises": 4
+      },
+      "by_method": {
+        "AFlexSlotIsNamedAndNeverDivided.test_a_flex_slot_raises_no_positions_dedicated_count": {
+          "assertEqual": 1
+        },
+        "AFlexSlotIsNamedAndNeverDivided.test_the_flex_slots_come_back_named_with_what_they_admit": {
+          "assertEqual": 1
+        },
+        "AFlexSlotIsNamedAndNeverDivided.test_what_a_flex_admits_comes_from_the_one_home": {
+          "assertEqual": 1
+        },
+        "ASlotThatHoldsNoPlayerIsNoRequirement.test_bench_taxi_and_ir_raise_nothing": {
+          "assertEqual": 1
+        },
+        "ASlotThatHoldsNoPlayerIsNoRequirement.test_every_non_player_slot_is_in_the_named_set": {
+          "assertEqual": 1
+        },
+        "ATotalSaysWhatItCovers.test_a_position_the_league_demands_and_nobody_fills_is_a_row": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "ATotalSaysWhatItCovers.test_a_position_with_no_priced_row_has_no_value_and_says_why": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "ATotalSaysWhatItCovers.test_a_roster_with_nothing_priced_has_no_grand_total_and_says_why": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "ATotalSaysWhatItCovers.test_the_grand_total_sums_priced_rows_only_too": {
+          "assertEqual": 1
+        },
+        "ATotalSaysWhatItCovers.test_the_value_sums_the_priced_rows_only": {
+          "assertEqual": 2
+        },
+        "AnAbsentCensusCarriesItsOwnReason.test_neither_reason_is_empty": {
+          "assertGreater": 1
+        },
+        "AnAbsentCensusCarriesItsOwnReason.test_no_roster_positions_says_something_different": {
+          "assertEqual": 1,
+          "assertIsNone": 1,
+          "assertNotEqual": 1
+        },
+        "AnAbsentCensusCarriesItsOwnReason.test_no_roster_says_so": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheAgreementHelperIsFormattingAndNotDerivation.test_one_takes_the_singular": {
+          "assertEqual": 1
+        },
+        "TheAgreementHelperIsFormattingAndNotDerivation.test_two_takes_the_plural": {
+          "assertEqual": 1
+        },
+        "TheAgreementHelperIsFormattingAndNotDerivation.test_zero_takes_the_plural": {
+          "assertEqual": 1
+        },
+        "TheCensusCountsFourStatesAndNotTwo.test_a_MISSING_projected_key_is_unknown_and_not_False": {
+          "assertEqual": 2
+        },
+        "TheCensusCountsFourStatesAndNotTwo.test_a_priced_row_is_priced": {
+          "assertEqual": 3
+        },
+        "TheCensusCountsFourStatesAndNotTwo.test_a_row_with_neither_is_nothing": {
+          "assertEqual": 1
+        },
+        "TheCensusCountsFourStatesAndNotTwo.test_an_unpriced_but_projected_row_is_its_own_state": {
+          "assertEqual": 2
+        },
+        "TheCensusCountsFourStatesAndNotTwo.test_the_four_states_partition_the_roster": {
+          "assertEqual": 2
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_a_state_at_zero_gets_no_clause": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_an_absent_census_renders_its_reason_and_not_a_frame": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_an_absent_census_with_no_reason_renders_nothing_at_all": {
+          "assertEqual": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_every_figure_on_the_panel_is_the_producers": {
+          "assertIn": 2
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_committed_no_board_fixture_actually_carries_a_census": {
+          "assertEqual": 1,
+          "assertIsNotNone": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_coverage_note_names_only_the_states_that_occurred": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_flex_note_spells_the_slot_the_way_the_league_does": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_page_does_not_recount_what_the_producer_counted": {
+          "assertNotIn": 2
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_panel_is_NOT_on_a_page_that_prices_a_board": {
+          "assertNotIn": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_panel_is_on_the_no_board_page": {
+          "assertIn": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_refusal_comes_first": {
+          "assertLess": 1
+        },
+        "ThePagePlacesTheCensusAndNeverDerivesIt.test_the_unknown_clause_exists_for_the_state_no_fixture_can_make": {
+          "assertIn": 1
+        },
+        "ThePlacementGateCanActuallyFail.test_it_refuses_a_census_above_the_refusal": {
+          "assertRaises": 1
+        },
+        "ThePlacementGateCanActuallyFail.test_it_refuses_a_census_beside_a_board": {
+          "assertRaises": 1
+        },
+        "ThePlacementGateCanActuallyFail.test_it_refuses_a_census_with_neither_board_nor_refusal": {
+          "assertRaises": 1
+        },
+        "ThePlacementGateCanActuallyFail.test_the_board_mark_check_can_fail": {
+          "assertRaises": 1
+        },
+        "ThePositionsComeBackInTheLeaguesOwnOrder.test_a_position_held_with_no_slot_is_a_row_appended_after": {
+          "assertEqual": 2
+        },
+        "ThePositionsComeBackInTheLeaguesOwnOrder.test_the_order_is_the_order_roster_positions_lists": {
+          "assertEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_roster_diagnostics.py": {
       "test_methods": 28,
       "asserts": {

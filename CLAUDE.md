@@ -155,7 +155,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 214 modules, ~5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 215 modules, ~5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -169,6 +169,20 @@ modules does this touch" heuristic will ever select it, and `suite_taxonomy`'s o
 why such a map must not be built: it "rots SILENTLY: it would skip the test that mattered and
 still report green". The fast tier is derived, cannot rot, and **contains both misses**
 (`test_ui_source`, `test_quantity_readers`).
+
+**2027-01-01 at `#490`: THREE FULL-SUITE READINGS ON ONE TREE AGREE TO WITHIN 1%, WHICH IS THE
+FIRST TIME ANY PAIR IN THIS FILE HAS.** 6066 tests in **1566.1s, 1534.4s and 1522.4s** --
+251.6, 253.0 and 251.0ms per test, `__pycache__` cleared before each, nothing else running.
+Budget a `timeout` from **1600s** and stop treating the spread as noise you cannot see into:
+`#482b` measured 189.6-258.0ms across five readings and concluded no trend could be drawn, and
+these three say the machine can also be steady. One reading is still a reading; **three on one
+tree are a baseline.** The fast tier was not re-measured here.
+
+**AND A SUITE RUN WITH ONE KNOWN FAILURE STILL LICENSED A PUSH**, the way `#377`'s did. It is
+`test_rookie_draft`'s reachability pin, it fails identically on the unmodified tree in a
+detached worktree, and `#490d` has the cause: the date rolled to 2027 and the baseline still
+carries a flat `2027 Random Rd 1` row from when that was a future season. Verify a standing
+failure against a clean worktree before you accept one; do not accept one you have not.
 
 Re-measured 2026-12-31 at `#482`, `__pycache__` cleared first: the fast tier is **4341 tests in
 276.1s**. The full suite was run **FIVE** times this session, on trees differing by at most two

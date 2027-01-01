@@ -1,19 +1,21 @@
 {
  "_provenance": {
   "basis": {
-   "bye_profile": "not_computed",
-   "current_week": "measured",
-   "draft": "not_computed",
+   "bye_profile": "ABSENT -- 3 of 9 rostered players carry no price, so a bye cost cannot be measured for this roster. The lineup solve subtracts value, and an unpriced player is worth 0.0 to it \u2014 so every week would come back as 0.0 lost, which reads as \u201cno bye damage\u201d when what it means is \u201cnot priced\u201d.",
+   "current_week": "measured -- read off the snapshot",
+   "draft": "ABSENT -- Sleeper lists no draft for this league. A league can exist without one, so this is an absence in the data and not a failure of the read",
    "draft_board": "ABSENT -- this fixture is the no-draft case, which is what most leagues look like most of the year. The reason on the page is the producer's own",
-   "league_name": "measured",
-   "record": "read_failed",
-   "roster": "read_failed",
-   "roster_positions": "measured",
-   "starters": "read_failed",
-   "structural_holes": "measured",
-   "team": "measured",
-   "thin_positions": "read_failed",
-   "whose_roster": "measured"
+   "league_name": "measured -- read off the snapshot",
+   "lineup_cautions": "ABSENT -- Sleeper returned this roster and its starters list is empty, so no lineup is seated. That is not the same as a capture that lost the list",
+   "record": "ABSENT -- this snapshot reports no won-lost record for your roster \u2014 either it was taken before the season scored a game, or the capture dropped the settings block Sleeper returns them in",
+   "roster": "measured -- read off the snapshot",
+   "roster_census": "REAL PLAYERS, COMPOSED SEAT -- the nine player ids are real capture ids priced by a real DataMerger, chosen so that all three of the reachable pricing states are on one roster. The seat, the league's slots and the fact that the other eleven seats are empty are this script's",
+   "roster_positions": "measured -- read off the snapshot",
+   "starters": "ABSENT -- Sleeper returned this roster and its starters list is empty, so no lineup is seated. That is not the same as a capture that lost the list",
+   "structural_holes": "measured -- live_source.holes_from",
+   "team": "measured -- read off the snapshot",
+   "thin_positions": "measured -- depth_chart.positional_depth",
+   "whose_roster": "measured -- read off the snapshot"
   },
   "players_db": {
    "captured_at": "2026-09-07T08:14:10.990206+00:00",
@@ -32,20 +34,73 @@
    "source": "data/fixtures/sleeper_capture.json"
   },
   "source": "snapshot",
-  "synced_at": 1797120312.803644,
+  "synced_at": 1798786658.8388255,
   "why": {
-   "bye_profile": "no rostered players",
+   "bye_profile": "3 of 9 rostered players carry no price, so a bye cost cannot be measured for this roster. The lineup solve subtracts value, and an unpriced player is worth 0.0 to it \u2014 so every week would come back as 0.0 lost, which reads as \u201cno bye damage\u201d when what it means is \u201cnot priced\u201d.",
    "draft": "Sleeper lists no draft for this league. A league can exist without one, so this is an absence in the data and not a failure of the read",
-   "record": "a snapshot source is expected to carry record and it did not arrive -- this is a defect in the read, not an absence in the data",
-   "roster": "a snapshot source is expected to carry roster and it did not arrive -- this is a defect in the read, not an absence in the data",
-   "starters": "a snapshot source is expected to carry starters and it did not arrive -- this is a defect in the read, not an absence in the data",
-   "thin_positions": "the depth chart has no row for 'Team 9' -- the users->owner_id join missed, and an empty row reads downstream as 'no thin positions and every slot unfillable'. Keys present: []"
+   "lineup_cautions": "Sleeper returned this roster and its starters list is empty, so no lineup is seated. That is not the same as a capture that lost the list",
+   "record": "this snapshot reports no won-lost record for your roster \u2014 either it was taken before the season scored a game, or the capture dropped the settings block Sleeper returns them in",
+   "starters": "Sleeper returned this roster and its starters list is empty, so no lineup is seated. That is not the same as a capture that lost the list"
   }
  },
  "arm": "12 team \u00b7 Full PPR",
+ "count_rated_positions": [],
  "current_week": 1,
+ "current_week_why": "",
  "draft_board": null,
  "draft_board_why": "Sleeper lists no draft for this league. A league can exist without one, so this is an absence in the data and not a failure of the read",
+ "draft_history": null,
+ "draft_history_why": "this read did not open the stored-board history \u2014 it costs a directory read and one staleness comparison per record, and the rooms that share this call make no history claim. The Draft History room reads it on request",
+ "format_removes": {},
+ "held_picks": null,
+ "import_audit": {
+  "age_seconds": 0.443403959274292,
+  "rows": [
+   {
+    "detail": "1 scoring rules, 10 roster slots",
+    "name": "League settings",
+    "state": "arrived",
+    "why": ""
+   },
+   {
+    "detail": "12 teams, every one named",
+    "name": "Teams and owners",
+    "state": "arrived",
+    "why": ""
+   },
+   {
+    "detail": "",
+    "name": "This week's projections",
+    "state": "missing",
+    "why": "no attempt(s) returned no players. This endpoint is unofficial; the rest of the app works without it, priced from Draft Sharks"
+   },
+   {
+    "detail": "",
+    "name": "Season projections",
+    "state": "missing",
+    "why": "no week answered, so nothing here is priced from Sleeper's own season view"
+   },
+   {
+    "detail": "",
+    "name": "Matchups",
+    "state": "missing",
+    "why": "no matchup rows came back, so the Matchup room has no opponent to compare against"
+   },
+   {
+    "detail": "",
+    "name": "Draft",
+    "state": "missing",
+    "why": "this league has no draft on Sleeper's side"
+   },
+   {
+    "detail": "",
+    "name": "Player database",
+    "state": "not captured",
+    "why": "this snapshot was taken before the sync started recording the player database, so nothing on disk can answer questions about player fields -- age, injury status, experience. Re-sync this league and it will be here (`#410`)."
+   }
+  ]
+ },
+ "import_audit_why": "",
  "league": {
   "roster_positions": [
    "QB",
@@ -62,20 +117,429 @@
   "starting_slots": 7
  },
  "league_name": "Probe Dynasty",
- "lineup_options": null,
+ "lineup_cautions": null,
+ "lineup_options": {
+  "bench_options": [],
+  "bench_unmeasured": [
+   "10218",
+   "10220",
+   "4035"
+  ],
+  "bench_unmeasured_detail": [
+   {
+    "player_id": "10218",
+    "projected": true,
+    "projection": 123.0
+   },
+   {
+    "player_id": "10220",
+    "projected": false,
+    "projection": 0.0
+   },
+   {
+    "player_id": "4035",
+    "projected": true,
+    "projection": 102.0
+   }
+  ],
+  "optimum": 498.4,
+  "slots": [
+   {
+    "alternatives": [],
+    "label": "QB",
+    "slot_id": "QB_0",
+    "started": {
+     "player_id": "4984",
+     "priced": true,
+     "value": 44.2
+    },
+    "unmeasured": []
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "RB_2",
+      "lineup_value": 498.4,
+      "player_id": "8151",
+      "value": 83.5
+     }
+    ],
+    "label": "RB",
+    "slot_id": "RB_1",
+    "started": {
+     "player_id": "9221",
+     "priced": true,
+     "value": 100.0
+    },
+    "unmeasured": [
+     "4035"
+    ]
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "RB_1",
+      "lineup_value": 498.4,
+      "player_id": "9221",
+      "value": 100.0
+     }
+    ],
+    "label": "RB",
+    "slot_id": "RB_2",
+    "started": {
+     "player_id": "8151",
+     "priced": true,
+     "value": 83.5
+    },
+    "unmeasured": [
+     "4035"
+    ]
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "WR_4",
+      "lineup_value": 498.4,
+      "player_id": "11632",
+      "value": 84.5
+     }
+    ],
+    "label": "WR",
+    "slot_id": "WR_3",
+    "started": {
+     "player_id": "7564",
+     "priced": true,
+     "value": 96.6
+    },
+    "unmeasured": [
+     "10218"
+    ]
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "WR_3",
+      "lineup_value": 498.4,
+      "player_id": "7564",
+      "value": 96.6
+     }
+    ],
+    "label": "WR",
+    "slot_id": "WR_4",
+    "started": {
+     "player_id": "11632",
+     "priced": true,
+     "value": 84.5
+    },
+    "unmeasured": [
+     "10218"
+    ]
+   },
+   {
+    "alternatives": [],
+    "label": "TE",
+    "slot_id": "TE_5",
+    "started": {
+     "player_id": "11604",
+     "priced": true,
+     "value": 89.6
+    },
+    "unmeasured": [
+     "10220"
+    ]
+   },
+   {
+    "alternatives": [
+     {
+      "cost": 0.0,
+      "currently": "RB_1",
+      "lineup_value": 498.4,
+      "player_id": "9221",
+      "value": 100.0
+     },
+     {
+      "cost": 0.0,
+      "currently": "WR_3",
+      "lineup_value": 498.4,
+      "player_id": "7564",
+      "value": 96.6
+     },
+     {
+      "cost": 0.0,
+      "currently": "TE_5",
+      "lineup_value": 498.4,
+      "player_id": "11604",
+      "value": 89.6
+     },
+     {
+      "cost": 0.0,
+      "currently": "WR_4",
+      "lineup_value": 498.4,
+      "player_id": "11632",
+      "value": 84.5
+     },
+     {
+      "cost": 0.0,
+      "currently": "RB_2",
+      "lineup_value": 498.4,
+      "player_id": "8151",
+      "value": 83.5
+     }
+    ],
+    "label": "FLEX",
+    "slot_id": "FLEX_6",
+    "started": {
+     "player_id": "4035",
+     "priced": false,
+     "value": 0.0
+    },
+    "unmeasured": [
+     "10218",
+     "10220"
+    ]
+   }
+  ]
+ },
  "opponent": null,
  "opponent_why": "this snapshot carries no matchups \u2014 Sleeper had not posted a schedule for the week it was taken, which is normal in the preseason",
+ "placeholder_options": [
+  "QB",
+  "RB",
+  "WR",
+  "TE"
+ ],
+ "placeholder_options_why": "A flex slot holds several positions, so there is no \"Nth one taken\" to map onto the Nth pick -- the placeholder has to be a position whose selections are countable on their own.",
+ "placeholder_queue": null,
+ "placeholder_slots": {},
+ "placeholder_why_manual": "Sleeper has no field for \"this slot is a placeholder\" -- it reports the slot code the league was built with, and that is a true answer to a different question. So this is set by hand, and the rooms believe it because you said it.",
  "record": null,
- "roster": [],
+ "roster": [
+  {
+   "bye": null,
+   "eligible": [
+    "QB"
+   ],
+   "id": "4984",
+   "name": "Josh Allen",
+   "position": "QB",
+   "priced": true,
+   "projected": true,
+   "projection": 363.0,
+   "team": "BUF",
+   "value": 44.2
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "RB"
+   ],
+   "id": "9221",
+   "name": "Jahmyr Gibbs",
+   "position": "RB",
+   "priced": true,
+   "projected": true,
+   "projection": 355.0,
+   "team": "DET",
+   "value": 100.0
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "RB"
+   ],
+   "id": "8151",
+   "name": "Kenneth Walker",
+   "position": "RB",
+   "priced": true,
+   "projected": true,
+   "projection": 260.0,
+   "team": "KC",
+   "value": 83.5
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "RB"
+   ],
+   "id": "4035",
+   "name": "Alvin Kamara",
+   "position": "RB",
+   "priced": false,
+   "projected": true,
+   "projection": 102.0,
+   "team": "NO",
+   "value": 0.0
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "WR"
+   ],
+   "id": "7564",
+   "name": "Ja'Marr Chase",
+   "position": "WR",
+   "priced": true,
+   "projected": true,
+   "projection": 337.0,
+   "team": "CIN",
+   "value": 96.6
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "WR"
+   ],
+   "id": "11632",
+   "name": "Malik Nabers",
+   "position": "WR",
+   "priced": true,
+   "projected": true,
+   "projection": 246.0,
+   "team": "NYG",
+   "value": 84.5
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "WR"
+   ],
+   "id": "10218",
+   "name": "Xavier Hutchinson",
+   "position": "WR",
+   "priced": false,
+   "projected": true,
+   "projection": 123.0,
+   "team": "HOU",
+   "value": 0.0
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "TE"
+   ],
+   "id": "11604",
+   "name": "Brock Bowers",
+   "position": "TE",
+   "priced": true,
+   "projected": true,
+   "projection": 233.0,
+   "team": "LV",
+   "value": 89.6
+  },
+  {
+   "bye": null,
+   "eligible": [
+    "TE"
+   ],
+   "id": "10220",
+   "name": "Will Mallory",
+   "position": "TE",
+   "priced": false,
+   "projected": false,
+   "projection": 0.0,
+   "team": "IND",
+   "value": 0.0
+  }
+ ],
+ "roster_census": {
+  "flex": [
+   {
+    "admits": [
+     "RB",
+     "TE",
+     "WR"
+    ],
+    "count": 1,
+    "slot": "FLEX"
+   }
+  ],
+  "positions": [
+   {
+    "dedicated_slots": 1,
+    "held": 1,
+    "nothing": 0,
+    "position": "QB",
+    "priced": 1,
+    "projected_only": 0,
+    "unknown": 0,
+    "value": 44.2,
+    "value_covers": {
+     "of": 1,
+     "priced": 1
+    }
+   },
+   {
+    "dedicated_slots": 2,
+    "held": 3,
+    "nothing": 0,
+    "position": "RB",
+    "priced": 2,
+    "projected_only": 1,
+    "unknown": 0,
+    "value": 183.5,
+    "value_covers": {
+     "of": 3,
+     "priced": 2
+    }
+   },
+   {
+    "dedicated_slots": 2,
+    "held": 3,
+    "nothing": 0,
+    "position": "WR",
+    "priced": 2,
+    "projected_only": 1,
+    "unknown": 0,
+    "value": 181.1,
+    "value_covers": {
+     "of": 3,
+     "priced": 2
+    }
+   },
+   {
+    "dedicated_slots": 1,
+    "held": 2,
+    "nothing": 1,
+    "position": "TE",
+    "priced": 1,
+    "projected_only": 0,
+    "unknown": 0,
+    "value": 89.6,
+    "value_covers": {
+     "of": 2,
+     "priced": 1
+    }
+   }
+  ],
+  "total": {
+   "dedicated_slots": 6,
+   "held": 9,
+   "nothing": 1,
+   "priced": 6,
+   "projected_only": 2,
+   "unknown": 0,
+   "value": 498.4,
+   "value_covers": {
+    "of": 9,
+    "priced": 6
+   }
+  }
+ },
+ "roster_census_why": "",
+ "special_format": "",
+ "special_format_provenance": "",
+ "special_format_why": "Dynasty, Keeper and Redraft are detected from Sleeper. Best Ball and Chopped are not reliably exposed by its API, so they are set by hand here -- which means this one rests on it having been set correctly, unlike every other fact about the league.",
  "standings": null,
  "standings_why": "none of the 12 rosters in this snapshot reports a won-lost record \u2014 either it was taken before the season scored a game, or the capture dropped the settings block Sleeper returns them in. These are different facts and this read cannot tell them apart, so it reports neither as a 0-0 standings table",
  "starters": null,
- "structural_holes": [
-  "FLEX",
-  "QB",
-  "RB",
-  "TE",
-  "WR"
- ],
- "team": "Team 9"
+ "stored_board": null,
+ "stored_board_why": "a stored board is opened by its own id, and this read was not given one \u2014 the Draft History room lists the boards and each links to its own page",
+ "structural_holes": [],
+ "team": "Team 9",
+ "thin_positions": [],
+ "unrated_positions": []
 }

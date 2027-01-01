@@ -548,7 +548,64 @@ a{color:inherit}
 .drf .nwy{margin:8px 0 0;color:var(--muted);font-size:.9rem;max-width:44rem}
 .drf .dfoot{margin:28px 0 0;color:var(--dim);font-size:.82rem;max-width:50rem}
 .drf .short{margin:0 0 20px;color:var(--amber);font-size:.85rem;max-width:50rem}
-@media (max-width:620px){.drf td.overdict{padding-left:10px}}
+/* `#490`: the roster census, BELOW the refusal. The top margin is what keeps it from reading
+   as part of the refusal box -- `.noboard` has its own border and this has none, so without
+   the gap the two run together and the panel looks like the refusal's footer. */
+.drf .rcen{margin:26px 0 0}
+.drf .rchead{margin:0 0 3px;font:400 1.05rem/1.2 var(--display);color:var(--gold-b);
+  letter-spacing:.04em}
+.drf .rccap{caption-side:top;text-align:left;margin:0 0 10px;color:var(--dim);
+  font:400 .82rem/1.55 var(--sans);max-width:62ch}
+/* NARROWER THAN THE PAGE ON PURPOSE. At the column's full 54rem the five columns spread
+   right across it and a reader scanned "QB" over an inch of empty ground to reach "1" --
+   four short numbers do not need 54rem, and the caption beside them wraps at 62ch anyway. */
+.drf table.rctbl{width:100%;max-width:38rem;border-collapse:collapse;font-size:.92rem}
+/* THE HEADERS NEED THE SAME GUTTER THE CELLS HAVE. Copied from `otbl`, which has three
+   columns and no horizontal padding on its headers and does not need any; at five columns on
+   a 360px screen that rendered "STARTSHELD PRICED" with the first two words touching. Nothing
+   overflowed, so the clipping gate was green on it -- it was found by looking (`#362`). */
+.drf table.rctbl thead th{text-align:right;padding:0 0 7px 14px;
+  font:400 .75rem/1 var(--display);
+  letter-spacing:.11em;text-transform:uppercase;color:var(--dim);
+  border-bottom:1px solid var(--line-2);white-space:nowrap}
+.drf table.rctbl thead th:first-child{text-align:left;padding-left:0}
+.drf table.rctbl tbody th,.drf table.rctbl tfoot th{text-align:left;
+  font:400 .95rem/1.3 var(--sans);color:var(--ink);padding:8px 14px 8px 0;
+  border-bottom:1px solid var(--line)}
+.drf table.rctbl tbody td,.drf table.rctbl tfoot td{text-align:right;padding:8px 0;
+  border-bottom:1px solid var(--line);white-space:nowrap;
+  font-variant-numeric:tabular-nums;padding-left:12px}
+.drf table.rctbl td.rcw{font-family:var(--mono);color:var(--gold);min-width:4rem}
+/* `td.rcw` SETS A COLOUR THE LIFTED STAMP INSIDE IT OVERRIDES, and that is left alone
+   deliberately. A rule was added here to win the column's gold back on the stamp itself, and
+   `assert_no_class_is_already_claimed` refused the build over it: a page sheet may not
+   restyle a class the shared sheet owns. The gate is right -- muted is what a currency stamp
+   looks like everywhere in this app, and a second look for one stamp is the drift the gate
+   exists to stop. The gold stays on the absence cells, which wear no stamp.
+
+   THIS COMMENT NAMES NO SELECTOR, AND THAT IS THE SECOND LESSON. It first quoted the refused
+   rule in full, and `NoModifierSharesANameWithTheSharedSheet` read the quotation as a live
+   selector and failed -- it does not strip comments, where the builder's own gate does. Same
+   shape as `#475a` (a docstring that quoted a call and became a seventh call site) and `#487`
+   (a comment that quoted the guard it described). Third time; describe, never quote. */
+.drf tr.rctot th,.drf tr.rctot td{border-bottom:none;border-top:1px solid var(--line-2);
+  color:var(--ink)}
+.drf .rcflex,.drf .rccov{margin:10px 0 0;font:400 .84rem/1.6 var(--sans);color:var(--muted);
+  max-width:62ch}
+.drf .rcflex b,.drf .rccov b{color:var(--ink);font-weight:600}
+.drf .rcgone{margin:14px 0 0;font:400 .88rem/1.6 var(--sans);color:var(--muted);max-width:44rem}
+@media (max-width:620px){.drf td.overdict{padding-left:10px}
+  .drf table.rctbl{font-size:.88rem}
+  .drf table.rctbl tbody td,.drf table.rctbl tfoot td{padding-left:5px}
+  .drf table.rctbl tbody th,.drf table.rctbl tfoot th{padding-right:5px}
+  /* LETTER-SPACING COMES OFF, THE SIZE DOES NOT. `assert_type_floor` refuses anything under
+     0.75rem and is right to: five uppercase headers that fit only by shrinking below the
+     legibility floor are five headers that should have been four words shorter. */
+  /* LETTER-SPACING IS WHAT COMES OFF, NOT THE SIZE. Five uppercase labels carry 31 letters,
+     so .11em of tracking is ~17px of the 272px a phone gives this panel -- more than the two
+     it was over by. `assert_type_floor` refuses anything under 0.75rem and the labels keep
+     theirs. */
+  .drf table.rctbl thead th{letter-spacing:normal;padding-left:6px}}
 </style>
 </head><body>
 <div class="wrap">

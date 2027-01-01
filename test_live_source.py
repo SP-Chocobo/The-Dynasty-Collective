@@ -4099,11 +4099,16 @@ class SIXFailuresForONECauseIsONEProblem(unittest.TestCase):
         THE SET GREW BY ONE AT `#459` and the name of this test changed with it: an
         unresolvable owner means no roster, so there is no submitted lineup to check either,
         and `lineup_cautions` joins the five fields that already failed for that one cause.
-        Six became seven. The item is still about how they are COUNTED and EXPLAINED."""
+        Six became seven. The item is still about how they are COUNTED and EXPLAINED.
+
+        AND BY ONE AGAIN AT `#490`, for the same reason one more time: no roster means no
+        roster CENSUS, so `roster_census` fails off the same single root. Seven became eight.
+        That it reuses the existing reason rather than composing a new one is `#468`'s rule --
+        a legitimate state is not a fault, and one cause gets one sentence."""
         _fx, report = self._unresolved()
         self.assertEqual(
             {"team", "roster", "starters", "whose_roster", "structural_holes", "bye_profile",
-             "lineup_cautions"},
+             "lineup_cautions", "roster_census"},
             {f.name for f in report.failures},
             "the set of failures changed; this item is about how they are COUNTED and "
             "EXPLAINED, not about which of them exist")

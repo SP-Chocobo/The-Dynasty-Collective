@@ -55,12 +55,56 @@ ME = 9
 #: timestamps are rendered by nothing.
 PULLED_AGO = 90.0
 
+#: THE NO-DRAFT ARM'S ROSTER, and `#490` is why it exists at all.
+#:
+#: Until `#490` both arms gave every one of the twelve seats an EMPTY roster, which is right
+#: for a draft in progress and wrong for the state this fixture is named after: a league whose
+#: draft Sleeper no longer lists is a league whose rosters are full. That mattered the day the
+#: Draft Room grew a panel for exactly that state -- `roster_census` returned `None` with "this
+#: capture carries no roster for your seat", so the committed page rendered a refusal under a
+#: refusal and no rendering gate ever saw the panel. `#445` is this repo's record of what that
+#: costs: three gates hand-listed eight of twenty pages and every empty-state variant was
+#: measured by nothing.
+#:
+#: EVERY ID IS A REAL CAPTURE ID AND THE STATE BESIDE IT IS WHY IT IS HERE. The nine are chosen
+#: to put all three of `price_rows`' reachable states on one roster (`#479`), because a panel
+#: that splits "unpriced" from "unmeasured" and renders on a roster where every player is
+#: priced demonstrates nothing:
+#:
+#:     priced          a provider prices him as a dynasty asset
+#:     projected_only  no dynasty price, but the engine holds a point projection
+#:     nothing         neither
+#:
+#: The fourth state, `unknown`, is NOT reachable from a live producer and must not be faked
+#: here: it means the row carries no `projected` key at all, which only a capture predating
+#: `#479` can produce. A crafted row in `test_live_source` exercises it instead.
+#:
+#: The counts the page then renders -- 3 RB against 2 RB slots, 2 TE against 1 -- are the
+#: league's, not this list's: `snapshot`'s `roster_positions` decides them.
+QUIET_ROSTER = (
+    ("4984", "QB", "priced"),           # Josh Allen
+    ("9221", "RB", "priced"),           # Jahmyr Gibbs
+    ("8151", "RB", "priced"),           # Kenneth Walker
+    ("4035", "RB", "projected_only"),   # Alvin Kamara -- a veteran the vendor stopped pricing
+    ("7564", "WR", "priced"),           # Ja'Marr Chase
+    ("11632", "WR", "priced"),          # Malik Nabers
+    ("10218", "WR", "projected_only"),  # Xavier Hutchinson, named in WHY_UNPRICED_BUT_PROJECTED
+    ("11604", "TE", "priced"),          # Brock Bowers
+    ("10220", "TE", "nothing"),         # Will Mallory
+)
+
 
 def snapshot(players_db, season, with_draft: bool, now: float) -> dict:
     ids = [p for p, r in players_db.items()
            if (r or {}).get("position") in ("QB", "RB", "WR", "TE")][:60]
     rosters = [{"roster_id": i, "owner_id": f"u{i}", "players": [], "starters": []}
                for i in range(1, TEAMS + 1)]
+    if not with_draft:
+        # ONLY MY SEAT, and the asymmetry is deliberate rather than laziness. Nothing on the
+        # Draft Room reads another seat's roster, and filling eleven more would change this
+        # fixture's standings, depth and scarcity keys -- every one of which is read by a gate
+        # somewhere -- to answer a question no page on it asks.
+        rosters[ME - 1]["players"] = [pid for pid, _pos, _state in QUIET_ROSTER]
     draft = {"draft_id": "dFIX", "status": "drafting", "type": "snake", "season": "2026",
              "start_time": 1, "settings": {"rounds": ROUNDS},
              "draft_order": {f"u{i}": i for i in range(1, TEAMS + 1)}}
@@ -109,8 +153,26 @@ def compose(with_draft: bool) -> dict:
         if with_draft else
         "ABSENT -- this fixture is the no-draft case, which is what most leagues look like "
         "most of the year. The reason on the page is the producer's own")
+    if not with_draft:
+        basis["roster_census"] = (
+            "REAL PLAYERS, COMPOSED SEAT -- the nine player ids are real capture ids priced by "
+            "a real DataMerger, chosen so that all three of the reachable pricing states are "
+            "on one roster. The seat, the league's slots and the fact that the other eleven "
+            "seats are empty are this script's")
     prov_out["basis"] = basis
     fx["_provenance"] = prov_out
+    # `#470`, AND THE DECISION ITS OWN GUARD ASKS FOR. `live_source` writes `league_id` and
+    # `refresh_control` turns that into a POST button; a COMMITTED page has no server behind
+    # it, so the button would post into the void -- `#365`'s rule for links, applied to a
+    # form. `test_the_committed_fixtures_carry_no_league_so_no_page_can_grow_one` says in as
+    # many words that whoever makes a fixture gain a `league_id` "has to decide deliberately
+    # whether that page should carry a live control". It should not, so the key comes off
+    # here rather than the synthetic league losing an id it legitimately has.
+    #
+    # THE GUARD FIRED FOR REAL AT `#490`, which is why this is written rather than assumed:
+    # these fixtures had not been regenerated since before `#470` added the key, so the first
+    # regeneration in months grew a refresh button on `draft_none.html`.
+    fx.pop("league_id", None)
     return fx
 
 
@@ -139,6 +201,44 @@ def main() -> int:
         raise SystemExit("no candidate is priced, so no option can be costed")
     if quiet["draft_board"] is not None or not quiet["draft_board_why"]:
         raise SystemExit("the no-draft fixture carries a board, or carries no reason")
+    # `#490`: THE PANEL'S OWN CASES, checked here rather than trusted. The no-draft page is the
+    # only committed page the roster census renders on, so a fixture that stops exercising a
+    # state takes that state's rendering out of every gate at once, silently.
+    census = quiet.get("roster_census")
+    if not census:
+        raise SystemExit(f"the no-draft fixture takes no roster census: "
+                         f"{quiet.get('roster_census_why')}")
+    tot = census["total"]
+    if tot["held"] != len(QUIET_ROSTER):
+        raise SystemExit(f"the census counts {tot['held']} players, not the "
+                         f"{len(QUIET_ROSTER)} this script put on the roster")
+    want = {}
+    for _pid, _pos, state in QUIET_ROSTER:
+        want[state] = want.get(state, 0) + 1
+    # THE ABSOLUTE CHECK FIRST, BECAUSE THE RELATIVE ONE CANNOT CATCH A SHORTER LIST. `want`
+    # is derived from `QUIET_ROSTER`, so deleting a player moves both sides together and the
+    # comparison below stays true -- a mutation arm walked straight through it. What the page
+    # needs is that all three reachable states OCCUR, which is a fact about the rendering and
+    # not about this tuple.
+    for state in ("priced", "projected_only", "nothing"):
+        if not tot[state]:
+            raise SystemExit(f"no player on this roster is in the '{state}' state, so the "
+                             f"committed page stops exercising it and no rendering gate "
+                             f"covers it -- `#445` is what that costs")
+    got = {k: tot[k] for k in ("priced", "projected_only", "nothing") if tot[k]}
+    if got != want:
+        raise SystemExit(f"the roster's pricing states are {got}, not the {want} this script "
+                         f"chose its nine players to produce -- the panel would render a case "
+                         f"nobody intended, or stop rendering one a gate checks")
+    if tot["unknown"]:
+        raise SystemExit(f"{tot['unknown']} rows carry no projection flag; a live producer "
+                         f"cannot make that state and this fixture must not fake it")
+    if not any(b["held"] > b["dedicated_slots"] for b in census["positions"]):
+        raise SystemExit("no position holds more than it starts, so the page cannot show what "
+                         "a roster looks like against what the league makes it field")
+    if not census["flex"]:
+        raise SystemExit("this league runs no flex slot, so the panel's named-not-distributed "
+                         "rule is never exercised")
 
     OUT.write_text(json.dumps(loud, indent=1, sort_keys=True, default=str) + "\n")
     OUT_NONE.write_text(json.dumps(quiet, indent=1, sort_keys=True, default=str) + "\n")
