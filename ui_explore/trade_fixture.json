@@ -1,0 +1,441 @@
+{
+  "league_name": "The Dynasty Collective",
+  "trade": {
+    "asked_receive": "Bijan Robinson\nGarrett Wilson\n$25 FAAB",
+    "asked_send": "Ja'Marr Chase\n2027 Random Rd 1",
+    "balance": {
+      "delta": 12.0,
+      "favorable": true,
+      "of": 141.0,
+      "pct": 8.51063829787234,
+      "why": ""
+    },
+    "band": "slight",
+    "band_means": "a slight edge",
+    "band_why": "",
+    "receive": [
+      {
+        "ambiguous": false,
+        "composite": {
+          "avg_age_days": 5.2,
+          "components": [
+            {
+              "percentile": 97.2,
+              "pool_size": 450,
+              "raw": 97.2,
+              "source": "draftsharks",
+              "source_date": "2026-12-28",
+              "weight": 1.2270366064862017
+            },
+            {
+              "percentile": 99.65156794425087,
+              "pool_size": 574,
+              "raw": 9580.0,
+              "source": "dynastyprocess",
+              "source_date": "2026-12-25",
+              "weight": 0.9117224885582168
+            },
+            {
+              "percentile": 99.54441913439635,
+              "pool_size": 439,
+              "raw": 3.0,
+              "source": "fantasypros",
+              "source_date": "2026-12-29",
+              "weight": 0.9548416039104165
+            },
+            {
+              "percentile": 99.06976744186046,
+              "pool_size": 430,
+              "raw": 8904.0,
+              "source": "keeptradecut",
+              "source_date": "2026-12-29",
+              "weight": 0.6683891227372916
+            }
+          ],
+          "recency_grade": "Fresh",
+          "score": 98.7
+        },
+        "consideration": false,
+        "external": [
+          {
+            "_name_key": [
+              "b",
+              "robinson"
+            ],
+            "_pct": 99.65156794425087,
+            "_pool_n": 574.0,
+            "ecr_1qb": 3.9,
+            "ecr_2qb": 9.9,
+            "name": "Bijan Robinson",
+            "position": "RB",
+            "source_date": "2026-12-25",
+            "source_file": "players.csv",
+            "source_name": "dynastyprocess",
+            "team": "ATL",
+            "value_1qb": 9580.0,
+            "value_2qb": 8321.0
+          },
+          {
+            "_name_key": [
+              "b",
+              "robinson"
+            ],
+            "bye_week": 11.0,
+            "name": "Bijan Robinson",
+            "pos_rank": 2.0,
+            "position": "RB",
+            "rank": 2.0,
+            "source_date": "2026-08-20",
+            "source_file": "best_ball_rankings.csv",
+            "source_name": "fantasypros",
+            "team": "ATL",
+            "tier": 1.0
+          },
+          {
+            "_name_key": [
+              "b",
+              "robinson"
+            ],
+            "_pct": 99.54441913439635,
+            "_pool_n": 439.0,
+            "age": 24.0,
+            "avg": 4.4,
+            "best": 3.0,
+            "name": "Bijan Robinson",
+            "pos_rank": 1.0,
+            "position": "RB",
+            "rank": 3.0,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_ppr_rankings.csv",
+            "source_name": "fantasypros",
+            "std_dev": 0.8,
+            "team": "ATL",
+            "tier": 1.0,
+            "worst": 5.0
+          },
+          {
+            "_name_key": [
+              "b",
+              "robinson"
+            ],
+            "_pct": 99.06976744186046,
+            "_pool_n": 430.0,
+            "asset_type": "player",
+            "name": "Bijan Robinson",
+            "pos_rank": 2.0,
+            "position": "RB",
+            "rank": 5.0,
+            "rookie": false,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_superflex_halfppr.csv",
+            "source_format": "Superflex / .5 PPR",
+            "source_name": "keeptradecut",
+            "tier": 1.0,
+            "trend_30d": 0.0,
+            "value": 8904.0
+          }
+        ],
+        "label": "Bijan Robinson",
+        "position": "RB",
+        "source": "Trade Value Chart",
+        "value": 99.0
+      },
+      {
+        "ambiguous": false,
+        "composite": {
+          "avg_age_days": 5.2,
+          "components": [
+            {
+              "percentile": 31.7,
+              "pool_size": 450,
+              "raw": 31.7,
+              "source": "draftsharks",
+              "source_date": "2026-12-28",
+              "weight": 1.2270366064862017
+            },
+            {
+              "percentile": 96.34146341463415,
+              "pool_size": 574,
+              "raw": 5620.0,
+              "source": "dynastyprocess",
+              "source_date": "2026-12-25",
+              "weight": 0.9117224885582168
+            },
+            {
+              "percentile": 92.25512528473804,
+              "pool_size": 439,
+              "raw": 35.0,
+              "source": "fantasypros",
+              "source_date": "2026-12-29",
+              "weight": 0.9548416039104165
+            },
+            {
+              "percentile": 90.23255813953487,
+              "pool_size": 430,
+              "raw": 5479.0,
+              "source": "keeptradecut",
+              "source_date": "2026-12-29",
+              "weight": 0.6683891227372916
+            }
+          ],
+          "recency_grade": "Fresh",
+          "score": 73.1
+        },
+        "consideration": false,
+        "external": [
+          {
+            "_name_key": [
+              "g",
+              "wilson"
+            ],
+            "_pct": 96.34146341463415,
+            "_pool_n": 574.0,
+            "ecr_1qb": 26.6,
+            "ecr_2qb": 39.6,
+            "name": "Garrett Wilson",
+            "position": "WR",
+            "source_date": "2026-12-25",
+            "source_file": "players.csv",
+            "source_name": "dynastyprocess",
+            "team": "NYJ",
+            "value_1qb": 5620.0,
+            "value_2qb": 4140.0
+          },
+          {
+            "_name_key": [
+              "g",
+              "wilson"
+            ],
+            "bye_week": 13.0,
+            "name": "Garrett Wilson",
+            "pos_rank": 19.0,
+            "position": "WR",
+            "rank": 39.0,
+            "source_date": "2026-08-20",
+            "source_file": "best_ball_rankings.csv",
+            "source_name": "fantasypros",
+            "team": "NYJ",
+            "tier": 5.0
+          },
+          {
+            "_name_key": [
+              "g",
+              "wilson"
+            ],
+            "_pct": 92.25512528473804,
+            "_pool_n": 439.0,
+            "age": 26.0,
+            "avg": 37.4,
+            "best": 31.0,
+            "name": "Garrett Wilson",
+            "pos_rank": 21.0,
+            "position": "WR",
+            "rank": 35.0,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_ppr_rankings.csv",
+            "source_name": "fantasypros",
+            "std_dev": 6.3,
+            "team": "NYJ",
+            "tier": 5.0,
+            "worst": 48.0
+          },
+          {
+            "_name_key": [
+              "g",
+              "wilson"
+            ],
+            "_pct": 90.23255813953487,
+            "_pool_n": 430.0,
+            "asset_type": "player",
+            "name": "Garrett Wilson",
+            "pos_rank": 19.0,
+            "position": "WR",
+            "rank": 46.0,
+            "rookie": false,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_superflex_halfppr.csv",
+            "source_format": "Superflex / .5 PPR",
+            "source_name": "keeptradecut",
+            "tier": 5.0,
+            "value": 5479.0
+          }
+        ],
+        "label": "Garrett Wilson",
+        "position": "WR",
+        "source": "Trade Value Chart",
+        "value": 42.0
+      },
+      {
+        "ambiguous": false,
+        "composite": null,
+        "consideration": true,
+        "external": [],
+        "label": "$25 FAAB",
+        "position": null,
+        "source": null,
+        "value": null,
+        "why": "FAAB dollars and waiver priority are real pieces of a real trade and this app has no market price for either -- a league's budget can be $100 or $1000, so there is no conversion to a trade value that anybody has argued for. This is a missing price, not a line that failed to match."
+      }
+    ],
+    "receive_total": 141.0,
+    "receive_total_why": "",
+    "send": [
+      {
+        "ambiguous": false,
+        "composite": {
+          "avg_age_days": 5.2,
+          "components": [
+            {
+              "percentile": 96.6,
+              "pool_size": 450,
+              "raw": 96.6,
+              "source": "draftsharks",
+              "source_date": "2026-12-28",
+              "weight": 1.2270366064862017
+            },
+            {
+              "percentile": 99.82578397212544,
+              "pool_size": 574,
+              "raw": 9948.0,
+              "source": "dynastyprocess",
+              "source_date": "2026-12-25",
+              "weight": 0.9117224885582168
+            },
+            {
+              "percentile": 99.77220956719817,
+              "pool_size": 439,
+              "raw": 2.0,
+              "source": "fantasypros",
+              "source_date": "2026-12-29",
+              "weight": 0.9548416039104165
+            },
+            {
+              "percentile": 99.30232558139535,
+              "pool_size": 430,
+              "raw": 8976.0,
+              "source": "keeptradecut",
+              "source_date": "2026-12-29",
+              "weight": 0.6683891227372916
+            }
+          ],
+          "recency_grade": "Fresh",
+          "score": 98.7
+        },
+        "consideration": false,
+        "external": [
+          {
+            "_name_key": [
+              "j",
+              "chase"
+            ],
+            "_pct": 99.82578397212544,
+            "_pool_n": 574.0,
+            "ecr_1qb": 2.3,
+            "ecr_2qb": 8.3,
+            "name": "Ja'Marr Chase",
+            "position": "WR",
+            "source_date": "2026-12-25",
+            "source_file": "players.csv",
+            "source_name": "dynastyprocess",
+            "team": "CIN",
+            "value_1qb": 9948.0,
+            "value_2qb": 8639.0
+          },
+          {
+            "_name_key": [
+              "j",
+              "chase"
+            ],
+            "bye_week": 6.0,
+            "name": "Ja'Marr Chase",
+            "pos_rank": 1.0,
+            "position": "WR",
+            "rank": 3.0,
+            "source_date": "2026-08-20",
+            "source_file": "best_ball_rankings.csv",
+            "source_name": "fantasypros",
+            "team": "CIN",
+            "tier": 1.0
+          },
+          {
+            "_name_key": [
+              "j",
+              "chase"
+            ],
+            "_pct": 99.77220956719817,
+            "_pool_n": 439.0,
+            "age": 26.0,
+            "avg": 2.6,
+            "best": 1.0,
+            "name": "Ja'Marr Chase",
+            "pos_rank": 2.0,
+            "position": "WR",
+            "rank": 2.0,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_ppr_rankings.csv",
+            "source_name": "fantasypros",
+            "std_dev": 1.2,
+            "team": "CIN",
+            "tier": 1.0,
+            "worst": 4.0
+          },
+          {
+            "_name_key": [
+              "j",
+              "chase"
+            ],
+            "_pct": 99.30232558139535,
+            "_pool_n": 430.0,
+            "asset_type": "player",
+            "name": "Ja'Marr Chase",
+            "pos_rank": 2.0,
+            "position": "WR",
+            "rank": 4.0,
+            "rookie": false,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_superflex_halfppr.csv",
+            "source_format": "Superflex / .5 PPR",
+            "source_name": "keeptradecut",
+            "tier": 2.0,
+            "trend_30d": 0.0,
+            "value": 8976.0
+          }
+        ],
+        "label": "Ja'Marr Chase",
+        "position": "WR",
+        "source": "Trade Value Chart",
+        "value": 100.0
+      },
+      {
+        "ambiguous": false,
+        "composite": null,
+        "consideration": false,
+        "external": [],
+        "label": "2027 Random Rd 1",
+        "position": null,
+        "source": "Trade Value Chart",
+        "value": 29.0
+      }
+    ],
+    "send_total": 129.0,
+    "send_total_why": "",
+    "source_ages": [
+      {
+        "as_of": "2026-12-29",
+        "days": 4,
+        "manifest_label": "Draft Sharks Dynasty Rankings",
+        "source": "Dynasty Rankings",
+        "why": ""
+      },
+      {
+        "as_of": "2026-08-20",
+        "days": 135,
+        "manifest_label": "Draft Sharks Trade Value Chart",
+        "source": "Trade Value Chart",
+        "why": ""
+      }
+    ],
+    "source_ages_why": ""
+  },
+  "trade_why": ""
+}

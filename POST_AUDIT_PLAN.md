@@ -35048,3 +35048,143 @@ movement here to explain, inside the span" **an hour before the second reading p
 and the fast tier was not re-measured at either reading, so the tier subtraction that made
 `#452b` attributable does not exist here. What IS settled is the practical half: a budget set
 from a baseline that the same machine then overran is too tight, whatever the cause. 1800s.
+
+## #497 — THE EIGHTH ROOM: THE TRADE CALCULATOR, AND THE FIRST ONE THAT TAKES INPUT
+
+`#496` lifted what a trade is worth out of `app.py`'s render path and said plainly that the
+served room was not in that commit. This is the room. `build_landing.ROOMS`, `server.SERVED_ROOMS`,
+the route, the glyph, three committed pages and the rendering gates, which is `#381`'s full
+checklist.
+
+**IT IS A GET, AND THAT IS A DECISION RATHER THAN A DETAIL.** Every other room answers a
+question the snapshot already contains; this one answers a question the owner asks, so the two
+sides travel in the query string. Four things follow and each was worth the choice on its own:
+pricing a trade WRITES NOTHING, so `server.WRITES` stays the complete list of what this server
+writes (`#392`, `#419`); a reload re-prices exactly what the URL says and cannot resubmit
+anything, which is the refresh ruling's shape applied to a read; the URL of a priced trade can
+be sent to somebody; and the boxes survive the round trip because `asked_send`/`asked_receive`
+come back out of the producer.
+
+**MEASURED ON THE PRODUCTION ROUTE**, against `SYNTH16`, all eight rooms still serving:
+
+| route | state | time |
+|---|---|---|
+| `/trade-calculator` | resting (no query) | 0.005s |
+| `/trade-calculator?send=…&receive=…` | two lines a side, cold | 0.122s |
+| the same, warm | | **0.060-0.065s** |
+| the other seven rooms | unchanged | 0.004-0.060s |
+
+The priced trade reads `Ja'Marr Chase 100` + `2027 Random Rd 1 29` = **129** against
+`Bijan Robinson 99` + `Garrett Wilson 42` = **141**, `$25 FAAB` carried as a consideration with
+no price, balance **12 toward you**, 9% of the larger side, band **slight**. This is the cheapest
+room in the building after the resting ones: two dataframe lookups per line against tables the
+engine already holds, no board, no network.
+
+**THE MEASUREMENT THAT DECIDED THE PAGE'S SHAPE: THE TWO PRICING SCALES ARE COMPARABLE IN SIZE
+AND NOT IN JUDGMENT.** Over the 156 players the Trade Value Chart and the Dynasty Rankings both
+price:
+
+    chart     n=156   min 2.0   median 21.5   max 100.0
+    rankings  n=156   min 0.2   median 20.2   max 100.0
+    chart/rankings ratio   min 0.19   median 1.10   max 25.00
+    worst disagreements    Matthew Golden 18 vs 64.8      Isaiah Likely 11 vs 56.8
+                           Sam LaPorta 20 vs 55.8         Kenneth Walker III 50 vs 83.5
+
+So summing a chart price with a fallback one does NOT distort the arithmetic -- the ranges and
+the medians line up -- and the two are nonetheless separate judgments that put the same player
+as much as 47 points apart. **That is why every row carries its own `source` and why this page
+has no `unit_note`.** `#455` lifted one unit caveat to cover a whole page, which is correct when
+every figure comes from one scale; here a blanket "every value on this page is X" would be
+false, and the page says so in `WHAT_A_FALLBACK_PRICE_IS` only where a fallback was actually
+used (`#399`: a reason attached to nothing is not a reason).
+
+**WHAT THE ROOM REFUSES TO DO.** No verdict -- `verdict()` returns one of four band NAMES and
+the page says what the band means, because "material" measures a gap and does not advise taking
+it. No roster browser: `app.py` has one and a second would be a second implementation of which
+assets a seat holds. No arithmetic: a test walks the seven render functions' syntax trees and
+fails on a `sum`, a `len`, a `round`, a `/`, a `*` or a `-` inside any of them -- and then
+asserts it FOUND all seven, because a renamed function would make every one of those checks
+vacuous (`#352`).
+
+**THE OWNER'S STANDING RULE, IN THE ONE PLACE IT IS EASIEST TO DROP.** A trade calculator is a
+surface that prints a number next to the word "material", and the rule says *"not taking the
+engine's #1 isn't inherently wrong"*. `A_GAP_IS_NOT_A_VERDICT` is on every page that shows a
+gap, and a test fails if it is not: *"A gap is a measurement, not advice. Taking a trade this
+prices against you can be exactly right -- for a roster that needs the position, for a window
+that closes this year, for a manager who will not trade with you twice."*
+
+**FOUR MORE HOMES COLLAPSED ON THE WAY IN** (`#126`). `app.py` spelled the chart's future-pick
+label -- `f"{season} Random Rd {round}"` -- in FOUR places: two roster reads, the clickable
+held-pick line, and the text box's own placeholder. `pick_value` matches EXACTLY with no fuzzy
+fallback, by design (`_chart_players` keeps pick labels away from a matcher that reduces "2027
+Random Rd 1" and "2028 Random Rd 1" to the same key), so a fifth spelling anywhere is a pick
+that silently prices at nothing. `trade_pricing.pick_label` is the one home and the page is its
+fifth caller rather than its fifth home. `WHAT_THIS_CANNOT_SEE` moved too, and STOPS BEFORE ITS
+REMEDY: `app.py` ends it with "is exactly what the panel is for" -- The Prytaneum, which this
+room has not got. The concession is shared; what to do about it is each surface's. `app.py`'s
+caption is byte-identical after the move, checked rather than assumed.
+
+**THE GATES FOUND THREE THINGS BEFORE A SCREENSHOT DID.** `page_contract` reported `trade` and
+`trade_why` as written-never-read within a minute of their being declared in `from_snapshot` --
+the correct answer at that moment, and the reason the keys were declared there rather than
+appearing out of a route. `assert_no_class_is_already_claimed` refused `.rnote`, which the
+shared sheet already styles, so the page uses the shared rule instead of a second one. And the
+type floor refused four sizes at 0.70-0.74rem.
+
+**THEN RENDERING FOUND THREE THE GATES PASSED**, which is this repo's ratio holding for the
+eighth room running:
+
+1. **The room tab was not in the nav at all.** `active='Trade Calculator'` named a room
+   `build_landing.ROOMS` did not contain, so the active state silently did nothing and the page
+   rendered with seven tabs and no way back to itself.
+2. **"PRICE A TRADE --".** The committed pages carry no league id, and the section rendered an
+   `absent()` with its reason behind a tap-reveal. `#187` is about a missing VALUE; what is
+   missing here is a CONTROL, and its explanation is the content of that section on a mockup.
+   It is prose now.
+3. **The same 106-character reason printed twice, adjacent.** `trade_unpriced` has two lines
+   that failed to match for ONE reason, and printing it per row claims two independent findings
+   -- `#453` exactly, on the page's first build. It goes through `shared_reasons.two_pass` now,
+   with `adjacent=False` because the notes sit below a two-column grid.
+
+**MUTATION: 16/16 caught, 16/16 applied**, under `-B`, every edit asserted to have applied,
+every restore SHA-256-verified, and the three committed pages plus their three fixtures
+SHA-checked as files an arm could emit.
+
+**THREE OF THE SIXTEEN SURVIVED THE FIRST PASS AND IT WAS THE SAME HOLE FOR THE SEVENTH TIME.**
+A test that reads a committed page off disk cannot defend the builder: the arm mutates the
+function, the `.html` on disk does not move, and the assertion passes over a file that is now
+stale. `#492` arm K found it, `#495` arms F, H and I found it again, and this battery found it
+three more times in one class. The fix is always the same -- build through the builder in the
+test -- and the committed files stay checked by
+`test_round7_pages_say_only_what_they_can`, which rebuilds each one and diffs it. **Two halves,
+two failure modes: one catches a stale commit, the other catches a builder that stopped doing
+its job, and only the second needs to build.**
+
+**THE RETIREMENT RATCHET WORKED IN BOTH DIRECTIONS INSIDE TWO COMMITS.** `#496` declared
+`trade_pricing` in `retirement.STREAMLIT_ONLY` because the suite said it was reachable only
+through `app.py`; `#497` made the served closure reach it and the same test failed the other
+way -- "declared Streamlit-only and the served closure reaches them" -- so the declaration came
+out. That is the two-way property `#458` built the measure for, exercised for the first time.
+
+`trade_ledger_ui` stays, with its reason corrected: it is the ROSTER BROWSER, not "no served
+room asks a trade question at all", which stopped being true today.
+
+`test_trade_room.py` -- 31 tests. Fast tier unchanged at 217 modules; this one lands in the slow
+tier because it builds a real `DataMerger` to check that `freshness`'s labels still exist.
+
+**THE CERTIFYING SUITE CAUGHT FOUR DOCUMENTS AND ONE GATE WITH A CEILING.** 6213 tests, 1649.6s,
+three failures in one class -- `#420`'s room-count ratchet, which is the thing it was built to
+do: `README.md` (twice), `HANDOFF.md` (twice), `update_and_run.sh` and `update_and_run.ps1` all
+said SEVEN. Every one is a document that would have gone on describing seven rooms while eight
+served, which is the single most common defect in this register's history, and none of them
+needed a human to notice.
+
+**THE GATE ITSELF HAD A DEFECT THE EIGHTH ROOM EXPOSED.** `test_the_readme_names_every_room`
+looked the count up in a hand-written number-word map that stopped at `7`, so the eighth room
+produced `KeyError: 8` -- **a traceback with no sentence in it, from a test whose entire job is
+to say which document is stale.** A gate that crashes instead of failing is a gate a reader has
+to debug before they can act on it. The map now runs to twelve and the lookup asserts the count
+is in it first, with a message that says to extend the map and then check the documents.
+
+So the ratchet found four stale documents and the eighth room found a ratchet, which is the
+argument for adding rooms one at a time with the suite between them.

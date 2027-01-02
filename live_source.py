@@ -55,6 +55,7 @@ import league_standings
 import lineup_optimizer as lo
 import player_universe as pu
 import rookie_picks as rp
+import trade_pricing as tp
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SNAPSHOT_DIR = ROOT / "data" / "sleeper_snapshots"
@@ -591,6 +592,102 @@ def draft_history_from(snap: dict, merger, league_id: str | None = None,
         live_pool_scope=None,          # stated, not forgotten -- see the docstring
         live_players_db_stamp=live_players_db_stamp)
     return history, ""
+
+
+#: Why a trade cannot be priced at all: no pricing source is loaded. DISTINCT FROM "nothing
+#: matched", and the distinction is the whole point (`#479`). With no chart and no rankings every
+#: line comes back unmatched with a per-line reason that is TRUE and misleading -- the reader is
+#: told their spelling failed when in fact there was nothing to spell anything against.
+WHY_NO_PRICING_SOURCE = (
+    "neither the Trade Value Chart nor the Dynasty Rankings is loaded, so there is nothing to "
+    "price either side against. That is not a spelling problem with what was entered: no "
+    "valuation data reached this process at all \u2014 load a source and ask again"
+)
+
+#: Why a source's age is not on the page. A price whose date is unknown is still a price, but a
+#: surface that states one without saying when it was measured is the defect `#414` is about.
+WHY_NO_SOURCE_AGE = (
+    "this source priced at least one line and the freshness manifest carries no date for it, so "
+    "how old these numbers are cannot be stated"
+)
+
+
+def trade_source_ages(merger, snap: dict | None = None) -> tuple[list[dict] | None, str]:
+    """When the sources a trade prices with were measured, newest first.
+
+    NOT THE WHOLE MANIFEST. `freshness.build_freshness_manifest` answers "how old is everything
+    this app knows", which is the right question for the landing page and the wrong one here: a
+    trade price depends on exactly two of its rows, and listing the other five beside a balance
+    is the "as much on the screen as you can fit" the owner's standing rule rejects.
+    `trade_pricing.FRESHNESS_LABELS` is the one home for WHICH rows those are.
+    """
+    import freshness
+    try:
+        manifest = freshness.build_freshness_manifest(snap or {}, merger)
+    except Exception as exc:                      # pragma: no cover - defensive
+        return None, (f"the freshness manifest could not be read, so the age of the prices on "
+                      f"this page cannot be stated: {type(exc).__name__}")
+    rows = [{"source": tp.FRESHNESS_LABELS[label], "manifest_label": label,
+             "as_of": as_of, "days": days,
+             "why": "" if as_of else WHY_NO_SOURCE_AGE}
+            for label, as_of, days in manifest if label in tp.FRESHNESS_LABELS]
+    if not rows:
+        return None, WHY_NO_PRICING_SOURCE
+    return rows, ""
+
+
+def trade_from(merger, send: str | None, receive: str | None,
+               snap: dict | None = None) -> tuple[dict | None, str]:
+    """`#497`. Both sides of a trade, priced, with every absence carrying its reason.
+
+    THE ROOM'S ONE PRODUCER, and it derives nothing itself: `trade_pricing` owns the ladder, the
+    totals, the balance and the bands (`#496`), and this assembles them into the shape a page
+    places. The reason it exists at all rather than the route calling six producers is `#338` --
+    six calls in a route handler is a render path making decisions about their order.
+
+    AN EMPTY CALCULATOR IS ITS RESTING STATE, not a failure. Both boxes blank returns None with
+    `trade_pricing.WHY_NOTHING_ASKED`, which the page shows as an invitation rather than a fault.
+
+    THE TWO ABSENCES ARE DIFFERENT AND BOTH ARE REAL. "Nothing you typed matched" is a per-line
+    reason from the ladder; "nothing is loaded to match against" is a whole-surface one, and
+    returning the first when the second is true tells the owner their spelling is wrong when the
+    data is simply missing.
+    """
+    asked = ((send or "").strip(), (receive or "").strip())
+    if not any(asked):
+        return None, tp.WHY_NOTHING_ASKED
+    if not (getattr(merger, "is_trade_values_loaded", False)
+            or getattr(merger, "is_loaded", False)):
+        return None, WHY_NO_PRICING_SOURCE
+    send_rows = tp.price_side(send or "", merger)
+    recv_rows = tp.price_side(receive or "", merger)
+    send_total, send_why = tp.side_total(send_rows)
+    recv_total, recv_why = tp.side_total(recv_rows)
+    bal = tp.balance(send_total, recv_total)
+    band = tp.verdict(bal)
+    ages, ages_why = trade_source_ages(merger, snap)
+    return {
+        "send": send_rows,
+        "receive": recv_rows,
+        "send_total": send_total,
+        "send_total_why": send_why,
+        "receive_total": recv_total,
+        "receive_total_why": recv_why,
+        "balance": bal,
+        "band": band,
+        # THE BAND'S MEANING TRAVELS WITH IT. A page that had the name and not the meaning would
+        # have to spell out what "slight" is, which is the producer's sentence (`#126`, `#453`).
+        "band_means": tp.BAND_MEANS.get(band) if band else None,
+        "band_why": "" if band else (bal.get("why") or ""),
+        "source_ages": ages,
+        "source_ages_why": ages_why,
+        # ECHOED so the boxes survive the round trip. The page may not reconstruct what was
+        # asked from the rows: a consideration line carries no price and an unmatched line
+        # carries no position, so rebuilding the text from the rows would lose nothing visible
+        # and assert something that was never typed.
+        "asked_send": asked[0],
+        "asked_receive": asked[1],
+    }, ""
 
 
 def stored_board_from(snap: dict, merger, league_id: str, snapshot_id: str,
@@ -1486,6 +1583,16 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
             "this read did not open the stored-board history \u2014 it costs a directory read "
             "and one staleness comparison per record, and the rooms that share this call make "
             "no history claim. The Draft History room reads it on request"),
+        # `#497`. THE TRADE ROOM'S KEY, deferred for a reason none of the others share: the
+        # trade does not exist in the snapshot at all. It is ASKED -- two boxes of free text in
+        # the query string -- so this call has not merely declined to compute it, it has not
+        # been told what to compute. Written here with its own absence so `page_contract` sees
+        # a producer for the room's reads rather than a key that appears from a route.
+        "trade": None,
+        "trade_why": (
+            "this read was not given a trade to price \u2014 both sides are free text the "
+            "owner enters, and a snapshot carries no proposal. The Trade Calculator prices "
+            "what is typed into it"),
         # `#409`. Unlike `draft_board`, which is left None because PRICING one costs seconds
         # and three rooms make no draft claim, the audit is pure dict reads off this same
         # snapshot -- so it is produced here rather than deferred to its route, and every room

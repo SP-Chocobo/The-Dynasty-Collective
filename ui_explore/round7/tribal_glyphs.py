@@ -111,6 +111,16 @@ GLYPHS: dict[str, str] = {
   <path d="M17 30 L30 30 L30 32 L17 32 Z" opacity=".45"/>
   <path d="M24 38 L24 44 M24 44 L20 40 M24 44 L28 40" stroke="url(#tg)" stroke-width="2"
         fill="none" opacity=".7"/>""",
+    #: `#497`. TRADE CALCULATOR: two blades passing in opposite directions. The wordmark's own
+    #: form -- a tapering blade that sweeps to a point -- used twice, because a trade is the
+    #: one thing in this app that is inherently two-sided and symmetrical. The silhouette at
+    #: 19px is two crossing masses, which nothing else in the set is: every other glyph reads
+    #: as a single stack, slab or shield. The lower blade is faint, the way Draft History's
+    #: receding slabs are, so the pair reads as one exchange rather than as two arrows.
+    "Trade Calculator": """
+  <path d="M4 9 L26 9 L26 4 L44 13 L26 22 L26 17 L4 17 Z"/>
+  <path d="M44 31 L22 31 L22 26 L4 35 L22 44 L22 39 L44 39 Z" opacity=".85"/>
+  <path d="M20 23 L28 23 L28 25 L20 25 Z" opacity=".45"/>""",
 }
 
 #: Emit ONCE per page, anywhere in the body, before or after the glyphs that use it. It is a

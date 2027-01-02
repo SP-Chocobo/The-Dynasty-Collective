@@ -200,6 +200,7 @@ DRF = _load("r7_draft_server", R7 / "build_draft.py")
 AUD = _load("r7_audit_server", R7 / "build_audit.py")
 DEC = _load("r7_decisions_server", R7 / "build_decisions.py")
 HST = _load("r7_history_server", R7 / "build_history.py")
+TRD = _load("r7_trade_server", R7 / "build_trade.py")
 
 
 #: WHAT THIS SERVER WRITES -- the ONE HOME (`#126`), and `#392` is why it exists.
@@ -686,7 +687,7 @@ async def index(request):
 #: serves, never restated, so adding a room cannot leave this list behind (`#126`) and removing
 #: a route cannot leave a dead tab lit.
 SERVED_ROOMS = ("Roster", "Matchup", "League", "Draft Room", "Import Audit",
-                "Decision Log", "Draft History")
+                "Decision Log", "Draft History", "Trade Calculator")
 UNBUILT_ROOMS = tuple(label for label in LAND.ROOMS if label not in SERVED_ROOMS)
 
 
@@ -938,6 +939,38 @@ async def import_audit(request):
     href = _room_href(request.path_params["league_id"])
     return _render(fx, report,
                    build=lambda f: AUD.build(f, home="/", unbuilt=UNBUILT_ROOMS, room_href=href))
+
+
+async def trade_calculator(request):
+    """`#497`, the eighth room: what each side of a trade is worth.
+
+    THE ONLY ROOM WHOSE CONTENT COMES FROM THE REQUEST. `send` and `receive` are free text in
+    the query string, so a reload re-prices exactly what the URL says and nothing is
+    resubmitted -- and `server.WRITES` stays the complete list of what this server writes,
+    because pricing a trade writes nothing.
+
+    NO PRICE LOCK, for `draft_history_room`'s reason. `trade_from` reads `merge_player`,
+    `pick_value` and the freshness manifest; it never calls `set_league_format`, so it does not
+    mutate the shared merger and taking the lock would block the one route that needs it.
+
+    NO BOARD, NO NETWORK. This is the cheapest room in the building: two dataframe lookups per
+    line against tables the engine already holds.
+    """
+    fx, report, refusal, snap = _fx_for_league(request)
+    if refusal is not None:
+        return refusal
+    lid = request.path_params["league_id"]
+    trade, why = ls.trade_from(ENGINE.merger,
+                               request.query_params.get("send"),
+                               request.query_params.get("receive"),
+                               snap=snap)
+    # THE LEAGUE ID IS THE FORM'S ACTION and only the server has one (`#338`, `#492`). A
+    # committed page carries none and states what the control would be for instead.
+    fx = dict(fx, trade=trade, trade_why=why or fx.get("trade_why"), league_id=lid)
+    href = _room_href(lid)
+    return _render(fx, report,
+                   build=lambda f: TRD.build(f, home="/", unbuilt=UNBUILT_ROOMS,
+                                             room_href=href))
 
 
 async def draft_history_room(request):
@@ -1897,6 +1930,7 @@ app = Starlette(
         # at a door that did not exist, and the guard said so before any render.
         Route("/league/{league_id}/import-audit", import_audit),
         Route("/league/{league_id}/decision-log", decision_log_room),
+        Route("/league/{league_id}/trade-calculator", trade_calculator),
         Route("/league/{league_id}/draft-history", draft_history_room),
         Route("/league/{league_id}/draft-history/{snapshot_id}", stored_board_page),
         Route("/fixture/{name}", fixture),

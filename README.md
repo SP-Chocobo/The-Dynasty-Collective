@@ -8,16 +8,18 @@ Or double-click `start.bat` (Windows) / run `./update_and_run.sh`, which pull, i
 launch the same thing.
 
 **`server.py` is the app in use.** It serves your league list, each league's dashboard, and all
-seven in-league rooms: **Roster** (what you hold, what it is worth, where the engine says you are
+eight in-league rooms: **Roster** (what you hold, what it is worth, where the engine says you are
 thin), **Matchup** (your roster against this week's opponent, plus what each bench option would
 cost you against the best legal lineup), **League** (every team's real record, and where a
 record and the points behind it disagree -- 8th by wins, 1st by points scored), **Draft
 Room** (who to take, what the engine calls the pick, and what each other valid option costs),
 **Import Audit** (what your last import actually brought back, every gap naming its reason),
 **Decision Log** (every verdict this league has been given, newest first, including which
-chair dissented and whether anyone has recorded yet how the call turned out), and **Draft
+chair dissented and whether anyone has recorded yet how the call turned out), **Draft
 History** (every board this league has stored and whether each still holds -- including the
-staleness questions this page cannot ask, said once rather than guessed at).
+staleness questions this page cannot ask, said once rather than guessed at), and **Trade
+Calculator** (type both sides of a deal and see what each is worth, which source priced each
+line, and how big the gap is -- with every line that could not be priced saying why).
 
 Every tab in the nav is a live link. This said "Only Import Audit is not built there yet, and the
 nav shows it greyed" -- true until `#409` built it, and false from that commit on (`#420`).
@@ -755,7 +757,7 @@ attempted today.
 start.bat            Double-click this on Windows. Pulls, installs, launches, opens a browser.
 update_and_run.sh    The same path on macOS/Linux.
 server.py        ->  THE APPLICATION. http://127.0.0.1:8765 -- the league list, each league's
-                     dashboard, and all seven in-league rooms. In use since 2026-11-09.
+                     dashboard, and all eight in-league rooms. In use since 2026-11-09.
 app.py               The Streamlit interface, BEING RETIRED (the owner's decision, 2026-12-13).
                      Run `python3 retirement.py` for what it still holds exclusively.
 ```

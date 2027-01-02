@@ -3440,7 +3440,13 @@ class NoDocumentClaimsTheServerIsMissingARoom(unittest.TestCase):
         """The positive half. The count and the names both derive from `SERVED_ROOMS`, so adding
         a sixth room fails here instead of leaving the README quietly describing five."""
         import server
-        words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
+        # A HAND-MAP WITH A CEILING IS A GATE THAT CRASHES INSTEAD OF FAILING (`#497`). This
+        # stopped at "seven", so the eighth room raised `KeyError: 8` -- a traceback with no
+        # sentence in it, where the job of this test is to say which document is stale. The map
+        # is long enough that a room count reaching its end is itself news, and the lookup
+        # states that rather than raising.
+        words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven",
+                 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
         # QUOTE-STRIPPED, like the negative half, and for the third time in this one item the
         # reason is the house style: the opening block's own correction quotes "Only Import Audit
         # is not built there yet", so deleting the live mention of that room left the NAME in the
@@ -3461,6 +3467,9 @@ class NoDocumentClaimsTheServerIsMissingARoom(unittest.TestCase):
             with self.subTest(room=room):
                 self.assertIn(room, flat, f"README's room list never names {room!r}")
         n = len(server.SERVED_ROOMS)
+        self.assertIn(n, words,
+                      f"{n} rooms are served and this test's number words stop at "
+                      f"{max(words)} -- extend the map, then check the documents")
         self.assertIn(f"{words[n]} in-league rooms", flat.lower(),
                       f"README's opening does not say there are {words[n]} in-league rooms")
 

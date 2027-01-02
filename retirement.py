@@ -82,14 +82,12 @@ STREAMLIT_ONLY: dict[str, str] = {
         "the per-league to-do list -- active objectives, not a checklist. `#447`'s accept and "
         "clear give the claim band a verb; this is the owner's own list beside it.",
     "trade_ledger_ui":
-        "the Trade Calculator's roster-aware production shaping. No served room asks a trade "
-        "question at all.",
-    "trade_pricing":
-        "what a trade is WORTH -- the source ladder, the consideration category, a side's "
-        "total and the balance between two of them (`#496`). It is the one entry here that is "
-        "finished rather than unbuilt: it is a producer with no Streamlit in it and its own "
-        "tests, orphaned only because the room that would consume it does not exist yet. "
-        "`trade_ledger_ui` above is the other half of the same missing room.",
+        "the Trade Calculator's ROSTER BROWSER -- the panel that lists both teams' holdings "
+        "and writes a chosen asset into the trade boxes for you. `#497` served the Trade "
+        "Calculator, so a served room does now ask a trade question; what it does not have is "
+        "a way to build the proposal by clicking rather than typing, and that is this module. "
+        "`trade_pricing` was declared here for one commit between `#496` and `#497` and came "
+        "out again the moment the room reached it, which is the two-way ratchet working.",
     "lineup_readiness":
         "'is there a problem with my active lineup right now'. The Matchup room answers the "
         "neighbouring question -- who to start and what the alternatives cost -- so this is "

@@ -90,6 +90,12 @@ def _pages():
     aud = _load("r7_audit", R7 / "build_audit.py")
     for label, fixture in (("audit", aud.LOUD), ("audit_none", aud.QUIET)):
         out[label] = aud.build(json.loads(pathlib.Path(fixture).read_text()))
+    # `#497`, the eighth room, joining the sweep in the same commit that creates it -- and
+    # through its OWN `pages()`, which is `#492`'s remedy for a gate that built the page a
+    # different way from `main()` and then reported the correct page stale.
+    trd = _load("r7_trade", R7 / "build_trade.py")
+    for path, (fixture, kwargs) in trd.pages().items():
+        out[path.stem] = trd.build(json.loads(pathlib.Path(fixture).read_text()), **kwargs)
     return out
 
 

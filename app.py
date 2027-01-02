@@ -2246,7 +2246,7 @@ def build_context(
             for p in acquired:
                 label = f"{p.get('season')} Rd {p.get('round')}"
                 original_owner = owner_names.get(p.get("roster_id"), f"Roster {p.get('roster_id')}")
-                value = merger.pick_value(f"{p.get('season')} Random Rd {p.get('round')}") if merger.is_trade_values_loaded else None
+                value = merger.pick_value(trade_pricing.pick_label(p.get('season'), p.get('round'))) if merger.is_trade_values_loaded else None
                 parts.append(f"{label} (originally {original_owner}'s{f', valued {value}' if value is not None else ''})")
             lines.append(f"  {owner_names.get(roster_id, f'Roster {roster_id}')} holds via trade: " + "; ".join(parts))
 
@@ -4165,11 +4165,14 @@ elif main_view == MAINTENANCE_VIEW:
         unsafe_allow_html=True,
     )
     st.markdown(trade_ledger_ui.TRADE_LEDGER_CSS, unsafe_allow_html=True)
+    # `#497`: THE CONCESSION IS `trade_pricing`'s NOW, because the served room needs the same
+    # one and two surfaces writing it separately is how a caveat drifts into a different
+    # caveat. The first clause stays here -- browsing both rosters is this surface's own
+    # affordance and the served room has no roster browser to offer.
     st.caption(
         "Browse both rosters below to build a trade, or just type freely — either way prices "
-        "off data already loaded here. Dynasty trades aren't algebra, so treat this as a rough "
-        "read, not a verdict: what it can't see (roster fit, a coach's usage pattern, next "
-        "week's injury news) is exactly what the panel is for."
+        "off data already loaded here. " + trade_pricing.WHAT_THIS_CANNOT_SEE
+        + " the panel is for."
     )
 
     owner_labels = roster_owner_names(snapshot)
@@ -4217,7 +4220,7 @@ elif main_view == MAINTENANCE_VIEW:
         # reachable through the free-text box below (e.g. "2027 Random Rd 1"), same as today.
         if roster_id is not None:
             for pick in pick_ledger.get(roster_id, {}).get("acquired", []):
-                line = f"{pick.get('season')} Random Rd {pick.get('round')}"
+                line = trade_pricing.pick_label(pick.get('season'), pick.get('round'))
                 value = merger.pick_value(line) if merger.is_trade_values_loaded else None
                 original = owner_labels.get(pick.get("roster_id"), f"Roster {pick.get('roster_id')}")
                 assets.append({
@@ -4281,7 +4284,8 @@ elif main_view == MAINTENANCE_VIEW:
     tccol1, tccol2 = st.columns(2)
     trade_send_text = tccol1.text_area(
         "You send", key="trade_calc_send", height=110,
-        placeholder="One player or pick per line, e.g.\nJa'Marr Chase\n2027 Random Rd 1",
+        placeholder=("One player or pick per line, e.g.\nJa'Marr Chase\n"
+                     + trade_pricing.pick_label(2027, 1)),
     )
     trade_receive_text = tccol2.text_area(
         "You receive", key="trade_calc_receive", height=110, placeholder="One player or pick per line",
@@ -6217,7 +6221,7 @@ elif main_view == LEAGUE_VIEW:
             for p in acquired:
                 pick_label = f"{p.get('season')} Rd {p.get('round')}"
                 original_owner = owner_labels.get(p.get("roster_id"), f"Roster {p.get('roster_id')}")
-                value = merger.pick_value(f"{p.get('season')} Random Rd {p.get('round')}") if merger.is_trade_values_loaded else None
+                value = merger.pick_value(trade_pricing.pick_label(p.get('season'), p.get('round'))) if merger.is_trade_values_loaded else None
                 parts.append(f"{pick_label} (from {original_owner}{f', valued {value}' if value is not None else ''})")
             st.caption("**Picks acquired via trade:** " + "; ".join(parts))
         else:

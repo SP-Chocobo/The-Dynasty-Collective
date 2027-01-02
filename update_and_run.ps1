@@ -7,7 +7,7 @@
 # became the thing actually in use -- so the one launcher a returning user would reach
 # for started the wrong program. Pass -Streamlit for the old interface, which still
 # holds the surfaces the web server has not been given: key entry, The Prytaneum, and
-# changing a previous pick. NOT rooms -- all seven rooms have been served since `#444`, and
+# changing a previous pick. NOT rooms -- all eight rooms have been served since `#497`, and
 # this line said "rooms" until `#420`. It then named "draft history, the Decision Log and parts
 # of League Controls" and said "all five rooms" until `#449` -- the same sentence as its `.sh`
 # twin, stale in the same two ways, which is what one fact in two files does (`#126`).

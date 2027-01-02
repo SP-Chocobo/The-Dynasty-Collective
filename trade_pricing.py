@@ -273,3 +273,71 @@ def verdict(bal: dict) -> Optional[str]:
         if bound is None or pct < bound:
             return name
     return MATERIAL
+
+
+#: HOW A FUTURE PICK IS SPELLED, which is the chart's spelling and not a choice. `app.py` built
+#: this f-string in FOUR places -- two roster reads, the clickable held-pick line, and the text
+#: box's own placeholder -- and `pick_value` matches EXACTLY, so a fifth spelling anywhere is a
+#: pick that silently prices at nothing. `#126`.
+FUTURE_PICK_LABEL = "{season} Random Rd {round}"
+
+
+def pick_label(season, round_) -> str:
+    """The exact label the Trade Value Chart files a future pick under.
+
+    Exact because it has to be: `pick_value` looks the label up by normalized name with no
+    fuzzy fallback, and `_chart_players` above exists to keep pick labels AWAY from the fuzzy
+    matcher -- "2027 Random Rd 1" and "2028 Random Rd 1" reduce to the same key, so a near-miss
+    would return a different year's pick rather than nothing.
+    """
+    return FUTURE_PICK_LABEL.format(season=season, round=round_)
+
+
+#: Why there is no trade to price. NOT AN ERROR: an empty calculator is its resting state, and
+#: a surface that paints that as a failure has mistaken a blank form for a broken one.
+WHY_NOTHING_ASKED = (
+    "no trade has been entered yet \u2014 put the assets on each side in the boxes above, one "
+    "per line, and this prices both sides off the data already loaded here"
+)
+
+#: HOW `freshness.build_freshness_manifest` LABELS THE TWO SOURCES THIS MODULE PRICES WITH.
+#: The manifest is the ONE HOME for when a source was measured (`#413`, `#414`); this is the one
+#: home for WHICH of its rows a trade price actually depends on, so a page can state the age of
+#: the numbers it used rather than the age of every source in the app. Matched by exact label
+#: rather than by substring, and a test asserts both labels are present in a real manifest --
+#: a rename over there must fail loudly here instead of quietly dropping the date off the page.
+FRESHNESS_LABELS = {
+    "Draft Sharks Trade Value Chart": SOURCE_CHART,
+    "Draft Sharks Dynasty Rankings": SOURCE_RANKINGS,
+}
+
+
+#: WHAT A PRICED TRADE IS NOT, in `app.py`'s own words, lifted because the second surface would
+#: otherwise have written its own version of the same concession. It belongs with the pricing
+#: rather than with either page: the ladder is what makes the claim, so the ladder owns the
+#: limits of it. The owner's standing rule is the reason it is not optional -- a balance shown
+#: without it reads as a verdict, and "there are going to be multiple valid options" is the
+#: part of the rule that a number on a screen erases fastest.
+#: IT STOPS BEFORE THE REMEDY, and that is deliberate. `app.py` ends this sentence with "is
+#: exactly what the panel is for" -- The Prytaneum, which the served room does not have. The
+#: CONCESSION is shared; what to do about it is each surface's own, and a constant that carried
+#: one surface's remedy would have the other editing the producer's sentence to fit.
+WHAT_THIS_CANNOT_SEE = (
+    "Dynasty trades aren't algebra, so treat this as a rough read, not a verdict: what it "
+    "can't see (roster fit, a coach's usage pattern, next week's injury news) is exactly what"
+)
+
+
+#: WHAT A FALLBACK PRICE IS, for a surface that shows rows from both sources side by side.
+#: MEASURED at `#497` over the 156 players the chart and the rankings both price: both scales
+#: top at 100 and their medians sit 1.3 points apart, so summing a chart price with a fallback
+#: one does not distort the arithmetic -- but per player they disagree by as much as 47 points
+#: and the ratio between them spans 0.19 to 25.0. So the two are comparable in SIZE and not
+#: interchangeable in JUDGMENT, which is exactly why every row carries its own `source` and why
+#: a page-level "all values are X" note would be false here (`#455`'s unit note does not apply).
+WHAT_A_FALLBACK_PRICE_IS = (
+    "a row priced off the Dynasty Rankings is one the Trade Value Chart had no line for. The "
+    "two run on the same 0-100 scale, so the totals add up, but they are separate judgments "
+    "and can put the same player in different places \u2014 the source is on every row for that "
+    "reason."
+)

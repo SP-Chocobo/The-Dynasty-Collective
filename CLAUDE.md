@@ -69,18 +69,26 @@ moved out one at a time. What that means for a change you are about to make:
 you to run Streamlit** -- that cost a month once (`#372`). Trust this file over README's Setup
 and Project-layout sections.
 
-It serves the league list, each league's dashboard, and **ALL SEVEN in-league rooms**: Roster
+It serves the league list, each league's dashboard, and **ALL EIGHT in-league rooms**: Roster
 (`#381`), Matchup (`#383`), League (`#389`), Draft Room (`#397`), Import Audit (`#409`),
-Decision Log (`#440`) and Draft History (`#444`), at `/league/{id}/roster`, `/matchup`,
-`/league`, `/draft-room`, `/import-audit`, `/decision-log` and `/draft-history`.
+Decision Log (`#440`), Draft History (`#444`) and Trade Calculator (`#497`), at
+`/league/{id}/roster`, `/matchup`, `/league`, `/draft-room`, `/import-audit`, `/decision-log`,
+`/draft-history` and `/trade-calculator`.
 `SERVED_ROOMS` and `UNBUILT_ROOMS` still partition `build_landing.ROOMS` so an unserved room
 renders as TEXT rather than a link (`#365`) -- `UNBUILT_ROOMS` is now legitimately EMPTY, and a
 test that asserted it was not had to be corrected when the fifth room landed.
 
-**THIS LINE SAID FIVE UNTIL `#440`, AND A TEST IS WHY IT DOES NOT NOW.** `#420` made the
-count and the names derive from `server.SERVED_ROOMS` rather than be written here, so the
-sixth room failed the fast tier instead of leaving two documents describing five. That is the
-ratchet doing the job this file keeps asking for: ask the code, do not read the number.
+**THIS LINE SAID FIVE UNTIL `#440` AND SEVEN UNTIL `#497`, AND A TEST IS WHY IT IS RIGHT NOW.**
+`#420` made the count and the names derive from `server.SERVED_ROOMS` rather than be written
+here, so each new room fails the fast tier instead of leaving two documents describing the old
+number. That is the ratchet doing the job this file keeps asking for: ask the code, do not read
+the number.
+
+**THE EIGHTH ROOM IS THE ONLY ONE THAT TAKES INPUT.** `/trade-calculator` prices two sides of a
+trade from `?send=` and `?receive=`, which makes it a GET that writes nothing, cannot resubmit
+on a reload, and produces a URL you can send to somebody. Measured at `#497`: **0.060-0.065s
+warm** for two lines a side, against 0.005s for its resting state. It has no roster browser --
+that half stays in `app.py` and `retirement.py` says so.
 
 **THE FIFTH ROOM ASKS A DIFFERENT QUESTION FROM ITS STREAMLIT NAMESAKE**, and that is the
 design, not a shortfall. `app.py`'s Import Audit runs six LIVE network probes behind a button;

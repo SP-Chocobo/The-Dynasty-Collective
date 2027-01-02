@@ -25005,6 +25005,137 @@
         "early_returns": 0
       }
     },
+    "test_trade_room.py": {
+      "test_methods": 31,
+      "asserts": {
+        "assertEqual": 11,
+        "assertIn": 13,
+        "assertIs": 3,
+        "assertIsNone": 7,
+        "assertIsNotNone": 2,
+        "assertNotIn": 13,
+        "assertRaises": 1,
+        "assertTrue": 11,
+        "fail": 2
+      },
+      "by_method": {
+        "TheAgeOfAPriceIsStatedOrExplained.test_a_source_with_no_date_carries_its_reason": {
+          "assertTrue": 1
+        },
+        "TheAgeOfAPriceIsStatedOrExplained.test_only_the_sources_a_trade_prices_with": {
+          "assertEqual": 2,
+          "assertIn": 1,
+          "assertTrue": 2
+        },
+        "TheAgeOfAPriceIsStatedOrExplained.test_the_manifest_labels_this_module_names_really_exist": {
+          "assertIn": 1
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_a_committed_page_offers_no_form_it_cannot_submit": {
+          "assertNotIn": 2
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_a_repeated_reason_is_stated_once": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_every_line_state_the_page_draws_is_reached_by_a_fixture": {
+          "assertTrue": 3
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_no_row_reaches_the_page_without_a_price_OR_a_reason": {
+          "assertTrue": 1
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_the_defect_reason_is_never_reached": {
+          "assertNotIn": 1
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_the_owners_clause_is_on_every_page_that_shows_a_gap": {
+          "assertIn": 2
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_the_resting_page_says_why_rather_than_showing_an_empty_frame": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_three_pages_are_committed_and_all_exist": {
+          "assertEqual": 1
+        },
+        "TheCommittedPagesShowEveryStateTheRoomHas.test_what_this_cannot_see_is_on_every_page": {
+          "assertIn": 1
+        },
+        "ThePagePlacesAndDoesNotDerive.test_the_bands_are_not_respelled_here": {
+          "assertNotIn": 2
+        },
+        "ThePagePlacesAndDoesNotDerive.test_the_gate_above_can_actually_fail": {
+          "assertRaises": 1
+        },
+        "ThePagePlacesAndDoesNotDerive.test_the_pick_spelling_comes_from_the_producer": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePagePlacesAndDoesNotDerive.test_the_render_functions_never_sum_or_divide": {
+          "assertEqual": 1,
+          "assertNotIn": 1,
+          "fail": 1
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_an_empty_calculator_is_its_resting_state_not_a_failure": {
+          "assertIs": 1,
+          "assertIsNone": 1
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_no_source_loaded_is_a_DIFFERENT_absence_from_nothing_matching": {
+          "assertIs": 1,
+          "assertIsNone": 1,
+          "assertNotIn": 1
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_no_total_is_invented_from_an_unmatched_side": {
+          "assertIsNone": 2,
+          "assertTrue": 2
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_one_side_alone_IS_a_trade_to_price": {
+          "assertEqual": 3,
+          "assertIsNotNone": 1
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_one_source_loaded_is_enough_to_ask": {
+          "assertIsNotNone": 1
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_the_band_travels_with_its_meaning": {
+          "assertIsNone": 2,
+          "assertTrue": 1
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_the_boxes_are_echoed_so_they_survive_the_round_trip": {
+          "assertEqual": 2
+        },
+        "TheProducerMeasuresOrSaysWhyNot.test_whitespace_is_not_a_trade": {
+          "assertIs": 1,
+          "assertIsNone": 1
+        },
+        "TheRoomIsWiredEverywhereARoomHasToBe.test_it_has_a_glyph_like_every_other_room": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheRoomIsWiredEverywhereARoomHasToBe.test_it_is_a_room": {
+          "assertIn": 1
+        },
+        "TheRoomIsWiredEverywhereARoomHasToBe.test_it_is_served": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "TheRoomIsWiredEverywhereARoomHasToBe.test_pricing_a_trade_is_not_a_write": {
+          "assertNotIn": 2
+        },
+        "TheRoomIsWiredEverywhereARoomHasToBe.test_the_route_is_a_GET": {
+          "assertIn": 1,
+          "assertNotIn": 1,
+          "fail": 1
+        },
+        "TheRoomIsWiredEverywhereARoomHasToBe.test_the_route_matches_the_label_the_nav_derives": {
+          "assertEqual": 1,
+          "assertIn": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
     "test_two_surfaces_agree_about_one_league.py": {
       "test_methods": 17,
       "asserts": {

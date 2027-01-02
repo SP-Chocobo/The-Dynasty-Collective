@@ -50,6 +50,11 @@ READERS = (
     # `#444`: the seventh room. Added by hand for the reason recorded above --
     # this list cannot be derived without pulling in builders that read their own fixtures.
     "ui_explore/round7/build_history.py",
+    # `#497`: the eighth room, and the gate earned its keep again on the way in. `trade` and
+    # `trade_why` were declared in `from_snapshot` BEFORE the page existed, and this reported
+    # both as written-never-read within the minute -- which is the correct answer at that
+    # moment and the reason the key was declared there rather than appearing from a route.
+    "ui_explore/round7/build_trade.py",
     "ui_explore/round5/build_dashboard.py",
     "front_claims.py",
 )

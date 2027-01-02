@@ -1,0 +1,191 @@
+{
+  "league_name": "The Dynasty Collective",
+  "trade": {
+    "asked_receive": "Zzzz Notaplayer\nQqqq Alsonot",
+    "asked_send": "Trey McBride",
+    "balance": {
+      "delta": null,
+      "favorable": null,
+      "of": null,
+      "pct": null,
+      "why": "a balance is the difference between two totals and the receive side has none, so there is nothing to take a difference of and no percentage of it to state"
+    },
+    "band": null,
+    "band_means": null,
+    "band_why": "a balance is the difference between two totals and the receive side has none, so there is nothing to take a difference of and no percentage of it to state",
+    "receive": [
+      {
+        "ambiguous": false,
+        "composite": null,
+        "consideration": false,
+        "external": [],
+        "label": "Zzzz Notaplayer",
+        "position": null,
+        "source": null,
+        "value": null,
+        "why": "nothing in the loaded valuation data matches this line. It still counts as part of the trade -- an unpriced piece is not a piece that is not there."
+      },
+      {
+        "ambiguous": false,
+        "composite": null,
+        "consideration": false,
+        "external": [],
+        "label": "Qqqq Alsonot",
+        "position": null,
+        "source": null,
+        "value": null,
+        "why": "nothing in the loaded valuation data matches this line. It still counts as part of the trade -- an unpriced piece is not a piece that is not there."
+      }
+    ],
+    "receive_total": null,
+    "receive_total_why": "not one line on this side carries a price, so there is no total to state. That is not a total of zero: a side whose priced rows really do add to zero states a zero.",
+    "send": [
+      {
+        "ambiguous": false,
+        "composite": {
+          "avg_age_days": 5.2,
+          "components": [
+            {
+              "percentile": 85.7,
+              "pool_size": 450,
+              "raw": 85.7,
+              "source": "draftsharks",
+              "source_date": "2026-12-28",
+              "weight": 1.2270366064862017
+            },
+            {
+              "percentile": 95.90592334494772,
+              "pool_size": 574,
+              "raw": 5476.0,
+              "source": "dynastyprocess",
+              "source_date": "2026-12-25",
+              "weight": 0.9117224885582168
+            },
+            {
+              "percentile": 94.76082004555809,
+              "pool_size": 439,
+              "raw": 24.0,
+              "source": "fantasypros",
+              "source_date": "2026-12-29",
+              "weight": 0.9548416039104165
+            },
+            {
+              "percentile": 96.97674418604652,
+              "pool_size": 430,
+              "raw": 7094.0,
+              "source": "keeptradecut",
+              "source_date": "2026-12-29",
+              "weight": 0.6683891227372916
+            }
+          ],
+          "recency_grade": "Fresh",
+          "score": 92.5
+        },
+        "consideration": false,
+        "external": [
+          {
+            "_name_key": [
+              "t",
+              "mcbride"
+            ],
+            "_pct": 95.90592334494772,
+            "_pool_n": 574.0,
+            "ecr_1qb": 27.7,
+            "ecr_2qb": 39.9,
+            "name": "Trey McBride",
+            "position": "TE",
+            "source_date": "2026-12-25",
+            "source_file": "players.csv",
+            "source_name": "dynastyprocess",
+            "team": "ARI",
+            "value_1qb": 5476.0,
+            "value_2qb": 4111.0
+          },
+          {
+            "_name_key": [
+              "t",
+              "mcbride"
+            ],
+            "bye_week": 14.0,
+            "name": "Trey McBride",
+            "pos_rank": 2.0,
+            "position": "TE",
+            "rank": 24.0,
+            "source_date": "2026-08-20",
+            "source_file": "best_ball_rankings.csv",
+            "source_name": "fantasypros",
+            "team": "ARI",
+            "tier": 4.0
+          },
+          {
+            "_name_key": [
+              "t",
+              "mcbride"
+            ],
+            "_pct": 94.76082004555809,
+            "_pool_n": 439.0,
+            "age": 27.0,
+            "avg": 25.4,
+            "best": 17.0,
+            "name": "Trey McBride",
+            "pos_rank": 2.0,
+            "position": "TE",
+            "rank": 24.0,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_ppr_rankings.csv",
+            "source_name": "fantasypros",
+            "std_dev": 5.7,
+            "team": "ARI",
+            "tier": 4.0,
+            "worst": 33.0
+          },
+          {
+            "_name_key": [
+              "t",
+              "mcbride"
+            ],
+            "_pct": 96.97674418604652,
+            "_pool_n": 430.0,
+            "asset_type": "player",
+            "name": "Trey McBride",
+            "pos_rank": 2.0,
+            "position": "TE",
+            "rank": 14.0,
+            "rookie": false,
+            "source_date": "2026-12-29",
+            "source_file": "dynasty_superflex_halfppr.csv",
+            "source_format": "Superflex / .5 PPR",
+            "source_name": "keeptradecut",
+            "tier": 1.0,
+            "trend_30d": 0.0,
+            "value": 7094.0
+          }
+        ],
+        "label": "Trey McBride",
+        "position": "TE",
+        "source": "Trade Value Chart",
+        "value": 60.0
+      }
+    ],
+    "send_total": 60.0,
+    "send_total_why": "",
+    "source_ages": [
+      {
+        "as_of": "2026-12-29",
+        "days": 4,
+        "manifest_label": "Draft Sharks Dynasty Rankings",
+        "source": "Dynasty Rankings",
+        "why": ""
+      },
+      {
+        "as_of": "2026-08-20",
+        "days": 135,
+        "manifest_label": "Draft Sharks Trade Value Chart",
+        "source": "Trade Value Chart",
+        "why": ""
+      }
+    ],
+    "source_ages_why": ""
+  },
+  "trade_why": ""
+}

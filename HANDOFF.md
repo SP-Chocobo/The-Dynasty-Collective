@@ -22,9 +22,10 @@ were Wave 1 and both are pushed. **Wave 1 has two items left**, `#475` and the `
 rename, both small.
 
 The web app works end to end: the triage page names each league, each row opens that league's
-dashboard, each league is managed from its own row menu — **and ALL SEVEN in-league ROOMS are
+dashboard, each league is managed from its own row menu — **and ALL EIGHT in-league ROOMS are
 now served**, so the nav is no longer a row of dead tabs. This line said FIVE until `#449`, four
-days after `#444` made it seven; the count is DERIVED by a test now.
+days after `#444` made it seven, and SEVEN until `#497` added the Trade Calculator; the count is
+DERIVED by a test now, which is why each of those was a red suite rather than a stale sentence.
 
 **AND STREAMLIT IS NOW BEING RETIRED, NOT MERELY OUTGROWN.** The owner said so on 2026-12-13.
 That is a DIRECTION, and it decides ties: a fact or decision sitting inside `app.py`'s render
@@ -78,7 +79,7 @@ server. `#411` is the first one and the pattern for the rest.
 | `#408` the fifth room, scoped from the producer's inputs | **MEASURED** — 4 of 6 probes already on disk |
 | `#409` **THE FIFTH ROOM** | **BUILT AND SERVED** — `UNBUILT_ROOMS` empty from here |
 | `#410` the sync stopped discarding the players payload | **CLOSED** — the audit answers that row now |
-| the in-league rooms | **ALL SEVEN SERVED** — `#440` and `#444` added the sixth and seventh. This row said "Import Audit unbuilt" while the `#409` row two lines up said the opposite (corrected 2026-12-17), then said "the five rooms" until `#449` |
+| the in-league rooms | **ALL EIGHT SERVED** — `#440`, `#444` and `#497` added the sixth, seventh and eighth. This row said "Import Audit unbuilt" while the `#409` row two lines up said the opposite (corrected 2026-12-17), then said "the five rooms" until `#449` and "seven" until `#497` |
 | the owner's four-part rule | **ALL FOUR SERVED** at `#385`. **Breadth is DONE too** (`#409`) |
 | the passphrase gate into `app.py` | **CANCELLED** by the owner — ease over security |
 | delete-local-data | deliberately disabled; needs the owner present |

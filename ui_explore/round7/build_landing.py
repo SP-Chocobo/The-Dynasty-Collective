@@ -1246,7 +1246,7 @@ a{color:inherit}
 #: `#440` adds "Decision Log" as the sixth. `server.SERVED_ROOMS` partitions this, so a
 #: room listed and not served renders as TEXT rather than a dead link (`#365`).
 ROOMS = ("Matchup", "Roster", "Draft Room", "League", "Import Audit", "Decision Log",
-         "Draft History")
+         "Draft History", "Trade Calculator")
 
 
 def room_fragment(label):
