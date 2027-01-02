@@ -155,7 +155,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 216 modules, ~5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 217 modules, ~5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -173,10 +173,25 @@ still report green". The fast tier is derived, cannot rot, and **contains both m
 **2027-01-01 at `#490`: THREE FULL-SUITE READINGS ON ONE TREE AGREE TO WITHIN 1%, WHICH IS THE
 FIRST TIME ANY PAIR IN THIS FILE HAS.** 6066 tests in **1566.1s, 1534.4s and 1522.4s** --
 251.6, 253.0 and 251.0ms per test, `__pycache__` cleared before each, nothing else running.
-Budget a `timeout` from **1600s** and stop treating the spread as noise you cannot see into:
+Budget a `timeout` from **1600s** (NO -- see the correction below; budget from 1800s) and stop
+treating the spread as noise you cannot see into:
 `#482b` measured 189.6-258.0ms across five readings and concluded no trend could be drawn, and
 these three say the machine can also be steady. One reading is still a reading; **three on one
 tree are a baseline.** The fast tier was not re-measured here.
+
+**TWO MORE READINGS AT `#496`, AND THE SECOND ONE BROKE THE 1600s BUDGET: BUDGET FROM 1800s.**
+6181 tests in **1599.6s** (258.8ms per test, five failures), then, on the repaired tree,
+**6182 in 1654.2s -- 267.6ms per test, green.** Against `#490`'s 251.0-253.0ms baseline that is
++5.8% on 1.9% more tests, and **267.6ms is the highest per-test figure anywhere in this file**:
+it sits OUTSIDE `#482b`'s measured 189.6-258.0ms span rather than inside it, which is what the
+first of these two readings was written here claiming before the second one landed.
+
+**NO CAUSE IS ATTRIBUTED, AND THE CONTROL THAT WOULD ATTRIBUTE ONE WAS NOT RUN.** The fast tier
+was not re-measured at either reading, so the tier subtraction that made `#452b` attributable
+is unavailable here, and two readings in one direction on one tree is not the two-agreeing-pairs
+test this file keeps applying. The honest reading is: the budget was set from a baseline that a
+later run on the same machine exceeded by 54 seconds, so **the budget was too tight, whatever
+the cause.** Re-measure both tiers before calling any of this a trend.
 
 **A SUITE RUN WITH ONE KNOWN FAILURE LICENSED TWO PUSHES, AND THEN `#494` FOUND THE FAILURE
 WAS REAL AND THE DIAGNOSIS WAS NOT.** `test_rookie_draft`'s reachability pin did fail on the

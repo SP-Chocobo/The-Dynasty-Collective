@@ -14325,7 +14325,7 @@
       "asserts": {
         "assertIn": 28,
         "assertLess": 1,
-        "assertNotIn": 8
+        "assertNotIn": 9
       },
       "by_method": {
         "AttentionLedgerWiringTests.test_existing_three_sections_are_not_restructured": {
@@ -14364,15 +14364,15 @@
           "assertNotIn": 1
         },
         "TradeTotalsAbsenceTests.test_a_measured_zero_still_renders_as_a_plain_number": {
-          "assertIn": 2
+          "assertIn": 1
         },
         "TradeTotalsAbsenceTests.test_a_side_total_is_absent_when_no_row_on_it_is_priced": {
           "assertIn": 2,
           "assertNotIn": 2
         },
         "TradeTotalsAbsenceTests.test_no_percentage_is_derived_from_a_side_that_has_no_total": {
-          "assertIn": 1,
-          "assertNotIn": 1
+          "assertIn": 2,
+          "assertNotIn": 2
         },
         "TradeTotalsAbsenceTests.test_the_cards_render_the_absence_rather_than_a_number": {
           "assertIn": 3,
@@ -24833,6 +24833,169 @@
         },
         "ValueHtmlTests.test_present_value_formatted_to_whole_number": {
           "assertIn": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_trade_pricing.py": {
+      "test_methods": 41,
+      "asserts": {
+        "assertAlmostEqual": 1,
+        "assertEqual": 27,
+        "assertFalse": 5,
+        "assertIn": 13,
+        "assertIs": 2,
+        "assertIsNone": 17,
+        "assertNotIn": 4,
+        "assertTrue": 11
+      },
+      "by_method": {
+        "ABalanceNeedsTwoTotalsAndAPercentageNeedsADenominator.test_a_non_zero_difference_with_no_positive_denominator_has_no_percentage": {
+          "assertEqual": 1,
+          "assertIs": 1,
+          "assertIsNone": 2
+        },
+        "ABalanceNeedsTwoTotalsAndAPercentageNeedsADenominator.test_both_sides_priced_gives_a_delta_toward_you": {
+          "assertEqual": 1,
+          "assertTrue": 1
+        },
+        "ABalanceNeedsTwoTotalsAndAPercentageNeedsADenominator.test_neither_side_priced_names_both": {
+          "assertIn": 2
+        },
+        "ABalanceNeedsTwoTotalsAndAPercentageNeedsADenominator.test_one_side_unpriced_is_no_balance_and_names_WHICH": {
+          "assertIn": 1,
+          "assertIsNone": 2,
+          "assertNotIn": 1
+        },
+        "ABalanceNeedsTwoTotalsAndAPercentageNeedsADenominator.test_sending_more_is_not_favorable": {
+          "assertFalse": 1
+        },
+        "ABalanceNeedsTwoTotalsAndAPercentageNeedsADenominator.test_the_percentage_is_of_the_LARGER_side": {
+          "assertAlmostEqual": 1,
+          "assertEqual": 1
+        },
+        "ABalanceNeedsTwoTotalsAndAPercentageNeedsADenominator.test_two_measured_zeros_are_a_MEASURED_even_and_not_an_absence": {
+          "assertEqual": 4,
+          "assertIs": 1
+        },
+        "ASidesTotalIsDecidedByTheListAndNotTheSum.test_an_empty_side_has_no_total": {
+          "assertIsNone": 1
+        },
+        "ASidesTotalIsDecidedByTheListAndNotTheSum.test_no_priced_row_means_no_total_and_a_reason": {
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "ASidesTotalIsDecidedByTheListAndNotTheSum.test_one_priced_row_among_many_still_gives_a_total": {
+          "assertEqual": 1
+        },
+        "ASidesTotalIsDecidedByTheListAndNotTheSum.test_priced_rows_that_add_to_zero_total_ZERO": {
+          "assertEqual": 2
+        },
+        "AnAmbiguousLineLosesEverythingItResolvedFrom.test_a_VERIFIED_match_keeps_them": {
+          "assertEqual": 2,
+          "assertFalse": 1
+        },
+        "AnAmbiguousLineLosesEverythingItResolvedFrom.test_a_match_that_does_not_SAY_is_treated_as_verified": {
+          "assertFalse": 1
+        },
+        "AnAmbiguousLineLosesEverythingItResolvedFrom.test_it_says_why_both_are_withheld_and_not_just_the_price": {
+          "assertIn": 1
+        },
+        "AnAmbiguousLineLosesEverythingItResolvedFrom.test_the_chart_branch_drops_the_secondary_opinions_too": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "AnAmbiguousLineLosesEverythingItResolvedFrom.test_the_chart_branch_flags_it_and_drops_the_price": {
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "AnAmbiguousLineLosesEverythingItResolvedFrom.test_the_rankings_branch_does_the_same": {
+          "assertEqual": 1,
+          "assertIsNone": 2,
+          "assertTrue": 1
+        },
+        "AppIsAConsumerAndNotASecondImplementation.test_app_calls_the_producer": {
+          "assertIn": 4
+        },
+        "AppIsAConsumerAndNotASecondImplementation.test_app_no_longer_owns_the_ladder": {
+          "assertNotIn": 2
+        },
+        "AppIsAConsumerAndNotASecondImplementation.test_the_bands_are_not_spelled_twice": {
+          "assertEqual": 1
+        },
+        "ExternalAndCompositeNeverFeedTheNumber.test_a_side_total_sums_values_and_not_composites": {
+          "assertEqual": 1
+        },
+        "ExternalAndCompositeNeverFeedTheNumber.test_the_value_is_the_charts_and_not_a_blend": {
+          "assertEqual": 1
+        },
+        "FaabIsACategoryNotAFailure.test_a_player_name_is_not": {
+          "assertFalse": 1
+        },
+        "FaabIsACategoryNotAFailure.test_dollars_are_a_consideration": {
+          "assertTrue": 1
+        },
+        "FaabIsACategoryNotAFailure.test_it_is_NOT_reported_as_unmatched": {
+          "assertNotIn": 1
+        },
+        "FaabIsACategoryNotAFailure.test_the_row_carries_the_flag_and_the_reason_and_no_price": {
+          "assertIn": 1,
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "FaabIsACategoryNotAFailure.test_the_word_faab_is_enough": {
+          "assertTrue": 1
+        },
+        "FaabIsACategoryNotAFailure.test_waiver_priority_is_too": {
+          "assertTrue": 2
+        },
+        "PickLabelsNeverReachTheFuzzyMatcher.test_a_chart_without_the_column_is_passed_through_rather_than_guessed_at": {
+          "assertFalse": 1
+        },
+        "PickLabelsNeverReachTheFuzzyMatcher.test_the_chart_lookup_is_handed_the_player_rows_only": {
+          "assertTrue": 1
+        },
+        "PickLabelsNeverReachTheFuzzyMatcher.test_the_rankings_lookup_is_NOT_given_a_frame": {
+          "assertIn": 1
+        },
+        "TheChartIsTriedFirstAndRankingsAreTheFallback.test_a_chart_hit_prices_off_the_chart": {
+          "assertEqual": 2
+        },
+        "TheChartIsTriedFirstAndRankingsAreTheFallback.test_a_pick_prices_off_the_chart_between_the_two": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "TheChartIsTriedFirstAndRankingsAreTheFallback.test_no_chart_loaded_falls_straight_to_rankings": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheChartIsTriedFirstAndRankingsAreTheFallback.test_nothing_anywhere_keeps_the_line_and_says_why": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheChartIsTriedFirstAndRankingsAreTheFallback.test_rankings_price_only_when_the_chart_misses": {
+          "assertEqual": 2
+        },
+        "TheChartIsTriedFirstAndRankingsAreTheFallback.test_the_chart_column_is_value_not_trade_value": {
+          "assertEqual": 1
+        },
+        "TheVerdictIsABandAndNotASentence.test_every_band_has_a_meaning_a_surface_can_place": {
+          "assertIn": 1
+        },
+        "TheVerdictIsABandAndNotASentence.test_no_band_name_carries_its_own_typography": {
+          "assertTrue": 2
+        },
+        "TheVerdictIsABandAndNotASentence.test_no_percentage_is_no_band": {
+          "assertIsNone": 3
+        },
+        "TheVerdictIsABandAndNotASentence.test_the_four_bands": {
+          "assertEqual": 1
         }
       },
       "disabled": {

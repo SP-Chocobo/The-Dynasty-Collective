@@ -84,6 +84,12 @@ STREAMLIT_ONLY: dict[str, str] = {
     "trade_ledger_ui":
         "the Trade Calculator's roster-aware production shaping. No served room asks a trade "
         "question at all.",
+    "trade_pricing":
+        "what a trade is WORTH -- the source ladder, the consideration category, a side's "
+        "total and the balance between two of them (`#496`). It is the one entry here that is "
+        "finished rather than unbuilt: it is a producer with no Streamlit in it and its own "
+        "tests, orphaned only because the room that would consume it does not exist yet. "
+        "`trade_ledger_ui` above is the other half of the same missing room.",
     "lineup_readiness":
         "'is there a problem with my active lineup right now'. The Matchup room answers the "
         "neighbouring question -- who to start and what the alternatives cost -- so this is "

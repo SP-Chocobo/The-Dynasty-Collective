@@ -88,6 +88,17 @@ ENGINE: dict[str, str] = {
     "lineup_readiness": "'is there a problem with my active lineup right now'",
     "league_standings": "standings off each roster's own record",
     "freshness": "the freshness manifest (#300), liftable precisely because it is engine work",
+    # `#496`: WHAT A TRADE IS WORTH. Assigned here on what it DOES rather than where it came
+    # from, which is the same test `#411` and `#315` applied. (1) It composes a valuation: it
+    # chooses between two priced sources, decides when a side has a total and what a balance is
+    # a percentage of, and bands the result -- that is engine work in the same sense
+    # `depth_ratings` is, and `depth_ratings` is already here. (2) It stores nothing and moves
+    # nothing, which rules out PRODUCT_STORE; `upload_routing` went there precisely because it
+    # does move a person's data into a pool and this does not. (3) No credentials and no I/O,
+    # which rules out ORCHESTRATION. (4) It is not RENDER, which is the whole point of lifting
+    # it out of `app.py` -- and the split that proves it is the verdict: the BAND is here, the
+    # sentence and the colour stayed behind.
+    "trade_pricing": "'What a trade is worth' -- the pricing ladder, lifted out of the render path",
     # `#315`: WHO HOLDS WHICH FUTURE PICK. Assigned here on four pieces of evidence rather than
     # by feel, because this file's whole point is that the ASSIGNMENT is the thing that must not
     # go stale. (1) Its nearest sibling is already ENGINE: `player_universe` owns "the pool and

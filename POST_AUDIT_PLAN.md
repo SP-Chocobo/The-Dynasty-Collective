@@ -34930,3 +34930,121 @@ That is six in two sessions — `#475a`, `#487`, `#490`, `#492`, and twice here.
 the same shape and the rule is one sentence: **if a check is about code, ask the code.**
 
 `test_class_arrival.py` — 28 tests. Fast tier 215 → 216 modules.
+
+## #496 — THE FIRST MOVE ON THE TRADE CALCULATOR WAS NOT TO BUILD ONE
+
+The owner's build order (`#491`) put the trade calculator second. `app.py` already had one, and
+`CLAUDE.md`'s retirement rule says what to do about that in as many words: *"A fact or a
+decision that lives inside `app.py`'s render path is in the WRONG PLACE, whether or not the
+server needs it yet. Lift it to a producer and have the page place it."* And: **"Do NOT write a
+second implementation for the server."**
+
+So `trade_pricing` is a LIFT, not a build. Six decisions were reachable only by starting
+Streamlit:
+
+| decision | why it is a decision and not a detail |
+|---|---|
+| which source prices a line, in what order | the chart prices players and picks on ONE scale; Dynasty Rankings' `trade_value` is a rougher one (format-based overall rank) and is a fallback, not a peer. A pick only ever prices off the chart — Dynasty Rankings has no pick data at all |
+| FAAB and waiver priority are a CATEGORY | a league's budget can be $100 or $1000, so no "$1 FAAB = X" conversion exists that anybody argued for — `#56`, written before `#56` was. Reading it as "not found" tells the owner he typed something wrong |
+| what an ambiguous resolution costs | the price AND the secondary opinions AND the blended score, because all three resolved from the same unresolvable text. `app.py` records the other way round happening: an ambiguous line still had a specific player's real composite score reach the panel |
+| the chart's player rows only reach the matcher | `merge_player` keys on (first-initial, last-token), so "2027 Random Rd 1" and "2028 Random Rd 1" both reduce to `("2", "1")` and an unfiltered search can return a DIFFERENT YEAR'S pick |
+| when a side has a total | it is the LIST of priced rows that decides, not the sum. `app.py` records what the other reading cost: one misspelled name in each box rendered **"0 / 0 / +0%"** in a card labelled Balance, in the same viewport as a caption correctly saying nothing had matched |
+| what a balance is a percentage OF | the larger side, which is the denominator that stops a lopsided trade reading as infinite — and a percentage of ZERO is no percentage at all, not 0% |
+
+**THE VERDICT IS A BAND NOW, NOT A SENTENCE** (`#338`). `app.py` built one string with an emoji
+in it — `"🟡 Slight edge, favorable — you'd be receiving 7% more value."` — so the bands, the
+wording and the colour were one decision and no other surface could have shown the same verdict
+without re-deciding all three. `trade_pricing.verdict` returns `even` / `slight` / `meaningful`
+/ `material` and the four bounds live beside it; the sentence and the colour stay with whatever
+is rendering. `app.py`'s words are unchanged, because a lift that is supposed to change nothing
+must change nothing (`#452`'s rule, applied to a move rather than an optimisation).
+
+**`render_trace` IS THE EVIDENCE IT CHANGED NOTHING: 868 calls, unchanged.** That gate replays
+`app.py` against a recording stand-in for Streamlit and diffs the call sequence, which is
+exactly the instrument a lift needs and is why it was run first rather than last.
+
+**WHAT IS DELIBERATELY NOT LIFTED.** `app.py`'s SECOND read — how a trade changes the roster's
+positional depth — is a larger piece with its own vocabulary (`depth_ratings`' four labels) and
+its own failure recorded in place: *"an unmatched key fell to the `.get(label, 2)` default and
+every empty position room was reclassified as measured, mid-league Average"*. Half-lifting it
+would leave a page reaching past the producer for one of two reads, which is the shape `#126`
+exists to stop. It is named here as the next half.
+
+**AND THE SERVED ROOM IS NOT IN THIS COMMIT EITHER.** Adding a room is `#381`'s full checklist,
+and this repo's own record is that every room since has shipped defects that passed every green
+gate and were found only by rendering the page. The producer is complete, verified and useful
+on its own; a half-built room is worse than none. One commit, one change.
+
+**MUTATION: 13/13 caught, 13/13 applied**, under `-B` with SHA-verified restores. Two arms
+target `app.py` rather than the producer — growing a second ladder, and re-deciding a band in
+the render path — because "one producer, two consumers" is a property of the pair and a battery
+that only mutates one half cannot see it break.
+
+`test_trade_pricing.py` — 40 tests.
+
+**THE CERTIFYING SUITE FOUND FIVE, AND ONE OF THEM WAS A REAL DEFECT I HAD WRITTEN.** 6181
+tests, 1599.6s, five failures, all in the slow tier — so all five were invisible to thirteen
+green gates and a green fast tier. Four were the lift telling on itself; the fifth was me
+putting a decision back in the render path on the same day I lifted it out.
+
+| what failed | why | the repair |
+|---|---|---|
+| `TradeTotalsAbsenceTests` ×3 | pinned `app.py`'s source text for decisions now in the producer | point them at the CALL; the judgment moved to `test_trade_pricing` |
+| `test_ui_source.test_no_test_module_reads_app_py_off_disk` | my own new module read `app.py` off disk | `ui_source.unit_containing` |
+| `test_what_retiring_streamlit_still_costs` | `trade_pricing` is reachable only through `app.py` | declared in `retirement.STREAMLIT_ONLY`, with its reason |
+
+**THE REAL ONE: I LIFTED THE DECISION AND THEN RE-DERIVED IT FOUR LINES LATER.** `balance`
+returned `pct: None` for two sides that both total a measured zero, on the reasoning that a
+percentage OF zero is no percentage at all. That is wrong, and `#187` is the rule it gets wrong:
+an absence carries its reason, but **this is not an absence**. Every row on both sides was
+priced; the difference between them is exactly 0.0, which is the same value the formula returns
+everywhere else it is defined. The tell was in `app.py`, where I had written
+
+    if both_sides_priced and delta_pct is None:
+        delta_pct = 0.0
+
+to keep the card reading as it always had — the render layer computing a value (`#338`) because
+the producer had declined to. A patch you write to make a producer's answer usable is the
+producer being wrong, not the page being careless. `balance` returns 0.0 with
+`WHY_ZERO_AGAINST_ZERO` now, `verdict` bands it as `even`, and the render path takes it.
+
+**AND THE CONDITION IT WAS HIDING IS NOT THE ONE IT LOOKED LIKE.** `if larger else None` reads
+as a zero test and is a TRUTH test: `max()` of two negative totals is negative, and a percentage
+taken of it comes back with the wrong SIGN rather than failing. Nothing reaches that — the chart
+and the rankings are both non-negative and `#474` truncated the baseline at zero — so it is
+written as `larger > 0` with `WHY_NO_DENOMINATOR` and a test that says in as many words that the
+branch is unreachable today. A guard whose own docstring admits it cannot fire is still better
+than one whose condition means something other than what it says.
+
+**WHAT THIS LEAVES FOR THE ROOM, STATED RATHER THAN FIXED.** `app.py` gates its verdict line on
+`if larger_total and _band:`, so in the zero-against-zero state the cards read `0 / 0 / +0%` and
+the verdict line is simply absent — an absence with no reason, two lines under three numbers
+that are all correct. `verdict()` now answers `even` for that state, so the producer has the
+sentence; app.py's gate is older than the lift and suppressing it is a BEHAVIOUR change, which
+does not belong in a commit whose whole claim is that `render_trace` is unchanged at 868 calls.
+The served room places it.
+
+**SECOND MUTATION BATTERY: 8/8 caught, 8/8 applied**, under `-B`, every arm's edit asserted to
+have applied and every restore SHA-256-verified. Four arms put the bare sum and the bare ratio
+back into `app.py`, two invert the producer's two denominator decisions, one points the consumer
+test back at disk, one removes the orphan declaration. Running the repaired tests is not
+evidence they still work; mutating what they defend is.
+
+**`assertion_floors` FIRED ON THREE DROPS AND ALL THREE WERE STRENGTHENINGS** (`#352`, which says
+it cannot tell one from a weakening): `test_a_measured_zero_still_renders_as_a_plain_number`
+`assertIn 2 -> 1` because the list-decides half now runs against VALUES in the producer's tests
+rather than against source text; `test_trade_pricing.py` `assertIn 14 -> 13` because
+`assertIn("no larger side", why)` became `assertIs(why, tp.WHY_ZERO_AGAINST_ZERO)`, identity
+against the named constant instead of a substring of it; and one test method renamed. Regenerated
+in this commit so the drop is reviewable rather than incidental.
+
+**THE CERTIFYING RUN: 6182 tests in 1654.2s, GREEN** (skipped=3, one expected failure),
+`__pycache__` cleared, nothing else running. **It exceeded `#490`'s 1600s budget by 54 seconds**,
+which is worth more than the pass is: at 267.6ms per test it is the highest per-test figure in
+`CLAUDE.md`'s whole list and sits OUTSIDE the 189.6-258.0ms span `#482b` measured. The first
+reading of the session (1599.6s, 258.8ms, five failures) was written into `CLAUDE.md` as "no
+movement here to explain, inside the span" **an hour before the second reading put it outside**
+-- so that note is corrected in the same file rather than left standing. No cause is attributed
+and the fast tier was not re-measured at either reading, so the tier subtraction that made
+`#452b` attributable does not exist here. What IS settled is the practical half: a budget set
+from a baseline that the same machine then overran is too tight, whatever the cause. 1800s.

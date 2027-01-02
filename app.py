@@ -57,6 +57,7 @@ import untrusted
 import screen_context
 import todo_log
 import llm_engine
+import trade_pricing
 import trade_ledger_ui
 from attachments import ATTACHMENTS_DIR, list_attachments, save_attachment, set_caption, set_scope, delete_attachment
 from data_merger import (
@@ -4181,126 +4182,14 @@ elif main_view == MAINTENANCE_VIEW:
         "below — purely optional, the calculator still works without it.",
     ) if other_team_labels else "Not specified"
 
-    # merge_player's fuzzy matcher keys on (first-initial, last-token) -- built for player
-    # names, where that's a reasonable identity shortcut. Pick labels break that assumption:
-    # "2027 Random Rd 1" and "2028 Random Rd 1" both reduce to the same ("2", "1") key, so
-    # matching a pick label against the *unfiltered* Trade Value Chart (players and picks
-    # together) can silently return a different year's pick at the same slot. Restricting the
-    # player match to just the player rows keeps pick labels out of that matcher entirely --
-    # pick_value() below does its own exact-normalized-name lookup instead, immune to this.
-    _tvc_players = (
-        merger.trade_values[merger.trade_values["asset_type"] == "player"]
-        if merger.is_trade_values_loaded and "asset_type" in merger.trade_values.columns
-        else merger.trade_values
-    )
-
-    # Ambiguity used to be recomputed here: merge_player silently picked the first candidate
-    # when several players shared a name_key and no position/team was given to disambiguate
-    # (confirmed live -- a same-keyed "Jaylen Allen" resolved to "Josh Allen"'s value instead
-    # of its own), and it returned nothing a caller could read, so this one caller counted
-    # candidates itself. It reports match_verified now, so the count is gone and both branches
-    # below read the resolution instead. Ambiguity is a property of the resolution, and a
-    # consumer that has to re-derive it is a consumer that can forget to.
-
-    # FAAB dollars and waiver-priority swaps are common lopsided-piece-count sweeteners in a
-    # real trade, but Draft Sharks has no market value for either -- a league's FAAB budget can
-    # be $100 or $1000, so there's no defensible universal "$1 FAAB = X trade value" conversion
-    # to invent (same "shouldn't pretend to be precise" reasoning as everywhere else here).
-    # Flagged as its own category rather than falling through to "not found in loaded Draft
-    # Sharks data", which reads as a typo/error when it's actually just a real asset type this
-    # pricing tool was never going to cover.
-    _CONSIDERATION_RE = re.compile(r"\$\d|faab|waiver|priority", re.IGNORECASE)
-
+    # `#496`: THE PRICING LADDER LIVES IN `trade_pricing` NOW, and this is a consumer.
+    # Everything that used to be decided here -- which source prices a line and in what order,
+    # that FAAB is a category rather than a failure, what an ambiguous resolution costs, why
+    # pick labels must not reach the fuzzy matcher -- was reachable only by starting Streamlit,
+    # which is the exact shape `CLAUDE.md`'s retirement rule names and `#411` set the pattern
+    # for. The reasoning went with the code; this function is the call.
     def _price_trade_side(text: str) -> list[dict]:
-        """One resolved row per non-empty line: {label, value, position, source, external}. Tries
-        the Trade Value Chart first — players and picks priced on one comparable 0-100 scale, the
-        closest this app has to an actual trade-pricing tool — then falls back to whatever a
-        player's own Dynasty Rankings trade_value says (a different, rougher scale: format-
-        based overall rank, not built for pricing a trade) rather than leaving a line unpriced
-        just because the one dedicated tool for this isn't loaded. Picks only ever price off
-        the Trade Value Chart -- Dynasty Rankings has no pick data at all. Never dropped even
-        when nothing matches -- an unpriced line still belongs in what gets sent to the panel.
-
-        external carries any secondary-source opinions (see DataMerger.external_player_values)
-        on the same named player, purely as a side-by-side annotation -- it never feeds `value`
-        or the anvil math below, which stays Draft-Sharks-scaled throughout, so a second source
-        with a wildly different scale can't silently skew a number this app treats as pricing.
-
-        composite is this app's own single blended read (DataMerger.composite_player_score) --
-        shown in the calculator UI as one clean number rather than every source at once (that
-        full breakdown is what `external` is for, and what still reaches the panel/bots via
-        _describe_trade_side below); also never feeds `value`, same reasoning as external."""
-        rows = []
-        for raw_line in text.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            if _CONSIDERATION_RE.search(line):
-                rows.append({"label": line, "value": None, "position": None, "source": None, "consideration": True})
-                continue
-            external = merger.external_player_values(line) if merger.is_external_values_loaded else []
-            composite = merger.composite_player_score(line)
-            tvc_player = merger.merge_player(line, df=_tvc_players) if merger.is_trade_values_loaded else {}
-            if tvc_player.get("matched") and not tvc_player.get("match_verified", True):
-                # external/composite above were resolved from the same unresolvable free
-                # text as `value` -- whichever candidate merge_player/composite_player_score
-                # silently picked is exactly as uncertain as the price the UI already hides
-                # here (confirmed: an ambiguous line still had a specific player's real
-                # composite score reach the panel's context, undermining the point of
-                # flagging it as ambiguous at all). Drop both, same as value.
-                #
-                # This used to recompute name_key over the whole table to count candidates
-                # itself, because merge_player returned no ambiguity at all. It does now, and
-                # the returned flag is the better signal: it reflects the path the resolution
-                # actually took, so an exact single-row hit is no longer flagged just because
-                # some other row shares its key, and a fuzzy hit with several survivors IS
-                # flagged where a key count saw nothing.
-                rows.append({
-                    "label": line, "value": None, "position": None, "source": None,
-                    "ambiguous": True, "external": [], "composite": None,
-                })
-                continue
-            # The Trade Value Chart's own column is "value", not "trade_value" -- it's the one
-            # table that skips the CSV/JSON header-alias renaming (see merge_player's own note).
-            tvc_price = tvc_player.get("trade_value", tvc_player.get("value"))
-            if tvc_player.get("matched") and tvc_price is not None:
-                rows.append({
-                    "label": line, "value": float(tvc_price),
-                    "position": tvc_player.get("position"), "source": "Trade Value Chart",
-                    "external": external, "composite": composite,
-                })
-                continue
-            pick_val = merger.pick_value(line) if merger.is_trade_values_loaded else None
-            if pick_val is not None:
-                rows.append({
-                    "label": line, "value": float(pick_val), "position": None,
-                    "source": "Trade Value Chart", "external": external, "composite": composite,
-                })
-                continue
-            rankings_player = merger.merge_player(line)
-            if rankings_player.get("matched") and rankings_player.get("trade_value") is not None:
-                # Same free-text-without-a-position-hint exposure as the Trade Value Chart
-                # path above, against the (larger) Dynasty Rankings pool this time -- read
-                # off the resolution rather than recounted here, same as the branch above.
-                if not rankings_player.get("match_verified", True):
-                    # Same reasoning as the Trade Value Chart branch above -- don't leak a
-                    # specific, unresolvable candidate's external/composite data either.
-                    rows.append({
-                        "label": line, "value": None, "position": None, "source": None,
-                        "ambiguous": True, "external": [], "composite": None,
-                    })
-                    continue
-                rows.append({
-                    "label": line, "value": float(rankings_player["trade_value"]),
-                    "position": rankings_player.get("position"), "source": "Dynasty Rankings",
-                    "external": external, "composite": composite,
-                })
-                continue
-            rows.append({
-                "label": line, "value": None, "position": None, "source": None,
-                "external": external, "composite": composite,
-            })
-        return rows
+        return trade_pricing.price_side(text, merger)
 
     # ---------------------------------------------------------- roster browse & select --
     # Click a roster row to add/remove it from the free-text box below -- the box (and
@@ -4483,22 +4372,16 @@ elif main_view == MAINTENANCE_VIEW:
         # It is the LIST of priced rows, not its sum, that decides whether a total exists. A
         # side whose priced rows genuinely add up to 0 is a MEASURED zero and still renders as
         # a plain 0, formatted exactly like any other number.
-        send_priced = [r["value"] for r in trade_send_rows if r["value"] is not None]
-        receive_priced = [r["value"] for r in trade_receive_rows if r["value"] is not None]
-        trade_send_total = sum(send_priced) if send_priced else None
-        trade_receive_total = sum(receive_priced) if receive_priced else None
+        # `#496`: both reads come from `trade_pricing` now. The rule they encode is unchanged
+        # and is stated there: it is the LIST of priced rows that decides whether a total
+        # exists, not its sum, and a balance is a difference between two totals.
+        trade_send_total, _send_why = trade_pricing.side_total(trade_send_rows)
+        trade_receive_total, _recv_why = trade_pricing.side_total(trade_receive_rows)
         both_sides_priced = trade_send_total is not None and trade_receive_total is not None
-        if both_sides_priced:
-            larger_total = max(trade_send_total, trade_receive_total)
-            delta = trade_receive_total - trade_send_total
-            delta_pct = (abs(delta) / larger_total * 100) if larger_total else 0.0
-            favorable = delta > 0
-        else:
-            # No total on a side means no difference and no percentage of one -- every
-            # downstream read stays absent rather than defaulting to a number. The raw-value
-            # verdict below already tests `if larger_total:` and so stays silent on its own.
-            larger_total = delta = delta_pct = None
-            favorable = False
+        _balance = trade_pricing.balance(trade_send_total, trade_receive_total)
+        larger_total, delta = _balance["of"], _balance["delta"]
+        delta_pct = _balance["pct"]
+        favorable = bool(_balance["favorable"])
 
         def _side_total_text(total: Optional[float]) -> str:
             return f"{total:.0f}" if total is not None else TRADE_SIDE_UNPRICED
@@ -4536,16 +4419,20 @@ elif main_view == MAINTENANCE_VIEW:
         # rather than tuned to match any one external site's own cutoffs.
         raw_verdict = None
         raw_line = None
-        if larger_total:
-            if delta_pct < 5:
+        # `#496`: WHICH BAND is `trade_pricing.verdict`'s call and the four bounds live there;
+        # the sentence and the colour are this surface's, which is the `#338` split. The words
+        # are unchanged -- a lift that is supposed to change nothing must change nothing.
+        _band = trade_pricing.verdict(_balance)
+        if larger_total and _band:
+            if _band == trade_pricing.EVEN:
                 raw_verdict = "Balanced"
                 raw_line = f"🟢 Essentially even — within {delta_pct:.0f}% either way."
             else:
                 raw_verdict = "favorable" if favorable else "unfavorable"
                 who = "receiving" if favorable else "sending"
-                if delta_pct < 10:
+                if _band == trade_pricing.SLIGHT:
                     raw_line = f"🟡 Slight edge, {raw_verdict} — you'd be {who} {delta_pct:.0f}% more value."
-                elif delta_pct < 20:
+                elif _band == trade_pricing.MEANINGFUL:
                     raw_line = f"🟠 Meaningful edge, {raw_verdict} — you'd be {who} {delta_pct:.0f}% more value."
                 else:
                     emoji = "🟢" if favorable else "🔴"

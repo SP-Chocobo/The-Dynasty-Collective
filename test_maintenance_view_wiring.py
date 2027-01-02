@@ -81,18 +81,30 @@ class TradeTotalsAbsenceTests(unittest.TestCase):
     Reproduction, before the fix: one misspelled name in each box gave "0 / 0 / +0%" in cards
     labelled You send / You receive / Balance, directly beneath the caption that correctly
     said nothing had matched. `sum(... if r["value"] is not None)` returns 0 over an all-absent
-    side, and the verdict line below was the only thing guarded."""
+    side, and the verdict line below was the only thing guarded.
+
+    `#496` LIFTED THE DECISION AND LEFT THE RENDERING, so this class changed shape rather than
+    scope. The judgment -- a side's total is decided by the LIST of priced rows, and a balance
+    needs two totals -- is `trade_pricing`'s now, where `test_trade_pricing` exercises it
+    directly against values instead of against source text. What stays HERE is the half this
+    file can still see: that the render path CALLS the producer and never re-derives the
+    arithmetic beside it. The `assertNotIn`s are the load-bearing half of that and are
+    unchanged -- they fail on exactly the bare sum and the bare ratio the original defect
+    was."""
 
     def _calc_block(self) -> str:
         return ui_source.block('hcol1.subheader("Trade Calculator")', "def _describe_trade_side(")
 
     def test_a_side_total_is_absent_when_no_row_on_it_is_priced(self):
         block = self._calc_block()
-        self.assertIn("trade_send_total = sum(send_priced) if send_priced else None", block)
-        self.assertIn("trade_receive_total = sum(receive_priced) if receive_priced else None", block)
+        self.assertIn("trade_send_total, _send_why = trade_pricing.side_total(trade_send_rows)",
+                      block)
+        self.assertIn(
+            "trade_receive_total, _recv_why = trade_pricing.side_total(trade_receive_rows)",
+            block)
         # The bare sums that produced a zero out of nothing must not come back.
-        self.assertNotIn('trade_send_total = sum(r["value"] for r in trade_send_rows', block)
-        self.assertNotIn('trade_receive_total = sum(r["value"] for r in trade_receive_rows', block)
+        self.assertNotIn('trade_send_total = sum(', block)
+        self.assertNotIn('trade_receive_total = sum(', block)
 
     def test_the_cards_render_the_absence_rather_than_a_number(self):
         block = self._calc_block()
@@ -103,9 +115,12 @@ class TradeTotalsAbsenceTests(unittest.TestCase):
 
     def test_a_measured_zero_still_renders_as_a_plain_number(self):
         # It is the LIST of priced rows that decides whether a total exists, never its sum --
-        # a side whose priced assets really do add to 0 is measured, and prints 0.
+        # a side whose priced assets really do add to 0 is measured, and prints 0. The list
+        # rule is `trade_pricing.side_total`'s (and
+        # `test_trade_pricing.test_priced_rows_that_add_to_zero_total_ZERO` holds it); what is
+        # checkable here is that the card distinguishes a 0 from an absence at all, rather
+        # than printing one text for both.
         block = self._calc_block()
-        self.assertIn('send_priced = [r["value"] for r in trade_send_rows if r["value"] is not None]', block)
         self.assertIn('return f"{total:.0f}" if total is not None else TRADE_SIDE_UNPRICED', block)
 
     def test_the_replacement_says_why_rather_than_blanking_the_card(self):
@@ -114,9 +129,17 @@ class TradeTotalsAbsenceTests(unittest.TestCase):
         self.assertIn("is priced", block)
 
     def test_no_percentage_is_derived_from_a_side_that_has_no_total(self):
+        """The render path takes the percentage from `balance` and does not compute one.
+
+        It previously carried `larger_total = delta = delta_pct = None` as its own absence
+        branch; that branch is `trade_pricing.balance`'s return now. The guard that matters is
+        the same one it always was: no ratio is taken HERE, of anything."""
         block = self._calc_block()
-        self.assertIn("larger_total = delta = delta_pct = None", block)
-        self.assertNotIn("delta_pct = (abs(delta) / larger_total * 100) if larger_total else 0.0\n        favorable = delta > 0\n", block)
+        self.assertIn('_balance = trade_pricing.balance(trade_send_total, trade_receive_total)',
+                      block)
+        self.assertIn('delta_pct = _balance["pct"]', block)
+        self.assertNotIn("delta_pct = (abs(delta)", block)
+        self.assertNotIn("/ larger_total * 100", block)
 
 
 class DepthLabelVocabularyTests(unittest.TestCase):
