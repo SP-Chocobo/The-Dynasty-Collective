@@ -1,17 +1,17 @@
 {
   "league_name": "The Dynasty Collective",
   "trade": {
-    "asked_receive": "Bijan Robinson\nGarrett Wilson\n$25 FAAB",
+    "asked_receive": "Trey McBride\nTony Pollard\nFred Warner\n$25 FAAB",
     "asked_send": "Ja'Marr Chase\n2027 Random Rd 1",
     "balance": {
-      "delta": 12.0,
-      "favorable": true,
-      "of": 141.0,
-      "pct": 8.51063829787234,
+      "delta": -41.599999999999994,
+      "favorable": false,
+      "of": 129.0,
+      "pct": 32.24806201550387,
       "why": ""
     },
-    "band": "slight",
-    "band_means": "a slight edge",
+    "band": "material",
+    "band_means": "a material difference",
     "band_why": "",
     "receive": [
       {
@@ -20,111 +20,111 @@
           "avg_age_days": 5.2,
           "components": [
             {
-              "percentile": 97.2,
+              "percentile": 85.7,
               "pool_size": 450,
-              "raw": 97.2,
+              "raw": 85.7,
               "source": "draftsharks",
               "source_date": "2026-12-28",
               "weight": 1.2270366064862017
             },
             {
-              "percentile": 99.65156794425087,
+              "percentile": 95.90592334494772,
               "pool_size": 574,
-              "raw": 9580.0,
+              "raw": 5476.0,
               "source": "dynastyprocess",
               "source_date": "2026-12-25",
               "weight": 0.9117224885582168
             },
             {
-              "percentile": 99.54441913439635,
+              "percentile": 94.76082004555809,
               "pool_size": 439,
-              "raw": 3.0,
+              "raw": 24.0,
               "source": "fantasypros",
               "source_date": "2026-12-29",
               "weight": 0.9548416039104165
             },
             {
-              "percentile": 99.06976744186046,
+              "percentile": 96.97674418604652,
               "pool_size": 430,
-              "raw": 8904.0,
+              "raw": 7094.0,
               "source": "keeptradecut",
               "source_date": "2026-12-29",
               "weight": 0.6683891227372916
             }
           ],
           "recency_grade": "Fresh",
-          "score": 98.7
+          "score": 92.5
         },
         "consideration": false,
         "external": [
           {
             "_name_key": [
-              "b",
-              "robinson"
+              "t",
+              "mcbride"
             ],
-            "_pct": 99.65156794425087,
+            "_pct": 95.90592334494772,
             "_pool_n": 574.0,
-            "ecr_1qb": 3.9,
-            "ecr_2qb": 9.9,
-            "name": "Bijan Robinson",
-            "position": "RB",
+            "ecr_1qb": 27.7,
+            "ecr_2qb": 39.9,
+            "name": "Trey McBride",
+            "position": "TE",
             "source_date": "2026-12-25",
             "source_file": "players.csv",
             "source_name": "dynastyprocess",
-            "team": "ATL",
-            "value_1qb": 9580.0,
-            "value_2qb": 8321.0
+            "team": "ARI",
+            "value_1qb": 5476.0,
+            "value_2qb": 4111.0
           },
           {
             "_name_key": [
-              "b",
-              "robinson"
+              "t",
+              "mcbride"
             ],
-            "bye_week": 11.0,
-            "name": "Bijan Robinson",
+            "bye_week": 14.0,
+            "name": "Trey McBride",
             "pos_rank": 2.0,
-            "position": "RB",
-            "rank": 2.0,
+            "position": "TE",
+            "rank": 24.0,
             "source_date": "2026-08-20",
             "source_file": "best_ball_rankings.csv",
             "source_name": "fantasypros",
-            "team": "ATL",
-            "tier": 1.0
+            "team": "ARI",
+            "tier": 4.0
           },
           {
             "_name_key": [
-              "b",
-              "robinson"
+              "t",
+              "mcbride"
             ],
-            "_pct": 99.54441913439635,
+            "_pct": 94.76082004555809,
             "_pool_n": 439.0,
-            "age": 24.0,
-            "avg": 4.4,
-            "best": 3.0,
-            "name": "Bijan Robinson",
-            "pos_rank": 1.0,
-            "position": "RB",
-            "rank": 3.0,
+            "age": 27.0,
+            "avg": 25.4,
+            "best": 17.0,
+            "name": "Trey McBride",
+            "pos_rank": 2.0,
+            "position": "TE",
+            "rank": 24.0,
             "source_date": "2026-12-29",
             "source_file": "dynasty_ppr_rankings.csv",
             "source_name": "fantasypros",
-            "std_dev": 0.8,
-            "team": "ATL",
-            "tier": 1.0,
-            "worst": 5.0
+            "std_dev": 5.7,
+            "team": "ARI",
+            "tier": 4.0,
+            "worst": 33.0
           },
           {
             "_name_key": [
-              "b",
-              "robinson"
+              "t",
+              "mcbride"
             ],
-            "_pct": 99.06976744186046,
+            "_pct": 96.97674418604652,
             "_pool_n": 430.0,
             "asset_type": "player",
-            "name": "Bijan Robinson",
+            "name": "Trey McBride",
             "pos_rank": 2.0,
-            "position": "RB",
-            "rank": 5.0,
+            "position": "TE",
+            "rank": 14.0,
             "rookie": false,
             "source_date": "2026-12-29",
             "source_file": "dynasty_superflex_halfppr.csv",
@@ -132,13 +132,13 @@
             "source_name": "keeptradecut",
             "tier": 1.0,
             "trend_30d": 0.0,
-            "value": 8904.0
+            "value": 7094.0
           }
         ],
-        "label": "Bijan Robinson",
-        "position": "RB",
+        "label": "Trey McBride",
+        "position": "TE",
         "source": "Trade Value Chart",
-        "value": 99.0
+        "value": 60.0
       },
       {
         "ambiguous": false,
@@ -146,124 +146,179 @@
           "avg_age_days": 5.2,
           "components": [
             {
-              "percentile": 31.7,
+              "percentile": 14.6,
               "pool_size": 450,
-              "raw": 31.7,
+              "raw": 14.6,
               "source": "draftsharks",
               "source_date": "2026-12-28",
               "weight": 1.2270366064862017
             },
             {
-              "percentile": 96.34146341463415,
+              "percentile": 78.65853658536585,
               "pool_size": 574,
-              "raw": 5620.0,
+              "raw": 630.0,
               "source": "dynastyprocess",
               "source_date": "2026-12-25",
               "weight": 0.9117224885582168
             },
             {
-              "percentile": 92.25512528473804,
+              "percentile": 74.25968109339408,
               "pool_size": 439,
-              "raw": 35.0,
+              "raw": 114.0,
               "source": "fantasypros",
               "source_date": "2026-12-29",
               "weight": 0.9548416039104165
             },
             {
-              "percentile": 90.23255813953487,
+              "percentile": 77.90697674418605,
               "pool_size": 430,
-              "raw": 5479.0,
+              "raw": 3456.0,
               "source": "keeptradecut",
               "source_date": "2026-12-29",
               "weight": 0.6683891227372916
             }
           ],
           "recency_grade": "Fresh",
-          "score": 73.1
+          "score": 56.5
         },
         "consideration": false,
         "external": [
           {
             "_name_key": [
-              "g",
-              "wilson"
+              "t",
+              "pollard"
             ],
-            "_pct": 96.34146341463415,
+            "_pct": 78.65853658536585,
             "_pool_n": 574.0,
-            "ecr_1qb": 26.6,
-            "ecr_2qb": 39.6,
-            "name": "Garrett Wilson",
-            "position": "WR",
+            "ecr_1qb": 119.7,
+            "ecr_2qb": 130.5,
+            "name": "Tony Pollard",
+            "position": "RB",
             "source_date": "2026-12-25",
             "source_file": "players.csv",
             "source_name": "dynastyprocess",
-            "team": "NYJ",
-            "value_1qb": 5620.0,
-            "value_2qb": 4140.0
+            "team": "TEN",
+            "value_1qb": 630.0,
+            "value_2qb": 489.0
           },
           {
             "_name_key": [
-              "g",
-              "wilson"
+              "t",
+              "pollard"
             ],
-            "bye_week": 13.0,
-            "name": "Garrett Wilson",
-            "pos_rank": 19.0,
-            "position": "WR",
-            "rank": 39.0,
+            "bye_week": 9.0,
+            "name": "Tony Pollard",
+            "pos_rank": 30.0,
+            "position": "RB",
+            "rank": 86.0,
             "source_date": "2026-08-20",
             "source_file": "best_ball_rankings.csv",
             "source_name": "fantasypros",
-            "team": "NYJ",
-            "tier": 5.0
+            "team": "TEN",
+            "tier": 8.0
           },
           {
             "_name_key": [
-              "g",
-              "wilson"
+              "t",
+              "pollard"
             ],
-            "_pct": 92.25512528473804,
+            "_pct": 74.25968109339408,
             "_pool_n": 439.0,
-            "age": 26.0,
-            "avg": 37.4,
-            "best": 31.0,
-            "name": "Garrett Wilson",
-            "pos_rank": 21.0,
-            "position": "WR",
-            "rank": 35.0,
+            "age": 29.0,
+            "avg": 115.4,
+            "best": 87.0,
+            "name": "Tony Pollard",
+            "pos_rank": 33.0,
+            "position": "RB",
+            "rank": 114.0,
             "source_date": "2026-12-29",
             "source_file": "dynasty_ppr_rankings.csv",
             "source_name": "fantasypros",
-            "std_dev": 6.3,
-            "team": "NYJ",
-            "tier": 5.0,
-            "worst": 48.0
+            "std_dev": 19.4,
+            "team": "TEN",
+            "tier": 9.0,
+            "worst": 132.0
           },
           {
             "_name_key": [
-              "g",
-              "wilson"
+              "t",
+              "pollard"
             ],
-            "_pct": 90.23255813953487,
+            "_pct": 77.90697674418605,
             "_pool_n": 430.0,
             "asset_type": "player",
-            "name": "Garrett Wilson",
-            "pos_rank": 19.0,
-            "position": "WR",
-            "rank": 46.0,
+            "name": "Tony Pollard",
+            "pos_rank": 30.0,
+            "position": "RB",
+            "rank": 107.0,
             "rookie": false,
             "source_date": "2026-12-29",
             "source_file": "dynasty_superflex_halfppr.csv",
             "source_format": "Superflex / .5 PPR",
             "source_name": "keeptradecut",
-            "tier": 5.0,
-            "value": 5479.0
+            "tier": 9.0,
+            "value": 3456.0
           }
         ],
-        "label": "Garrett Wilson",
-        "position": "WR",
+        "label": "Tony Pollard",
+        "position": "RB",
         "source": "Trade Value Chart",
-        "value": 42.0
+        "value": 15.0
+      },
+      {
+        "ambiguous": false,
+        "composite": {
+          "avg_age_days": 4.0,
+          "components": [
+            {
+              "percentile": 12.4,
+              "pool_size": 450,
+              "raw": 12.4,
+              "source": "draftsharks",
+              "source_date": "2026-12-29",
+              "weight": 1.2412940850835414
+            }
+          ],
+          "recency_grade": "Fresh",
+          "score": 12.4
+        },
+        "consideration": false,
+        "external": [
+          {
+            "_name_key": [
+              "f",
+              "warner"
+            ],
+            "analyst_avg": 4.7,
+            "name": "Fred Warner",
+            "position": "LB",
+            "rank": 4.0,
+            "source_date": "2026-08-20",
+            "source_file": "idp_redraft_rankings.csv",
+            "source_name": "espn",
+            "team": "SF"
+          },
+          {
+            "_name_key": [
+              "f",
+              "warner"
+            ],
+            "bye_week": 8.0,
+            "name": "Fred Warner",
+            "pos_rank": 8.0,
+            "position": "LB",
+            "rank": 9.0,
+            "source_date": "2026-12-29",
+            "source_file": "idp_redraft_rankings.csv",
+            "source_name": "fantasypros",
+            "team": "SF",
+            "tier": 2.0
+          }
+        ],
+        "label": "Fred Warner",
+        "position": "LB",
+        "source": "Dynasty Rankings",
+        "value": 12.4
       },
       {
         "ambiguous": false,
@@ -277,7 +332,7 @@
         "why": "FAAB dollars and waiver priority are real pieces of a real trade and this app has no market price for either -- a league's budget can be $100 or $1000, so there is no conversion to a trade value that anybody has argued for. This is a missing price, not a line that failed to match."
       }
     ],
-    "receive_total": 141.0,
+    "receive_total": 87.4,
     "receive_total_why": "",
     "send": [
       {
@@ -437,5 +492,63 @@
     ],
     "source_ages_why": ""
   },
+  "trade_fit": {
+    "improved": [
+      "RB",
+      "TE"
+    ],
+    "positions": [
+      {
+        "after_count": 1,
+        "after_label": null,
+        "before_count": 0,
+        "before_label": null,
+        "position": "LB",
+        "rateable": false,
+        "shift": null,
+        "why": "depth here cannot be measured against the rest of the league, so this room is left out of the comparison rather than counted as average"
+      },
+      {
+        "after_count": 3,
+        "after_label": "Average",
+        "before_count": 2,
+        "before_label": "Weak",
+        "position": "RB",
+        "rateable": true,
+        "shift": 1,
+        "why": ""
+      },
+      {
+        "after_count": 2,
+        "after_label": "Average",
+        "before_count": 1,
+        "before_label": "Weak",
+        "position": "TE",
+        "rateable": true,
+        "shift": 1,
+        "why": ""
+      },
+      {
+        "after_count": 4,
+        "after_label": "Weak",
+        "before_count": 5,
+        "before_label": "Average",
+        "position": "WR",
+        "rateable": true,
+        "shift": -1,
+        "why": ""
+      }
+    ],
+    "rated": 3,
+    "unrateable": [
+      "LB"
+    ],
+    "verdict": "favorable",
+    "why": "",
+    "worsened": [
+      "WR"
+    ]
+  },
+  "trade_fit_why": "",
   "trade_why": ""
 }

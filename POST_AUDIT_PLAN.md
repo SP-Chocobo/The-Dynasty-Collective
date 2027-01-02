@@ -35188,3 +35188,178 @@ is in it first, with a message that says to extend the map and then check the do
 
 So the ratchet found four stale documents and the eighth room found a ratchet, which is the
 argument for adding rooms one at a time with the suite between them.
+
+## #498 — WHAT A TRADE DOES TO YOUR ROSTER, AND THE `.get(label, 2)` THAT MADE IT LIE
+
+The second half of the Trade Calculator, and the half `#496` named as the next piece: `app.py`'s
+positional-depth read, lifted to `trade_fit` and placed beside the price in the served room.
+**Both reads now answer on one page and neither outranks the other.**
+
+**THE DEFECT THE LIFT IS ABOUT IS ONE LINE, AND `app.py` HAD ALREADY RECORDED IT IN PLACE.**
+`depth_ratings.depth_label` returns None for "there is no peer data here for an above-or-below
+read to mean anything". The render path read it with `_DEPTH_RANK.get(label, 2)` — and 2 is
+Average's rank. So an unmeasurable room became a **measured, mid-league Average**, its
+difference went straight into the score, and the detail line two statements below rendered the
+same quantity honestly as "unknown". One screen, one quantity, two answers. Half of
+`test_trade_fit`'s 37 tests exist for that single default, and the mutation arm that puts it
+back is the first in the battery.
+
+**THE RULE THAT REPLACES IT: AN UNRATEABLE ROOM IS EXCLUDED FROM THE ARITHMETIC AND NAMED ON
+THE PAGE.** Excluded because a room nothing can rate contributes no evidence; named because a
+silent exclusion is the same defect in a quieter costume (`#187`). And "every touched room came
+back unrateable" is NOT a neutral — a neutral says *measured, and nothing moved*; this says
+*nothing could be measured*, and `overall_synthesis` reads the difference.
+
+**WHAT ELSE CAME OUT OF THE RENDER PATH**, each a decision that was unreachable without
+starting Streamlit: which positions a trade touches (only a priced player row carries one);
+the hypothetical room's `count`, `value` and `valued_count`, the last being the SCOPE of the
+sum rather than a second spelling of the headcount (`#190`); the rank order of the four labels;
+and the verdict, which is **the SIGN of the score and nothing else** — a threshold for
+"meaningful" would be a magnitude nobody has argued for (`#56`).
+
+**ONE HOME FOR THE DEPTH CHART, AND THE FIRST VERSION OF THIS WAS THE DEFECT.** `trade_fit_from`
+rebuilt the player universe and called `positional_depth` itself — four steps with four ways to
+disagree with the chart every other room is looking at. `priced_claims` already does all four,
+so it hands the chart back: `PricedClaims` is a NamedTuple now, for the reason `DepthClaims`
+became one at `#463` (a misplaced parenthesis returned three values where a caller unpacked
+four, and a REAL LEAGUE found it). **MEASURED: the first `priced_claims` in a process costs
+1.85-1.93s, which pays for reading the format's rankings export; every call after it is
+12-14ms.** There is no cache — the work is simply cheap once the export is read. A profiled
+warm call reported 43ms, which is cProfile's overhead on a 12ms call and is a breakdown rather
+than a cost; the figure first written into `live_source` was that one and is corrected.
+
+| route, measured against `SYNTH16` | |
+|---|---|
+| `/trade-calculator` with both reads, cold | 4.49s (engine warm-up) |
+| second request | 1.22s (the format's rankings export) |
+| warm | **0.146-0.151s** |
+
+That is ~2.4x `#497`'s 0.060-0.065s for a comparable trade. The roster-fit read is the only
+thing added, and the producer's own share of it is the 12-14ms above; **the rest is not
+isolated and is not attributed here.**
+
+**THE ROUTE'S OWN DOCSTRING SAID THE OPPOSITE FOR ONE COMMIT.** `#497` wrote "NO PRICE LOCK...
+it never calls `set_league_format`", which was true of `trade_from` and is false of the room
+now: `trade_fit_from` goes through `priced_claims`, which calls `set_league_format` before
+anything is priced, and that MUTATES the shared merger. A route reaching in to change which
+rankings export every other request prices against, without the lock, is `#371`'s defect with a
+new caller. The lock is taken and the sentence is corrected.
+
+**`overall_synthesis` MOVED OUT OF `trade_ledger_ui`, AND THE MOVE IS A CORRECTION.** That
+module's own docstring says it "never prices an asset, computes a verdict, or reads roster
+depth itself" — and that function computes a verdict. It belongs with the two reads it is about,
+which is also how the served room reaches it without importing a file of Streamlit markup.
+**Verified byte-identical against the COMMITTED original over all 36 verdict pairs**, including
+nonsense inputs, before and after it was factored.
+
+**AND IT WAS STILL CARRYING THE SURFACE'S TYPOGRAPHY.** The diverging sentence arrived with an
+emoji in it, which is the thing `#496` fixed in `verdict` — rendered, one blue glyph sat beside
+eight gold ones and read as a second system. `synthesis` returns a NAME and a glyph-free
+sentence; `overall_synthesis` composes `app.py`'s form from it so that surface is unchanged;
+the room marks the disagreement with weight and a rule instead. `#338`, `#400`.
+
+**FOUR MORE HOMES, AND ONE I WALKED INTO MYSELF.** `app.py` derived `touched_positions` beside
+the call that derives it, which is both a second implementation and a conflation — its
+`if touched_positions and my_team_label` collapsed two different absences into one, where `fit`
+distinguishes "no roster on file" from "nothing in this trade carries a position" and says
+which. `larger_total` is gone too: the gate it served is `trade_fit.raw_verdict` now, **which
+answers "Balanced" where `app.py` answered nothing.** That is `#496`'s outstanding item closed —
+the state where both sides are priced and both total a measured zero rendered `0 / 0 / +0%` with
+the verdict line simply absent.
+
+**THE COMMITTED PAGE WAS REBUILT ON A TRADE THAT MAKES THE TWO READS DISAGREE, AND THAT WAS
+SEARCHED FOR RATHER THAN INVENTED.** The first fixture had them agreeing, which makes the
+synthesis read as a summary instead of a finding. Sending the best receiver and a first for
+three cheaper pieces comes back **material / unfavorable** on price while moving two thin rooms
+up a rung — *"↔️ Depends on your objective"* — which is the owner's standing rule rendered:
+*"there are going to be multiple valid options, which means that not taking the engine's #1
+isn't inherently wrong"*. The fixture builder now ASSERTS that branch is reached, along with
+every line state and both a rateable and an unrateable room. The unrateable one is honest: Fred
+Warner prices at LB off the Dynasty Rankings and nobody in an offensive league rosters a
+linebacker, so `depth_rating` has no peers to compare against.
+
+**MUTATION: 20/20 caught, 20/20 applied**, under `-B`, every edit asserted to have applied,
+every restore SHA-256-verified, and the three committed pages, their three fixtures, `app.py`
+and `trade_ledger_ui` all SHA-checked as files an arm could emit.
+
+**THREE SURVIVED THE FIRST PASS AND ALL THREE WERE WEAKNESSES IN MY OWN TESTS**, not gaps the
+suite missed — the other tests fired in every case, which is how I could tell:
+
+1. **The magnitude guard could not see a threshold built from a number already present.**
+   `score > 1` reuses a value the rank map contributes, so the set of numeric constants came
+   back unchanged. The comparison itself is checked now: every bound the score is tested
+   against must be zero, because the verdict is a sign.
+2. **"The panel names every room" was satisfied by the trade lines.** It looked for
+   `>WR</span>` anywhere on the page, and every line row's position pill already supplies that,
+   so dropping a room from the fit panel left it green. It reads inside the panel's own markup
+   now.
+3. **The one-chart test watched the producer's output instead of the consumer's input** —
+   `#222`'s rule exactly. Emptying what `priced_claims` hands back left the build count at one
+   and the spy's captured copy non-empty, so the arm survived while the room got nothing. It
+   asserts the fit actually came back with a chart now.
+
+**NOT BUILT, AND NAMED.** The roster browser — the panel that lists both teams' holdings and
+writes a chosen asset into the boxes — stays in `app.py`, and `retirement.py` says so.
+`trade_fit.py` is classified ENGINE in `api_surface` on the same four pieces of evidence
+`trade_pricing` was.
+
+`test_trade_fit.py` — 37 tests; `test_trade_room.py` — 40. Fast tier 217 -> 218 modules.
+
+**THE CERTIFYING SUITE FOUND 21 FAILURES IN FIVE FAMILIES, EVERY ONE A CONSEQUENCE OF THE
+LIFT.** 6259 tests, 1650.4s. Four families were the tree telling on itself; the fifth is a
+finding about the VOCABULARY.
+
+| family | n | why | repair |
+|---|---|---|---|
+| `priced_claims` arity | 6 | it grew a fifth member | the count derives from `PricedClaims._fields`, not a 4 written in the test |
+| `OverallSynthesisTests` | 9 | the function moved | the class moved with it, otherwise unchanged |
+| `DepthLabelVocabularyTests` | 3 | pinned `app.py`'s source for lifted decisions | point them at the CALL, as `#496` did |
+| `test_ui_source` | 1 | one of those pins was a needle it tracks | resolved by the above |
+| the Python-repr guard | 1 | **see below** | one named exemption, with its own non-vacuity check |
+
+**THE FIFTH IS REAL: A PRODUCER LABEL WHOSE FIRST WORD IS LITERALLY "None".**
+`depth_ratings.NO_PLAYERS_LABEL` is the string *"None — no rostered players here"*, and
+`NoPythonValueEscapesItsFormatter` scans every committed page for a bare `None` because that is
+what a leaked Python value looks like. **`trade_unpriced.html` is the first committed page in
+this project's history to render that label** — the Roster room carries it as a thin-room claim
+but none of its committed fixtures reach the state — so the collision waited for the eighth
+room. The label is indistinguishable from a leak to the gate and, for the length of one word,
+to a reader.
+
+The exemption removes that one exact string, asked of `depth_ratings` rather than matched by a
+pattern: a regex loose enough to cover "None" followed by anything would exempt exactly the
+leak the gate exists to catch. Two tests hold it to that — one mutates a page carrying both a
+real leak and the label and asserts only the label is removed, the other asserts a committed
+page still renders it, so the exemption cannot quietly become dead code.
+
+**SECOND MUTATION BATTERY: 7/7 caught, 7/7 applied**, tree SHA-verified. Two arms survived the
+first pass and **both were my own aim rather than a hole** -- one targeted the `priced_claims`
+branch a different test unpacks, the other edited `before_label` when the colliding string is
+on the `after_label`. The suite caught both through those other tests, which is how I could
+tell the difference; re-aimed, all seven fire.
+
+**`assertion_floors` FIRED ON 19 DROPS ACROSS THREE MODULES AND EVERY ONE IS A MOVE OR A
+RENAME.** The floors are per-module, so relocating nine tests reads as a loss in the module
+they left: `test_trade_ledger_ui` 23 methods -> 14, and all nine confirmed present in
+`test_trade_fit` and absent from their old home before regenerating.
+`test_maintenance_view_wiring` drops three `assertIn`s for source pins whose subject moved --
+`test_trade_fit` exercises those against VALUES now, including a mutation arm that puts the
+`.get(label, 2)` default back -- and gains two methods that the old file could not have had.
+Regenerated in this commit so the drop is reviewable rather than incidental (`#352`).
+
+**THE CERTIFYING RUN: 6263 tests in 2059.98s, GREEN** (skipped=3, one expected failure),
+`__pycache__` cleared, nothing else running. **It broke the 1800s budget `#496` had just
+raised, which is the fourth reading in a row to exceed the budget written from the one before
+it.** 328.9ms per test against `#496`'s 267.6ms on 1.3% more tests; its own sibling reading
+this session, one commit earlier, was 1650.4s for 6259 tests (263.7ms) — **two trees one commit
+apart, 25% apart in wall clock.** No cause is isolated and none is claimed; what the pair says
+is that a single reading cannot set a budget on this machine, which is `#482b`'s lesson
+restated by two more readings. `CLAUDE.md` now says 2400s and says to stop raising the budget
+by the last overrun.
+
+**A ZOMBIE PROCESS READS AS ALIVE TO `kill -0`, which cost seven minutes of waiting on a suite
+that had already finished.** The run completed and was not reaped; `kill -0 $pid` kept
+returning success, and `ps` showed `Z` / `<defunct>` at 90% CPU — the accounting of a dead
+process, not a working one. This is the same family as `.claude/skills/engine-measurement`'s
+three false liveness readings: **a liveness check is a measurement and gets the same scepticism
+as any other.** Check the output file, not just the pid.

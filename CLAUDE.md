@@ -163,7 +163,7 @@ almost always the context you need.
 
 ## Tests
 
-    python -m unittest $(python suite_taxonomy.py --tier fast)    # 217 modules, ~5 min
+    python -m unittest $(python suite_taxonomy.py --tier fast)    # 218 modules, ~5 min
     python -m unittest discover                                   # ~20 min, licenses a push
 
 unittest only, never pytest. The tier is detected, never hand-listed. Clear `__pycache__` before
@@ -200,6 +200,19 @@ is unavailable here, and two readings in one direction on one tree is not the tw
 test this file keeps applying. The honest reading is: the budget was set from a baseline that a
 later run on the same machine exceeded by 54 seconds, so **the budget was too tight, whatever
 the cause.** Re-measure both tiers before calling any of this a trend.
+
+**AND `#498` BROKE 1800s TOO: 6263 tests in 2059.98s, green. BUDGET FROM 2400s.** That is
+**328.9ms per test**, against 267.6ms one item earlier on 1.3% more tests -- a 23% jump with no
+code cause anyone has isolated, and the fourth reading in a row to exceed the budget written
+from the one before it. Its sibling reading the same session was 1650.4s/6259 tests (263.7ms),
+**so the two differ by 25% on trees one commit apart.** That spread is `#482b`'s lesson
+restated: a single reading cannot set a budget on this machine. Budget from the worst and stop
+raising it by the last overrun.
+
+**A ZOMBIE PROCESS READS AS ALIVE TO `kill -0`.** The 2060s run finished and was not reaped, so
+a `kill -0 $pid` wait loop went on sleeping for seven minutes after the suite was done -- `ps`
+showed `Z` and `<defunct>` at 90% CPU, which is the accounting of a dead process rather than a
+working one. **Check the output file, not just the pid.**
 
 **A SUITE RUN WITH ONE KNOWN FAILURE LICENSED TWO PUSHES, AND THEN `#494` FOUND THE FAILURE
 WAS REAL AND THE DIAGNOSIS WAS NOT.** `test_rookie_draft`'s reachability pin did fail on the

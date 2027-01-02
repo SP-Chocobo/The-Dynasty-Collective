@@ -559,13 +559,13 @@ class AMissedJoinIsAWiringErrorNotAnAbsence(unittest.TestCase):
     def test_a_snapshot_with_no_rosters_states_that_rather_than_returning_empty(self):
         snap = snapshot()
         snap["rosters"] = []
-        thin, key, failure, _unrated = ls.priced_claims(
+        thin, key, failure, _unrated, _depth = ls.priced_claims(
             snap, PLAYERS, FakeMerger({}), owner_id="u1")
         self.assertEqual(thin, [])
         self.assertTrue(failure, "an empty result was returned with no reason attached")
         self.assertIn("no rosters", failure)
 
-    def test_a_roster_the_depth_chart_cannot_place_still_returns_four_values(self):
+    def test_a_roster_the_depth_chart_cannot_place_still_returns_every_value(self):
         """`#463` -- a misplaced parenthesis made this branch return THREE.
 
         FOUND BY A REAL LEAGUE, NOT BY THIS SUITE. The owner's 2027 startup has sixteen rosters
@@ -588,10 +588,15 @@ class AMissedJoinIsAWiringErrorNotAnAbsence(unittest.TestCase):
         snap["rosters"] = [{"owner_id": "u1", "players": [], "starters": [],
                             "settings": {"wins": 0, "losses": 0}}]
         out = ls.priced_claims(snap, PLAYERS, FakeMerger({}), owner_id="u1")
-        self.assertEqual(4, len(out),
-                         f"priced_claims returned {len(out)} values, and from_snapshot unpacks "
-                         f"four -- this is the 500 the owner's own league served")
-        thin, key, failure, unrated = out
+        # `#498` MADE THIS A NAMED TUPLE AND ADDED A FIFTH MEMBER, which is why the count is
+        # derived from the type rather than written here: `#463`'s defect was a branch that
+        # returned fewer values than a caller unpacked, and the shape is what must agree, not
+        # a number in this file. `DepthClaims` became a NamedTuple for the same reason.
+        self.assertEqual(len(ls.PricedClaims._fields), len(out),
+                         f"priced_claims returned {len(out)} values and PricedClaims declares "
+                         f"{len(ls.PricedClaims._fields)} -- this is the 500 the owner's own "
+                         f"league served")
+        thin, key, failure, unrated, _depth = out
         self.assertEqual([], thin)
         self.assertTrue(failure, "the refusal carries no reason (`#187`)")
         self.assertIsInstance(failure, str,
@@ -1601,7 +1606,7 @@ class NoPathAnywhereSubstitutesARoster(unittest.TestCase):
                 "rosters": [{"roster_id": 1, "owner_id": "somebody_else", "players": ["1"]}],
                 "users": [{"user_id": "somebody_else", "display_name": "Not Me"}],
                 "nfl_state": {"week": 15}}
-        thin, my_key, failure, _unrated = ls.priced_claims(snap, {}, None, owner_id="me")
+        thin, my_key, failure, _unrated, _depth = ls.priced_claims(snap, {}, None, owner_id="me")
         self.assertEqual(thin, [])
         self.assertTrue(failure, "an unresolved owner produced no stated failure")
         self.assertIn("no roster in this league belongs to", failure)
@@ -4797,7 +4802,7 @@ class PricedClaimsNamesTheRightCauseAtItsOwnLevel(unittest.TestCase):
             users=[{"user_id": "u1", "display_name": "me"}])
 
     def _why(self, rosters, owner_id="u1"):
-        thin, _key, why, _claims = ls.priced_claims(
+        thin, _key, why, _claims, _depth = ls.priced_claims(
             self._snap(rosters), dict(PLAYERS),
             FakeMerger({"A Quarterback": 50.0, "A Runner": 40.0, "A Receiver": 30.0}),
             owner_id)
@@ -4825,7 +4830,7 @@ class PricedClaimsNamesTheRightCauseAtItsOwnLevel(unittest.TestCase):
                       f"a depth chart with rows that does not hold mine no longer reports a "
                       f"wiring fault: {why!r}")
 
-    def test_it_still_returns_four_values_in_both_branches(self):
+    def test_it_still_returns_every_value_in_both_branches(self):
         # `#463` was ONE MISPLACED PARENTHESIS in this function's return, which served HTTP 500
         # for every room of an undrafted league. Both new branches are the same shape of risk.
         for rosters in ([{"owner_id": "u1", "players": None, "starters": ["0"] * 5,
@@ -4836,7 +4841,9 @@ class PricedClaimsNamesTheRightCauseAtItsOwnLevel(unittest.TestCase):
                 out = ls.priced_claims(
                     self._snap(rosters), dict(PLAYERS),
                     FakeMerger({"A Quarterback": 50.0}), "u1")
-                self.assertEqual(len(out), 4, f"returned {len(out)} values, not four")
+                self.assertEqual(len(out), len(ls.PricedClaims._fields),
+                                 f"returned {len(out)} values; PricedClaims declares "
+                                 f"{len(ls.PricedClaims._fields)}")
 
 
 class TheSeatLinePlacesTheProducersWeekReason(unittest.TestCase):

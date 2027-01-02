@@ -949,24 +949,32 @@ async def trade_calculator(request):
     resubmitted -- and `server.WRITES` stays the complete list of what this server writes,
     because pricing a trade writes nothing.
 
-    NO PRICE LOCK, for `draft_history_room`'s reason. `trade_from` reads `merge_player`,
-    `pick_value` and the freshness manifest; it never calls `set_league_format`, so it does not
-    mutate the shared merger and taking the lock would block the one route that needs it.
+    THE PRICE LOCK IS TAKEN, AND THIS DOCSTRING SAID THE OPPOSITE FOR ONE COMMIT (`#498`).
+    `trade_from` alone needs no lock -- it reads `merge_player`, `pick_value` and the freshness
+    manifest and mutates nothing. THE ROSTER-FIT READ DOES: `trade_fit_from` goes through
+    `priced_claims`, which calls `set_league_format` before anything is priced, and that
+    MUTATES the shared merger. A route that reached in and changed which rankings export every
+    other request prices against, without the lock, is `#371`'s defect with a new caller.
 
-    NO BOARD, NO NETWORK. This is the cheapest room in the building: two dataframe lookups per
-    line against tables the engine already holds.
+    NO BOARD, NO NETWORK. Still the cheapest room in the building after the resting ones: two
+    dataframe lookups per line, plus one depth chart measured at 12-14ms warm.
     """
     fx, report, refusal, snap = _fx_for_league(request)
     if refusal is not None:
         return refusal
     lid = request.path_params["league_id"]
+    owner = request.query_params.get("owner") or ls.load_identity().get("user_id")
     trade, why = ls.trade_from(ENGINE.merger,
                                request.query_params.get("send"),
                                request.query_params.get("receive"),
                                snap=snap)
+    with ENGINE._price_lock:
+        fit, fit_why = ls.trade_fit_from(snap, ENGINE.players_db, ENGINE.merger, trade,
+                                         owner_id=owner)
     # THE LEAGUE ID IS THE FORM'S ACTION and only the server has one (`#338`, `#492`). A
     # committed page carries none and states what the control would be for instead.
-    fx = dict(fx, trade=trade, trade_why=why or fx.get("trade_why"), league_id=lid)
+    fx = dict(fx, trade=trade, trade_why=why or fx.get("trade_why"),
+              trade_fit=fit, trade_fit_why=fit_why or fx.get("trade_fit_why"), league_id=lid)
     href = _room_href(lid)
     return _render(fx, report,
                    build=lambda f: TRD.build(f, home="/", unbuilt=UNBUILT_ROOMS,

@@ -19,6 +19,7 @@ import unittest
 
 import live_source as ls
 import server
+import trade_fit as tf
 import trade_pricing as tp
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -162,8 +163,8 @@ class ThePagePlacesAndDoesNotDerive(unittest.TestCase):
     #: implementation of a producer; arithmetic at MODULE level is `pathlib`'s `/`, which is
     #: how every builder in this tree spells a path and is not a computation at all. The first
     #: version of this test walked the whole module and failed on `ROOT / "ui_explore"`.
-    RENDERERS = ("price", "line_row", "side_block", "balance_block", "ages_block", "form",
-                 "build")
+    RENDERERS = ("price", "line_row", "side_block", "balance_block", "fit_row",
+                 "fit_block", "synthesis_block", "ages_block", "form", "build")
 
     def test_the_render_functions_never_sum_or_divide(self):
         """A total or a percentage computed here would be a second implementation of
@@ -301,6 +302,169 @@ class TheCommittedPagesShowEveryStateTheRoomHas(unittest.TestCase):
     def test_the_resting_page_says_why_rather_than_showing_an_empty_frame(self):
         self.assertIn("no trade has been entered yet", self.pages["trade_none"])
         self.assertNotIn("Balance", self.pages["trade_none"].split("<body")[1])
+
+
+class TheRosterFitPanelSaysWhatItMeasured(unittest.TestCase):
+    """`#498`. The second read, on the page -- and the states that are easy to lose."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fixtures = {path.stem: json.loads(fixture.read_text())
+                        for path, (fixture, _kw) in TRD.pages().items()}
+        cls.pages = {path.stem: TRD.build(json.loads(fixture.read_text()), **kwargs)
+                     for path, (fixture, kwargs) in TRD.pages().items()}
+
+    def test_every_band_the_fit_can_return_has_a_sentence(self):
+        """`#438`: a verdict with no meaning renders as a bare category word."""
+        for name in (tf.FAVORABLE, tf.UNFAVORABLE, tf.NEUTRAL):
+            with self.subTest(verdict=name):
+                self.assertIn(name, TRD.FIT_MEANS)
+
+    def test_the_panel_names_every_room_the_trade_touched(self):
+        """ASKED OF THE PANEL, NOT OF THE PAGE. The first version looked for
+        `>WR</span>` anywhere, which every TRADE LINE's position pill already satisfies --
+        so dropping a room from the fit panel left the test green. Mutation found it; reading
+        the assertion would not have."""
+        for name, fx in self.fixtures.items():
+            fit = fx.get("trade_fit")
+            if not fit:
+                continue
+            panel = self.pages[name].split('class="tbal tfit"', 1)
+            self.assertEqual(2, len(panel), f"{name} has no roster-fit panel to look in")
+            panel = panel[1].split("</section>", 1)[0]
+            with self.subTest(page=name):
+                for read in fit["positions"]:
+                    self.assertIn(f'class="tlab">{read["position"]}</span>', panel,
+                                  f"{read['position']} was measured and the panel omits it")
+
+    def test_an_unrateable_room_carries_its_reason_and_no_second_label(self):
+        reads = [(n, r) for n, fx in self.fixtures.items() if fx.get("trade_fit")
+                 for r in fx["trade_fit"]["positions"] if not r["rateable"]]
+        self.assertTrue(reads, "no committed fixture reaches an unrateable room")
+        for name, read in reads:
+            with self.subTest(page=name, position=read["position"]):
+                self.assertIn(read["why"], self.pages[name])
+
+    def test_a_room_that_did_not_move_still_prints_its_counts(self):
+        """"Nothing changed" is a measurement and the reader asked about this position."""
+        for name, fx in self.fixtures.items():
+            fit = fx.get("trade_fit")
+            if not fit:
+                continue
+            for read in fit["positions"]:
+                with self.subTest(page=name, position=read["position"]):
+                    self.assertIn(f'{read["before_count"]} to {read["after_count"]}',
+                                  self.pages[name])
+
+    def test_the_synthesis_is_placed_and_reaches_its_DISAGREEMENT_branch(self):
+        """The one sentence that says the two reads are not two halves of one answer. A page
+        where they agree renders it as a summary, which is the reading it exists to refuse."""
+        said = []
+        for name, fx in self.fixtures.items():
+            n, sentence = tf.synthesis(
+                tf.raw_verdict((fx.get("trade") or {}).get("balance") or {}),
+                (fx.get("trade_fit") or {}).get("verdict"))
+            if n is None:
+                continue
+            said.append(n)
+            with self.subTest(page=name):
+                self.assertIn(sentence, self.pages[name])
+        self.assertIn(tf.DIVERGE, said,
+                      "no committed page shows the two reads disagreeing")
+
+    def test_the_producers_glyph_does_not_reach_this_page(self):
+        """`#338`: one blue emoji beside eight gold glyphs is a second system. The page marks
+        the disagreement by weight and a rule instead, which is why `synthesis` hands back a
+        NAME."""
+        for name, html in self.pages.items():
+            with self.subTest(page=name):
+                self.assertNotIn(tf.DIVERGE_GLYPH, html)
+
+    def test_no_fit_means_a_reason_and_never_an_empty_panel(self):
+        fx = dict(self.fixtures["trade"], trade_fit=None,
+                  trade_fit_why=tf.WHY_NO_POSITIONS)
+        self.assertIn(tf.WHY_NO_POSITIONS.split(".")[0], TRD.build(fx))
+
+    def test_a_missing_reason_is_reported_as_a_defect_not_drawn_as_a_blank(self):
+        fx = dict(self.fixtures["trade"], trade_fit=None, trade_fit_why="")
+        self.assertIn("which is", TRD.build(fx))
+
+    def test_the_fit_reaches_the_room_through_the_one_depth_chart(self):
+        """`#126`, and the version of this I wrote first was the defect. `trade_fit_from`
+        rebuilt the player universe and the depth chart itself -- four steps with four ways to
+        disagree with the version every other room is looking at. `priced_claims` already does
+        all four, so it hands the chart back and this asks that it really is THAT chart.
+
+        `PricedClaims` is a NamedTuple for `DepthClaims`' reason: `#463` had a misplaced
+        parenthesis return three values where a caller unpacked four, and a REAL LEAGUE found
+        it rather than the suite."""
+        import depth_chart
+        import live_source
+        import player_universe as pu
+        self.assertIn("depth", live_source.PricedClaims._fields)
+
+        seen = {}
+        real = depth_chart.positional_depth
+
+        def spy(universe, merger):
+            out = real(universe, merger)
+            seen.setdefault("charts", []).append(out)
+            return out
+
+        snap = {
+            "league": {"league_id": "L", "roster_positions": ["QB", "WR", "BN"],
+                       "scoring_settings": {}},
+            "rosters": [{"roster_id": 1, "owner_id": "u1", "players": ["p1"],
+                         "settings": {}},
+                        {"roster_id": 2, "owner_id": "u2", "players": ["p2"],
+                         "settings": {}}],
+            "users": [{"user_id": "u1", "display_name": "Mine"},
+                      {"user_id": "u2", "display_name": "Theirs"}],
+        }
+        players = {"p1": {"player_id": "p1", "full_name": "A B", "position": "WR",
+                          "fantasy_positions": ["WR"], "team": "SF"},
+                   "p2": {"player_id": "p2", "full_name": "C D", "position": "WR",
+                          "fantasy_positions": ["WR"], "team": "KC"}}
+
+        class _M:
+            is_trade_values_loaded = is_loaded = True
+            is_external_values_loaded = False
+            trade_values = None
+
+            def set_league_format(self, hint):
+                pass
+
+            def merge_player(self, label, df=None, **kw):
+                # `**kw` because `depth_chart` passes `position=` and `team=` while
+                # `trade_pricing` passes `df=` -- one stand-in, two callers, and a stub that
+                # only knew one of them failed with a TypeError rather than a finding.
+                return {"matched": True, "trade_value": 9.0, "position": "WR"}
+
+            def pick_value(self, label):
+                return None
+
+            def composite_player_score(self, label):
+                return None
+
+        merger = _M()
+        trade, _ = ls.trade_from(merger, "A B", "")
+        depth_chart.positional_depth = spy
+        try:
+            ls.trade_fit_from(snap, players, merger, trade, owner_id="u1")
+        finally:
+            depth_chart.positional_depth = real
+        # ONE CHART, NOT TWO. A second call here is the room rebuilding what the producer
+        # already made, which is the shape this test exists to forbid.
+        self.assertEqual(1, len(seen.get("charts", [])),
+                         f"the depth chart was built {len(seen.get('charts', []))} times for "
+                         f"one roster-fit read")
+        # AND THE FIT MUST HAVE RECEIVED IT. `#222`'s rule, which the first version of this
+        # test broke: it checked the chart the SPY captured, which is the producer's output,
+        # not what reached the consumer. Emptying what `priced_claims` hands back left the
+        # build count at one and the spy's copy non-empty, so the arm survived.
+        out, why = ls.trade_fit_from(snap, players, merger, trade, owner_id="u1")
+        self.assertIsNotNone(out, f"the fit got no usable chart: {why}")
+        self.assertNotEqual(why, __import__("trade_fit").WHY_NO_DEPTH_CHART)
 
 
 class TheRoomIsWiredEverywhereARoomHasToBe(unittest.TestCase):

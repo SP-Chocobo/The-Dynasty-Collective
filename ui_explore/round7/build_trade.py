@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT / "ui_explore" / "round5"))
 
 import design_system as ds
 import shared_reasons as SR
+import trade_fit as tf
 import trade_pricing as tp
 
 
@@ -67,6 +68,25 @@ PLACEHOLDER = "One player or pick per line, e.g.\nJa'Marr Chase\n" + tp.pick_lab
 #: stops before the remedy; `app.py` points at The Prytaneum, which this room has not got, so it
 #: points at the reader instead.
 CANNOT_SEE = tp.WHAT_THIS_CANNOT_SEE + " your own read of these two rosters is for."
+
+#: `#498`. What each fit verdict MEANS, in the room's words rather than the producer's name.
+#: Stated here and not in `trade_fit` for the reason `#338` draws the line on: which of the
+#: four a trade falls in is a derivation, what to call it is typography. A band with no
+#: sentence would render as a bare category word, which is `#438`'s defect.
+FIT_MEANS = {
+    tf.FAVORABLE: "this leaves your rooms stronger than it found them",
+    tf.UNFAVORABLE: "this thins a room you are already relying on",
+    tf.NEUTRAL: "no room this trade touches changes rung",
+}
+
+#: `#498`: THE TWO READS ARE NOT TWO HALVES OF ONE ANSWER, and this is the sentence that stops
+#: a reader averaging them. `trade_fit.overall_synthesis` says it per trade; this says it for
+#: the page, because the shape is true whether or not a given trade has both reads.
+TWO_READS = (
+    "Price and roster fit are asked separately and neither outranks the other. A trade can be "
+    "worth more than it costs you and still leave you unable to start a lineup; it can cost "
+    "you value and fix the room that decides your season."
+)
 
 #: `#497`, and the owner's standing rule applied to a number that looks like a ruling. The
 #: Matchup room says the same thing about a lineup ("taking none of them is also valid -- the
@@ -204,6 +224,84 @@ def balance_block(trade: dict) -> str:
 </section>"""
 
 
+def fit_row(read: dict) -> str:
+    """One position room, before and after.
+
+    THE ARROW ONLY WHERE THE LABEL MOVED. A room whose rung did not change still prints, with
+    its headcount, because the reader asked about this position and "nothing changed" is a
+    measurement -- but drawing an arrow between two identical words would make a non-event look
+    like one. An UNRATEABLE room prints its reason instead of a second label (`#438`): a label
+    and an absence must not share a rendering.
+    """
+    counts = f"{read['before_count']} to {read['after_count']}"
+    if not read["rateable"]:
+        # THE ABSENCE SITS WHERE THE LABEL WOULD, not after an empty one. Rendered with the
+        # label slot left blank, this row read as a position with a missing first column --
+        # which is a page showing a gap where it has a reason (`#187`).
+        state = absent(read["why"])
+    else:
+        moved = read["after_label"] != read["before_label"]
+        state = esc(read["before_label"] or "") + (
+            f'<span class="tarr">&rarr;</span>{esc(read["after_label"] or "")}' if moved else "")
+    return (f'<li class="tfr{"" if read["rateable"] else " tfx"}">'
+            f'<span class="tlab">{esc(read["position"])}</span>'
+            f'<span class="tfv">{state}'
+            f'<span class="tfc">{esc(counts)}</span></span></li>')
+
+
+def fit_block(fx) -> str:
+    """`#498`. What this trade does to the rooms it touches.
+
+    THE ROOMS ARE NAMED EVEN WHEN NOTHING MOVED RUNG, because "no change" is a measurement and
+    the reader asked about these positions. A panel that showed only the rooms that shifted
+    would make a neutral trade look unexamined.
+
+    AN UNRATEABLE ROOM IS LISTED AND EXCLUDED, never quietly folded into a neutral: `#438`'s
+    rule, and `app.py` records what the other way cost -- an unmatched label fell to a default
+    and every empty position room was reclassified as a measured, mid-league Average.
+    """
+    fit = fx.get("trade_fit")
+    if not fit:
+        why = fx.get("trade_fit_why") or ""
+        return ('<section class="tbal tfit"><p class="thd2">Roster fit</p><p class="twhy">'
+                + (typeset(why) if why else absent(
+                    "there is no roster-fit read and no reason on file for that, which is "
+                    "itself a defect")) + "</p></section>")
+    rows = "".join(fit_row(r) for r in fit["positions"])
+    verdict = fit["verdict"]
+    if verdict:
+        head = (f'<p class="tband"><span class="tbn">{esc(verdict)}</span>'
+                f'{esc(FIT_MEANS[verdict])}</p>')
+    else:
+        head = f'<p class="twhy">{typeset(fit["why"])}</p>'
+    return f"""<section class="tbal tfit">
+  <p class="thd2">Roster fit</p>
+  {head}
+  <ul class="tlines tfl2">{rows}</ul>
+</section>"""
+
+
+def synthesis_block(fx) -> str:
+    """What the two reads say about each other, when both of them said something.
+
+    `trade_fit.overall_synthesis` DESCRIBES A RELATIONSHIP and never averages: a real
+    disagreement reads "depends on your objective", not "here is the real answer". It returns
+    None when either side had nothing to say, and this renders nothing then rather than a
+    sentence about silence -- the two panels above have already each said why (`#399`).
+    """
+    trade, fit = fx.get("trade") or {}, fx.get("trade_fit") or {}
+    name, sentence = tf.synthesis(tf.raw_verdict(trade.get("balance") or {}),
+                                  fit.get("verdict"))
+    if name is None:
+        return ""
+    # THE EMPHASIS IS THIS PAGE'S, NOT THE PRODUCER'S (`#338`, `#400`). `app.py` puts an
+    # emoji in front of the diverging sentence; on this ground one blue glyph beside eight
+    # gold ones reads as a different system, so the disagreement is marked by weight and a
+    # rule instead. `synthesis` hands back the NAME precisely so a surface can do that.
+    cls = "tsyn tsyn-diverge" if name == tf.DIVERGE else "tsyn"
+    return f'<p class="{cls}">{esc(sentence)}</p>' 
+
+
 def ages_block(trade: dict) -> str:
     """WHEN the prices on this page were measured (`#413`, `#414`).
 
@@ -324,7 +422,21 @@ def css() -> str:
   border-left:2px solid var(--gold-b);padding-left:14px}
 .trd .tfoot{margin:22px 0 0;color:var(--dim);font-size:.82rem;max-width:50rem}
 .trd .tfoot+.tfoot{margin-top:9px}
-@media (max-width:760px){.trd .tsides,.trd .tfm{grid-template-columns:minmax(0,1fr)}}
+.trd .tpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;
+  align-items:start;margin:0 0 18px}
+.trd .tpair .tbal{margin:0}
+.trd .tfl2{margin:10px 0 0}
+.trd .tfr{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:3px 12px;
+  align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line-2)}
+.trd .tfv{color:var(--ink);font-size:.88rem;overflow-wrap:anywhere}
+.trd .tarr{color:var(--dim);margin:0 7px}
+.trd .tfc{display:block;font:400 .76rem/1.3 var(--mono);color:var(--dim)}
+.trd .tfx .tlab{color:var(--dim)}
+.trd .tsyn{margin:0 0 12px;color:var(--ink);font-size:.95rem;max-width:50rem}
+.trd .tsyn-diverge{border-left:2px solid var(--gold-b);padding-left:14px;
+  color:var(--gold-b)}
+.trd .tnote2{margin:0 0 14px;color:var(--muted);font-size:.84rem;max-width:50rem}
+@media (max-width:760px){.trd .tsides,.trd .tfm,.trd .tpair{grid-template-columns:minmax(0,1fr)}}
 """
 
 
@@ -343,7 +455,9 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
                               trade.get("receive_total_why") or "", marks)
                  + "</div>" + reason_notes(marks.notes),
                  adjacent=False)
-                 + balance_block(trade)
+                 + '<div class="tpair">' + balance_block(trade) + fit_block(fx) + '</div>'
+                 + synthesis_block(fx)
+                 + f'<p class="tnote2">{typeset(TWO_READS)}</p>'
                  + f'<p class="tsay">{typeset(A_GAP_IS_NOT_A_VERDICT)}</p>')
         ages = ages_block(trade)
         # THE FALLBACK NOTE ONLY WHERE A FALLBACK WAS USED (`#399`): a sentence explaining a

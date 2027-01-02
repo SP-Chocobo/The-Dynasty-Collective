@@ -46,9 +46,9 @@
           "avg_age_days": 5.2,
           "components": [
             {
-              "percentile": 85.7,
-              "pool_size": 450,
-              "raw": 85.7,
+              "percentile": 51.9,
+              "pool_size": 390,
+              "raw": 51.9,
               "source": "draftsharks",
               "source_date": "2026-12-28",
               "weight": 1.2270366064862017
@@ -79,7 +79,7 @@
             }
           ],
           "recency_grade": "Fresh",
-          "score": 92.5
+          "score": 81.5
         },
         "consideration": false,
         "external": [
@@ -187,5 +187,28 @@
     ],
     "source_ages_why": ""
   },
+  "trade_fit": {
+    "improved": [],
+    "positions": [
+      {
+        "after_count": 0,
+        "after_label": "None \u2014 no rostered players here",
+        "before_count": 1,
+        "before_label": "Weak",
+        "position": "TE",
+        "rateable": true,
+        "shift": -1,
+        "why": ""
+      }
+    ],
+    "rated": 1,
+    "unrateable": [],
+    "verdict": "unfavorable",
+    "why": "",
+    "worsened": [
+      "TE"
+    ]
+  },
+  "trade_fit_why": "",
   "trade_why": ""
 }

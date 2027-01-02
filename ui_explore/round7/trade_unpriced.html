@@ -504,7 +504,21 @@ a{color:inherit}
   border-left:2px solid var(--gold-b);padding-left:14px}
 .trd .tfoot{margin:22px 0 0;color:var(--dim);font-size:.82rem;max-width:50rem}
 .trd .tfoot+.tfoot{margin-top:9px}
-@media (max-width:760px){.trd .tsides,.trd .tfm{grid-template-columns:minmax(0,1fr)}}
+.trd .tpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;
+  align-items:start;margin:0 0 18px}
+.trd .tpair .tbal{margin:0}
+.trd .tfl2{margin:10px 0 0}
+.trd .tfr{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:3px 12px;
+  align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line-2)}
+.trd .tfv{color:var(--ink);font-size:.88rem;overflow-wrap:anywhere}
+.trd .tarr{color:var(--dim);margin:0 7px}
+.trd .tfc{display:block;font:400 .76rem/1.3 var(--mono);color:var(--dim)}
+.trd .tfx .tlab{color:var(--dim)}
+.trd .tsyn{margin:0 0 12px;color:var(--ink);font-size:.95rem;max-width:50rem}
+.trd .tsyn-diverge{border-left:2px solid var(--gold-b);padding-left:14px;
+  color:var(--gold-b)}
+.trd .tnote2{margin:0 0 14px;color:var(--muted);font-size:.84rem;max-width:50rem}
+@media (max-width:760px){.trd .tsides,.trd .tfm,.trd .tpair{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head><body>
 <div class="wrap">
@@ -571,7 +585,11 @@ a{color:inherit}
   <p class="tintro">Dynasty trades aren't algebra, so treat this as a rough read, not a verdict: what it can't see (roster fit, a coach's usage pattern, next week's injury news) is exactly what your own read of these two rosters is for.</p>
   <p class="tage">Priced off <span class="tasrc">Dynasty Rankings</span>2026-12-29, 4d old &middot; <span class="tasrc">Trade Value Chart</span>2026-08-20, 135d old</p>
   <section class="tform"><p class="thd2">Price a trade</p><p class="twhy">On the served page this is two boxes and a button: the assets on each side, one per line. This file is a standalone mockup with no server behind it, so there is nothing for a form to submit to and none is drawn — the trade below was priced when the page was built.</p></section>
-  <div class="tsides"><section class="tside"><p class="thd2">You send</p><ul class="tlines"><li class="tr1"><span class="tlab">Trey McBride<span class="tpos">TE</span></span><span class="tval"><span class="tnum">60</span><span class="tsrc">Trade Value Chart</span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="tnum">60</span></p></section><section class="tside"><p class="thd2">You receive</p><ul class="tlines"><li class="tr1 tno"><span class="tlab">Zzzz Notaplayer</span><span class="tval"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></span></li><li class="tr1 tno"><span class="tlab">Qqqq Alsonot</span><span class="tval"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="absent" tabindex="0" title="not one line on this side carries a price, so there is no total to state. That is not a total of zero: a side whose priced rows really do add to zero states a zero.">&mdash;</span></p></section></div><p class="rnote"><sup class="rmk">a</sup><b>2</b> of these share one reason: nothing in the loaded valuation data matches this line. It still counts as part of the trade &mdash; an unpriced piece is not a piece that is not there.</p><section class="tbal"><p class="thd2">Balance</p><p class="twhy">a balance is the difference between two totals and the receive side has none, so there is nothing to take a difference of and no percentage of it to state</p></section><p class="tsay">A gap is a measurement, not advice. Taking a trade this prices against you can be exactly right — for a roster that needs the position, for a window that closes this year, for a manager who will not trade with you twice. What the gap tells you is the size of what you are choosing, not whether to choose it.</p>
+  <div class="tsides"><section class="tside"><p class="thd2">You send</p><ul class="tlines"><li class="tr1"><span class="tlab">Trey McBride<span class="tpos">TE</span></span><span class="tval"><span class="tnum">60</span><span class="tsrc">Trade Value Chart</span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="tnum">60</span></p></section><section class="tside"><p class="thd2">You receive</p><ul class="tlines"><li class="tr1 tno"><span class="tlab">Zzzz Notaplayer</span><span class="tval"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></span></li><li class="tr1 tno"><span class="tlab">Qqqq Alsonot</span><span class="tval"><span class="absent lift">&mdash;<sup class="rmk">a</sup></span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="absent" tabindex="0" title="not one line on this side carries a price, so there is no total to state. That is not a total of zero: a side whose priced rows really do add to zero states a zero.">&mdash;</span></p></section></div><p class="rnote"><sup class="rmk">a</sup><b>2</b> of these share one reason: nothing in the loaded valuation data matches this line. It still counts as part of the trade &mdash; an unpriced piece is not a piece that is not there.</p><div class="tpair"><section class="tbal"><p class="thd2">Balance</p><p class="twhy">a balance is the difference between two totals and the receive side has none, so there is nothing to take a difference of and no percentage of it to state</p></section><section class="tbal tfit">
+  <p class="thd2">Roster fit</p>
+  <p class="tband"><span class="tbn">unfavorable</span>this thins a room you are already relying on</p>
+  <ul class="tlines tfl2"><li class="tfr"><span class="tlab">TE</span><span class="tfv">Weak<span class="tarr">&rarr;</span>None — no rostered players here<span class="tfc">1 to 0</span></span></li></ul>
+</section></div><p class="tnote2">Price and roster fit are asked separately and neither outranks the other. A trade can be worth more than it costs you and still leave you unable to start a lineup; it can cost you value and fix the room that decides your season.</p><p class="tsay">A gap is a measurement, not advice. Taking a trade this prices against you can be exactly right — for a roster that needs the position, for a window that closes this year, for a manager who will not trade with you twice. What the gap tells you is the size of what you are choosing, not whether to choose it.</p>
   
   <p class="tfoot">This room prices a trade and records nothing. Once a deal is real, log it in the Decision Log in app.py so there is something to check back against when it has played out.</p>
 </div>

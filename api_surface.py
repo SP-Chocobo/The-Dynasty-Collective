@@ -99,6 +99,16 @@ ENGINE: dict[str, str] = {
     # it out of `app.py` -- and the split that proves it is the verdict: the BAND is here, the
     # sentence and the colour stayed behind.
     "trade_pricing": "'What a trade is worth' -- the pricing ladder, lifted out of the render path",
+    # `#498`: WHAT A TRADE DOES TO YOUR ROSTER. ENGINE on four pieces of evidence, the same
+    # four `trade_pricing` above was assigned on. (1) Its nearest siblings are already ENGINE:
+    # `depth_chart` builds the league-wide table and `depth_ratings` owns the labels; this
+    # compares two of those tables. (2) It reads no store and writes none -- `PRODUCT_STORE`
+    # is per-league state a person reads AND WRITES, and nothing here persists. (3) No
+    # credentials and no I/O, which rules out ORCHESTRATION. (4) It is not RENDER, and the
+    # split that proves it is the same one: the NAME of the verdict and the name of the
+    # synthesis branch are here; the sentence, the colour and the glyph stayed with the pages.
+    "trade_fit": "'What a trade does to your roster' -- the depth comparison, lifted out of "
+                 "the render path",
     # `#315`: WHO HOLDS WHICH FUTURE PICK. Assigned here on four pieces of evidence rather than
     # by feel, because this file's whole point is that the ASSIGNMENT is the thing that must not
     # go stale. (1) Its nearest sibling is already ENGINE: `player_universe` owns "the pool and

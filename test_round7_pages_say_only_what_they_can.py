@@ -108,16 +108,54 @@ class NoPythonValueEscapesItsFormatter(unittest.TestCase):
              ("dict_keys(", "a dict_keys repr"), ("<built-in", "a builtin repr"),
              ("set()", "an empty-set repr"), ("None", "a bare None"))
 
+    @staticmethod
+    def _without_legitimate_labels(html: str) -> str:
+        """Remove producer LABELS whose own text contains one of the needles above.
+
+        ONE DOES, AND IT IS A REAL COLLISION RATHER THAN AN AWKWARD TEST (`#498`):
+        `depth_ratings.NO_PLAYERS_LABEL` is the string "None -- no rostered players here", so
+        its first word is indistinguishable from a leaked Python `None` -- to this gate and,
+        for the length of one word, to a reader. `trade_unpriced.html` is the first committed
+        page ever to render it, which is why the collision surfaced at the eighth room and not
+        at the first.
+
+        REMOVED BY NAME, ASKED OF THE PRODUCER. A regex loose enough to cover "None" followed
+        by anything would exempt exactly the leak this gate exists to catch; this drops the one
+        exact string `depth_ratings` defines and leaves every other `None` on the page visible.
+        `test_the_exemption_is_one_label_and_not_a_hole` below mutates a page to prove it.
+        """
+        import depth_ratings
+        return html.replace(depth_ratings.NO_PLAYERS_LABEL, "")
+
     def test_no_python_repr_reaches_the_page(self):
         """The guard that would have caught both of this session's dict leaks."""
         for name, html in _pages().items():
             # Inline <script>/<style> may legitimately carry braces; the visible page may not.
             visible = re.sub(r"<(script|style)\b.*?</\1>", "", html, flags=re.S | re.I)
+            visible = self._without_legitimate_labels(visible)
             for needle, what in self.REPRS:
                 self.assertNotIn(
                     needle, visible,
                     f"{name}: {what} reached the page -- a Python value escaped its formatter. "
                     f"Context: {visible[max(0, visible.find(needle) - 90):visible.find(needle) + 90]!r}")
+
+    def test_the_exemption_is_one_label_and_not_a_hole(self):
+        """`#352`. An exemption that swallowed a real leak would make the test above green on
+        exactly the page it is for."""
+        import depth_ratings
+        leaked = f'<p>value: None</p>{depth_ratings.NO_PLAYERS_LABEL}'
+        cleaned = self._without_legitimate_labels(leaked)
+        self.assertIn("None", cleaned, "the exemption swallowed a bare None")
+        self.assertNotIn(depth_ratings.NO_PLAYERS_LABEL, cleaned)
+
+    def test_a_committed_page_really_does_carry_that_label(self):
+        """Non-vacuity: with no page rendering it, the exemption would be dead code that
+        nobody notices has stopped applying."""
+        import depth_ratings
+        hits = [n for n, html in _pages().items()
+                if depth_ratings.NO_PLAYERS_LABEL in html]
+        self.assertTrue(hits, "no committed page renders NO_PLAYERS_LABEL any more -- the "
+                              "exemption above is covering nothing")
 
     def test_absences_are_labelled_and_never_bare(self):
         """`#187`: an absence renders as an em dash CARRYING ITS REASON, never blank, never 0.

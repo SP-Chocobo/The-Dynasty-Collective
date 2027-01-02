@@ -95,27 +95,9 @@ def selected_tag_html(side: str) -> str:
     )
 
 
-_DIRECTIONAL = {"favorable", "unfavorable"}
-
-
-def overall_synthesis(raw_verdict: Optional[str], fit_verdict: Optional[str]) -> Optional[str]:
-    """Raw Value and Roster Fit are computed independently in app.py -- this only describes
-    the RELATIONSHIP between two already-decided verdicts, never re-derives either one.
-    Neither verdict is subordinate to the other by construction: a real disagreement between
-    them says "depends on your objective," not "here's the real answer." Returns None when
-    there isn't enough signal on at least one side to say anything meaningful."""
-    if not raw_verdict or not fit_verdict:
-        return None
-    raw_directional = raw_verdict in _DIRECTIONAL
-    fit_directional = fit_verdict in _DIRECTIONAL
-    if raw_directional and fit_directional:
-        if raw_verdict != fit_verdict:
-            return "↔️ Depends on your objective — Raw Value and Roster Fit point in different directions."
-        return f"Both reads agree — {raw_verdict}."
-    if raw_verdict == "Balanced" and fit_verdict == "neutral":
-        return "Both reads are essentially even — no strong case either way."
-    if raw_directional and fit_verdict == "neutral":
-        return f"Raw Value is {raw_verdict}; Roster Fit is neutral — the case for this trade rests on the numbers alone."
-    if fit_directional and raw_verdict == "Balanced":
-        return f"Raw Value is essentially even; Roster Fit is {fit_verdict} — the case for this trade rests on roster construction alone."
-    return None
+# `#498`: `overall_synthesis` LEFT THIS MODULE and is now `trade_fit.overall_synthesis`. The
+# move is a correction rather than a tidy-up -- this file's own docstring says it "never
+# prices an asset, computes a verdict, or reads roster depth itself", and that function
+# computed a verdict. It belongs with the two reads it describes the relationship between,
+# which is also how the served Trade Calculator reaches it without importing this module's
+# Streamlit-shaped markup. Verified byte-identical over all 25 verdict pairs before the move.

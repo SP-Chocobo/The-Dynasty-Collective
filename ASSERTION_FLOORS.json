@@ -13136,7 +13136,7 @@
         "assertFalse": 12,
         "assertGreater": 6,
         "assertGreaterEqual": 11,
-        "assertIn": 173,
+        "assertIn": 174,
         "assertIs": 9,
         "assertIsInstance": 8,
         "assertIsNone": 25,
@@ -13208,7 +13208,7 @@
         "ALeagueIsNamedByItsLeague.test_the_row_carries_the_leagues_own_name": {
           "assertEqual": 1
         },
-        "AMissedJoinIsAWiringErrorNotAnAbsence.test_a_roster_the_depth_chart_cannot_place_still_returns_four_values": {
+        "AMissedJoinIsAWiringErrorNotAnAbsence.test_a_roster_the_depth_chart_cannot_place_still_returns_every_value": {
           "assertEqual": 2,
           "assertIsInstance": 2,
           "assertTrue": 1
@@ -13546,7 +13546,7 @@
           "assertTrue": 1
         },
         "NoDocumentClaimsTheServerIsMissingARoom.test_the_readme_names_every_room_the_server_actually_serves": {
-          "assertIn": 2,
+          "assertIn": 3,
           "assertIsNotNone": 1,
           "assertTrue": 1
         },
@@ -13655,7 +13655,7 @@
           "assertIn": 1,
           "assertNotIn": 1
         },
-        "PricedClaimsNamesTheRightCauseAtItsOwnLevel.test_it_still_returns_four_values_in_both_branches": {
+        "PricedClaimsNamesTheRightCauseAtItsOwnLevel.test_it_still_returns_every_value_in_both_branches": {
           "assertEqual": 1
         },
         "PricingKeepsTheCompanionFieldRule.test_a_player_measured_at_zero_IS_priced": {
@@ -14321,11 +14321,11 @@
       }
     },
     "test_maintenance_view_wiring.py": {
-      "test_methods": 16,
+      "test_methods": 18,
       "asserts": {
-        "assertIn": 28,
+        "assertIn": 25,
         "assertLess": 1,
-        "assertNotIn": 9
+        "assertNotIn": 12
       },
       "by_method": {
         "AttentionLedgerWiringTests.test_existing_three_sections_are_not_restructured": {
@@ -14355,12 +14355,18 @@
         "DepthLabelVocabularyTests.test_a_fit_verdict_is_withheld_when_nothing_was_measurable": {
           "assertIn": 2
         },
-        "DepthLabelVocabularyTests.test_an_unmeasurable_depth_is_excluded_from_fit_never_defaulted_to_average": {
-          "assertIn": 3,
-          "assertNotIn": 2
+        "DepthLabelVocabularyTests.test_an_unmeasurable_depth_is_excluded_by_the_PRODUCER": {
+          "assertIn": 1,
+          "assertNotIn": 3
+        },
+        "DepthLabelVocabularyTests.test_the_rank_map_is_NOT_spelled_in_the_render_path_any_more": {
+          "assertNotIn": 1
+        },
+        "DepthLabelVocabularyTests.test_the_render_path_never_scores_the_fit_itself": {
+          "assertNotIn": 1
         },
         "DepthLabelVocabularyTests.test_the_surface_never_respells_the_producers_labels": {
-          "assertIn": 2,
+          "assertIn": 1,
           "assertNotIn": 1
         },
         "TradeTotalsAbsenceTests.test_a_measured_zero_still_renders_as_a_plain_number": {
@@ -19910,14 +19916,14 @@
       }
     },
     "test_round7_pages_say_only_what_they_can.py": {
-      "test_methods": 162,
+      "test_methods": 164,
       "asserts": {
         "assertAlmostEqual": 1,
         "assertEqual": 68,
         "assertFalse": 4,
         "assertGreater": 19,
         "assertGreaterEqual": 8,
-        "assertIn": 116,
+        "assertIn": 117,
         "assertIs": 2,
         "assertIsInstance": 3,
         "assertIsNone": 4,
@@ -19925,10 +19931,10 @@
         "assertLess": 3,
         "assertLessEqual": 3,
         "assertNotEqual": 7,
-        "assertNotIn": 50,
+        "assertNotIn": 51,
         "assertRaises": 5,
         "assertRegex": 2,
-        "assertTrue": 43,
+        "assertTrue": 44,
         "fail": 2
       },
       "by_method": {
@@ -20106,10 +20112,17 @@
           "assertEqual": 1,
           "assertGreater": 1
         },
+        "NoPythonValueEscapesItsFormatter.test_a_committed_page_really_does_carry_that_label": {
+          "assertTrue": 1
+        },
         "NoPythonValueEscapesItsFormatter.test_absences_are_labelled_and_never_bare": {
           "assertIn": 1
         },
         "NoPythonValueEscapesItsFormatter.test_no_python_repr_reaches_the_page": {
+          "assertNotIn": 1
+        },
+        "NoPythonValueEscapesItsFormatter.test_the_exemption_is_one_label_and_not_a_hole": {
+          "assertIn": 1,
           "assertNotIn": 1
         },
         "NoPythonValueIsSTORED_AsDataEither.test_eligible_is_a_LIST_in_every_fixture_because_json_has_no_set": {
@@ -24748,12 +24761,184 @@
         "early_returns": 0
       }
     },
-    "test_trade_ledger_ui.py": {
-      "test_methods": 23,
+    "test_trade_fit.py": {
+      "test_methods": 46,
       "asserts": {
-        "assertEqual": 2,
-        "assertIn": 25,
-        "assertIsNone": 3,
+        "assertEqual": 35,
+        "assertFalse": 1,
+        "assertIn": 10,
+        "assertIs": 4,
+        "assertIsNone": 12,
+        "assertLess": 3,
+        "assertNotEqual": 3,
+        "assertNotIn": 2,
+        "assertTrue": 3
+      },
+      "by_method": {
+        "APositionIsDerivedFromThePricedRows.test_THE_INVARIANT_THE_SUMS_REST_ON": {
+          "assertIn": 1
+        },
+        "APositionIsDerivedFromThePricedRows.test_a_pick_or_a_consideration_touches_no_position": {
+          "assertEqual": 1
+        },
+        "APositionIsDerivedFromThePricedRows.test_a_position_on_both_sides_is_named_once": {
+          "assertEqual": 1
+        },
+        "APositionIsDerivedFromThePricedRows.test_only_rows_with_a_position_count": {
+          "assertEqual": 1
+        },
+        "AnUnrateableRoomIsExcludedNeverDefaulted.test_a_position_no_team_rosters_is_unrateable": {
+          "assertFalse": 1,
+          "assertIsNone": 1,
+          "assertTrue": 1
+        },
+        "AnUnrateableRoomIsExcludedNeverDefaulted.test_every_touched_room_unrateable_is_NOT_a_neutral": {
+          "assertEqual": 1,
+          "assertIs": 1,
+          "assertIsNone": 2
+        },
+        "AnUnrateableRoomIsExcludedNeverDefaulted.test_it_contributes_nothing_to_the_score": {
+          "assertEqual": 3
+        },
+        "AnUnrateableRoomIsExcludedNeverDefaulted.test_it_is_NOT_counted_as_average": {
+          "assertIsNone": 1,
+          "assertNotEqual": 1
+        },
+        "AnUnrateableRoomIsExcludedNeverDefaulted.test_it_is_still_REPORTED": {
+          "assertIn": 1
+        },
+        "EveryRefusalSaysWHICH.test_no_chart": {
+          "assertIs": 1,
+          "assertIsNone": 1
+        },
+        "EveryRefusalSaysWHICH.test_no_positions": {
+          "assertIs": 1,
+          "assertIsNone": 1
+        },
+        "EveryRefusalSaysWHICH.test_no_team": {
+          "assertIs": 1,
+          "assertIsNone": 1
+        },
+        "EveryRefusalSaysWHICH.test_the_four_reasons_are_four_different_sentences": {
+          "assertEqual": 1
+        },
+        "OverallSynthesisTests.test_balanced_and_neutral_is_the_fully_even_case": {
+          "assertIn": 1
+        },
+        "OverallSynthesisTests.test_balanced_raw_with_directional_fit_credits_fit_alone": {
+          "assertIn": 1
+        },
+        "OverallSynthesisTests.test_both_directional_and_matching_reads_as_agreement": {
+          "assertIn": 2
+        },
+        "OverallSynthesisTests.test_both_directional_and_opposite_reads_as_depends_on_objective": {
+          "assertIn": 1
+        },
+        "OverallSynthesisTests.test_both_missing_returns_none": {
+          "assertIsNone": 1
+        },
+        "OverallSynthesisTests.test_directional_raw_with_neutral_fit_credits_raw_alone": {
+          "assertIn": 1
+        },
+        "OverallSynthesisTests.test_missing_fit_verdict_returns_none": {
+          "assertIsNone": 1
+        },
+        "OverallSynthesisTests.test_missing_raw_verdict_returns_none": {
+          "assertIsNone": 1
+        },
+        "OverallSynthesisTests.test_never_treats_either_verdict_as_the_master_read": {
+          "assertEqual": 1
+        },
+        "TheHypotheticalRoom.test_an_empty_room_is_no_players_NOT_no_price_data": {
+          "assertEqual": 2
+        },
+        "TheHypotheticalRoom.test_count_moves_by_what_changed_hands": {
+          "assertEqual": 1
+        },
+        "TheHypotheticalRoom.test_it_cannot_go_below_zero": {
+          "assertEqual": 1
+        },
+        "TheHypotheticalRoom.test_value_moves_with_it": {
+          "assertEqual": 1
+        },
+        "TheHypotheticalRoom.test_valued_count_is_the_SCOPE_of_value_and_not_the_headcount": {
+          "assertEqual": 2,
+          "assertNotEqual": 1
+        },
+        "ThePriceReadSpeaksTheSharedVocabulary.test_BALANCED_is_not_NEUTRAL": {
+          "assertNotEqual": 1
+        },
+        "ThePriceReadSpeaksTheSharedVocabulary.test_a_gap_away_is_unfavorable": {
+          "assertEqual": 1
+        },
+        "ThePriceReadSpeaksTheSharedVocabulary.test_a_gap_toward_you_is_favorable": {
+          "assertEqual": 1
+        },
+        "ThePriceReadSpeaksTheSharedVocabulary.test_an_even_band_is_Balanced": {
+          "assertEqual": 1
+        },
+        "ThePriceReadSpeaksTheSharedVocabulary.test_no_balance_is_no_verdict": {
+          "assertIsNone": 1
+        },
+        "ThePriceReadSpeaksTheSharedVocabulary.test_two_measured_zeros_are_Balanced_where_app_py_said_NOTHING": {
+          "assertEqual": 1
+        },
+        "TheRankOrderIsTheProducersOwnStrings.test_every_label_depth_ratings_can_return_has_a_rank": {
+          "assertIn": 1
+        },
+        "TheRankOrderIsTheProducersOwnStrings.test_no_label_is_respelled_as_a_literal": {
+          "assertNotIn": 1
+        },
+        "TheRankOrderIsTheProducersOwnStrings.test_the_map_holds_nothing_else": {
+          "assertEqual": 1
+        },
+        "TheRankOrderIsTheProducersOwnStrings.test_the_order_is_the_one_a_reader_would_expect": {
+          "assertLess": 3
+        },
+        "TheSynthesisDescribesAndNeverAverages.test_a_disagreement_is_reported_as_one": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheSynthesisDescribesAndNeverAverages.test_it_never_picks_a_winner": {
+          "assertEqual": 1
+        },
+        "TheSynthesisDescribesAndNeverAverages.test_silence_on_either_side_is_silence": {
+          "assertEqual": 2
+        },
+        "TheSynthesisDescribesAndNeverAverages.test_the_legacy_form_is_the_sentence_plus_that_one_glyph": {
+          "assertEqual": 2,
+          "assertIsNone": 1
+        },
+        "TheSynthesisDescribesAndNeverAverages.test_the_sentences_carry_no_glyph": {
+          "assertNotIn": 1,
+          "assertTrue": 1
+        },
+        "TheVerdictIsTheSignAndNothingElse.test_NO_MAGNITUDE_IS_INVENTED": {
+          "assertEqual": 2,
+          "assertTrue": 1
+        },
+        "TheVerdictIsTheSignAndNothingElse.test_a_room_gaining_a_rung_is_favorable": {
+          "assertEqual": 2
+        },
+        "TheVerdictIsTheSignAndNothingElse.test_a_room_losing_one_is_unfavorable": {
+          "assertEqual": 2
+        },
+        "TheVerdictIsTheSignAndNothingElse.test_no_rung_moves_is_neutral_and_that_is_a_MEASUREMENT": {
+          "assertEqual": 2
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_trade_ledger_ui.py": {
+      "test_methods": 14,
+      "asserts": {
+        "assertEqual": 1,
+        "assertIn": 19,
         "assertNotIn": 9
       },
       "by_method": {
@@ -24793,33 +24978,6 @@
         "FreshnessPillTests.test_unknown_age_is_its_own_state_not_the_green_current_pill": {
           "assertIn": 2,
           "assertNotIn": 2
-        },
-        "OverallSynthesisTests.test_balanced_and_neutral_is_the_fully_even_case": {
-          "assertIn": 1
-        },
-        "OverallSynthesisTests.test_balanced_raw_with_directional_fit_credits_fit_alone": {
-          "assertIn": 1
-        },
-        "OverallSynthesisTests.test_both_directional_and_matching_reads_as_agreement": {
-          "assertIn": 2
-        },
-        "OverallSynthesisTests.test_both_directional_and_opposite_reads_as_depends_on_objective": {
-          "assertIn": 1
-        },
-        "OverallSynthesisTests.test_both_missing_returns_none": {
-          "assertIsNone": 1
-        },
-        "OverallSynthesisTests.test_directional_raw_with_neutral_fit_credits_raw_alone": {
-          "assertIn": 1
-        },
-        "OverallSynthesisTests.test_missing_fit_verdict_returns_none": {
-          "assertIsNone": 1
-        },
-        "OverallSynthesisTests.test_missing_raw_verdict_returns_none": {
-          "assertIsNone": 1
-        },
-        "OverallSynthesisTests.test_never_treats_either_verdict_as_the_master_read": {
-          "assertEqual": 1
         },
         "SelectedTagHtmlTests.test_receive_side": {
           "assertIn": 1
@@ -25006,16 +25164,17 @@
       }
     },
     "test_trade_room.py": {
-      "test_methods": 31,
+      "test_methods": 40,
       "asserts": {
-        "assertEqual": 11,
-        "assertIn": 13,
+        "assertEqual": 13,
+        "assertIn": 22,
         "assertIs": 3,
         "assertIsNone": 7,
-        "assertIsNotNone": 2,
-        "assertNotIn": 13,
+        "assertIsNotNone": 3,
+        "assertNotEqual": 1,
+        "assertNotIn": 14,
         "assertRaises": 1,
-        "assertTrue": 11,
+        "assertTrue": 12,
         "fail": 2
       },
       "by_method": {
@@ -25127,6 +25286,38 @@
         "TheRoomIsWiredEverywhereARoomHasToBe.test_the_route_matches_the_label_the_nav_derives": {
           "assertEqual": 1,
           "assertIn": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_a_missing_reason_is_reported_as_a_defect_not_drawn_as_a_blank": {
+          "assertIn": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_a_room_that_did_not_move_still_prints_its_counts": {
+          "assertIn": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_an_unrateable_room_carries_its_reason_and_no_second_label": {
+          "assertIn": 1,
+          "assertTrue": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_every_band_the_fit_can_return_has_a_sentence": {
+          "assertIn": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_no_fit_means_a_reason_and_never_an_empty_panel": {
+          "assertIn": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_the_fit_reaches_the_room_through_the_one_depth_chart": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNotNone": 1,
+          "assertNotEqual": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_the_panel_names_every_room_the_trade_touched": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_the_producers_glyph_does_not_reach_this_page": {
+          "assertNotIn": 1
+        },
+        "TheRosterFitPanelSaysWhatItMeasured.test_the_synthesis_is_placed_and_reaches_its_DISAGREEMENT_branch": {
+          "assertIn": 2
         }
       },
       "disabled": {

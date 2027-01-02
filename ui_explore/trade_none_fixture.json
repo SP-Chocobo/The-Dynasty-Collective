@@ -1,5 +1,7 @@
 {
   "league_name": "The Dynasty Collective",
   "trade": null,
+  "trade_fit": null,
+  "trade_fit_why": "there is no priced trade to read a roster against \u2014 the fit is a comparison between the rooms you hold now and the rooms you would hold after, and nothing has been entered",
   "trade_why": "no trade has been entered yet \u2014 put the assets on each side in the boxes above, one per line, and this prices both sides off the data already loaded here"
 }

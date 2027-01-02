@@ -55,6 +55,7 @@ import league_standings
 import lineup_optimizer as lo
 import player_universe as pu
 import rookie_picks as rp
+import trade_fit
 import trade_pricing as tp
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -634,6 +635,39 @@ def trade_source_ages(merger, snap: dict | None = None) -> tuple[list[dict] | No
     if not rows:
         return None, WHY_NO_PRICING_SOURCE
     return rows, ""
+
+
+def trade_fit_from(snap: dict, players_db: dict, merger, trade: dict | None,
+                   owner_id: str | None = None) -> tuple[dict | None, str]:
+    """`#498`. What the priced trade does to the rooms it touches, or the reason there is none.
+
+    THE SECOND READ, AND IT IS SEPARATE ON PURPOSE. A trade can be favorable on price and thin
+    the only room you can start from; the two answers are independent by construction and
+    `trade_fit.overall_synthesis` is the one place that describes their relationship. Assembling
+    them into one number here would be the averaging that function exists to refuse.
+
+    IT ASKS `priced_claims` RATHER THAN BUILDING A DEPTH CHART, and takes the chart that call
+    already made. That function resolves whose roster this is, sets the league format before
+    anything is priced, builds the player universe and calls `depth_chart.positional_depth` --
+    four steps with four ways to disagree with the version every other room is looking at
+    (`#126`). MEASURED at `#498`: the first call in a process costs **1.85-1.93s**, which pays
+    for reading the format's rankings export, and every call after it **12-14ms**. There is no
+    cache; the work is simply cheap once the export is read. (A profiled run of the warm call
+    reported 43ms -- `build_player_universe` 36ms, `positional_depth` 7ms -- but that figure
+    carries cProfile's own overhead and is a breakdown, not a cost.)
+
+    ITS REFUSALS ARE CARRIED, NOT RESTATED. `priced_claims` already distinguishes "no roster
+    belongs to you", "this league has not drafted" and "the join missed", each in its own
+    words; a second sentence here would be a fifth spelling of four facts (`#126`, `#468`).
+    """
+    if not trade:
+        return None, ("there is no priced trade to read a roster against \u2014 the fit is a "
+                      "comparison between the rooms you hold now and the rooms you would hold "
+                      "after, and nothing has been entered")
+    read = priced_claims(snap, players_db, merger, owner_id)
+    if read.join_fail:
+        return None, read.join_fail
+    return trade_fit.fit(read.depth, read.my_key, trade.get("send"), trade.get("receive"))
 
 
 def trade_from(merger, send: str | None, receive: str | None,
@@ -1374,7 +1408,8 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
         if rows and positions:
             import lineup_optimizer as _lo
             options = _lo.slot_alternatives(rows, positions)
-        thin, _my_key, join_fail, claims = priced_claims(snap, players_db, merger, owner_id)
+        thin, _my_key, join_fail, claims, _depth = priced_claims(
+            snap, players_db, merger, owner_id)
         if join_fail:
             # A MISSED JOIN IS A WIRING ERROR, NOT AN ABSENCE, and this is the one place the
             # distinction is load-bearing: an empty depth row renders as "no thin positions",
@@ -1593,6 +1628,12 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
             "this read was not given a trade to price \u2014 both sides are free text the "
             "owner enters, and a snapshot carries no proposal. The Trade Calculator prices "
             "what is typed into it"),
+        # `#498`. THE SECOND READ'S KEY, on the same terms: a roster-fit comparison needs a
+        # priced trade to compare against, and this read has not been given one.
+        "trade_fit": None,
+        "trade_fit_why": (
+            "a roster-fit read compares the rooms you hold now against the rooms you would "
+            "hold after a trade, and this read was not given a trade"),
         # `#409`. Unlike `draft_board`, which is left None because PRICING one costs seconds
         # and three rooms make no draft claim, the audit is pure dict reads off this same
         # snapshot -- so it is produced here rather than deferred to its route, and every room
@@ -2422,7 +2463,33 @@ def depth_key(roster: dict, user: dict) -> str:
     return (user or {}).get("display_name") or f"Roster {(roster or {}).get('roster_id')}"
 
 
-def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = None):
+class PricedClaims(NamedTuple):
+    """What `priced_claims` measured, NAMED so a stale unpack breaks loudly.
+
+    `DepthClaims` above is a NamedTuple for exactly this reason and `#463` is the entry that
+    earned it: a misplaced parenthesis made one branch return three values where the caller
+    unpacked four, and a REAL LEAGUE found it rather than the suite. `#498` added a fifth
+    member, which under the old bare tuple would have broken every caller positionally for no
+    reason -- so the shape is named now and a caller asks for what it wants.
+
+    `depth` IS THE CHART THIS CALL ALREADY BUILT, handed back rather than thrown away. The
+    Trade Calculator's roster-fit read needs the same table, and rebuilding it would be four
+    steps (resolve the roster, set the format, build the universe, chart it) with four ways to
+    disagree with the version every other room is looking at (`#126`).
+    """
+    #: Rooms the engine calls a problem. `claims.thin` is the same list; both are kept because
+    #: every existing caller reads this one and `#438` put the other two beside it.
+    thin: list
+    #: Whose roster this is, spelled the way `positional_depth` keys its chart.
+    my_key: str
+    #: Empty when the read succeeded. A WIRING ERROR, never an absence (`#371`, `#468`).
+    join_fail: str
+    claims: "DepthClaims"
+    #: team -> position -> {count, value, valued_count}, or `{}` on any refusal above.
+    depth: dict
+
+
+def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = None) -> PricedClaims:
     """-> `(thin_positions, my_key, failure, unrated_positions)` for one league.
 
     THE FOURTH MEMBER IS `#438`'s, and it is a fourth rather than a member of the first for a
@@ -2441,7 +2508,8 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
     rosters = (snap or {}).get("rosters") or []
     users = (snap or {}).get("users") or []
     if not rosters:
-        return [], "", "the snapshot carries no rosters", DepthClaims([], [], [])
+        return PricedClaims([], "", "the snapshot carries no rosters",
+                            DepthClaims([], [], []), {})
 
     # `#371`: THE SECOND HOME OF THE FALLBACK `#362` REMOVED. That item took `rosters[0]` out
     # of `from_snapshot` and left it here, and the test written for it parsed `from_snapshot`
@@ -2456,12 +2524,12 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
     import sleeper_client as _sc
     mine = _sc.find_roster_for_user(rosters, owner_id) if owner_id else None
     if mine is None:
-        return [], "", (
+        return PricedClaims([], "", (
             f"no roster in this league belongs to {owner_id!r}" if owner_id else
             "this server does not know which Sleeper user you are, so it cannot tell which "
             "roster is yours \u2014 and it will not substitute another one. Enter your Sleeper "
             "username on the home page and press FIND LEAGUES: that records who you are. It "
-            "adds nothing and changes none of your leagues"), DepthClaims([], [], [])
+            "adds nothing and changes none of your leagues"), DepthClaims([], [], []), {})
     # REFUSE BEFORE THE SIDE EFFECT. `set_league_format` MUTATES the shared merger, and it used
     # to run above the owner check -- so a request this function was always going to refuse
     # still reached in and changed which rankings export every other caller would price against.
@@ -2485,16 +2553,16 @@ def priced_claims(snap: dict, players_db: dict, merger, owner_id: str | None = N
         # the sentence was written for. The difference is one `if` and it is the difference
         # between "go fix your wiring" and "your draft has not happened yet".
         if not depth:
-            return [], my_key, (
+            return PricedClaims([], my_key, (
                 "no roster in this league has any players, so there is no depth chart to read "
                 "a row out of. That is a league before its draft, not a failed join -- the "
-                "rows appear as picks land"), DepthClaims([], [], [])
-        return [], my_key, (
+                "rows appear as picks land"), DepthClaims([], [], []), {})
+        return PricedClaims([], my_key, (
             f"the depth chart has no row for {my_key!r} -- the users->owner_id join missed, and "
             f"an empty row reads downstream as 'no thin positions and every slot unfillable'. "
-            f"Keys present: {sorted(depth)[:4]}"), DepthClaims([], [], [])
+            f"Keys present: {sorted(depth)[:4]}"), DepthClaims([], [], []), depth)
     claims = depth_claims(depth, my_key)
-    return claims.thin, my_key, "", claims
+    return PricedClaims(claims.thin, my_key, "", claims, depth)
 
 
 # ---------------------------------------------------------------------------------------------

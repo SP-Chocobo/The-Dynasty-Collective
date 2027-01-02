@@ -504,7 +504,21 @@ a{color:inherit}
   border-left:2px solid var(--gold-b);padding-left:14px}
 .trd .tfoot{margin:22px 0 0;color:var(--dim);font-size:.82rem;max-width:50rem}
 .trd .tfoot+.tfoot{margin-top:9px}
-@media (max-width:760px){.trd .tsides,.trd .tfm{grid-template-columns:minmax(0,1fr)}}
+.trd .tpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;
+  align-items:start;margin:0 0 18px}
+.trd .tpair .tbal{margin:0}
+.trd .tfl2{margin:10px 0 0}
+.trd .tfr{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:3px 12px;
+  align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line-2)}
+.trd .tfv{color:var(--ink);font-size:.88rem;overflow-wrap:anywhere}
+.trd .tarr{color:var(--dim);margin:0 7px}
+.trd .tfc{display:block;font:400 .76rem/1.3 var(--mono);color:var(--dim)}
+.trd .tfx .tlab{color:var(--dim)}
+.trd .tsyn{margin:0 0 12px;color:var(--ink);font-size:.95rem;max-width:50rem}
+.trd .tsyn-diverge{border-left:2px solid var(--gold-b);padding-left:14px;
+  color:var(--gold-b)}
+.trd .tnote2{margin:0 0 14px;color:var(--muted);font-size:.84rem;max-width:50rem}
+@media (max-width:760px){.trd .tsides,.trd .tfm,.trd .tpair{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head><body>
 <div class="wrap">
@@ -571,13 +585,17 @@ a{color:inherit}
   <p class="tintro">Dynasty trades aren't algebra, so treat this as a rough read, not a verdict: what it can't see (roster fit, a coach's usage pattern, next week's injury news) is exactly what your own read of these two rosters is for.</p>
   <p class="tage">Priced off <span class="tasrc">Dynasty Rankings</span>2026-12-29, 4d old &middot; <span class="tasrc">Trade Value Chart</span>2026-08-20, 135d old</p>
   <section class="tform"><p class="thd2">Price a trade</p><p class="twhy">On the served page this is two boxes and a button: the assets on each side, one per line. This file is a standalone mockup with no server behind it, so there is nothing for a form to submit to and none is drawn — the trade below was priced when the page was built.</p></section>
-  <div class="tsides"><section class="tside"><p class="thd2">You send</p><ul class="tlines"><li class="tr1"><span class="tlab">Ja'Marr Chase<span class="tpos">WR</span></span><span class="tval"><span class="tnum">100</span><span class="tsrc">Trade Value Chart</span></span></li><li class="tr1"><span class="tlab">2027 Random Rd 1</span><span class="tval"><span class="tnum">29</span><span class="tsrc">Trade Value Chart</span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="tnum">129</span></p></section><section class="tside"><p class="thd2">You receive</p><ul class="tlines"><li class="tr1"><span class="tlab">Bijan Robinson<span class="tpos">RB</span></span><span class="tval"><span class="tnum">99</span><span class="tsrc">Trade Value Chart</span></span></li><li class="tr1"><span class="tlab">Garrett Wilson<span class="tpos">WR</span></span><span class="tval"><span class="tnum">42</span><span class="tsrc">Trade Value Chart</span></span></li><li class="tr1 tno"><span class="tlab">$25 FAAB</span><span class="tval"><span class="absent" tabindex="0" title="FAAB dollars and waiver priority are real pieces of a real trade and this app has no market price for either -- a league's budget can be $100 or $1000, so there is no conversion to a trade value that anybody has argued for. This is a missing price, not a line that failed to match.">&mdash;</span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="tnum">141</span></p></section></div><section class="tbal">
+  <div class="tsides"><section class="tside"><p class="thd2">You send</p><ul class="tlines"><li class="tr1"><span class="tlab">Ja'Marr Chase<span class="tpos">WR</span></span><span class="tval"><span class="tnum">100</span><span class="tsrc">Trade Value Chart</span></span></li><li class="tr1"><span class="tlab">2027 Random Rd 1</span><span class="tval"><span class="tnum">29</span><span class="tsrc">Trade Value Chart</span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="tnum">129</span></p></section><section class="tside"><p class="thd2">You receive</p><ul class="tlines"><li class="tr1"><span class="tlab">Trey McBride<span class="tpos">TE</span></span><span class="tval"><span class="tnum">60</span><span class="tsrc">Trade Value Chart</span></span></li><li class="tr1"><span class="tlab">Tony Pollard<span class="tpos">RB</span></span><span class="tval"><span class="tnum">15</span><span class="tsrc">Trade Value Chart</span></span></li><li class="tr1"><span class="tlab">Fred Warner<span class="tpos">LB</span></span><span class="tval"><span class="tnum">12</span><span class="tsrc">Dynasty Rankings</span></span></li><li class="tr1 tno"><span class="tlab">$25 FAAB</span><span class="tval"><span class="absent" tabindex="0" title="FAAB dollars and waiver priority are real pieces of a real trade and this app has no market price for either -- a league's budget can be $100 or $1000, so there is no conversion to a trade value that anybody has argued for. This is a missing price, not a line that failed to match.">&mdash;</span></span></li></ul><p class="ttot"><span class="tlk">Total</span><span class="tnum">87</span></p></section></div><div class="tpair"><section class="tbal">
   <p class="thd2">Balance</p>
-  <p class="tbig"><span class="tnum">12</span><span class="tdir">toward you</span></p>
-  <p class="tpct">9% of the larger side (<span class="tnum">141</span>)</p>
-  <p class="tband"><span class="tbn">slight</span>a slight edge</p>
-</section><p class="tsay">A gap is a measurement, not advice. Taking a trade this prices against you can be exactly right — for a roster that needs the position, for a window that closes this year, for a manager who will not trade with you twice. What the gap tells you is the size of what you are choosing, not whether to choose it.</p>
-  
+  <p class="tbig"><span class="tnum">42</span><span class="tdir">away from you</span></p>
+  <p class="tpct">32% of the larger side (<span class="tnum">129</span>)</p>
+  <p class="tband"><span class="tbn">material</span>a material difference</p>
+</section><section class="tbal tfit">
+  <p class="thd2">Roster fit</p>
+  <p class="tband"><span class="tbn">favorable</span>this leaves your rooms stronger than it found them</p>
+  <ul class="tlines tfl2"><li class="tfr tfx"><span class="tlab">LB</span><span class="tfv"><span class="absent" tabindex="0" title="depth here cannot be measured against the rest of the league, so this room is left out of the comparison rather than counted as average">&mdash;</span><span class="tfc">0 to 1</span></span></li><li class="tfr"><span class="tlab">RB</span><span class="tfv">Weak<span class="tarr">&rarr;</span>Average<span class="tfc">2 to 3</span></span></li><li class="tfr"><span class="tlab">TE</span><span class="tfv">Weak<span class="tarr">&rarr;</span>Average<span class="tfc">1 to 2</span></span></li><li class="tfr"><span class="tlab">WR</span><span class="tfv">Average<span class="tarr">&rarr;</span>Weak<span class="tfc">5 to 4</span></span></li></ul>
+</section></div><p class="tsyn tsyn-diverge">Depends on your objective — Raw Value and Roster Fit point in different directions.</p><p class="tnote2">Price and roster fit are asked separately and neither outranks the other. A trade can be worth more than it costs you and still leave you unable to start a lineup; it can cost you value and fix the room that decides your season.</p><p class="tsay">A gap is a measurement, not advice. Taking a trade this prices against you can be exactly right — for a roster that needs the position, for a window that closes this year, for a manager who will not trade with you twice. What the gap tells you is the size of what you are choosing, not whether to choose it.</p>
+  <p class="tfoot">a row priced off the Dynasty Rankings is one the Trade Value Chart had no line for. The two run on the same 0-100 scale, so the totals add up, but they are separate judgments and can put the same player in different places — the source is on every row for that reason.</p>
   <p class="tfoot">This room prices a trade and records nothing. Once a deal is real, log it in the Decision Log in app.py so there is something to check back against when it has played out.</p>
 </div>
 </body></html>

@@ -57,6 +57,7 @@ import untrusted
 import screen_context
 import todo_log
 import llm_engine
+import trade_fit
 import trade_pricing
 import trade_ledger_ui
 from attachments import ATTACHMENTS_DIR, list_attachments, save_attachment, set_caption, set_scope, delete_attachment
@@ -4383,7 +4384,10 @@ elif main_view == MAINTENANCE_VIEW:
         trade_receive_total, _recv_why = trade_pricing.side_total(trade_receive_rows)
         both_sides_priced = trade_send_total is not None and trade_receive_total is not None
         _balance = trade_pricing.balance(trade_send_total, trade_receive_total)
-        larger_total, delta = _balance["of"], _balance["delta"]
+        # `larger_total` is no longer read: `#498` moved the gate it served into
+        # `trade_fit.raw_verdict`, where the "two measured zeros" case gets an answer instead
+        # of silence. `delta` is still the page's own, for the sign on the balance card.
+        delta = _balance["delta"]
         delta_pct = _balance["pct"]
         favorable = bool(_balance["favorable"])
 
@@ -4427,12 +4431,17 @@ elif main_view == MAINTENANCE_VIEW:
         # the sentence and the colour are this surface's, which is the `#338` split. The words
         # are unchanged -- a lift that is supposed to change nothing must change nothing.
         _band = trade_pricing.verdict(_balance)
-        if larger_total and _band:
+        # `#498`: WHICH WAY is `trade_fit.raw_verdict`'s, in the shared vocabulary the
+        # synthesis compares; the sentence and the colour stay here. The old gate was
+        # `if larger_total and _band`, and `#496` recorded what it left behind: in the one
+        # state where both sides are priced and both total a measured zero, the cards read
+        # `0 / 0 / +0%` and this line was simply absent. It says "essentially even" now,
+        # because that is what two measured zeros are.
+        raw_verdict = trade_fit.raw_verdict(_balance)
+        if raw_verdict:
             if _band == trade_pricing.EVEN:
-                raw_verdict = "Balanced"
                 raw_line = f"🟢 Essentially even — within {delta_pct:.0f}% either way."
             else:
-                raw_verdict = "favorable" if favorable else "unfavorable"
                 who = "receiving" if favorable else "sending"
                 if _band == trade_pricing.SLIGHT:
                     raw_line = f"🟡 Slight edge, {raw_verdict} — you'd be {who} {delta_pct:.0f}% more value."
@@ -4442,106 +4451,53 @@ elif main_view == MAINTENANCE_VIEW:
                     emoji = "🟢" if favorable else "🔴"
                     raw_line = f"{emoji} Materially {raw_verdict} — you'd be {who} {delta_pct:.0f}% more value."
 
-        # Positions actually changing hands -- picks carry no position, so only priced player
-        # rows can ever touch this.
-        sent_positions = [r["position"] for r in trade_send_rows if r["position"]]
-        received_positions = [r["position"] for r in trade_receive_rows if r["position"]]
-        touched_positions = sorted(set(sent_positions) | set(received_positions))
-
         fit_verdict, fit_line = None, None
-        # One vocabulary, named by its producer. Spelling these four labels out again here is
-        # how a rename to depth_ratings' own strings went silently WRONG rather than loudly
-        # broken: an unmatched key fell to the `.get(label, 2)` default and every empty
-        # position room was reclassified as measured, mid-league "Average".
-        _DEPTH_RANK = {
-            depth_ratings.NO_PLAYERS_LABEL: 0,
-            depth_ratings.WEAK: 1,
-            depth_ratings.AVERAGE: 2,
-            depth_ratings.STRONG: 3,
-        }
+        # `#498`: THE WHOLE COMPARISON IS `trade_fit`'s NOW. What the rank order is, what the
+        # room looks like after the assets move, that an unrateable position is EXCLUDED rather
+        # than defaulted to Average, and which of the four verdicts follows -- every one of
+        # those was a decision inside this render path and every one is reachable without
+        # Streamlit now. The sentences and the colours stay here, which is the `#338` split.
         position_detail: list[str] = []
-        if touched_positions and my_team_label:
-            fit_score = 0
-            improved, worsened = [], []
-            unmeasured: list[str] = []
-            measured_positions = 0
-            for pos in touched_positions:
-                before_cell = depth.get(my_team_label, {}).get(
-                    pos, {"count": 0, "value": None, "valued_count": 0})
-                value_sent_here = sum(r["value"] for r in trade_send_rows if r.get("position") == pos and r["value"] is not None)
-                value_received_here = sum(r["value"] for r in trade_receive_rows if r.get("position") == pos and r["value"] is not None)
-                after_count = before_cell["count"] - sent_positions.count(pos) + received_positions.count(pos)
-                # before_cell["value"] is None whenever the team owns zero players here (nothing
-                # to sum) -- that's "no players", not "no price data", so treat it as 0 rather
-                # than letting a None short-circuit the whole after-value to None even when a
-                # priced asset is moving in. A trade-calculator row only ever carries a position
-                # once merge_player/pick_value already priced it, so value_sent_here/
-                # value_received_here are never contaminated by an unpriced line here.
-                after_value = (before_cell["value"] or 0) - value_sent_here + value_received_here
-                before_label = _depth_label(my_team_label, pos)
-                # The hypothetical inherits the real cell's coverage plus what moved. Every
-                # trade-calculator row is priced before it reaches here (see the note above),
-                # so each asset entering or leaving is a priced one (#190).
-                _after_valued = (before_cell.get("valued_count", 0)
-                                 - sum(1 for r in trade_send_rows
-                                       if r.get("position") == pos and r["value"] is not None)
-                                 + sum(1 for r in trade_receive_rows
-                                       if r.get("position") == pos and r["value"] is not None))
-                after_label = _depth_label(my_team_label, pos, override_cell={
-                    "count": after_count, "value": after_value,
-                    "valued_count": max(_after_valued, 0)})
-                # depth_ratings.depth_label documents None as "cannot be measured" -- there
-                # is no peer data at this position for an above/below-league read to mean
-                # anything. `.get(label, 2)` turned that absence into a measured "Average" and
-                # fed the difference straight into fit_score, while the line built two
-                # statements below rendered the very same quantity honestly as "unknown":
-                # one screen, one quantity, two answers. A position whose depth cannot be
-                # measured is EXCLUDED from the fit comparison instead (rule 1 of this repo's
-                # own absence contract), and named in the verdict line so its exclusion is
-                # visible rather than silent.
-                before_rank = _DEPTH_RANK.get(before_label)
-                after_rank = _DEPTH_RANK.get(after_label)
-                if before_rank is None or after_rank is None:
-                    unmeasured.append(pos)
-                else:
-                    measured_positions += 1
-                    fit_score += after_rank - before_rank
-                    if after_rank > before_rank:
-                        improved.append(pos)
-                    elif after_rank < before_rank:
-                        worsened.append(pos)
-
-                line = f"Your {pos} depth: {before_label or 'unknown'}"
-                if after_count != before_cell["count"]:
-                    line += f" → {after_label or 'unknown'} post-trade ({before_cell['count']} → {after_count}" + (", zero left)" if after_count == 0 else ")")
+        # WHICH POSITIONS CHANGE HANDS IS `trade_fit`'s TOO. This guarded the call with its own
+        # `if touched_positions and my_team_label`, which is a second implementation of the
+        # same derivation AND collapses two different absences into one -- `fit` distinguishes
+        # "no roster on file" from "nothing in this trade carries a position" and says which.
+        _fit, _fit_why = trade_fit.fit(depth, my_team_label,
+                                       trade_send_rows, trade_receive_rows)
+        if _fit is not None:
+            for read in _fit["positions"]:
+                pos = read["position"]
+                line = f"Your {pos} depth: {read['before_label'] or 'unknown'}"
+                if read["after_count"] != read["before_count"]:
+                    line += (f" → {read['after_label'] or 'unknown'} post-trade "
+                             f"({read['before_count']} → {read['after_count']}"
+                             + (", zero left)" if read["after_count"] == 0 else ")"))
                 if trade_partner != "Not specified":
                     theirs = _depth_label(trade_partner, pos)
                     if theirs:
                         line += f" · {trade_partner}'s {pos} depth: {theirs}"
                 position_detail.append(line)
 
-            if not measured_positions:
-                # Every touched position came back unmeasurable, so there is no roster-fit
-                # read at all -- not a neutral one. fit_verdict stays None, which
-                # trade_ledger_ui.overall_synthesis already treats as "not enough signal on
-                # one side to say anything", and the line states why rather than blanking.
-                fit_verdict = None
+            fit_verdict = _fit["verdict"]
+            if fit_verdict is None:
+                # Every touched position came back unrateable, so there is no roster-fit read
+                # at all -- not a neutral one. `trade_fit.overall_synthesis` already treats a
+                # None as "not enough signal on one side to say anything", and the line states
+                # why rather than blanking.
                 fit_line = (
                     "⚪ Not computable — no league-wide depth data at "
-                    f"{', '.join(touched_positions)} to compare your room against."
+                    f"{', '.join(r['position'] for r in _fit['positions'])} to compare your "
+                    "room against."
                 )
-            elif fit_score > 0:
-                fit_verdict = "favorable"
-                fit_line = f"🟢 Favorable — improves your depth at {', '.join(improved)}."
-            elif fit_score < 0:
-                fit_verdict = "unfavorable"
-                fit_line = f"🔴 Unfavorable — thins your depth at {', '.join(worsened)}."
+            elif fit_verdict == trade_fit.FAVORABLE:
+                fit_line = f"🟢 Favorable — improves your depth at {', '.join(_fit['improved'])}."
+            elif fit_verdict == trade_fit.UNFAVORABLE:
+                fit_line = f"🔴 Unfavorable — thins your depth at {', '.join(_fit['worsened'])}."
             else:
-                fit_verdict = "neutral"
                 fit_line = "⚪ Roughly neutral — no meaningful shift in positional depth either way."
-            if unmeasured and measured_positions:
+            if _fit["unrateable"] and _fit["rated"]:
                 fit_line += (
-                    f" {', '.join(unmeasured)} left out — depth there can't be measured against"
+                    f" {', '.join(_fit['unrateable'])} left out — depth there can't be measured against"
                     " the rest of the league."
                 )
 
@@ -4556,7 +4512,7 @@ elif main_view == MAINTENANCE_VIEW:
             # Neither verdict is subordinate to the other -- this describes the RELATIONSHIP
             # between the two already-decided reads above, it never re-derives or averages
             # them into a single "real" answer. See trade_ledger_ui.overall_synthesis.
-            overall = trade_ledger_ui.overall_synthesis(raw_verdict, fit_verdict)
+            overall = trade_fit.overall_synthesis(raw_verdict, fit_verdict)
             if overall:
                 st.caption(f"**Overall:** {overall}")
 

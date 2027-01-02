@@ -147,27 +147,50 @@ class DepthLabelVocabularyTests(unittest.TestCase):
 
     The literal "None — no rostered players here" lived in four places and failed
     ASYMMETRICALLY: rename the producer and the two membership tests go quietly silent, while
-    _DEPTH_RANK's `.get(label, 2)` silently reclassifies every empty position room as a
-    measured, mid-league "Average"."""
+    _DEPTH_RANK's `.get(label, 2)` silently reclassified every empty position room as a
+    measured, mid-league "Average".
+
+    `#498` LIFTED THE WHOLE COMPARISON AND THIS CLASS CHANGED SHAPE RATHER THAN SCOPE, exactly
+    as `TradeTotalsAbsenceTests` did at `#496`. The rank map, the exclusion rule and the
+    "nothing was measurable" branch are `trade_fit`'s now, where `test_trade_fit` exercises
+    them against VALUES instead of against source text -- including a mutation arm that puts
+    the `.get(label, 2)` default back. What stays HERE is the half this file can still see:
+    that the render path calls the producer and re-derives none of it."""
+
+    def _calc_block(self) -> str:
+        return ui_source.block('hcol1.subheader("Trade Calculator")', "def _describe_trade_side(")
 
     def test_the_surface_never_respells_the_producers_labels(self):
         self.assertNotIn("None — no rostered players here", _APP_SOURCE)
-        self.assertIn("depth_ratings.NO_PLAYERS_LABEL", _APP_SOURCE)
         self.assertIn("depth_ratings.THIN_LABELS", _APP_SOURCE)
 
-    def test_an_unmeasurable_depth_is_excluded_from_fit_never_defaulted_to_average(self):
-        block = ui_source.block('hcol1.subheader("Trade Calculator")', "def _describe_trade_side(")
-        self.assertIn("before_rank = _DEPTH_RANK.get(before_label)", block)
-        self.assertIn("after_rank = _DEPTH_RANK.get(after_label)", block)
-        self.assertIn("if before_rank is None or after_rank is None:", block)
-        # The default that turned a documented "cannot be measured" into a measured Average.
-        self.assertNotIn("_DEPTH_RANK.get(before_label, 2)", block)
-        self.assertNotIn("_DEPTH_RANK.get(after_label, 2)", block)
+    def test_the_rank_map_is_NOT_spelled_in_the_render_path_any_more(self):
+        """It was `_DEPTH_RANK`, four labels deep, inside a Streamlit script. The whole point
+        of the lift is that it is reachable without starting Streamlit now."""
+        self.assertNotIn("_DEPTH_RANK", _APP_SOURCE)
+
+    def test_an_unmeasurable_depth_is_excluded_by_the_PRODUCER(self):
+        block = self._calc_block()
+        self.assertIn("trade_fit.fit(depth, my_team_label,", block)
+        # The default that turned a documented "cannot be measured" into a measured Average,
+        # and the guards that would catch it coming back to this surface in any spelling.
+        self.assertNotIn(".get(before_label, 2)", block)
+        self.assertNotIn(".get(after_label, 2)", block)
+        self.assertNotIn("_DEPTH_RANK.get(", block)
 
     def test_a_fit_verdict_is_withheld_when_nothing_was_measurable(self):
-        block = ui_source.block('hcol1.subheader("Trade Calculator")', "def _describe_trade_side(")
-        self.assertIn("if not measured_positions:", block)
+        """The branch is the producer's; the SENTENCE is still this surface's (`#338`)."""
+        block = self._calc_block()
+        self.assertIn("if fit_verdict is None:", block)
         self.assertIn("⚪ Not computable — no league-wide depth data at", block)
+
+    def test_the_render_path_never_scores_the_fit_itself(self):
+        """`fit_score` was a running total in this block. A second one here would be free to
+        disagree with the producer's about the one thing the verdict rests on."""
+        block = self._calc_block()
+        for gone in ("fit_score", "measured_positions", "improved.append", "worsened.append"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, block)
 
 
 if __name__ == "__main__":

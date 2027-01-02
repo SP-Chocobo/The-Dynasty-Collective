@@ -93,44 +93,11 @@ class SelectedTagHtmlTests(unittest.TestCase):
         self.assertIn("RECEIVING", ui.selected_tag_html("receive"))
 
 
-class OverallSynthesisTests(unittest.TestCase):
-    def test_both_directional_and_matching_reads_as_agreement(self):
-        result = ui.overall_synthesis("favorable", "favorable")
-        self.assertIn("agree", result)
-        self.assertIn("favorable", result)
-
-    def test_both_directional_and_opposite_reads_as_depends_on_objective(self):
-        result = ui.overall_synthesis("favorable", "unfavorable")
-        self.assertIn("Depends on your objective", result)
-
-    def test_balanced_and_neutral_is_the_fully_even_case(self):
-        result = ui.overall_synthesis("Balanced", "neutral")
-        self.assertIn("essentially even", result)
-
-    def test_directional_raw_with_neutral_fit_credits_raw_alone(self):
-        result = ui.overall_synthesis("favorable", "neutral")
-        self.assertIn("numbers alone", result)
-
-    def test_balanced_raw_with_directional_fit_credits_fit_alone(self):
-        result = ui.overall_synthesis("Balanced", "unfavorable")
-        self.assertIn("roster construction alone", result)
-
-    def test_missing_raw_verdict_returns_none(self):
-        self.assertIsNone(ui.overall_synthesis(None, "favorable"))
-
-    def test_missing_fit_verdict_returns_none(self):
-        self.assertIsNone(ui.overall_synthesis("favorable", None))
-
-    def test_both_missing_returns_none(self):
-        self.assertIsNone(ui.overall_synthesis(None, None))
-
-    def test_never_treats_either_verdict_as_the_master_read(self):
-        # Symmetry check: swapping which side is "favorable" and which is "unfavorable"
-        # produces the same disagreement framing either way, not a different message
-        # depending on which argument position carries the stronger verdict.
-        a = ui.overall_synthesis("favorable", "unfavorable")
-        b = ui.overall_synthesis("unfavorable", "favorable")
-        self.assertEqual(a, b)
+# `#498`: `OverallSynthesisTests` MOVED TO `test_trade_fit`, with the function it tests.
+# `trade_ledger_ui`'s own docstring says it "never prices an asset, computes a verdict, or
+# reads roster depth itself" -- so a verdict-computing function and its nine tests did not
+# belong here. The class is unchanged apart from the module it calls, and
+# `test_trade_fit.TheLiftChangedNothing` proves the answers did not move.
 
 
 if __name__ == "__main__":
