@@ -178,11 +178,15 @@ Budget a `timeout` from **1600s** and stop treating the spread as noise you cann
 these three say the machine can also be steady. One reading is still a reading; **three on one
 tree are a baseline.** The fast tier was not re-measured here.
 
-**AND A SUITE RUN WITH ONE KNOWN FAILURE STILL LICENSED A PUSH**, the way `#377`'s did. It is
-`test_rookie_draft`'s reachability pin, it fails identically on the unmodified tree in a
-detached worktree, and `#490d` has the cause: the date rolled to 2027 and the baseline still
-carries a flat `2027 Random Rd 1` row from when that was a future season. Verify a standing
-failure against a clean worktree before you accept one; do not accept one you have not.
+**A SUITE RUN WITH ONE KNOWN FAILURE LICENSED TWO PUSHES, AND THEN `#494` FOUND THE FAILURE
+WAS REAL AND THE DIAGNOSIS WAS NOT.** `test_rookie_draft`'s reachability pin did fail on the
+unmodified tree in a detached worktree -- that part held -- but `#490d` read it as a DATA
+defect ("the baseline still prices the 2027 class as a future one rather than slot by slot")
+and that is false. The chart prices 48 exact slots for it (1.01=83 ... 4.12=2). What broke was
+a false dichotomy inside the assertion, which had been tracking the calendar by accident.
+**Verifying a failure is pre-existing is not the same as diagnosing it**, and `#490d` did the
+first and published the second. `#494` carries the correction and the repair; `#495` replaces
+the calendar with an arrival condition so the class cannot recur.
 
 Re-measured 2026-12-31 at `#482`, `__pycache__` cleared first: the fast tier is **4341 tests in
 276.1s**. The full suite was run **FIVE** times this session, on trees differing by at most two

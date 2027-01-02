@@ -34737,3 +34737,196 @@ own and are typeset; the other nine are left, so this item gets a clean baseline
 against instead of a half-swept one. The cost is named rather than hidden: until `#493` lands,
 `league_placeholders.html` shows both dash styles in adjacent panels, which is the defect's own
 title describing the page it is on.
+
+## #494 — `#490d` WAS WRONG: THE 2027 CLASS IS PRICED BY EXACT SLOT AND ALWAYS WAS
+
+The owner chose "refresh the 2027 baseline" off `#491`'s picker, on the strength of `#490d`'s
+claim. **That claim does not survive measurement and is withdrawn here in full.**
+
+`#490d` said: *"the baseline still prices that class as a future one rather than slot by
+slot"*, and that the remedy was "a baseline refresh or a ruling about what the current class
+year means". Measured today against the real merger, from the repo root:
+
+```
+chart             dynasty_ppr_trade_value_chart.csv, dated 2026-08-20
+rows              157 player, 48 rookie_pick_slot, 10 future_pick
+chart years named [2027, 2028]        inferred_class_year -> 2027  (correct)
+
+EXACT SLOTS      1.01 -> 83    1.02 -> 40    1.12 -> 19
+                 2.01 -> 18    3.01 -> 9     4.12 -> 2     5.01 -> None
+GENERIC ROWS     2027 Random Rd 1 -> 29      2028 Random Rd 1 -> 27
+                 2029 -> None                2030 -> None
+```
+
+**48 exact slot prices, which is exactly what a 16-team league drafting 3 rookie rounds
+needs.** The owner's placeholder queue reads those, not the generic row. Nothing was broken
+and no refresh was required to fix it.
+
+### What actually happened, which is a FALSE DICHOTOMY inside a test
+
+`test_rookie_draft`'s reachability pin asserted `assertNotIn(0, reachable)` under the reasoning
+that *"the current-year draft used to be priced by exact slot INSTEAD of flat"*. The chart
+prices it **both ways and always did**, because they are two different assets:
+
+| row | what it prices |
+|---|---|
+| `rookie_pick_slot` `1.01` | the first pick of the class being drafted |
+| `future_pick` `2027 Random Rd 1` | a 2027 first **whose slot nobody knows yet** — a traded pick before the standings settle |
+
+While the chart's earliest named year was still in the future, those two never sat at the same
+distance from today. On 2027-01-01 the calendar reached it and they collided, so a proxy that
+had tracked the calendar by accident fired on a tree where nothing was wrong. `#490d` read the
+failure and published a conclusion about the DATA instead of about the ASSERTION.
+
+**THE LESSON IS THE ONE `engine-measurement` OPENS WITH.** The failure to fear is not a crash;
+it is a plausible answer about something else. A red test is an answer too, and `#490d` took
+one at face value across a session boundary and into an owner-facing picker.
+
+### The measurement that is worth keeping
+
+Asking the right question found something the broken assertion had been masking. At distance 0
+the estimator's spread between a 1-11 team's first and an 11-1 team's first now clears the
+materiality bar the suite uses:
+
+| distance | label | flat | worst (1-11) | best (11-1) | spread |
+|---|---|---|---|---|---|
+| 0 | 2027 Random Rd 1 | 29 | 43.60 | 19.90 | **23.70** |
+| 1 | 2028 Random Rd 1 | 27 | 37.00 | 22.80 | 14.20 |
+
+against a bar of **15.0**. The old assertion fired first and the spread check never ran.
+
+**IT IS INERT, AND THAT IS CHECKED NOW RATHER THAN BELIEVED.** `rookie_draft`'s own module note
+says "Nothing in the application imports rookie_draft; the module is reached only by its own
+tests", and its audit concluded it should NOT be wired. A grep confirms the note — one comment
+in `rookie_picks` mentions the name and nothing calls it. So 23.70 trade-value points of
+disagreement sit in dead code. **Nothing held the note there**, so a test does now, and its
+docstring names the thing most likely to break it: **the trade calculator**, which is item D
+on the owner's build order and which would reach for exactly this primitive to price an
+offered pick whose slot is not settled. `#494` measured what that would cost before anybody
+does it.
+
+### What IS stale, stated plainly, because the owner asked for a refresh
+
+The chart is dated **2026-08-20** and today is 2027-01-02 — **135 days**, and more to the
+point it predates NFL week 1 of the 2026 season entirely. Every dynasty value in it was set
+before a single game of that season was played. That is a real reason to refresh, and it is
+the owner's to supply: the file is a Draft Sharks Trade Value Chart export, it lands at
+`data/baseline/trade_value/dynasty_ppr_trade_value_chart.csv`, and the app has no key that
+can fetch it. **The refresh is worth doing; the reason `#490d` gave for doing it was not the
+real one.**
+
+### The repair
+
+`test_the_existing_suite_only_exercises_distances_production_cannot_reach` states its claim
+directly now instead of by proxy: the class being drafted is priced exactly (`1.01`, `1.12`,
+`2.01` all carry a price), the chart's earliest named class is this calendar year, and the
+spread at distance 0 is pinned AT its measured magnitude — the same idiom
+`test_DEFECT_slot_is_ordinal_but_is_computed_cardinally_without_the_league` uses one method
+above it, whose failure message reads "if this now returns ~1.0 the primitive has been made
+league-relative -- good; delete this test". Nothing was weakened to make the suite green: the
+non-vacuity check, the exact-slot check and the beyond-distance-0 spread check all survive,
+and two assertions were added.
+
+**MUTATION: 7/7 caught, 7/7 applied**, under `-B` with SHA-verified restores, including three
+arms that mutate the committed chart itself and one that wires `rookie_draft` into the
+application.
+
+**This clears the standing suite failure.** `CLAUDE.md` and `STATE_OF_AFFAIRS.md` both carry
+`#490d`'s wrong reading and both are corrected.
+
+## #495 — THE RE-EVALUATION CONDITION IS AN ARRIVAL, NOT A DATE
+
+The owner, reading `#494`:
+
+> "Or maybe set a condition for the reevaluation as expected rookies get updated for that
+> season from the data sources. If they don't feed any information, you've nothing to value
+> them off of."
+
+**That is the right condition and `#494` is the argument for it.** `#494`'s whole subject is a
+measurement that keyed on the CALENDAR: the calendar moved, a proxy fired on a healthy tree,
+and a session read the red test and published a false conclusion about the data. A condition
+keyed on whether rows have ARRIVED cannot fail that way, because it is a property of the data
+rather than of the date.
+
+`rookie_picks.class_coverage(players_db, source_season, class_year)` answers it. A player's
+class is `source_season - years_exp`, which is the only derivation available and needs no field
+nobody publishes. Measured on the real capture:
+
+| class | players | arrived |
+|---|---|---|
+| 2025 | 1390 | yes |
+| 2026 | 717 | yes |
+| **2027** | **0** | **no** |
+
+and 2027 is the class the owner's rookie picks are for, which `inferred_class_year` names off
+the chart independently. **Zero is not a gap and the sentence says so**: Sleeper lists a player
+once an NFL team signs him, and `rookie_draft`'s own note records that the dynasty rankings
+"only cover players already on NFL rosters", so an incoming class has no rows anywhere until
+the NFL draft. The picks can be priced by their slot and by nothing else, and that is what
+there is to know about them rather than something missing (`#187`).
+
+### The owner's second question, which was the sharp one
+
+> "So does it not try to reclassify until the season tips over to the new year? Superbowl as
+> the threshold?"
+
+**Neither, and the reason it needs no threshold is the whole design.** Both halves of
+`season - years_exp` come from the SAME Sleeper payload, so whenever Sleeper rolls the season
+over the experience numbers roll with it and the arithmetic holds on either side of the line.
+His own capture is the awkward case and settles it — synced 2026-12-28, four days from the
+calendar turning:
+
+```
+season "2026"   league_season "2026"   previous_season "2025"
+league_create_season "2027"   week 16   season_type "regular"
+```
+
+Sleeper was still calling it the 2026 season, and named 2027 as the class a new league would be
+created for — the class these picks are for. **Anchoring on the calendar would have been wrong
+by six weeks every year**, because the NFL's season label lags it by design: the 2026 season's
+Super Bowl is played in 2027.
+
+### A guard was written for the residual risk and then REMOVED, which is the finding
+
+`season` comes from the state endpoint and `years_exp` from the players endpoint, and nothing
+guarantees they roll in the same minute. If the season rolled first, last year's rookies would
+read as this year's incoming class — a false arrival.
+
+A guard went in reasoning that the class BEFORE the incoming one would empty out at the same
+moment, so "arrived, with the prior class empty" was the signature. **Simulated against the
+real capture — `class_coverage(db, 2027, 2027)`, which IS the skew — it did not fire.** The
+shift is uniform: every class moves by one and none empties. The signature does not exist.
+
+A verification that cannot fail is not one (`#352`), so it is gone rather than standing as
+reassurance, and the simulation that killed it is kept as a test so nobody writes it again.
+**The risk is named in the source and unguarded**, and settling it needs an observation this
+repo cannot make from where it stands: two captures, one either side of Sleeper's rollover.
+Every capture here was taken at one moment.
+
+### Mutation: 9/9 caught, 9/9 applied
+
+**Four survived the first battery and every one was the same hole**, which is worth naming
+because `#492` found it eight hours ago and I wrote it again: **a test that reads a committed
+page cannot defend a builder.** Three arms mutated a builder, the committed HTML was untouched,
+and the page-reading tests stayed green. They go through the builder's own `placeholder_fixture`
+now.
+
+**AND THE QUOTE TRAP, FOR THE FIFTH TIME.** The check that the synthetic players carry a
+`years_exp` grepped the builder for that string — and the comment explaining why the key is
+there contains the word, so removing the key SURVIVED. `#475a`, `#487`, `#490`, `#492` are the
+first four. It parses the syntax tree now. The lesson has been written down four times and
+re-learned five; what is different here is that the fix is mechanical and the rule is one
+sentence: **if a check is about code, ask the code.**
+
+**AND THE CERTIFYING SUITE FOUND A SIXTH INSTANCE OF THE SAME LESSON.**
+`test_a_roster_holds_picks_not_kickers` pinned the `held_picks` call site by matching its
+source LINE FOR LINE, so adding one keyword argument broke a test whose subject is "the picks
+come from the draft's own take order and from MY roster" — a property the new argument does
+not touch. A pin on formatting fires on every reformat and on every honest extension. It
+parses the call's arguments now, and three arms confirm it still catches a wrong roster, a
+wrong pick source and a duplicated call.
+
+That is six in two sessions — `#475a`, `#487`, `#490`, `#492`, and twice here. Every one is
+the same shape and the rule is one sentence: **if a check is about code, ask the code.**
+
+`test_class_arrival.py` — 28 tests. Fast tier 215 → 216 modules.

@@ -554,6 +554,12 @@ def queue_block(fx) -> str:
     for key in ("why", "class_why", "format_why", "depth_why"):
         if q.get(key):
             more.append(str(q[key]))
+    # `#495`, THE OWNER'S CONDITION: whether the sources have fed anything about this class
+    # yet. It belongs beside `class_why` because it is that sentence's other half -- one says
+    # which class these slots are is an inference, this says whether there is anything but a
+    # slot price to read them against. A dict rather than a string, so it is placed by key.
+    if (q.get("class_coverage") or {}).get("why"):
+        more.append(str(q["class_coverage"]["why"]))
     if q.get("unpriced"):
         # `#187` ON THE SLOTS THEMSELVES, and NAMED rather than counted away: "1.13 has no
         # price" is a different thing to know from "4 are unpriced". The chart is a TWELVE-slot
@@ -628,8 +634,16 @@ def placeholder_fixture():
               "total_rosters": 16, "settings": {"num_teams": 16}}
     # Five placeholder selections already made, so the page shows a queue mid-drain rather than
     # its first row -- the 1.01 is the one value everything about this is easiest to get right.
-    players = {str(i): {"full_name": f"Placeholder {i}", "fantasy_positions": ["K"]}
+    # `#495`: `years_exp` AND A SEASON, so the committed page exercises the class-arrival
+    # arithmetic rather than stumbling into the right sentence. Without them `class_members`
+    # counts nothing and reports "not arrived" for the accidental reason that no row carries
+    # an experience at all -- the right words off a path the page never walked. These five are
+    # established players in the 2026 season, so the incoming class lands on a negative
+    # experience no row can hold, which is the real derivation.
+    players = {str(i): {"full_name": f"Placeholder {i}", "fantasy_positions": ["K"],
+                        "years_exp": 3}
                for i in range(5)}
+    season = 2026
     picks = [{"player_id": str(i)} for i in range(5)]
     tmp = pathlib.Path(tempfile.mkdtemp())
     keep = LF.FORMATS_PATH
@@ -638,7 +652,7 @@ def placeholder_fixture():
         LF.set_placeholder_arrangement("BUILD-PLACEHOLDER", "K")
         fx["placeholder_slots"] = LF.placeholder_slots("BUILD-PLACEHOLDER")
         fx["placeholder_queue"] = live_source.placeholder_queue(
-            league, picks, players, data_merger.DataMerger())
+            league, picks, players, data_merger.DataMerger(), season=season)
     finally:
         LF.FORMATS_PATH = keep
         shutil.rmtree(tmp, ignore_errors=True)

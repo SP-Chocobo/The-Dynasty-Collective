@@ -342,6 +342,12 @@ def picks_block(fx) -> str:
     for key in ("class_why", "format_why"):
         if hp.get(key):
             more.append(str(hp[key]))
+    # `#495`, THE OWNER'S CONDITION: whether the sources have fed anything about this class
+    # yet. It belongs beside `class_why` because it is that sentence's other half -- one says
+    # which class these slots are is an inference, this says whether there is anything but a
+    # slot price to read them against. A dict rather than a string, so it is placed by key.
+    if (hp.get("class_coverage") or {}).get("why"):
+        more.append(str(hp["class_coverage"]["why"]))
     stamp = ""
     if hp.get("bank") or hp.get("dated"):
         stamp = ('<p class="ksrc">' + esc(str(hp.get("bank") or "an unnamed bank"))
@@ -626,7 +632,10 @@ def placeholder_fixture():
     # rather than a hand-built one -- and the FOURTH is deliberately left out of the draft, so
     # the unmatched arm is on a committed page too (`#187`).
     stand_ins = [str(r["id"]) for r in rows][:4]
+    # `#495`: see `build_league.placeholder_fixture` -- `years_exp` and a season, so this page
+    # walks the class-arrival derivation instead of reaching its sentence by having no data.
     players_db = {str(r["id"]): {"full_name": r.get("name"),
+                                 "years_exp": 3,
                                  "fantasy_positions": ["K" if str(r["id"]) in stand_ins
                                                        else (r.get("position") or "RB")]}
                   for r in rows}
@@ -647,7 +656,7 @@ def placeholder_fixture():
         league_format.FORMATS_PATH = tmp / "league_formats.json"
         league_format.set_placeholder_arrangement("BUILD-HELD", "K")
         fx["held_picks"] = live_source.held_picks(
-            league, mine, picks, players_db, data_merger.DataMerger())
+            league, mine, picks, players_db, data_merger.DataMerger(), season=2026)
     finally:
         league_format.FORMATS_PATH = keep
         shutil.rmtree(tmp, ignore_errors=True)

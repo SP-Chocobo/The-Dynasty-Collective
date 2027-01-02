@@ -387,6 +387,130 @@ def class_caveat(merger, year: Optional[int] = None) -> Optional[str]:
         first_future=(years[0] if years else "its generic rows"))
 
 
+#: `#495`, the owner's condition, in his own words: *"set a condition for the reevaluation as
+#: expected rookies get updated for that season from the data sources. If they don't feed any
+#: information, you've nothing to value them off of."*
+#:
+#: THIS REPLACES A CALENDAR WITH AN ARRIVAL, AND THAT IS THE WHOLE POINT. `#494` is the entry
+#: that earned it: a test measured "is the class being drafted priced by slot?" through a proxy
+#: that tracked the CALENDAR, the calendar moved, the proxy fired, and a session published a
+#: conclusion about the data that was false. A condition keyed on whether rows have ARRIVED
+#: cannot fail that way -- it is a property of the data, not of the date.
+#:
+#: WHY ZERO IS THE EXPECTED ANSWER AND NOT A GAP. Sleeper lists a player once an NFL team has
+#: him, and `rookie_draft`'s own note records that Draft Sharks' Dynasty Rankings "only cover
+#: players already on NFL rosters". An incoming class therefore has NO rows anywhere in this
+#: app until the NFL draft puts its players on rosters. That is not a missing feed; it is what
+#: there is to know, and `#187` says an absence like that carries its reason rather than
+#: reading as a failure.
+WHY_CLASS_HAS_NOT_ARRIVED = (
+    "no source here carries a single player of the {year} class, and none can yet: Sleeper "
+    "lists a player once an NFL team signs him and the dynasty rankings cover players already "
+    "on NFL rosters, so an incoming class has no rows until the NFL draft. These picks can be "
+    "priced by their SLOT and by nothing else -- that is not a gap in the data, it is what "
+    "there is to know about them."
+)
+
+#: The other side of the same fact: the class HAS arrived, so the slot price can now be read
+#: against the players who will actually be taken at it.
+WHY_CLASS_HAS_ARRIVED = (
+    "{n} players of the {year} class are now in this app's player database, so these slot "
+    "prices can be read against the players who would actually be taken at them. The chart "
+    "below was published before they arrived."
+)
+
+#: And the case where nothing can be said at all, which is neither of the above (`#187`).
+WHY_CLASS_COVERAGE_UNKNOWN = (
+    "this read carries no NFL season, so a player's years of experience names no draft class "
+    "and nothing here can say whether the {year} class has arrived"
+)
+
+#: THE ROLLOVER, and why this question needs no threshold of its own.
+#:
+#: The owner asked whether this reclassifies when the calendar turns, or at the Super Bowl.
+#: NEITHER, and that is the design: a player's class is `season - years_exp`, and BOTH HALVES
+#: COME FROM THE SAME SLEEPER PAYLOAD. Whenever Sleeper rolls the season over, the experience
+#: numbers roll with it, so the arithmetic holds on either side of the line and nothing here
+#: has to know where the line is. Measured on the owner's own capture, which is exactly the
+#: awkward moment -- synced 2026-12-28, the calendar four days from 2027:
+#:
+#:     season "2026"   league_season "2026"   previous_season "2025"
+#:     league_create_season "2027"   week 16   season_type "regular"
+#:
+#: Sleeper was still calling it the 2026 season days before the calendar turned, and the class
+#: these picks are for is the one its own `league_create_season` names. The NFL's season label
+#: already lags the calendar by design -- the 2026 season's Super Bowl is played in 2027 -- so
+#: anchoring on the calendar would have been wrong by a month and a half every single year.
+#:
+#: THE RESIDUAL RISK IS A SKEW BETWEEN TWO FEEDS, AND IT IS NOT DETECTABLE FROM ONE CAPTURE.
+#: `season` comes from the state endpoint and `years_exp` from the players endpoint, and
+#: nothing guarantees they roll in the same minute. If the season rolled first, every class
+#: would shift by one and last year's rookies would read as this year's incoming class -- a
+#: false arrival.
+#:
+#: A GUARD FOR THIS WAS WRITTEN AND THEN REMOVED, which is recorded because the removal is the
+#: finding. It reasoned that the class before the incoming one would empty out at the same
+#: moment, and that "arrived, with the prior class empty" was the signature. Simulated against
+#: the real capture -- `class_coverage(db, 2027, 2027)`, which is precisely the skew -- it did
+#: not fire: the shift is UNIFORM, every class moves by one, and no class empties. The
+#: signature does not exist. A verification that cannot fail is not one (`#352`), so it is
+#: gone rather than standing as reassurance.
+#:
+#: SO THE SKEW IS NAMED AND UNGUARDED, and settling it needs an observation this repo cannot
+#: make from where it stands: two captures, one either side of Sleeper's rollover, compared.
+#: Every capture here was taken at one moment. Until then the risk is a sentence, not a check,
+#: and saying so is better than a guard that would have read as one.
+
+
+def class_members(players_db: dict, source_season, class_year) -> Optional[int]:
+    """How many players of `class_year` the player database holds, or None if unanswerable.
+
+    A PLAYER'S CLASS IS `source_season - years_exp`, which is the only derivation available and
+    needs no field nobody publishes. A class AHEAD of the capture's season lands on a negative
+    experience, which no row can carry -- so the count is 0 by construction rather than by
+    absence, and that distinction is what `class_coverage` below turns into a sentence.
+
+    None, not 0, when the season or the database is missing: "nobody told me which season this
+    is" and "this class has no players" are different facts and a consumer must be able to tell
+    them apart (`#187`).
+    """
+    try:
+        season = int(str(source_season))
+        year = int(str(class_year))
+    except (TypeError, ValueError):
+        return None
+    if not players_db:
+        return None
+    want = season - year
+    return sum(1 for row in players_db.values()
+               if (row or {}).get("years_exp") is not None
+               and int((row or {}).get("years_exp")) == want)
+
+
+def class_coverage(players_db: dict, source_season, class_year) -> dict:
+    """Whether the sources have fed anything about this rookie class yet, and what follows.
+
+    `{class_year, source_season, players, arrived, why}`. `arrived` is THREE-VALUED in effect:
+    True, False, or None alongside a `why` that says the question could not be asked at all.
+
+    THE CONSUMER OF THIS IS A RE-EVALUATION CONDITION, not a warning. Nothing is wrong while a
+    class has not arrived; what the surfaces gain is a sentence saying that the slot price is
+    the whole of what is knowable, and a named moment at which it stops being so.
+    """
+    n = class_members(players_db, source_season, class_year)
+    if n is None:
+        return {"class_year": class_year, "source_season": source_season, "players": None,
+                "arrived": None,
+                "why": WHY_CLASS_COVERAGE_UNKNOWN.format(year=class_year or "unnamed")}
+    if n:
+        return {"class_year": class_year, "source_season": source_season, "players": n,
+                "arrived": True,
+                "why": WHY_CLASS_HAS_ARRIVED.format(n=n, year=class_year)}
+    return {"class_year": class_year, "source_season": source_season, "players": 0,
+            "arrived": False,
+            "why": WHY_CLASS_HAS_NOT_ARRIVED.format(year=class_year)}
+
+
 def priced(assets: list[PickAsset]) -> list[PickAsset]:
     """Only the picks that carry a price, best first.
 

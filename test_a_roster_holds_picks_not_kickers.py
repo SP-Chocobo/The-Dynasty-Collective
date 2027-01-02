@@ -296,11 +296,31 @@ class TheProducerIsWiredIn(unittest.TestCase):
                         src.index('fx["held_picks"]'))
 
     def test_it_reads_the_drafts_OWN_picks_and_MY_roster(self):
+        """ASKED OF THE SYNTAX TREE, NOT OF THE TEXT (`#495`). This matched the call site's
+        source LINE FOR LINE, so adding one keyword argument to `held_picks` broke it --
+        `#495` added `season`, which the call has to carry and which says nothing about the
+        property this test is named for. A pin on formatting fires on every reformat and on
+        every honest extension; a pin on the ARGUMENTS fires only when the wiring is wrong.
+
+        The property is unchanged: this roster's picks come from the DRAFT's own take order
+        and from MY roster, not from the snapshot at large.
+        """
+        import ast
         import inspect
-        src = inspect.getsource(ls.from_snapshot)
-        self.assertIn('fx["held_picks"] = held_picks(\n'
-                      '        league, mine, (draft_info or {}).get("picks") or [], '
-                      'players_db, merger)', src)
+        tree = ast.parse(inspect.getsource(ls.from_snapshot).lstrip())
+        calls = [n for n in ast.walk(tree)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                 and n.func.id == "held_picks"]
+        self.assertEqual(1, len(calls), "from_snapshot no longer calls held_picks exactly once")
+        args = calls[0].args
+        self.assertEqual(["league", "mine"], [a.id for a in args[:2] if isinstance(a, ast.Name)],
+                         "held_picks is no longer handed this league and MY roster")
+        picks = ast.unparse(args[2])
+        self.assertIn("draft_info", picks,
+                      "the picks no longer come from the draft's own take order")
+        self.assertIn("picks", picks)
+        self.assertEqual(["players_db", "merger"],
+                         [a.id for a in args[3:5] if isinstance(a, ast.Name)])
 
     def test_roster_rows_is_NOT_rewritten(self):
         """Those rows feed four solvers that ask "who can fill this seat". Renaming a row there

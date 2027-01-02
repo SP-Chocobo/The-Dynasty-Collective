@@ -1870,8 +1870,8 @@
     "test_a_roster_holds_picks_not_kickers.py": {
       "test_methods": 48,
       "asserts": {
-        "assertEqual": 39,
-        "assertIn": 39,
+        "assertEqual": 42,
+        "assertIn": 40,
         "assertIsNone": 4,
         "assertLess": 1,
         "assertNotEqual": 3,
@@ -1915,7 +1915,8 @@
           "assertLess": 1
         },
         "TheProducerIsWiredIn.test_it_reads_the_drafts_OWN_picks_and_MY_roster": {
-          "assertIn": 1
+          "assertEqual": 3,
+          "assertIn": 2
         },
         "TheProducerIsWiredIn.test_roster_rows_is_NOT_rewritten": {
           "assertNotIn": 1
@@ -6058,6 +6059,121 @@
         },
         "TheThreeStatesAreDistinctTests.test_an_explicit_None_is_ABSENT_too": {
           "assertEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_class_arrival.py": {
+      "test_methods": 28,
+      "asserts": {
+        "assertEqual": 14,
+        "assertFalse": 1,
+        "assertGreater": 3,
+        "assertIn": 14,
+        "assertIs": 6,
+        "assertIsNone": 5,
+        "assertIsNotNone": 2,
+        "assertNotIn": 2
+      },
+      "by_method": {
+        "AClassIsTheSeasonMinusTheExperience.test_a_class_AHEAD_of_the_capture_lands_on_a_negative_experience": {
+          "assertEqual": 1
+        },
+        "AClassIsTheSeasonMinusTheExperience.test_a_rookie_belongs_to_the_captures_own_season": {
+          "assertEqual": 1
+        },
+        "AClassIsTheSeasonMinusTheExperience.test_a_row_with_no_experience_at_all_is_counted_in_no_class": {
+          "assertEqual": 1
+        },
+        "AClassIsTheSeasonMinusTheExperience.test_last_years_rookies_belong_to_last_year": {
+          "assertEqual": 1
+        },
+        "AClassIsTheSeasonMinusTheExperience.test_only_the_asked_class_is_counted": {
+          "assertEqual": 3
+        },
+        "AnUnarrivedClassIsNotAGap.test_an_arrived_class_says_the_prices_can_now_be_read_against_players": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIs": 1
+        },
+        "AnUnarrivedClassIsNotAGap.test_an_unarrived_class_says_the_slot_is_all_there_is": {
+          "assertIn": 2
+        },
+        "AnUnarrivedClassIsNotAGap.test_every_branch_names_the_class_year": {
+          "assertIn": 1
+        },
+        "AnUnarrivedClassIsNotAGap.test_it_says_WHY_no_source_can_carry_them_yet": {
+          "assertIn": 1
+        },
+        "AnUnarrivedClassIsNotAGap.test_the_report_carries_both_anchors_it_reasoned_from": {
+          "assertEqual": 2
+        },
+        "BothSurfacesPlaceItAndNeitherComposesIt.test_neither_builder_writes_the_sentence_itself": {
+          "assertNotIn": 1
+        },
+        "BothSurfacesPlaceItAndNeitherComposesIt.test_the_committed_pages_walked_the_real_derivation": {
+          "assertIn": 2
+        },
+        "BothSurfacesPlaceItAndNeitherComposesIt.test_the_league_builder_places_it": {
+          "assertIn": 1
+        },
+        "BothSurfacesPlaceItAndNeitherComposesIt.test_the_league_page_carries_it": {
+          "assertIn": 1
+        },
+        "BothSurfacesPlaceItAndNeitherComposesIt.test_the_producer_writes_the_key_on_every_path_that_answers": {
+          "assertIn": 1,
+          "assertIsNotNone": 2
+        },
+        "BothSurfacesPlaceItAndNeitherComposesIt.test_the_roster_builder_places_it": {
+          "assertIn": 1
+        },
+        "BothSurfacesPlaceItAndNeitherComposesIt.test_the_roster_page_carries_it": {
+          "assertIn": 1
+        },
+        "NoGuardHereIsOneThatCannotFire.test_the_removed_guard_left_no_constant_behind": {
+          "assertFalse": 1
+        },
+        "NoGuardHereIsOneThatCannotFire.test_the_risk_is_named_in_the_source_rather_than_guarded": {
+          "assertIn": 1
+        },
+        "NoGuardHereIsOneThatCannotFire.test_the_skew_really_is_invisible_from_one_capture": {
+          "assertGreater": 2,
+          "assertIs": 2
+        },
+        "NoSeasonIsNotTheSameAsNoPlayers.test_an_empty_database_is_unanswerable": {
+          "assertIsNone": 1
+        },
+        "NoSeasonIsNotTheSameAsNoPlayers.test_an_unparseable_season_is_unanswerable": {
+          "assertIsNone": 1
+        },
+        "NoSeasonIsNotTheSameAsNoPlayers.test_no_season_is_unanswerable": {
+          "assertIsNone": 1
+        },
+        "NoSeasonIsNotTheSameAsNoPlayers.test_the_coverage_report_says_which_it_is": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIs": 1,
+          "assertIsNone": 2,
+          "assertNotIn": 1
+        },
+        "TheRealCaptureIsTheCaseThisWasBuiltFor.test_the_capture_knows_its_own_season": {
+          "assertEqual": 1
+        },
+        "TheRealCaptureIsTheCaseThisWasBuiltFor.test_the_chart_names_that_same_class": {
+          "assertEqual": 1
+        },
+        "TheRealCaptureIsTheCaseThisWasBuiltFor.test_the_class_being_played_has_arrived": {
+          "assertGreater": 1,
+          "assertIs": 1
+        },
+        "TheRealCaptureIsTheCaseThisWasBuiltFor.test_the_class_the_PICKS_are_for_has_not": {
+          "assertEqual": 1,
+          "assertIs": 1
         }
       },
       "disabled": {
@@ -19234,15 +19350,15 @@
       }
     },
     "test_rookie_draft.py": {
-      "test_methods": 13,
+      "test_methods": 14,
       "asserts": {
         "assertAlmostEqual": 5,
-        "assertEqual": 5,
+        "assertEqual": 7,
         "assertGreater": 4,
+        "assertGreaterEqual": 1,
         "assertIsNone": 1,
-        "assertIsNotNone": 4,
+        "assertIsNotNone": 3,
         "assertLess": 3,
-        "assertNotIn": 1,
         "assertTrue": 1
       },
       "by_method": {
@@ -19286,10 +19402,14 @@
           "assertEqual": 2,
           "assertGreater": 1
         },
+        "ReachabilityAndKnownDefectsTests.test_nothing_in_the_application_reaches_this_module": {
+          "assertEqual": 1
+        },
         "ReachabilityAndKnownDefectsTests.test_the_existing_suite_only_exercises_distances_production_cannot_reach": {
-          "assertIsNotNone": 2,
+          "assertEqual": 1,
+          "assertGreaterEqual": 1,
+          "assertIsNotNone": 1,
           "assertLess": 1,
-          "assertNotIn": 1,
           "assertTrue": 1
         }
       },

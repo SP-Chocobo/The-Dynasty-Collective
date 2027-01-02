@@ -27,6 +27,13 @@ You ruled on four of them in a picker (`#491`) and §2's third option was alread
 | 1. `Questionable` discount | does **not** dock value | CLOSED — the code was already right (`#490c`) |
 | 2. Snapshot staleness bar | **6 hours** | ruled, not yet built |
 | 3. `QB_STARTABLE_FLOOR_FRACTION` | — | **still open**, the only one left |
+
+**AND THE 2027 REFRESH YOU ASKED FOR TURNED OUT NOT TO BE NEEDED FOR THE REASON I GAVE YOU.**
+I told you the baseline prices the 2027 class as a vague future pick instead of slot by slot.
+It does not: there are 48 exact slot prices, which is exactly what your 16-team league drafting
+three rookie rounds needs, and your pick queue reads those. `#494` has the measurement and the
+withdrawal. The chart IS old — dated 2026-08-20, before a single game of the 2026 season — so
+refreshing it is still worth doing, but for that reason and not the one I published.
 | 4. Draft Room off-season | option (c) | BUILT (`#490`) |
 | 5. IDP's objective | **drafting** | ruled; it is a valuation change and needs `#452`'s harness first |
 | 6. Team-level objective | build it | **BUILT** (`#492`) — one setting per league, in the League room |

@@ -798,7 +798,8 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
     # placeholder slots. `placeholder_queue` counts those slots to know how deep the queue runs
     # ("3 K slots, so 3 rounds"), and the stripped copy has none of them -- reading it after
     # would report a queue zero rounds deep on exactly the leagues that have one.
-    queue = placeholder_queue(league, picks[:target], players_db, merger)
+    queue = placeholder_queue(league, picks[:target], players_db, merger,
+                              season=(snap or {}).get("nfl_state", {}).get("season"))
     _kept = league_format.without_placeholder_slots(
         str(league.get("league_id") or "") or None, league.get("roster_positions") or [])
     if _kept != list(league.get("roster_positions") or []):
@@ -1607,7 +1608,8 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # count, the second needs both, and `#438` is what happens when one rendering stands for
     # two facts.
     fx["placeholder_queue"] = placeholder_queue(
-        league, (draft_info or {}).get("picks") or [], players_db, merger)
+        league, (draft_info or {}).get("picks") or [], players_db, merger,
+        season=(snap or {}).get("nfl_state", {}).get("season"))
     # WHICH SLOTS THIS LEAGUE COULD CHOOSE, derived from the league rather than hand-listed on
     # the form (`#420`). A league with no position slot at all offers nothing, and the control
     # says so instead of presenting an empty select.
@@ -1620,7 +1622,8 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # fact rather than a rewrite of those rows -- they feed four solvers that ask "who can fill
     # this seat", which is a question about players (see `held_picks`' own docstring).
     fx["held_picks"] = held_picks(
-        league, mine, (draft_info or {}).get("picks") or [], players_db, merger)
+        league, mine, (draft_info or {}).get("picks") or [], players_db, merger,
+        season=(snap or {}).get("nfl_state", {}).get("season"))
     fx["placeholder_options_why"] = (
         _lf.WHY_FLEX_CANNOT_STAND_IN
         if any(str(sl) in pu.FLEX_SLOT_POSITIONS for sl in (positions or ())) else None)
@@ -1650,7 +1653,8 @@ WHY_QUEUE_DEPTH = (
 )
 
 
-def placeholder_queue(league: dict, picks, players_db, merger) -> Optional[dict]:
+def placeholder_queue(league: dict, picks, players_db, merger,
+                      season=None) -> Optional[dict]:
     """What the next placeholder selection in this league actually is, and what it is worth.
 
     None when the league runs no placeholder arrangement -- NOT an empty dict, because "nobody
@@ -1698,7 +1702,7 @@ def placeholder_queue(league: dict, picks, players_db, merger) -> Optional[dict]
                                              total=per_team * teams)
                       if per_team and teams else None),
         "next": None, "next_why": None, "among_players": None,
-        "bank": None, "dated": None, "class_why": None,
+        "bank": None, "dated": None, "class_why": None, "class_coverage": None,
         "format_why": rp.WHY_FORMAT_UNVERIFIED, "unpriced": [],
     }
     if merger is None:
@@ -1717,6 +1721,11 @@ def placeholder_queue(league: dict, picks, players_db, merger) -> Optional[dict]
     stamp = rp.source_stamp(merger)
     out["bank"], out["dated"] = stamp.get("bank"), stamp.get("dated")
     out["class_why"] = rp.class_caveat(merger)
+    # `#495`, the owner's condition: whether the sources have fed ANYTHING about this class
+    # yet. Written beside `class_why` because it is that sentence's other half -- one says the
+    # class is an inference, this says whether there is anything but a slot price to read.
+    out["class_coverage"] = rp.class_coverage(
+        players_db, season, rp.inferred_class_year(merger))
     out["unpriced"] = [a.label for a in rp.unpriced(
         rp.ladder(merger, teams, rp.inferred_class_year(merger) or 0, rounds=per_team))]
     if nxt is None:
@@ -1755,7 +1764,8 @@ WHY_NO_TOTAL = (
 )
 
 
-def held_picks(league: dict, mine: dict, picks, players_db, merger) -> Optional[dict]:
+def held_picks(league: dict, mine: dict, picks, players_db, merger,
+               season=None) -> Optional[dict]:
     """Which rookie picks MY roster holds, read off the draft's own take order.
 
     None when the league runs no placeholder arrangement -- a roster that holds no placeholder
@@ -1827,6 +1837,8 @@ def held_picks(league: dict, mine: dict, picks, players_db, merger) -> Optional[
     stamp = rp.source_stamp(merger)
     out["bank"], out["dated"] = stamp.get("bank"), stamp.get("dated")
     out["class_why"] = rp.class_caveat(merger)
+    out["class_coverage"] = rp.class_coverage(
+        players_db, season, rp.inferred_class_year(merger))
     year = rp.inferred_class_year(merger) or 0
     for pid in at_slot:
         ordinal = by_player.get(pid)
