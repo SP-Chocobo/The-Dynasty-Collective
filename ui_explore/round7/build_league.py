@@ -264,6 +264,11 @@ def css() -> str:
    not spell the property or the input type: a text guard is defeated by prose naming what
    it forbids, and the guard for this one reads this file. */
 .lgu .fwhy2{margin:14px 0 0}
+/* `#492`: the plan panel is the format panel's twin and borrows its whole look deliberately --
+   both are manual per-league settings and a second visual language for the second one would
+   say they are different kinds of control when the only difference is what they are about.
+   The one rule of its own is the gap, so the two read as two panels rather than one tall one. */
+.lgu .planp{margin-top:22px}
 .lgu .fheld{margin:8px 0 0;font:400 .82rem/1.55 var(--sans);color:var(--dim);
   max-width:74ch}
 .lgu .fform select{font:400 .9rem/1.3 var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
@@ -346,6 +351,61 @@ FOOTER = """
     <b>By wins</b> number while the table itself still separates them by points. Points
     against is reported too and is not shown &mdash; it measures how much a team's opponents
     scored, which is a different question from the two this page puts side by side.</p>"""
+
+
+def plan_panel(fx) -> str:
+    """`#492`. WHAT YOU ARE TRYING TO DO IN THIS LEAGUE -- the one input the engine cannot infer.
+
+    ITS OWN SECTION RATHER THAN A THIRD FIELD ON THE FORMAT FORM, and that is the design. A
+    format is a fact about the league; a plan is a statement about the manager, and they are
+    not the same kind of thing. `#450` already put a second axis on the format form and the
+    Save button there now means two things; a third would make it three, and a button whose
+    meaning is a list is how an owner changes something they did not mean to.
+
+    AN UNSET PLAN IS AN ABSENCE WITH A REASON, never a default (`#187`). Contending and "nobody
+    has said" both price the board the same way, so the only thing distinguishing them is that
+    one was chosen -- which is exactly why the page must not quietly draw Contending as
+    selected. The empty option is the selected one until the owner picks.
+
+    WHAT IT DOES NOT REACH IS ON THE PAGE, in `league_format`'s own words. Every room could in
+    principle read a team horizon; one of them can act on it today without a magnitude nobody
+    has argued for (`#56`), so the panel says so rather than letting the owner infer more.
+    """
+    lid = fx.get("league_id")
+    if not lid:
+        return ('<section class="fmtp planp"><p class="fhead">What you are doing here</p>'
+                '<p class="fwhy">' + absent(
+                    "this page was built from a fixture that carries no league id, so there is "
+                    "nothing for the form to name") + '</p></section>')
+    chosen = fx.get("team_plan")
+    options = fx.get("team_plan_options") or list(LF.TEAM_PLANS)
+    opts = "".join(
+        f'<option value="{esc(o)}"{" selected" if o == chosen else ""}>{esc(o)}</option>'
+        for o in options)
+    # THE REASON OR THE MEANING, NEVER BOTH. With no plan set the page owes an explanation of
+    # why it is asking; with one set it owes what that word means. Printing both would put a
+    # sentence about the absence under a filled-in control (`#399`).
+    # TYPESET, NOT ESCAPED (`#426`, `#435`). These are producer sentences written in source,
+    # where ` -- ` is how this codebase spells an em dash. THE NEIGHBOURING PANEL STILL USES
+    # `esc` AND STILL PRINTS `--`, which is deliberate and is `#493`: 26 of them survive on
+    # six committed pages, the fix is one swap per site, and doing half of them here would
+    # give that item a half-clean baseline to gate against. Until it lands this page shows
+    # both styles, which is named rather than hidden.
+    note = (f'<p class="fheld">{_R5_DASH.typeset(fx.get("team_plan_means") or "")}</p>'
+            if chosen else
+            f'<p class="fwhy">{_R5_DASH.typeset(fx.get("team_plan_why") or LF.WHY_NO_PLAN)}</p>')
+    return f"""
+<section class="fmtp planp">
+  <p class="fhead">What you are doing here</p>
+  {note}
+  <form class="fform" method="post" action="/team-plan">
+    <input type="hidden" name="league_id" value="{esc(lid)}">
+    <select name="plan" aria-label="What you are trying to do in this league">
+      <option value=""{"" if chosen else " selected"}>nobody has said</option>{opts}</select>
+    <button class="btn ghost" type="submit">Save</button>
+  </form>
+  <p class="fwhy fwhy2">{_R5_DASH.typeset(fx.get("team_plan_reach") or LF.WHAT_A_PLAN_STEERS)}</p>
+</section>"""
 
 
 def format_panel(fx) -> str:
@@ -533,6 +593,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
   </div>
   {body}
   {format_panel(fx)}
+  {plan_panel(fx)}
 </div>
 </body></html>"""
 

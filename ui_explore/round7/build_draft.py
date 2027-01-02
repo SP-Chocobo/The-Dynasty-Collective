@@ -233,6 +233,44 @@ def cost_of(leader, other) -> float | None:
     return None if a is None or b is None else a - b
 
 
+def plan_strip(board) -> str:
+    """`#492`. WHICH POSTURE THIS BOARD WAS PRICED IN, and whether anybody chose it.
+
+    THE WHOLE POINT IS THE UNCHOSEN CASE. `draft_board_from` has passed `mode="balanced"` since
+    `#397` -- a contender's posture, never entering upside scoring, roster fit kept at every
+    round -- chosen by that file and stated to nobody. A reader could not tell that from a
+    board priced `balanced` because the owner SAID he was contending, and those are different
+    claims about the same numbers. The producer returns the plan beside the mode so this strip
+    can say which one it is (`#190`), and the sentence is the producer's, not this page's
+    (`#338`).
+
+    NOTHING AT ALL on a board that carries no mode -- a fixture written before `#492` is the
+    honest case, and a strip asserting "balanced" about a board nobody asked is the invented
+    claim `#366` is about.
+    """
+    mode, why = board.get("board_mode"), board.get("board_mode_why")
+    if not mode:
+        return ""
+    plan = board.get("team_plan")
+    # NO LIFTED EM DASH WHERE THERE IS NO PLAN, and the first version had one. `absent(why, "")`
+    # is the LIFTED form, which promises a typeset note for the set -- and two gates fired on
+    # exactly that promise: "draft: lifts a reason and typesets no note", because the sentence
+    # below is this strip's own `pnote` and not the `.rnote` the lifted-reason machinery looks
+    # for. The deeper reading is that there was no cell-level reason to lift: nothing is
+    # missing from a cell here, the board simply has no plan behind it, and the sentence under
+    # the strip is the whole of the absence (`#187`). So the strip names the mode either way
+    # and the plan only when there is one.
+    label = f'<b>{esc(plan)}</b> ' if plan else ""
+    return (f'<p class="pstrip">Priced for: {label}'
+            f'<span class="pmode">{esc(mode)}</span></p>'
+            # TYPESET, NOT ESCAPED (`#426`, `#435`). These sentences are written in source,
+            # where a double hyphen is how this codebase spells an em dash. Rendered with
+            # `esc` the strip printed a literal `--` one line under a real em dash in the
+            # cell above it -- `#435`'s defect exactly, in a new sentence, found the same way
+            # it was found the first time: by looking at the page.
+            f'<p class="pnote">{_R5_DASH.typeset(str(why or ""))}</p>')
+
+
 def clock_strip(board) -> str:
     """WHEN THIS BOARD IS ABOUT, AND HOW OLD ITS PICKS ARE.
 
@@ -656,6 +694,13 @@ def css() -> str:
 .drf .nwy{margin:8px 0 0;color:var(--muted);font-size:.9rem;max-width:44rem}
 .drf .dfoot{margin:28px 0 0;color:var(--dim);font-size:.82rem;max-width:50rem}
 .drf .short{margin:0 0 20px;color:var(--amber);font-size:.85rem;max-width:50rem}
+/* `#492`: the posture this board was priced in. Quiet on purpose -- it is a property of every
+   number below it rather than one of them, which is the same standing the unit note has. */
+.drf .pstrip{margin:-8px 0 2px;font:400 .88rem/1.5 var(--sans);color:var(--muted)}
+.drf .pstrip b{color:var(--ink);font-weight:600}
+.drf .pmode{font:400 .76rem/1 var(--mono);letter-spacing:.06em;color:var(--dim);
+  border:1px solid var(--line-2);border-radius:5px;padding:3px 7px;margin-left:4px}
+.drf .pnote{margin:0 0 18px;font:400 .8rem/1.55 var(--sans);color:var(--dim);max-width:62ch}
 /* `#490`: the roster census, BELOW the refusal. The top margin is what keeps it from reading
    as part of the refusal box -- `.noboard` has its own border and this has none, so without
    the gap the two run together and the panel looks like the refusal's footer. */
@@ -778,7 +823,7 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
         leader, rest = cands[0], cands[1:1 + ALTERNATIVES]
         short = (f'<p class="short">{esc(board["order_caveat"])}</p>'
                  if board.get("order_caveat") else "")
-        body = (clock_strip(board) + short + leader_block(leader)
+        body = (clock_strip(board) + plan_strip(board) + short + leader_block(leader)
                 + options_block(leader, rest) + second_ranking_block(board)
                 + withheld_block() + footer(board))
     else:
@@ -802,6 +847,51 @@ def build(fx, home=None, unbuilt=(), room_href=None) -> str:
 </body></html>"""
 
 
+def league_format_plan():
+    """The plan the placeholder page is built under, read from the one home (`#126`)."""
+    import league_format
+    return league_format.REBUILDING
+
+
+def with_board_mode(fx, plan=None):
+    """`#492`. The board's posture, from the PRODUCER, onto a fixture that predates it.
+
+    BOTH ARMS HAVE TO REACH A COMMITTED PAGE or the strip is measured by nothing, which is
+    `#445`'s lesson and `#490`'s most recent repeat: the UNPLANNED case is what every league
+    the owner owns looks like today, and the PLANNED case is the one the setting exists for.
+    `plan=None` takes the first, a plan name the second.
+
+    `league_format.FORMATS_PATH` is redirected into a throwaway tree for the duration, because
+    a page build must not write to the owner's per-league settings (`#432`) -- the same move
+    `build_roster.placeholder_fixture` makes, for the same reason.
+
+    NOT A REGENERATION OF THE FIXTURE. `#490b` records why: `ui_explore/draft_fixture.json`
+    predates three items, and rebuilding it here to pick up one key would drag the other
+    changes in uninspected.
+    """
+    import shutil
+    import tempfile
+    import league_format
+    board = fx.get("draft_board")
+    if not board:
+        return fx
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    keep = league_format.FORMATS_PATH
+    try:
+        league_format.FORMATS_PATH = tmp / "league_formats.json"
+        if plan:
+            league_format.set_team_plan("BUILD-PLAN", plan)
+        mode, why, got = ls.board_mode_for("BUILD-PLAN")
+    finally:
+        league_format.FORMATS_PATH = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    fx = dict(fx)
+    fx["draft_board"] = {**board, "board_mode": mode, "board_mode_why": why,
+                         "team_plan": got,
+                         "team_plan_why": "" if got else league_format.WHY_NO_PLAN}
+    return fx
+
+
 def placeholder_fixture():
     """The loud board PLUS a real second ranking, for `OUT_PLACEHOLDER`.
 
@@ -820,7 +910,31 @@ def placeholder_fixture():
     fx["draft_board"] = dict(fx["draft_board"])
     fx["draft_board"]["second_ranking"] = rookie_picks.alongside(
         merger, fx["draft_board"]["candidates"][:ls.SECOND_RANKING_ROWS], asset)
-    return fx
+    # `#492`: this page carries the PLANNED arm of the posture strip. Rebuilding is the plan
+    # whose board mode differs most from the unplanned default, so a reader comparing the two
+    # committed pages sees the setting actually doing something.
+    return with_board_mode(fx, league_format_plan())
+
+
+def pages() -> dict:
+    """`{name: html}` for every committed page this builder owns.
+
+    ONE HOME FOR HOW EACH PAGE IS BUILT (`#126`, `#332`). `main()` wrote the pages and
+    `test_round7_pages_say_only_what_they_can._pages` rebuilt them to compare -- two
+    descriptions of one pipeline, and they diverged the moment `#492` added a step: the gate
+    called `build(fixture)` while `main` called `build(with_board_mode(fixture))`, so the
+    committed page was correct and the gate said it was stale. A rebuild gate that builds the
+    page a different way is not checking the page.
+
+    `draft_placeholders` joins the comparison here for the first time, which `#445` is the
+    argument for: it was written by `main` and rebuilt by nothing.
+    """
+    out = {}
+    for name, fixture in (("draft", LOUD), ("draft_none", QUIET), ("draft_placeholders", None)):
+        fx = (placeholder_fixture() if fixture is None
+              else with_board_mode(json.loads(pathlib.Path(fixture).read_text())))
+        out[name] = build(fx)
+    return out
 
 
 def main(argv=None):
@@ -829,16 +943,21 @@ def main(argv=None):
     LAND.assert_type_floor(css())
     LAND.assert_vars_resolve(ds.root_css_block(), LAND.font_vars(),
                              ds.position_pill_css_block(), LAND.css(), css())
-    for path, fixture in ((OUT, LOUD), (OUT_QUIET, QUIET), (OUT_PLACEHOLDER, None)):
-        fx = placeholder_fixture() if fixture is None else json.loads(pathlib.Path(fixture).read_text())
-        page = build(fx)
+    # `#492`: THROUGH `pages()`, so the gate that rebuilds these and this loop cannot build
+    # them differently. The loud page carries the UNPLANNED posture arm -- no plan set, board
+    # priced the way this app has priced it since `#397` with nobody saying so -- and the
+    # placeholder page carries the planned one.
+    where = {"draft": OUT, "draft_none": OUT_QUIET, "draft_placeholders": OUT_PLACEHOLDER}
+    for name, page in pages().items():
         assert_sheet_ships(page, css())
-        assert_no_withheld_quantity_is_on_the_page(page, fx.get("draft_board"))
+        assert_no_withheld_quantity_is_on_the_page(page, None)
         assert_the_census_never_stands_in_for_a_board(page)
-        if fx.get("draft_board"):
+        # A page WITHOUT the refusal is a page with a board, which is the same test
+        # `assert_the_census_never_stands_in_for_a_board` makes from the other side.
+        if 'class="noboard"' not in page:
             assert_the_board_marks_are_real(page)
-        path.write_text(page)
-        print(f"{path}  {len(page):,} bytes")
+        where[name].write_text(page)
+        print(f"{where[name]}  {len(page):,} bytes")
     return 0
 
 

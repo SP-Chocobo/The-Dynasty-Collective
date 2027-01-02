@@ -119,6 +119,103 @@ def _write_entry(data: dict, league_id: str, entry: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
+# `#492`. WHAT THIS TEAM IS TRYING TO DO IN THIS LEAGUE.
+#
+# THE THIRD INDEPENDENT AXIS IN THIS STORE, and it is here rather than in a module of its own
+# for `#446`'s reason: two stores holding facts about one league cannot see each other, and
+# this one already holds two such facts with `_entry`/`_write_entry` built to carry more.
+#
+# IT IS THE SECOND THING IN THIS APP THAT IS THE OWNER'S OPINION RATHER THAN HIS DATA, and
+# `server.WRITES` says of the first -- `claim_standing.accept` -- that it is "the only row here
+# that is their opinion rather than their data". It is not the only one any more. Sleeper
+# cannot report this, no provider sells it, and no amount of looking at a roster derives it: a
+# 6-6 team holding young assets is contending or rebuilding depending entirely on what its
+# manager intends. That is why it is ASKED rather than inferred, and why an unset plan has to
+# read as "nobody has said" instead of as a default (`#187`).
+#
+# WHY THE WORDS ARE THESE THREE. They are the dynasty vocabulary the owner used -- "contending
+# in this league and rebuilding in that one" -- plus the middle state both of those leave out.
+# "Retooling" rather than "Balanced" on purpose: the engine already has a board mode called
+# `balanced` and a plan sharing its name would make two different facts one word (`#70`).
+CONTENDING = "Contending"
+RETOOLING = "Retooling"
+REBUILDING = "Rebuilding"
+TEAM_PLANS = (CONTENDING, RETOOLING, REBUILDING)
+
+#: What each word means, in football rather than in code. A page PLACES these and does not
+#: write its own (`#338`).
+#:
+#: THE ENGINE HALF IS DELIBERATELY NOT HERE. Which board mode each plan reaches is a fact about
+#: `draft_room`, and this module knows nothing about the engine and must not start to -- it is
+#: imported by `app.py`, by the pages and by the server, none of which should pull the engine
+#: in to read a stored string. `live_source` owns the translation, beside the call it steers.
+PLAN_MEANS = {
+    CONTENDING: (
+        "You are trying to win this season. The player who helps the lineup now is worth more "
+        "to you than the one who will be better in two years."
+    ),
+    RETOOLING: (
+        "You are neither all-in nor tearing down. Take the best player available and let how "
+        "late it is decide how much future you are buying."
+    ),
+    REBUILDING: (
+        "You are trading this season for the next two. Growth matters more than this year's "
+        "production, and whether a player fits the lineup you are currently fielding matters "
+        "least of all."
+    ),
+}
+
+#: Why an unset plan is an absence rather than a default (`#187`).
+WHY_NO_PLAN = (
+    "Nobody has said what you are doing in this league. Sleeper cannot report it and no "
+    "ranking sells it -- a 6-6 team holding young assets is contending or rebuilding depending "
+    "entirely on what its manager intends -- so it is asked rather than guessed."
+)
+
+#: WHAT A PLAN DOES NOT REACH, stated on the page that offers it. Every room could in
+#: principle read a team horizon; exactly one of them can act on it today without a magnitude
+#: nobody has argued for (`#56`), so the others say so rather than implying more.
+WHAT_A_PLAN_STEERS = (
+    "This steers the Draft Room's board and nothing else yet. The Roster and Matchup rooms "
+    "answer about this week, and making them weight a young player over a better one needs a "
+    "number nobody has argued for -- so they show the plan and do not act on it."
+)
+
+
+def get_team_plan(league_id: str | None) -> Optional[str]:
+    """Which plan the owner has set for this league, or None if he has not set one.
+
+    None is a real answer and not a failure: `WHY_NO_PLAN` is the sentence that goes with it.
+    A stored value this module no longer recognises reads as None for `set_format_override`'s
+    own reason -- a value nothing can interpret reaches a consumer as a silent no-op and looks
+    exactly like "nothing set".
+    """
+    if not league_id:
+        return None
+    got = _entry(_load_all(), league_id).get("plan")
+    return got if got in TEAM_PLANS else None
+
+
+@store_io.atomic(lambda *a, **k: FORMATS_PATH)
+def set_team_plan(league_id: str, plan: Optional[str]) -> None:
+    """Pass None to clear, or one of `TEAM_PLANS`.
+
+    A plan this app cannot interpret is REFUSED rather than stored, which is the rule both
+    other setters in this module follow and for the same reason.
+    """
+    if plan is not None and plan not in TEAM_PLANS:
+        raise ValueError(f"{plan!r} is not one of {TEAM_PLANS}")
+    data = _load_all()
+    entry = _entry(data, league_id)
+    if plan:
+        entry["plan"] = plan
+    else:
+        entry.pop("plan", None)
+    _write_entry(data, league_id, entry)
+    _save_all(data)
+
+
+# ---------------------------------------------------------------------------
 # #442. WHAT A SPECIAL FORMAT REMOVES, and who said so.
 #
 # Everything below was lifted out of `app.py`'s render path, where it was

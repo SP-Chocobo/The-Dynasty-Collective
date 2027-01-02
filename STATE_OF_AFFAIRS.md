@@ -19,6 +19,21 @@ same sentence. If the date above is older than your question, re-measure before 
 
 ## WHAT CHANGED SINCE THIS WAS WRITTEN — read this before the verdict below
 
+**2027-01-02, `#491`/`#492`. FIVE OF THE SIX DECISIONS IN §5 ARE NOW YOURS AND ANSWERED.**
+You ruled on four of them in a picker (`#491`) and §2's third option was already chosen:
+
+| §5 item | ruling | state |
+|---|---|---|
+| 1. `Questionable` discount | does **not** dock value | CLOSED — the code was already right (`#490c`) |
+| 2. Snapshot staleness bar | **6 hours** | ruled, not yet built |
+| 3. `QB_STARTABLE_FLOOR_FRACTION` | — | **still open**, the only one left |
+| 4. Draft Room off-season | option (c) | BUILT (`#490`) |
+| 5. IDP's objective | **drafting** | ruled; it is a valuation change and needs `#452`'s harness first |
+| 6. Team-level objective | build it | **BUILT** (`#492`) — one setting per league, in the League room |
+
+And the build order you gave is C, D, A, B: the team plan (done), then the trade calculator,
+then the injury-cause note, then the mock draft.
+
 **2027-01-01, `#490`/`#490c`.** Two things in this document are now out of date in the
 reader's favour. §2's finding — "the Draft Room prices nothing you own" — is still true, and
 the room is no longer EMPTY because of it: it now shows what the roster holds against what the
@@ -349,11 +364,18 @@ to stop and ask rather than invent one.
    projection may already **both** price the same risk, and a discount applied on top of a
    projection that has already been haircut double-counts it. Whatever the number turns out to
    be, establish first what the discount estimates that the projection does not.
-2. **How old is too old for a league snapshot** before a page should warn you.
+2. ~~**How old is too old for a league snapshot**~~ **RULED 2027-01-02 (`#491`): six hours.**
+   Not yet built — nothing warns at all today.
 3. **`QB_STARTABLE_FLOOR_FRACTION`'s stability basin is gone** — the 0.45–0.60 range it was chosen
-   from no longer exists in the data.
-4. **The Draft Room off-season question** (§2 (a)/(b)/(c)).
-5. **IDP's dynasty signal** (`#474c`) — **and the prior question is WHICH OBJECTIVE, not how big
+   from no longer exists in the data. **THE ONLY ITEM IN THIS SECTION STILL OPEN.** It is a
+   valuation constant, so it cannot move on a hunch; what it needs is an out-of-sample check,
+   which this repository has no harness for.
+4. ~~**The Draft Room off-season question**~~ **RULED: option (c), and BUILT at `#490`.**
+5. ~~**IDP's dynasty signal**~~ **RULED 2027-01-02 (`#491`): DRAFTING.** The 3-year dynasty
+   view leads and the 1-year projection becomes the sanity check, which is the reverse of what
+   a baseline refresh left in place. Not built: it is a valuation change and needs `#452`'s
+   byte-identical harness first. The reasoning below stands and is why the ruling was worth
+   asking for — `#474c` — **and the prior question was WHICH OBJECTIVE, not how big
    the nudge.** IDP now prices on a 1-year projection where it used to price on a 3-year dynasty
    value, and the 3-year view survives only as a ±10 nudge. CJ Allen is 3rd by dynasty value and
    projects 77 points against Ernest Jones' 194 at 14.4. Raising or lowering the nudge is
@@ -363,7 +385,16 @@ to stop and ask rather than invent one.
    the engine serves them with one score. Decide the objective and the magnitude follows from
    it, instead of being chosen for it.
 
-6. **THE ENGINE HAS NO REPRESENTATION OF WHAT YOUR TEAM IS OPTIMIZING FOR.** Verified rather
+6. ~~**THE ENGINE HAS NO REPRESENTATION OF WHAT YOUR TEAM IS OPTIMIZING FOR.**~~ **BUILT at
+   `#492`**, on your ruling, and it is in the League room as "What you are doing here":
+   Contending, Retooling or Rebuilding, per league, or nothing — and nothing is shown as
+   nothing rather than as a default. It reaches the Draft Room's board and nothing else yet,
+   which the panel says where you set it: every other room could read a team horizon, and
+   making one weight a young player over a better one needs a number nobody has argued for.
+   **One correction to the text below:** it says the setting "would change what every room
+   recommends". It changes one room. The rest show it and do not act on it.
+
+   The original finding, which was right and is why this got built: verified rather
    than assumed: searching `draft_room`, `pick_synthesis` and `league_format` for `contend`,
    `rebuild`, `win_now` or `team_objective` returns nothing but unrelated prose, and what
    actually steers upside-versus-balanced is **`UPSIDE_MODE_DEFAULT_ROUND = 15`** — the ROUND

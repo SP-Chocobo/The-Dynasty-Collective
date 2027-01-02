@@ -36,6 +36,10 @@ from `WRITES` or from `writes_html`, never from here.
     /upload            ->  upload_routing.apply        a provider file into its pool, or held
     /external-source   ->  data_merger.replace_external_export   one source's tracked export
     /routing           ->  bot_config.set_role_provider          which provider answers one chair
+    /team-plan         ->  league_format.set_team_plan           what you are trying to do in
+                                                                 one league -- the one input
+                                                                 the engine cannot infer, and
+                                                                 it picks the board's mode
     /format            ->  league_format.set_format_override     Best Ball / Chopped, which
                                                                  decides whether a room has an
                                                                  opponent or a lineup to choose
@@ -265,10 +269,25 @@ WRITES = {
                 " -- between them they decide whether the rooms believe this league has an "
                 "opponent, a lineup to choose, and a kicker to draft"),
     "/routing": ("bot_config.set_role_provider", "which provider answers for one chair"),
-    #: `#447`. THE ONLY WRITE HERE THAT IS THE OWNER'S OPINION rather than their data. Every
-    #: other row records something measured or fetched; this records that the owner looked at
-    #: a claim and chose to live with it. It changes what the pages ASK for, never what they
+    #: `#492`. THE SECOND ROW HERE THAT IS THE OWNER'S OPINION, and the note below this one
+    #: said "the ONLY row" until this arrived. Sleeper cannot report whether a manager is
+    #: contending or rebuilding, no provider sells it, and no roster derives it -- so it is
+    #: asked. It shares `data/league_formats.json` with `/format` rather than opening a second
+    #: store for facts about one league, which is `#446`'s lesson.
+    "/team-plan": ("league_format.set_team_plan",
+                   "what you are trying to do in one league, in "
+                   "data/league_formats.json"
+                   " -- the one input the engine cannot infer, and it decides which of "
+                   "draft_room's three board modes the Draft Room prices in"),
+    #: `#447`. THE FIRST WRITE HERE THAT IS THE OWNER'S OPINION rather than their data. Every
+    #: row above it records something measured or fetched; this records that the owner looked
+    #: at a claim and chose to live with it. It changes what the pages ASK for, never what they
     #: report -- an accepted claim keeps its card, its figure and its basis note.
+    #:
+    #: THIS SAID "THE ONLY WRITE" UNTIL `#492`, which added a second (`/team-plan`) and had to
+    #: correct the line by hand, because nothing derives "how many rows here are opinions". It
+    #: is a count in prose, which is the shape this repo keeps finding stale -- the difference
+    #: is that this one is a count of TWO, so it is written as an ordering instead.
     "/claim-standing": ("claim_standing.accept",
                         "which claims the owner has accepted, in "
                         # THE PATH IS ITS OWN LITERAL on purpose: the runtime-store scanner in
@@ -1784,6 +1803,47 @@ async def set_format(request):
     return RedirectResponse(f"/league/{league_id}/league", status_code=303)
 
 
+async def set_team_plan(request):
+    """Set or clear what the owner is trying to do in one league (`#492`).
+
+    THE SECOND WRITE THIS SERVER MAKES THAT IS AN OPINION RATHER THAN DATA. `/claim-standing`
+    was the first. Everything else here records something measured or fetched; these two record
+    what the owner thinks, and nothing on Sleeper's side can check either of them.
+
+    AN EMPTY CHOICE CLEARS, and that is the one case worth stating: clearing is not the same as
+    choosing Contending even though both price the board `balanced`. `live_source.board_mode_for`
+    returns the plan beside the mode precisely so a page can tell a stated intention from an
+    unstated default (`#190`), and a route that quietly turned "none" into "Contending" would
+    destroy that distinction at the only point where the owner expresses it.
+
+    REFUSED RATHER THAN STORED when unknown, for `set_format_override`'s own reason: a stored
+    plan this app cannot interpret reads back as None and looks exactly like "nothing set".
+    """
+    ok, form = await _csrf_ok(request)
+    if not ok:
+        return _notice("Refused", "<h1>Refused</h1><p class=\"bad\">This form did not carry "
+                       "this server's token. Reload the page and try again.</p>", 403)
+    league_id = str(form.get("league_id") or "").strip()
+    choice = str(form.get("plan") or "").strip() or None
+    if not league_id:
+        return _notice("No league", '<h1>No league named</h1><p class="warn">This form posted '
+                       'no league id, so nothing was changed.</p><p><a href="/">back</a></p>', 400)
+    if choice is not None and choice not in league_format.TEAM_PLANS:
+        return _notice("Unknown plan", '<h1>Not a plan this app knows</h1>'
+                       f'<p class="warn">{html.escape(choice)} is not one of '
+                       + ", ".join("<code>%s</code>" % html.escape(pln)
+                                   for pln in league_format.TEAM_PLANS)
+                       + '.</p><p><a href="/">back</a></p>', 400)
+    try:
+        league_format.set_team_plan(league_id, choice)
+    except Exception:
+        return _notice("Could not save", '<h1>The plan did not change</h1>'
+                       '<p class="bad">Nothing was written. <code>data/</code> may not be '
+                       'writable.</p><p><a href="/">back</a></p>', 500)
+    ENGINE.record_write(f"/team-plan -- {league_id} -> {choice or 'no plan set'}")
+    return RedirectResponse(f"/league/{league_id}/league", status_code=303)
+
+
 async def stored_board_page(request):
     """`#444b`: ONE stored board's candidates, opened by its own id.
 
@@ -1824,6 +1884,7 @@ app = Starlette(
         Route("/external-source", external_source, methods=["POST"]),
         Route("/routing", routing, methods=["POST"]),
         Route("/format", set_format, methods=["POST"]),
+        Route("/team-plan", set_team_plan, methods=["POST"]),
         Route("/status", status),
         Route("/health", health),
         Route("/league/{league_id}", league),

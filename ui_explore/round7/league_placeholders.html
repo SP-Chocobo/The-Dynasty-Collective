@@ -469,6 +469,11 @@ a{color:inherit}
    not spell the property or the input type: a text guard is defeated by prose naming what
    it forbids, and the guard for this one reads this file. */
 .lgu .fwhy2{margin:14px 0 0}
+/* `#492`: the plan panel is the format panel's twin and borrows its whole look deliberately --
+   both are manual per-league settings and a second visual language for the second one would
+   say they are different kinds of control when the only difference is what they are about.
+   The one rule of its own is the gap, so the two read as two panels rather than one tall one. */
+.lgu .planp{margin-top:22px}
 .lgu .fheld{margin:8px 0 0;font:400 .82rem/1.55 var(--sans);color:var(--dim);
   max-width:74ch}
 .lgu .fform select{font:400 .9rem/1.3 var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
@@ -629,6 +634,18 @@ a{color:inherit}
   </form>
   <p class="fwhy fwhy2">Sleeper has no field for &quot;this slot is a placeholder&quot; -- it reports the slot code the league was built with, and that is a true answer to a different question. So this is set by hand, and the rooms believe it because you said it.</p>
   <div class="qblk"><p class="qhead">K slots hold rookie picks &mdash; 5 taken</p><p class="qnext">Next: <b>Rookie Pick 1.06</b> &middot; <span class="qval">30</span></p><p class="qamong">55 of the 157 named players in that same chart price above it.</p><p class="qsrc">dynasty_ppr_trade_value_chart.csv &middot; 2026-08-20</p><details class="qmore"><summary>What this price does and does not say</summary><p class="qwhy">This counts the chart's own named players, on the chart's own 0-100 scale -- the one comparison that needs no conversion. It is not a draft-board rank: the board ranks projected points, a pick has none, and this engine has already measured that the two scales do not convert.</p><p class="qwhy">This league uses its K slots as placeholders for rookie picks in the take order, so an empty one is a missing PICK, not a missing K -- and what a K is worth says nothing about what belongs there.</p><p class="qwhy">This chart prices &quot;the upcoming rookie draft&quot; and never names it. That these slots are the 2027 class follows from the chart's own date (2026-08-20) and from its generic rows starting at 2027 -- it is an inference, not something the source states.</p><p class="qwhy">These prices come from a Dynasty PPR trade-value chart that does not state whether it was built for 1QB or Superflex, and superflex materially changes what a quarterback -- and therefore a pick -- is worth. The number is the vendor's; the match to this league's format is not verified.</p><p class="qwhy">This league starts 3 K slots, so the queue runs 3 rounds deep -- 48 picks across 16 teams. A team that stashes one on the bench would make it deeper, and nothing in the league payload says whether anyone will.</p><p class="qwhy">12 of the slots this league drafts carry no price in that chart: 1.13, 1.14, 1.15, 1.16, 2.13, 2.14, 2.15, 2.16, 3.13, 3.14, 3.15, 3.16.</p><p class="qwhy">A flex slot holds several positions, so there is no &quot;Nth one taken&quot; to map onto the Nth pick -- the placeholder has to be a position whose selections are countable on their own.</p></details></div>
+</section>
+  
+<section class="fmtp planp">
+  <p class="fhead">What you are doing here</p>
+  <p class="fwhy">Nobody has said what you are doing in this league. Sleeper cannot report it and no ranking sells it &mdash; a 6-6 team holding young assets is contending or rebuilding depending entirely on what its manager intends &mdash; so it is asked rather than guessed.</p>
+  <form class="fform" method="post" action="/team-plan">
+    <input type="hidden" name="league_id" value="BUILD-PLACEHOLDER">
+    <select name="plan" aria-label="What you are trying to do in this league">
+      <option value="" selected>nobody has said</option><option value="Contending">Contending</option><option value="Retooling">Retooling</option><option value="Rebuilding">Rebuilding</option></select>
+    <button class="btn ghost" type="submit">Save</button>
+  </form>
+  <p class="fwhy fwhy2">This steers the Draft Room's board and nothing else yet. The Roster and Matchup rooms answer about this week, and making them weight a young player over a better one needs a number nobody has argued for &mdash; so they show the plan and do not act on it.</p>
 </section>
 </div>
 </body></html>

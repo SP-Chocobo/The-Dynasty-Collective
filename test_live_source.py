@@ -3911,14 +3911,26 @@ class TheBoardIsPricedTheWayTheOTHERRoomPricesIt(unittest.TestCase):
                          "question than the room app.py serves")
 
     def test_the_mode_is_passed_EXPLICITLY_and_not_left_to_a_default(self):
-        """The two layers' defaults disagree, so a silent default is a silent divergence."""
+        """The two layers' defaults disagree, so a silent default is a silent divergence.
+
+        `#492` MADE THE VALUE THE OWNER'S AND KEPT IT EXPLICIT. This asserted the literal
+        `"balanced"`, which was the right assertion while this file chose the posture; now
+        `board_mode_for` does, and the thing worth pinning is that a NAME is passed rather
+        than a default or a new literal. The behaviour it was defending is unchanged and is
+        pinned where it belongs: `test_team_plan` asserts that a league with no plan still
+        resolves to exactly `"balanced"`.
+        """
         import ast
         call = next(n for n in ast.walk(self._source())
                     if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                     and n.func.attr == "build_snapshot")
-        modes = [k.value.value for k in call.keywords if k.arg == "mode"]
-        self.assertEqual(["balanced"], modes,
-                         "mode is defaulted or changed; the Streamlit room is balanced")
+        passed = [k.value for k in call.keywords if k.arg == "mode"]
+        self.assertEqual(1, len(passed), "mode is defaulted; the two layers disagree")
+        self.assertIsInstance(passed[0], ast.Name,
+                              "mode is a literal again, so the owner's plan cannot reach it")
+        self.assertEqual("board_mode", passed[0].id)
+        self.assertEqual("balanced", ls.UNPLANNED_BOARD_MODE,
+                         "an unplanned league no longer prices the way this room always has")
 
     def test_the_format_is_set_only_AFTER_every_refusal(self):
         """`set_league_format` MUTATES the shared merger -- it selects a different rankings

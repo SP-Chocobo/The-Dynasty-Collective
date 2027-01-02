@@ -641,6 +641,62 @@ def stored_board_from(snap: dict, merger, league_id: str, snapshot_id: str,
             "columns": [h or f for f, h, _digits in dhu.CANDIDATE_COLUMNS]}, ""
 
 
+#: `#492`. THE OWNER'S PLAN -> THE ENGINE'S OWN INPUT, and NO NEW MAGNITUDE, which is the whole
+#: reason this mapping is defensible (`#56`). `compute_draft_board` has had three modes since
+#: long before anybody asked for a team plan, each with its own argued-for behaviour, and a
+#: team horizon is exactly the question those three answer. What `#492` adds is that the owner
+#: gets to choose one, instead of this file choosing for him in silence.
+#:
+#: THE MODE STRINGS ARE THE ENGINE'S, NOT THIS FILE'S INVENTION, and a test derives them from
+#: `draft_room`'s own source rather than trusting this dict: `compute_draft_board` compares
+#: `mode` against bare literals and exports no constants for them, so a rename there would
+#: otherwise leave these three silently unreachable and every plan would price identically.
+PLAN_BOARD_MODE = {
+    league_format.CONTENDING: "balanced",
+    league_format.RETOOLING: "auto",
+    league_format.REBUILDING: "upside",
+}
+
+#: The mode the served Draft Room has used since `#397` -- chosen by this file, stated to
+#: nobody. It never enters upside scoring and keeps roster fit at every round, which is a
+#: CONTENDER'S posture, so every league with no plan set has been drafting as if it were
+#: contending and no page said so. Naming it is half of what `#492` is for.
+UNPLANNED_BOARD_MODE = "balanced"
+
+#: Why the board is priced the way it is when NOBODY HAS SAID. One home, because a page places
+#: a reason and never composes one (`#338`).
+#:
+#: THERE IS NO PLANNED TWIN OF THIS SENTENCE, and the first draft had one: "you set this league
+#: to Rebuilding, and the board is priced upside because of it". Rendered, it sat directly under
+#: a strip already reading "Priced for: Rebuilding [upside]" -- one fact, twice, in two
+#: typefaces, which is `#453`'s shape and was found by looking at the page. When a plan IS set
+#: the strip says everything the strip needs to; what a reader does not have is what that plan
+#: MEANS, and `league_format.PLAN_MEANS` is the one home for that.
+WHY_NO_PLAN_CHOSE_THIS = ("no plan is set for this league, so the board is priced {mode} -- "
+                          "which is a contender's posture, and has been the unstated default "
+                          "since this room was built")
+
+
+def board_mode_for(league_id: str | None) -> tuple[str, str, str | None]:
+    """`(mode, why, plan)` -- how this league's board is priced and who decided.
+
+    THREE VALUES BECAUSE THE PLAN IS NOT DERIVABLE FROM THE MODE (`#190`/`#346`). Contending
+    and "nobody has said" both price `balanced`, so a consumer handed the mode alone cannot
+    tell a stated intention from an unstated default -- which is exactly the distinction this
+    item exists to make visible. `plan` is None for the second case and the sentence says so.
+
+    THE TWO SENTENCES ANSWER DIFFERENT QUESTIONS, deliberately. With no plan, `why` explains
+    why the board is priced at all the way it is -- nobody chose it. With a plan, the mode and
+    the plan are both already on the page, so `why` carries what a reader does NOT have: what
+    the plan they chose actually means.
+    """
+    plan = league_format.get_team_plan(league_id)
+    if plan:
+        return PLAN_BOARD_MODE[plan], league_format.PLAN_MEANS[plan], plan
+    return (UNPLANNED_BOARD_MODE,
+            WHY_NO_PLAN_CHOSE_THIS.format(mode=UNPLANNED_BOARD_MODE), None)
+
+
 def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None = None
                      ) -> tuple[dict | None, str]:
     """The board for MY NEXT PICK in this league's draft, or `None` and the REASON.
@@ -749,15 +805,23 @@ def draft_board_from(snap: dict, players_db: dict, merger, owner_id: str | None 
         league = dict(league, roster_positions=_kept)
 
     merger.set_league_format(db.league_format_hint(league))   # AFTER every refusal above
+    board_mode, mode_why, plan = board_mode_for((league or {}).get("league_id"))
     board = ps.build_snapshot(
         merger, players_db, picks[:target], order, target, my_roster_id, league,
         pick_label=label,
         # EXPLICIT, NOT DEFAULTED. See the docstring: the two layers' defaults disagree and a
         # silent `auto` would price this room's later rounds unlike the Streamlit room's.
-        mode="balanced",
+        # `#492`: it is still explicit and is now the OWNER'S, not this file's. With no plan
+        # set `board_mode_for` returns the same "balanced" this line carried as a literal, so
+        # an unplanned league prices byte-identically to before.
+        mode=board_mode,
         sleeper_projections=(snap or {}).get("season_projections") or None,
         sleeper_basis=dr.SLEEPER_BASIS_SEASON_SUM)
     return {
+        "board_mode": board_mode,
+        "board_mode_why": mode_why,
+        "team_plan": plan,
+        "team_plan_why": "" if plan else league_format.WHY_NO_PLAN,
         "pick_label": board.pick_label,
         "round": board.round,
         "on_the_clock": on_the_clock,
@@ -1510,6 +1574,22 @@ def from_snapshot(snap: dict, players_db: dict, byes: dict,
     # Keyed by the QUESTION each room asks, so a page tests its own headline rather than
     # matching on a format name it would then have to know the meaning of (`#338`).
     fx["format_removes"] = dict(_fmt.removed)
+    # `#492`: WHAT THIS TEAM IS TRYING TO DO, on every room rather than only the one that can
+    # act on it. A setting the owner cannot see is a setting he cannot trust he set, and the
+    # Draft Room -- the one room it steers -- is also the one room that refuses to render in
+    # most of his leagues, so placing it only there would hide it exactly where it is live.
+    #
+    # `board_mode_for` is NOT called here. It answers about a BOARD, every room shares this
+    # call, and a room with no board that printed "priced balanced" would be claiming a
+    # pricing it never did (`#366`). The plan is the owner's word and travels everywhere; what
+    # the engine does with it is the Draft Room's to say.
+    _plan = _lf.get_team_plan(_lid or None)
+    fx["team_plan"] = _plan
+    fx["team_plan_why"] = "" if _plan else _lf.WHY_NO_PLAN
+    fx["team_plan_means"] = _lf.PLAN_MEANS.get(_plan) if _plan else None
+    # The options, derived from the one home rather than hand-listed on the form (`#420`).
+    fx["team_plan_options"] = list(_lf.TEAM_PLANS)
+    fx["team_plan_reach"] = _lf.WHAT_A_PLAN_STEERS
     # `#450`: WHICH SLOTS THIS LEAGUE USES AS PLACEHOLDERS, and why each one is not a position.
     # Keyed by SLOT LABEL for the same reason `format_removes` is keyed by question: a page
     # tests the thing it is about to print rather than matching on an arrangement name whose

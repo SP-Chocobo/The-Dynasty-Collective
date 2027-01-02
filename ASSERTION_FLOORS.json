@@ -13016,13 +13016,13 @@
       "test_methods": 290,
       "asserts": {
         "assertAlmostEqual": 1,
-        "assertEqual": 211,
+        "assertEqual": 213,
         "assertFalse": 12,
         "assertGreater": 6,
         "assertGreaterEqual": 11,
         "assertIn": 173,
         "assertIs": 9,
-        "assertIsInstance": 7,
+        "assertIsInstance": 8,
         "assertIsNone": 25,
         "assertIsNotNone": 11,
         "assertLess": 3,
@@ -13644,7 +13644,8 @@
           "assertGreaterEqual": 1
         },
         "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_the_mode_is_passed_EXPLICITLY_and_not_left_to_a_default": {
-          "assertEqual": 1
+          "assertEqual": 3,
+          "assertIsInstance": 1
         },
         "TheBoardIsPricedTheWayTheOTHERRoomPricesIt.test_the_raw_sleeper_draft_is_read_not_the_summary": {
           "assertIn": 1,
@@ -22507,6 +22508,183 @@
         },
         "EveryStatementOfTheIdentityMatchesTheCodeOrIsScoped.test_the_docs_state_the_identity_somewhere": {
           "assertGreaterEqual": 1
+        }
+      },
+      "disabled": {
+        "skip_decorators": 0,
+        "expected_failures": 0,
+        "skipTest_calls": 0,
+        "early_returns": 0
+      }
+    },
+    "test_team_plan.py": {
+      "test_methods": 46,
+      "asserts": {
+        "assertEqual": 25,
+        "assertGreaterEqual": 2,
+        "assertIn": 30,
+        "assertIsInstance": 1,
+        "assertIsNone": 11,
+        "assertNotEqual": 1,
+        "assertNotIn": 11,
+        "assertRaises": 1
+      },
+      "by_method": {
+        "BothArmsReachACommittedPage.test_a_committed_page_offers_the_control": {
+          "assertIn": 2
+        },
+        "BothArmsReachACommittedPage.test_the_control_says_what_the_plan_does_not_reach": {
+          "assertIn": 1
+        },
+        "BothArmsReachACommittedPage.test_the_control_shows_nobody_has_said_as_the_chosen_option": {
+          "assertIn": 1
+        },
+        "BothArmsReachACommittedPage.test_the_loud_draft_page_carries_the_unplanned_arm": {
+          "assertIn": 2
+        },
+        "BothArmsReachACommittedPage.test_the_placeholder_draft_page_carries_the_planned_arm": {
+          "assertIn": 2
+        },
+        "BothArmsReachACommittedPage.test_the_two_arms_are_not_the_same_page": {
+          "assertNotIn": 1
+        },
+        "EveryModeThisMapsToIsOneTheEngineBranchesOn.test_both_derivations_find_something": {
+          "assertGreaterEqual": 2
+        },
+        "EveryModeThisMapsToIsOneTheEngineBranchesOn.test_every_plan_has_a_mode_and_no_mode_has_two_plans": {
+          "assertEqual": 2
+        },
+        "EveryModeThisMapsToIsOneTheEngineBranchesOn.test_every_planned_mode_is_in_the_engines_own_vocabulary": {
+          "assertIn": 1
+        },
+        "EveryModeThisMapsToIsOneTheEngineBranchesOn.test_the_two_modes_that_CHANGE_behaviour_are_branch_literals": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "EveryModeThisMapsToIsOneTheEngineBranchesOn.test_the_unplanned_mode_is_in_it_too": {
+          "assertIn": 1
+        },
+        "ThePanelPlacesAndDoesNotCompose.test_a_chosen_plan_takes_the_selection_off_the_empty_option": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePanelPlacesAndDoesNotCompose.test_a_set_plan_is_the_selected_option_and_its_meaning_is_shown": {
+          "assertIn": 2
+        },
+        "ThePanelPlacesAndDoesNotCompose.test_an_unset_plan_shows_the_reason_and_not_a_meaning": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePanelPlacesAndDoesNotCompose.test_no_league_id_draws_no_form": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePanelPlacesAndDoesNotCompose.test_the_empty_option_is_the_selected_one_until_somebody_picks": {
+          "assertIn": 1,
+          "assertNotIn": 1
+        },
+        "ThePanelPlacesAndDoesNotCompose.test_the_options_come_from_the_one_home": {
+          "assertIn": 1
+        },
+        "ThePanelPlacesAndDoesNotCompose.test_the_panel_writes_no_sentence_of_its_own": {
+          "assertIn": 2
+        },
+        "ThePlanIsStoredAndReadBack.test_a_plan_written_by_something_else_that_we_cannot_read_is_None": {
+          "assertIsNone": 1
+        },
+        "ThePlanIsStoredAndReadBack.test_an_unknown_plan_is_refused_rather_than_stored": {
+          "assertIsNone": 1,
+          "assertRaises": 1
+        },
+        "ThePlanIsStoredAndReadBack.test_an_unset_league_has_no_plan": {
+          "assertIsNone": 1
+        },
+        "ThePlanIsStoredAndReadBack.test_no_league_id_is_no_plan_and_does_not_raise": {
+          "assertIsNone": 2
+        },
+        "ThePlanIsStoredAndReadBack.test_none_clears_it": {
+          "assertIsNone": 1
+        },
+        "ThePlanIsStoredAndReadBack.test_what_is_set_is_what_comes_back": {
+          "assertEqual": 1
+        },
+        "ThePlanSharesOneStoreWithTheOtherTwoAxes.test_clearing_the_plan_leaves_the_other_two": {
+          "assertEqual": 2
+        },
+        "ThePlanSharesOneStoreWithTheOtherTwoAxes.test_one_league_does_not_reach_another": {
+          "assertIsNone": 1
+        },
+        "ThePlanSharesOneStoreWithTheOtherTwoAxes.test_setting_a_format_keeps_the_plan": {
+          "assertEqual": 1
+        },
+        "ThePlanSharesOneStoreWithTheOtherTwoAxes.test_setting_a_plan_keeps_the_format": {
+          "assertEqual": 2
+        },
+        "ThePlanSharesOneStoreWithTheOtherTwoAxes.test_setting_a_plan_keeps_the_placeholder_arrangement": {
+          "assertEqual": 2
+        },
+        "TheRouteIsRegisteredAndDeclared.test_it_is_in_the_one_home_for_what_this_server_writes": {
+          "assertEqual": 1,
+          "assertIn": 1
+        },
+        "TheRouteIsRegisteredAndDeclared.test_the_claim_standing_note_no_longer_says_it_is_the_only_opinion": {
+          "assertNotIn": 1
+        },
+        "TheRouteIsRegisteredAndDeclared.test_the_route_exists_and_is_a_post": {
+          "assertIn": 2
+        },
+        "TheRouteRefusesWhatTheStoreWouldRefuse.test_a_good_plan_saves_and_redirects": {
+          "assertEqual": 2
+        },
+        "TheRouteRefusesWhatTheStoreWouldRefuse.test_an_empty_plan_clears_rather_than_being_refused": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheRouteRefusesWhatTheStoreWouldRefuse.test_an_unknown_plan_is_a_400_and_nothing_is_written": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheRouteRefusesWhatTheStoreWouldRefuse.test_no_league_id_is_a_400": {
+          "assertEqual": 1
+        },
+        "TheRouteRefusesWhatTheStoreWouldRefuse.test_no_token_is_a_403": {
+          "assertEqual": 1,
+          "assertIsNone": 1
+        },
+        "TheStripSaysWhichPostureAndWhetherAnybodyChoseIt.test_a_board_with_no_mode_renders_nothing": {
+          "assertEqual": 1
+        },
+        "TheStripSaysWhichPostureAndWhetherAnybodyChoseIt.test_no_source_dash_reaches_the_strip": {
+          "assertIn": 2,
+          "assertNotIn": 1
+        },
+        "TheStripSaysWhichPostureAndWhetherAnybodyChoseIt.test_the_planned_strip_names_the_plan": {
+          "assertIn": 1
+        },
+        "TheStripSaysWhichPostureAndWhetherAnybodyChoseIt.test_the_unplanned_strip_carries_the_producers_reason": {
+          "assertIn": 2
+        },
+        "TheUnplannedBoardIsEXACTLYWhatItWasBefore.test_a_planned_reason_is_the_plans_MEANING_and_not_a_restatement": {
+          "assertEqual": 1,
+          "assertNotIn": 2
+        },
+        "TheUnplannedBoardIsEXACTLYWhatItWasBefore.test_contending_gives_the_same_mode_but_is_not_the_same_answer": {
+          "assertEqual": 2,
+          "assertNotIn": 1
+        },
+        "TheUnplannedBoardIsEXACTLYWhatItWasBefore.test_no_plan_gives_the_mode_the_room_has_always_used": {
+          "assertEqual": 1,
+          "assertIn": 1,
+          "assertIsNone": 1
+        },
+        "TheUnplannedBoardIsEXACTLYWhatItWasBefore.test_rebuilding_changes_the_mode": {
+          "assertEqual": 1,
+          "assertNotEqual": 1
+        },
+        "TheUnplannedBoardIsEXACTLYWhatItWasBefore.test_the_call_site_passes_a_NAME_and_not_a_literal": {
+          "assertEqual": 2,
+          "assertIsInstance": 1
         }
       },
       "disabled": {

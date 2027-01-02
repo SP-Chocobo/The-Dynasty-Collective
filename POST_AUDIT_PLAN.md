@@ -34573,3 +34573,167 @@ guessed here (`#56`).
 
 **Recorded as the standing failure for this push**, the way `#377` was: suite green but for
 this one, with its cause measured and its fix named.
+
+## #491 — FOUR RULINGS, IN THE OWNER'S OWN WORDS, AND WHAT EACH ONE CLOSES
+
+Asked as a picker on 2027-01-01/02, because `STATE_OF_AFFAIRS.md` §5 had collected six `#56`
+cases — repairs needing a magnitude nobody has argued for — and a session cannot invent any of
+them. Four came back, plus a build order.
+
+| question | ruling |
+|---|---|
+| Should `Questionable` dock value? | **No.** *"idk if questionable should dock value. just a note about the nature of the cause if possible, but thats more beat territory, not sleeper pull data."* Recorded and measured at `#490c` |
+| What does IDP value serve? | **Drafting.** Dynasty asset value leads; the 1-year projection becomes the sanity check |
+| The 2027 rookie-pick baseline | **Refresh it**, so the class prices pick by pick rather than as one flat future number |
+| How stale before a page warns | **6 hours** |
+| What to build, in order | **C, D, A, B** — team plan per league, then the trade calculator, then the injury-cause note, then the mock draft |
+
+**WHAT EACH RULING CLOSES, AND WHAT IT OPENS.**
+
+- **Questionable** closes §5.1, which called itself "the largest single gap in this document",
+  and closes it as *the code is already right*: a recognised-but-unpriced designation is now a
+  decision rather than an absence. It opens `#490c`'s follow-up, which is cheap because the
+  measurement is already taken.
+- **The IDP objective** is the prior question `STATE_OF_AFFAIRS` §5.5 said had to be answered
+  before the magnitude: *"Decide the objective and the magnitude follows from it, instead of
+  being chosen for it."* Drafting means the 3-year dynasty view should LEAD and the 1-year
+  number should check it — which is the reverse of what a baseline refresh left in place. That
+  is a valuation change and therefore needs `#452`'s byte-identical harness before it moves,
+  so it is recorded here and not built.
+- **The 2027 baseline** is `#490d`, and the ruling is to fix the data rather than encode a
+  rule about it. The export is the owner's to download; nothing here can pull it.
+- **Six hours** is a number this session may now use, which it could not before. Not built
+  here: `#492` was the first item on his order and one commit does one thing.
+
+**THE ORDER IS HIS AND IS RECORDED AS HIS.** C first because one setting per league changes
+what the Draft Room recommends and is the only input the engine cannot infer; B last despite
+the 2027 deadline, which is his call to make and is noted rather than argued with.
+
+## #492 — THE ENGINE HAD NO REPRESENTATION OF WHAT THE OWNER WAS TRYING TO DO
+
+`STATE_OF_AFFAIRS` §5.6, verified rather than assumed: searching `draft_room`, `pick_synthesis`
+and `league_format` for `contend`, `rebuild`, `win_now` or `team_objective` returned nothing but
+unrelated prose, and what actually steered aggressive-versus-balanced was
+**`UPSIDE_MODE_DEFAULT_ROUND = 15`** — the round number. Nowhere could he say "I am contending
+here and rebuilding there", and nothing read it.
+
+**THE MAPPING INVENTS NO MAGNITUDE, WHICH IS THE WHOLE REASON IT IS DEFENSIBLE** (`#56`).
+`compute_draft_board` has had three modes since long before anybody asked for a team plan, each
+argued for on its own terms, and a team horizon is exactly the question those three answer:
+
+| plan | board mode | what it does |
+|---|---|---|
+| Contending | `balanced` | never enters upside scoring; roster fit kept at every round |
+| Retooling | `auto` | the round decides, which is `compute_draft_board`'s own default |
+| Rebuilding | `upside` | weights growth trajectory, drops roster fit |
+| *(nothing set)* | `balanced` | **byte-identical to what this room has always done** |
+
+**AND THE UNCHOSEN CASE IS THE FINDING.** `draft_board_from` has passed `mode="balanced"` since
+`#397` — a contender's posture — chosen by `live_source` and stated to nobody. Every league the
+owner owns has been drafting as if it were contending, and no page said so. The Draft Room now
+carries a strip saying which posture priced the board and whether anybody chose it;
+`board_mode_for` returns the plan BESIDE the mode precisely because Contending and "nobody has
+said" price identically and mean different things (`#190`).
+
+**WHERE IT LIVES.** `league_format`, as the THIRD independent axis in a store built to carry
+more than one at `#450` — not a new module, because `#446` is this repo's record of two stores
+holding facts about one league and not seeing each other. `league_format` knows nothing about
+the engine and does not start to: `live_source` owns the translation, beside the call it steers.
+
+**THE MODE STRINGS ARE DERIVED FROM THE ENGINE, NOT TRUSTED.** `compute_draft_board` compares
+`mode` against bare literals and exports no constants, so `PLAN_BOARD_MODE` spells them a second
+time and a rename there would leave every plan pricing identically with nothing failing. The
+test parses `draft_room.py` — and the first version of it FAILED, which was the finding:
+**`"balanced"` is not a literal the engine tests for.** `use_upside` is
+`mode == "upside" or (mode == "auto" and ...)`, so any other string gives balanced behaviour;
+the engine's name for that path comes from the line that stamps `scored["mode"] = "balanced"`.
+The vocabulary is the union of what is branched on and what is reported, and a third test pins
+which of the three can break by rename and which cannot.
+
+**WHAT IT DOES NOT REACH, SAID ON THE PAGE THAT OFFERS IT.** The owner's words were "one
+setting per league would change what every room recommends". It changes ONE room. Every other
+room could read a team horizon, and making the Roster or Matchup rooms weight a young player
+over a better one needs a number nobody has argued for — so they show the plan and do not act
+on it, and `WHAT_A_PLAN_STEERS` says that where the control is.
+
+**TWO DEFECTS FOUND BY RENDERING, AS USUAL.** The posture strip printed `--` raw, one line
+under a real em dash — `#435` exactly, in a new sentence, found the same way it was found the
+first time. And the committed League page rendered the whole panel as an em dash, until it was
+aimed at `league_placeholders.html`, which is the one committed League page carrying a
+`league_id` at all.
+
+**MUTATION: 16/16 caught, 16/16 applied**, every arm under `-B` with SHA-verified restores and
+a check on every HTML file an arm can emit (`#490`'s lesson, now standing equipment). Two
+survived the first battery:
+
+- **K, the empty option's `selected`, SURVIVED** because the test read the COMMITTED PAGE
+  while the arm mutated the BUILDER — the stale HTML passed. Asked of the builder now.
+- **N, the route's own guard, SURVIVED** because every bad-plan test went through the store.
+  A route passing an unknown plan down turns a clean 400 into a 500 saying "data/ may not be
+  writable" about a typo. Five route tests now, through `TestClient`.
+
+**AND THE QUOTE TRAP CAUGHT ME A FOURTH TIME.** A test searched `draft_board_from`'s source for
+`mode="balanced"` and failed on its DOCSTRING, which quotes that exact call to explain why the
+two layers' defaults disagree. `#475a`, `#487`, `#490` are the first three. The answer is the
+same every time and is now written in the test: **parse it, do not grep it.**
+
+**AND THE CERTIFYING SUITE FOUND SIX MORE, EVERY ONE WORTH HAVING.** All thirteen gates were
+green on the tree it failed:
+
+1. **The rebuild gate said a correct page was stale**, and it was the GATE that was wrong.
+   `main()` built `build(with_board_mode(fixture))` while `_pages()` in the test built
+   `build(fixture)` — two descriptions of one pipeline, which diverged the moment `#492` added
+   a step. A rebuild gate that builds the page a different way is not checking the page. There
+   is one home now (`build_draft.pages()`), both callers use it, and `draft_placeholders.html`
+   joins the comparison for the first time as a result — it was written by `main` and rebuilt
+   by nothing (`#445`, again).
+2. **Two gates fired on a lifted em dash that promised a note it never gave.** `absent(why, "")`
+   is the LIFTED form and commits the page to a typeset note for the set; the sentence under
+   the strip is the strip's own paragraph, not the `.rnote` the machinery looks for. The
+   deeper reading is that there was nothing to lift: no cell is missing a value, the board
+   simply has no plan behind it. The strip names the mode either way and the plan only when
+   there is one.
+3. **Three tests on `server.py`'s own docstring** — it carries a route table that `#419` made
+   a test compare against `WRITES`, and the new route had to join it.
+4. **One existing test asserted the literal `mode="balanced"` at the call site.** It was right
+   while `live_source` chose the posture. The behaviour it defended is unchanged and is now
+   pinned where it belongs: `test_team_plan` asserts an unplanned league still resolves to
+   exactly `"balanced"`, and the old test pins that a NAME is passed.
+
+**ONE DEFECT FOUND BY LOOKING, AFTER ALL THE GATES WERE GREEN AGAIN.** The planned strip read
+"Priced for: **Rebuilding** `upside`" with "you set this league to Rebuilding, and the board is
+priced upside because of it" directly under it — one fact, twice, in two typefaces (`#453`).
+There is no planned twin of that sentence now: when a plan is set the strip says what the strip
+needs to, and the note carries what a reader does not have, which is what the plan MEANS.
+
+`test_team_plan.py` — 46 tests. `server.WRITES` gains `/team-plan`, and the `/claim-standing`
+note saying it was "the ONLY write here that is the owner's opinion" had to be corrected by
+hand, because nothing derives that count.
+
+## #493 — `#435` CAME BACK, 26 TIMES, BECAUSE IT NEVER GOT A GATE
+
+`#435` was "one sentence, two dash styles — caught by rendering, not by 5,079 tests". It fixed
+the sentence. Nothing was built to stop the next one, and measured today across every committed
+page:
+
+```
+ 12  league_placeholders.html      (3 of them were #492's and are fixed)
+  6  roster_placeholders.html
+  4  draft_placeholders.html
+  2  landing.html
+  1  board.html
+  1  draft.html
+ ---
+ 26 literal source dashes in rendered TEXT, across 6 of 26 committed pages
+```
+
+These are producer sentences rendered with `esc` where they should go through `typeset`, which
+`#426` built for exactly this and which already substitutes the em dash and the backticked term.
+The fix is one function swap per site; what makes it an item rather than a patch is that it
+needs a GATE, or it comes back a third time.
+
+**DELIBERATELY NOT FIXED INSIDE `#492`.** Three of the twelve on the League page were `#492`'s
+own and are typeset; the other nine are left, so this item gets a clean baseline to gate
+against instead of a half-swept one. The cost is named rather than hidden: until `#493` lands,
+`league_placeholders.html` shows both dash styles in adjacent panels, which is the defect's own
+title describing the page it is on.

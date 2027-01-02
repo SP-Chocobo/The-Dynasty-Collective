@@ -76,9 +76,13 @@ def _pages():
     # `#397`. Both branches: most leagues are not drafting most of the year, so the no-board
     # page is the state the owner sees for months and is the one most likely to render a
     # blank where a reason belongs.
+    # `#492`: THROUGH THE BUILDER'S OWN `pages()`, not a second description of its pipeline.
+    # This loop called `build(fixture)` while `main` called `build(with_board_mode(fixture))`,
+    # so the committed page was correct and this gate reported it stale -- a rebuild gate that
+    # builds the page a different way is not checking the page. `draft_placeholders` joins the
+    # comparison for the first time as a result (`#445`).
     drf = _load("r7_draft", R7 / "build_draft.py")
-    for label, fixture in (("draft", drf.LOUD), ("draft_none", drf.QUIET)):
-        out[label] = drf.build(json.loads(pathlib.Path(fixture).read_text()))
+    out.update(drf.pages())
     # `#409`, the fifth room. It joins the sweep in the SAME commit that creates it, so the
     # Python-repr guard, the absence-label guard and the rebuild check cover it from its first
     # line rather than from its first defect -- `#381`'s rule. The audit page is the one where
